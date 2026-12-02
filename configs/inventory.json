@@ -1550,6 +1550,19 @@
       "summary": "模型在任务容器里操作 shell 或改仓库，上游测试判分。",
       "items": [
         {
+          "id": "terminal-bench-4",
+          "year": 2026,
+          "name": "Terminal-Bench 4.1",
+          "status": "integrated",
+          "tier": "T0",
+          "priority": 2,
+          "catalog": [
+            "terminal-bench-4-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/harborframework/terminal-bench",
+          "note": "Harbor 官方持续演进终端智能体基准 v4.1.0（66 题，Apache-2.0），全量采用独立判分容器与 digest 固定基础镜像，按需指针式拉取。"
+        },
+        {
           "id": "terminal-bench",
           "year": 2025,
           "name": "Terminal-Bench",

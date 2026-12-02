@@ -15002,21 +15002,6 @@
       "tier": "T1"
     },
     {
-      "id": "terminal-bench-4",
-      "name": "Terminal-Bench 4.1",
-      "stage": "released",
-      "area": "swe",
-      "year": 2026,
-      "access": "public",
-      "kind": "harbor",
-      "priority": 2,
-      "tier": "T0",
-      "upstream": "https://huggingface.co/datasets/harborframework/terminal-bench",
-      "location": "hf://datasets/harborframework/terminal-bench",
-      "license": "Apache-2.0",
-      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
-    },
-    {
       "id": "terminal-bench-science",
       "name": "Terminal-Bench-Science",
       "stage": "released",
