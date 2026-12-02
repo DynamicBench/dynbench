@@ -117,3 +117,65 @@ class SshGuest(GuestChannel):
 
     def describe(self) -> dict:
         return {"kind": self.kind, "endpoint": f"{self.user}@{self.host}:{self.port}"}
+
+
+def _adb_bytes_runner(cmd: Sequence[str], timeout: int) -> subprocess.CompletedProcess:
+    return subprocess.run(list(cmd), capture_output=True, timeout=timeout)
+
+
+class AdbGuest(GuestChannel):
+    """Verifier-only ADB channel for Android KVM AVD and Redroid containers."""
+
+    kind = "adb"
+
+    def __init__(self, host: str, port: int = 5555, *, binary: str = "adb",
+                 runner: SshRunner | None = None, bytes_runner=None):
+        self.host = host
+        self.port = int(port)
+        self.binary = binary
+        self.runner = runner or _ssh_runner
+        self.bytes_runner = bytes_runner or _adb_bytes_runner
+
+    @property
+    def serial(self) -> str:
+        return f"{self.host}:{self.port}"
+
+    def connect(self, timeout: int = 15) -> CommandResult:
+        try:
+            proc = self.runner([self.binary, "connect", self.serial], timeout)
+        except subprocess.TimeoutExpired:
+            return CommandResult(-1, "", "timeout")
+        return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
+
+    def run(self, command: str, timeout: int = 120) -> CommandResult:
+        try:
+            proc = self.runner([self.binary, "-s", self.serial, "shell", command], timeout)
+        except subprocess.TimeoutExpired:
+            return CommandResult(-1, "", "timeout")
+        return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
+
+    def emu(self, *args: str, timeout: int = 60) -> CommandResult:
+        try:
+            proc = self.runner([self.binary, "-s", self.serial, "emu", *args], timeout)
+        except subprocess.TimeoutExpired:
+            return CommandResult(-1, "", "timeout")
+        return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
+
+    def screencap(self, timeout: int = 30) -> bytes:
+        proc = self.bytes_runner([self.binary, "-s", self.serial, "exec-out", "screencap", "-p"], timeout)
+        if proc.returncode != 0 or not proc.stdout:
+            raise RuntimeError(f"adb screencap failed: {(proc.stderr or b'')!r}")
+        return bytes(proc.stdout)
+
+    def ready(self) -> bool:
+        try:
+            self.connect(timeout=10)
+            boot = self.run("getprop sys.boot_completed", timeout=15)
+            if boot.returncode != 0 or boot.stdout.strip() != "1":
+                return False
+            return super().ready()
+        except Exception:
+            return False
+
+    def describe(self) -> dict:
+        return {"kind": self.kind, "endpoint": self.serial}

@@ -26,7 +26,11 @@
     "NOVNC_PORT": "6080",
     "PYTHONUNBUFFERED": "1"
   },
+  "copy_files": {
+    "environments/vm/dynbench-vm-entry.sh": "dynbench-vm-entry.sh"
+  },
   "setup_commands": [
-    "mkdir -p /workspace /layers /storage /dynbench"
+    "mkdir -p /workspace /layers /storage /dynbench",
+    "install -m 0755 /workspace/dynbench-vm-entry.sh /usr/local/bin/dynbench-vm-entry && rm -f /workspace/dynbench-vm-entry.sh"
   ]
 }

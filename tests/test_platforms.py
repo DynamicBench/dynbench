@@ -809,6 +809,96 @@ class LiveSnapshotTests(unittest.TestCase):
         snaps = QemuImg(runner=fake_runner).snapshots(Path("/tmp/disk.qcow2"))
         self.assertEqual(snaps[0]["name"], "ready")
 
+    def test_adb_guest_and_android_environment_kvm_and_redroid(self):
+        from dynbench.platforms.environments import AndroidEnvironment
+        from dynbench.platforms.guest import AdbGuest
+
+        cmds = []
+
+        def fake_runner(cmd, timeout=120, stdin=None):
+            cmds.append(list(cmd))
+            if "getprop" in " ".join(cmd):
+                return subprocess.CompletedProcess(cmd, 0, stdout="1\n", stderr="")
+            if "dynbench-ready" in " ".join(cmd):
+                return subprocess.CompletedProcess(cmd, 0, stdout="dynbench-ready\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="OK\n", stderr="")
+
+        tiny_png = encode_png(bytes([0, 0, 0] * 4), 2, 2)
+
+        def fake_bytes(cmd, timeout=30):
+            return subprocess.CompletedProcess(cmd, 0, stdout=tiny_png, stderr=b"")
+
+        guest = AdbGuest("127.0.0.1", 15555, runner=fake_runner, bytes_runner=fake_bytes)
+        self.assertTrue(guest.ready())
+        self.assertEqual(guest.describe(), {"kind": "adb", "endpoint": "127.0.0.1:15555"})
+
+        docker_calls = []
+
+        def fake_docker(cmd):
+            docker_calls.append(list(cmd))
+            if cmd[:2] == ["docker", "port"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="127.0.0.1:15555\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="cid\n", stderr="")
+
+        env_kvm = AndroidEnvironment(
+            name="android-kvm",
+            image="ghcr.io/dynamicbench/base-android-emulator:latest",
+            backend="kvm",
+            docker=fake_docker,
+            sleep=lambda s: None,
+            guest_factory=lambda port: guest,
+        )
+        ev = env_kvm.start("run1")
+        self.assertEqual(ev["backend"], "kvm")
+        self.assertEqual(ev["screen"], [2, 2])
+        self.assertIn("--device", docker_calls[0])
+        self.assertIn("/dev/kvm", docker_calls[0])
+        env_kvm.act(A.Action("click", x=1, y=1), (2, 2))
+        env_kvm.act(A.Action("type", text="hello world"), (2, 2))
+        env_kvm.act(A.Action("key", keys=("back",)), (2, 2))
+        env_kvm.save_ready_snapshot("ready")
+        env_kvm.reset_to_snapshot("ready")
+        joined = [" ".join(c) for c in cmds]
+        self.assertTrue(any("input tap 1 1" in c for c in joined))
+        self.assertTrue(any("input text hello%sworld" in c for c in joined))
+        self.assertTrue(any("input keyevent 4" in c for c in joined))
+        self.assertTrue(any("emu avd snapshot save ready" in c for c in joined))
+        self.assertTrue(any("emu avd snapshot load ready" in c for c in joined))
+        env_kvm.stop()
+
+        env_redroid = AndroidEnvironment(
+            name="android-redroid",
+            image="redroid/redroid:14.0.0-latest",
+            backend="redroid",
+            docker=fake_docker,
+            sleep=lambda s: None,
+            guest_factory=lambda port: guest,
+        )
+        argv_r = env_redroid.docker_run_argv("run2")
+        self.assertIn("--privileged", argv_r)
+        self.assertIn("androidboot.redroid_gpu_mode=guest", argv_r)
+
+    def test_dynbench_vm_entry_mode_for_self_hosted_bases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "layers" / "win-base"
+            p.mkdir(parents=True)
+            disk = p / "disk.qcow2"
+            disk.write_bytes(b"qcow2")
+            layer = LayerSpec(name="win-base", os="windows", kind="base", directory=str(p), sha256="b" * 64)
+            chain = DiskChain({"win-base": layer})
+            vm = WindowsVM(
+                name="win-self",
+                image=f"ghcr.io/dynamicbench/base-vm-windows@{DIGEST}",
+                top_layer="win-base",
+                chain=chain,
+                run_root=str(Path(tmp) / "runs"),
+            )
+            vm.run_dir = Path(tmp) / "runs" / "r1"
+            vm.ports = {"guest": 15000, "viewer": 16080}
+            argv = vm.docker_run_argv("r1")
+            self.assertEqual(argv[-1], "/usr/local/bin/dynbench-vm-entry")
+            self.assertIn("DYNBENCH_VM_OS=windows", argv)
+
 
 if __name__ == "__main__":
     unittest.main()

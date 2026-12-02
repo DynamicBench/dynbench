@@ -226,6 +226,7 @@ class EnvBaseSpec:
     apt_packages: tuple[str, ...] = ()
     pip_packages: tuple[str, ...] = ()
     env: dict[str, str] = field(default_factory=dict)
+    copy_files: dict[str, str] = field(default_factory=dict)
     setup_commands: tuple[str, ...] = ()
     schema: str = BASE_SCHEMA
 
@@ -241,10 +242,11 @@ class EnvBaseSpec:
         object.__setattr__(self, "apt_packages", _tuple_validated(self.apt_packages, validate_apt_package, "apt_packages"))
         object.__setattr__(self, "pip_packages", _tuple_validated(self.pip_packages, validate_pip_package, "pip_packages"))
         object.__setattr__(self, "env", validate_env_map(self.env))
+        object.__setattr__(self, "copy_files", validate_copy_files(self.copy_files))
         object.__setattr__(self, "setup_commands", _tuple_validated(self.setup_commands, validate_setup_command, "setup_commands"))
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "schema": self.schema,
             "id": self.id,
             "description": self.description,
@@ -255,6 +257,9 @@ class EnvBaseSpec:
             "env": dict(sorted(self.env.items())),
             "setup_commands": list(self.setup_commands),
         }
+        if self.copy_files:
+            out["copy_files"] = dict(sorted(self.copy_files.items()))
+        return out
 
 
 @dataclass(frozen=True)
@@ -376,6 +381,7 @@ def load_base(root: Path, base_id: str) -> EnvBaseSpec:
         apt_packages=tuple(raw.get("apt_packages", ())),
         pip_packages=tuple(raw.get("pip_packages", ())),
         env=dict(raw.get("env", {})),
+        copy_files=dict(raw.get("copy_files", {})),
         setup_commands=tuple(raw.get("setup_commands", ())),
     )
     if spec.id != base_id:
@@ -515,10 +521,21 @@ class ComposableEnvSpec:
 
     def spec_hash(self, root: Path | None = None) -> str:
         """Deterministic SHA-256 digest over resolved base, packs, overlays, target_os, and gpus."""
-        base_spec, pack_specs = self.resolve(root)
+        base_root = Path(root) if root is not None else data_root()
+        base_spec, pack_specs = self.resolve(base_root)
+        base_dict = base_spec.to_dict()
+        if base_spec.copy_files:
+            base_copy_hashes: dict[str, str] = {}
+            root_resolved = base_root.resolve()
+            for rel_src in sorted(base_spec.copy_files):
+                candidate = (root_resolved / rel_src).resolve()
+                if not candidate.is_relative_to(root_resolved) or not candidate.is_file():
+                    raise FileNotFoundError(f"base copy_files source missing or outside root: {rel_src!r}")
+                base_copy_hashes[rel_src] = _sha256_file(candidate)
+            base_dict["copy_files_sha256"] = base_copy_hashes
         payload = {
             "schema": COMPOSABLE_SCHEMA,
-            "base": base_spec.to_dict(),
+            "base": base_dict,
             "packs": [p.to_dict() for p in pack_specs],
             "benchmark_overlay": (
                 self.benchmark_overlay.to_dict()
@@ -588,6 +605,7 @@ class ComposableEnvSpec:
                 env=base_spec.env,
                 apt_packages=base_spec.apt_packages,
                 pip_packages=base_spec.pip_packages,
+                copy_files=base_spec.copy_files,
                 setup_commands=base_spec.setup_commands,
             )
 
@@ -809,6 +827,15 @@ class LocalImageBuilder:
                 return f"{self.repo_name}@{cached_id}"
 
         prebuilt_ref = None if force else self._probe_prebuilt_base(spec)
+        base_spec, _ = spec.resolve(self.root)
+        base_copy_resolved: dict[str, Path] = {}
+        if not prebuilt_ref and base_spec.copy_files:
+            root_resolved = self.root.resolve()
+            for rel_src in sorted(base_spec.copy_files):
+                cand = (root_resolved / rel_src).resolve()
+                if not cand.is_relative_to(root_resolved) or not cand.is_file():
+                    raise FileNotFoundError(f"base copy_files source missing or outside root: {rel_src!r}")
+                base_copy_resolved[rel_src] = cand
         dockerfile_text = spec.render_dockerfile(self.root, prebuilt_base_ref=prebuilt_ref)
         build_env = {**os.environ, "DOCKER_BUILDKIT": "1"}
 
@@ -818,6 +845,8 @@ class LocalImageBuilder:
             ctx_stage.mkdir(parents=True, exist_ok=True)
             dockerfile_path = tmp_path / "Dockerfile"
             dockerfile_path.write_text(dockerfile_text, encoding="utf-8")
+            if base_copy_resolved:
+                _stage_copy_files(ctx_stage, base_copy_resolved)
             if resolved_copy_files:
                 _stage_copy_files(ctx_stage, resolved_copy_files)
             cmd = [self.docker, "build", "-t", tag, "-f", str(dockerfile_path)]
