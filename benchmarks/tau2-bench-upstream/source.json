@@ -1,0 +1,11 @@
+{
+  "asset_file": "data/tau2/domains/airline/tasks.json",
+  "asset_sha256": "ccd8ba737b4cc371415af70151187788f728d6108d0916e73bb4317b40542052",
+  "benchmark_id": "tau2-bench-upstream",
+  "license": "MIT",
+  "location": "git+https://github.com/sierra-research/tau2-bench",
+  "probe_mode": "t0-ondemand-hash-pinned",
+  "revision": "768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
+  "tasks_count": 1,
+  "tasks_sha256": "d226e7fab9c17192ad7cd85fda60872adca6cfb2f807e6cf612a7f73ffa05103"
+}

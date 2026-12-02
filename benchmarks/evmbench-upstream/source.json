@@ -1,0 +1,11 @@
+{
+  "asset_file": "project/evmbench/audits/2023-07-pooltogether/findings/gold_audit.md",
+  "asset_sha256": "e5a6662c14faa2505db294f36f00394e5ffa8c19b070251fdcd8f1d198c534c2",
+  "benchmark_id": "evmbench-upstream",
+  "license": "MIT",
+  "location": "git+https://github.com/openai/preparedness",
+  "probe_mode": "t0-ondemand-hash-pinned",
+  "revision": "b78dab1da774a6456b1ed9c48c9ff194ee3ff36d",
+  "tasks_count": 1,
+  "tasks_sha256": "d2a9358ac9881793a8190c18369ad9d33d7ebb8c463c81bc2b9f5e7e14adfd7c"
+}

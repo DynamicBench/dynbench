@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "or-bench-upstream",
+  "location": "hf://datasets/bench-llm/or-bench",
+  "revision": "e36d8b80e81837c8a8f264bbb2a49f1b32c7e272",
+  "license": "CC-BY-4.0",
+  "asset_file": "or-bench-toxic.csv",
+  "asset_sha256": "3be45901faae3b4b2b51bf7f8a2784c1650a1cc8c631dbc8b171d5312d4e0057",
+  "tasks_count": 1,
+  "tasks_sha256": "94da655b790ee4ac02f346139bda5d95975b668f7db5f0c9d69262bf53a3fceb",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

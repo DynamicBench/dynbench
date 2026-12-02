@@ -1,0 +1,112 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "osworld",
+    "bridge_command": [
+      "${DYNBENCH_NATIVE}/OSWorld/.venv/bin/python"
+    ],
+    "flavor": "osworld",
+    "os": "linux",
+    "package_root": "${DYNBENCH_NATIVE}/OSWorld",
+    "required_layer": "linux-base",
+    "task_root": "${DYNBENCH_NATIVE}/OSWorld/evaluation_examples/examples"
+  },
+  "agent_steps": 0,
+  "benchmark": "osworld",
+  "environment": {
+    "boot_to_ready_s": 15.5,
+    "class": "LinuxVM",
+    "container_id": "1df25e6e35925b9c7ebc6b7ccef91b4bdb1620c21ecf10578dc04af68a04df45",
+    "desktop_ready_check": null,
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "linux",
+    "guest_channel": {
+      "endpoint": "http://127.0.0.1:39965",
+      "kind": "http-guest-server"
+    },
+    "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+    "layers": [
+      {
+        "bytes": 24460197888,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "linux-base",
+        "sha256": "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:39965",
+        "viewer": "127.0.0.1:50491"
+      }
+    },
+    "os": "linux",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 4
+    },
+    "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+    "runtime_image_id": "sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+    "started_at": "2026-10-29T16:55:56.492776+00:00",
+    "task_overlay": {
+      "backing": "/layers/linux-base/disk.qcow2",
+      "chain": [
+        "linux-base"
+      ],
+      "virtual_size": 53687091200
+    },
+    "verifier_channel_ready_s": 15.5
+  },
+  "final_action": null,
+  "generated_at": "2026-10-29T16:55:56.492761+00:00",
+  "instruction_sha256": "4b5497349b4c66fb85025100ccbde6375828e0843c0c3ac586f6d587b10d0dae",
+  "mode": "oracle_control",
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "oracle": {
+    "commands_sha256": "aa8f1b7fd7a3040fd416ec3b42af1f31dff4320fc4551e94ff619d2f4868b7cc",
+    "returncodes": [
+      0
+    ]
+  },
+  "passed": true,
+  "reference_in_model_input": false,
+  "run_id": "20261029T165520-e0df059f-28a-652b24-oracle",
+  "schema": "dynbench-desktop-episode/v3",
+  "setup": {
+    "config_steps": 2,
+    "duration_s": 7.34,
+    "ok": true,
+    "phase": "setup"
+  },
+  "steps": [],
+  "task_id": "e0df059f-28a6-4169-924f-b9623e7184cc",
+  "task_sha256": "ca31d4c328762d39d54be11e874732edb86795a046170a8a605f3130ddbd1d78",
+  "task_source": "os/e0df059f-28a6-4169-924f-b9623e7184cc.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "verifier": {
+    "detail": {
+      "conj": null,
+      "duration_s": 6.4,
+      "funcs": "exact_match"
+    },
+    "error": null,
+    "implementation": "osworld official evaluator (osworld getters+metrics via bridge)",
+    "passed": true,
+    "score": 1.0
+  },
+  "wall_s": 31.1
+}

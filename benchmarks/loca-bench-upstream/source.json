@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "loca-bench-upstream",
+  "location": "git+https://github.com/hkust-nlp/LOCA-bench",
+  "revision": "8b6fac49d9edd92922593e703b74ea255357c3ec",
+  "license": "MIT",
+  "asset_file": "gem/envs/course_assistant_s2l/files/students_info.json",
+  "asset_sha256": "8d1d71566201cb27a8f20873a859f16c90860d86cab8dbcb49e2118552a45178",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "734679ef419750fbcb012663f99a0c413ca4e0690ebc6b947a88b4a233287447"
+}

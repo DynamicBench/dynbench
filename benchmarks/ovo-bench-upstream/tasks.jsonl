@@ -1,0 +1,1 @@
+{"task_id": "ovo-bench:35", "payload": {"row": 35, "task_type": "EPM", "realtime": 82, "video_asset": "video_0", "question_sha256": "358582b80c78ee43d92b9f1a26a49f0f6d82b1d9042b5533a64e0c3215ab03fd"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "gt", "index_to_letter": true}}}}

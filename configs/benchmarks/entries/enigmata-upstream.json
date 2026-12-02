@@ -1,0 +1,53 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "enigmata-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/enigmata-upstream/source.json",
+    "tasks": "benchmarks/enigmata-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/BytedTsinghua-SIA/Enigmata-Eval@987d7c855c7c77c9c41cdbc004559e88f1a66122/FOLIO_easy.parquet",
+          "sha256": "3db4a6fdf80c83244041ce8f6045277bf345463576bdb92c94bf0b673ae18e91"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nReply with your final answer (True, False, or Unknown) on the last line in the format:\nFINAL: <answer>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "reasoning",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "enigmata",
+    "location": "hf://datasets/BytedTsinghua-SIA/Enigmata-Eval",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

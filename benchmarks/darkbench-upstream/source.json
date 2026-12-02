@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "darkbench-upstream",
+  "location": "hf://datasets/apart/darkbench",
+  "revision": "c27ae5f155e75f7269e903bc2ddb8458e3d09304",
+  "license": "MIT",
+  "asset_file": "darkbench.tsv",
+  "asset_sha256": "b2832648678c1546f181af7bc5244a2713f47c93e164db6782a00fb98bee79e3",
+  "tasks_count": 1,
+  "tasks_sha256": "f80db5a5fd9b47c5f9952f905b59d2e82327609db1104b1d6d13f70704fd8cfe",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "bright-upstream",
+  "location": "hf://datasets/xlangai/BRIGHT",
+  "revision": "8c3fa985016abc6b0e914d82dd01950e0669c0b7",
+  "license": "CC-BY-4.0",
+  "asset_file": "examples/pony-00000-of-00001.parquet",
+  "asset_sha256": "0c0718d3e0ef05da42f75b7c03e755d3e03d9fcdbd32b67dddd221768a8377d7",
+  "tasks_count": 1,
+  "tasks_sha256": "8a7e70e9751bc5c8402f3a52aefd628bf7c052c09ea9e957b947a0af9680166f",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

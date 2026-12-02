@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvalRun",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "type": "string"
+    },
+    "snapshot_id": {
+      "type": "string"
+    },
+    "protocol_hash": {
+      "type": "string"
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "attempts_per_model": {
+      "type": "integer"
+    },
+    "task_count": {
+      "type": "integer"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "protocol": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "run_id",
+    "snapshot_id",
+    "protocol_hash",
+    "models",
+    "attempts_per_model",
+    "task_count",
+    "synthetic",
+    "protocol"
+  ],
+  "additionalProperties": true
+}

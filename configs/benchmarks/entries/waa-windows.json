@@ -1,0 +1,25 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "waa-windows",
+    "task_kind": "desktop",
+    "provenance": "upstream",
+    "desktop_config": "configs/platforms/desktop.json",
+    "adapter": "waa",
+    "upstream_repo": "https://github.com/microsoft/WindowsAgentArena",
+    "upstream_commit": "eb220c4dcf64babefc1bfc287edda91ab04132ed",
+    "default_limit": 1,
+    "environment": "windows",
+    "tags": [
+      "desktop",
+      "windows"
+    ]
+  },
+  "upstream": {
+    "family": "windows-agent-arena",
+    "location": "git+https://github.com/microsoft/WindowsAgentArena",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

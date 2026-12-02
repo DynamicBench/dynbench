@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "os-atlas-upstream",
+  "location": "hf://datasets/OS-Copilot/OS-Atlas-data",
+  "revision": "e3a4c90c5f6129c25efdaa0671b08a11f7cb8f3f",
+  "license": "Apache-2.0",
+  "asset_file": "mobile_domain/uibert_raw.json",
+  "asset_sha256": "be4691b2dddec82dd67d0b6b297d3e928f294ecd4036f1361a46b4b602de0382",
+  "media_file": "mobile_domain/UIBert.zip#screenshots/60295.jpg",
+  "media_sha256": "316269635909a3a2cbaef4cbbe9de88dc2c87b975998f4fe644ddaa019dfee55",
+  "tasks_count": 1,
+  "tasks_sha256": "5552e78269a235220c179cb45bbca214dcff547c04aa36b0ea225988a8d07262",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

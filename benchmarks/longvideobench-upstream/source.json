@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "longvideobench-upstream",
+  "location": "hf://datasets/longvideobench/LongVideoBench",
+  "revision": "60d1c89c1919a198b73be39c2babb213b29d6a5c",
+  "license": "CC-BY-NC-SA-4.0",
+  "asset_file": "validation-00000-of-00001.parquet",
+  "asset_sha256": "5f370287edbfb9875562b116686d50208d0d40615f5b407f970448868b6bc108",
+  "media_file": "hf://datasets/lccshunli/LongVideoBench@a8be12cb0a7caa0ce998c996783ec2fdbe38be4d/videos/videos/3ZRVpYPFOl0.mp4",
+  "media_sha256": "26a3f8a38f6b06bde3f07a4717f7ce35042346e7e5c783971e82b91fc9679086",
+  "tasks_count": 1,
+  "tasks_sha256": "055a0cc00b9d62b161c1f13f894fcc69ed1498dd1276ffcbd24f610ff4802937",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "codeelo-upstream",
+  "location": "hf://datasets/Qwen/CodeElo",
+  "revision": "45a2cbba03bd9d20fbca040c2f7da91b2594c444",
+  "license": "Apache-2.0",
+  "asset_file": "test.json",
+  "asset_sha256": "217a19639a30b8f5028a7d6d246781957dc76c028a86f6a994d69f8e0a068c70",
+  "probe_mode": "t0-docker-program-ondemand",
+  "tasks_count": 1,
+  "tasks_sha256": "01e00a536820d7b619366e8a1023d24823dab74d74476779ba11d0e2d85f953c"
+}

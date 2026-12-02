@@ -1,0 +1,70 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmsi-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mmsi-bench-upstream/source.json",
+    "tasks": "benchmarks/mmsi-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/RunsenXu/MMSI-Bench@ec7c92bfaf7728fcca1d61e3e224e190af309436/MMSI_Bench.parquet",
+          "sha256": "72a9c94699ca88f3eba79f330ab28965ee537bccd7cbf563265982a6ff8b74b4",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "images"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "spatial"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "mmsi-bench",
+    "location": "hf://datasets/RunsenXu/MMSI-Bench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

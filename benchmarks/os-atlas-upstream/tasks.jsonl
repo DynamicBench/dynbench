@@ -1,0 +1,1 @@
+{"task_id": "os-atlas:probe-0", "payload": {"row": 0, "image_asset": "screenshot_0", "instruction_sha256": "ddfc0cdbbe68ace16e98a099dcdc84c418f64295fee04ead54a97d7ffd4f2491"}, "reference": {"answer": {"from": {"asset": "annotations", "row": "payload.row", "column": ["elements", 0, "bbox"]}}}}

@@ -1,0 +1,63 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "aa-omniscience-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/aa-omniscience-upstream/source.json",
+    "tasks": "benchmarks/aa-omniscience-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "composition": {
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/aa-omniscience-upstream/grader_template.txt",
+          "sha256": "063c04ea798f91c4706c050b66a721afc77a458b12d8f0d72286d4b0eee8a3ee"
+        },
+        "fields": {
+          "question": "payload.question",
+          "target": "reference.answer"
+        },
+        "verdict": {
+          "format": "letter",
+          "pass": [
+            "A"
+          ],
+          "fail": [
+            "B",
+            "C"
+          ]
+        }
+      }
+    },
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "note": "judge model grades factual answers"
+      }
+    },
+    "tags": [
+      "upstream",
+      "knowledge",
+      "judge",
+      "text",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "aa-omniscience",
+    "location": "hf://datasets/ArtificialAnalysis/AA-Omniscience-Public-v1.1",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

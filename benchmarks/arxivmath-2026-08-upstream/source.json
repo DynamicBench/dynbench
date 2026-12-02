@@ -1,0 +1,301 @@
+{
+  "attribution": "MathArena, ArXivMath August 2026. Selected problems and answers reproduced unchanged.",
+  "benchmark_id": "arxivmath-2026-08-upstream",
+  "dataset": "https://huggingface.co/datasets/MathArena/arxivmath-0826",
+  "file": "data/train-00000-of-00001.parquet",
+  "license": "CC-BY-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "papers": {
+    "1": {
+      "authors": "Victor Armegioiu",
+      "source": "2608.00234",
+      "title": "Delayed Dissipation for Two-Dimensional Vortex Sheets"
+    },
+    "2": {
+      "authors": "Ankan Sadhu",
+      "source": "2608.01606",
+      "title": "An improved upper bound for the Zarankiewicz number z(43;2) <= 294 via structural rigidity, including hexary packing number pa(5;6) = 31"
+    },
+    "3": {
+      "authors": "Guolin Qin; Weicheng Zhan",
+      "source": "2608.01683",
+      "title": "Smooth Failure of Boundary Unique Continuation for Harmonic Functions"
+    },
+    "4": {
+      "authors": "Jiachen Hu; Han Zhong",
+      "source": "2608.02538",
+      "title": "Interaction Is Not Necessary for Order-Optimal 1-Bit Mean Estimation"
+    },
+    "5": {
+      "authors": "Alexander Perry",
+      "source": "2608.03684",
+      "title": "The period-index conjecture is false"
+    },
+    "7": {
+      "authors": "Benju Wang; Zhenzhen Lou; Jinlong Shu",
+      "source": "2608.05947",
+      "title": "On a spectral booksize problem fo non bipartite graphs"
+    },
+    "9": {
+      "authors": "Tuomo Valtonen",
+      "source": "2608.06920",
+      "title": "Classification of Symmetric Hadamard Matrices Up to Order 32"
+    },
+    "10": {
+      "authors": "William Linz; Linyuan Lu; Zhiyu Wang",
+      "source": "2608.07375",
+      "title": "Maximum spread of $K_{s,t}$-minor-free graphs II: the non-admissible cases"
+    },
+    "11": {
+      "authors": "Jiahui Huang; Matthew Satriano",
+      "source": "2608.07836",
+      "title": "The dimension threshold for Batyrev's non-negativity conjecture on stringy Hodge numbers"
+    },
+    "12": {
+      "authors": "Pierre Lissy",
+      "source": "2608.08041",
+      "title": "Optimal cost of fast boundary controls for the one-dimensional heat equation"
+    },
+    "13": {
+      "authors": "Bernardo Subercaseaux; Benjamin Przybocki",
+      "source": "2608.08421",
+      "title": "A SAT Attack on Tarski's High School Algebra Problem"
+    },
+    "14": {
+      "authors": "Pengfei Huang",
+      "source": "2608.08450",
+      "title": "Tangent discontinuity in the oper stratification of de Rham moduli spaces"
+    },
+    "15": {
+      "authors": "Jitendra Prajapati",
+      "source": "2608.08478",
+      "title": "A counterexample to the Etzion-Silberstein conjecture"
+    },
+    "16": {
+      "authors": "Mingfeng Chen; Andreas Seeger; Rajula Srivastava; Niclas Technau",
+      "source": "2608.09009",
+      "title": "Sharp Bounds for Rational Points Near Space Curves"
+    },
+    "17": {
+      "authors": "Jannik Daun; Birgit Jacob",
+      "source": "2608.09407",
+      "title": "On the Hautus test for exact observability of normal semigroups"
+    },
+    "18": {
+      "authors": "Pieter Belmans; James Hotchkiss",
+      "source": "2608.09436",
+      "title": "The hyperk\u00e4hler period-index conjecture is false"
+    },
+    "19": {
+      "authors": "Jaan Allikvere",
+      "source": "2608.09983",
+      "title": "The edge multiset dimension of hypercubes"
+    },
+    "20": {
+      "authors": "Shibing Chen; Yong Liu; Juncheng Wei; Wen Yang",
+      "source": "2608.10501",
+      "title": "Nonradial stable solutions near the Joseph--Lundgren threshold"
+    },
+    "21": {
+      "authors": "Tan \u00d6zalp",
+      "source": "2608.11326",
+      "title": "Canonical equivalence relations on $\\mathrm{FIN}^{[\\infty]}_2$"
+    },
+    "22": {
+      "authors": "Yifan Jing; Shukun Wu",
+      "source": "2608.11726",
+      "title": "Kakeya sets and dimension compression in compact Lie groups"
+    },
+    "23": {
+      "authors": "Hongjun Guo; Dongyuan Xiao; Maolin Zhou",
+      "source": "2608.11956",
+      "title": "Sharp logarithmic corrections for a strong-weak Lotka-Volterra competition system"
+    },
+    "24": {
+      "authors": "Ryan O'Loughlin; Jani Virtanen",
+      "source": "2608.12579",
+      "title": "A Counterexample to the Gau--Wang--Wu Conjecture on Partial Isometries"
+    },
+    "25": {
+      "authors": "Toma\u017e Prosen",
+      "source": "2608.13080",
+      "title": "Local and quasilocal conservation laws of three-state IRF cellular automata and their quantum deformations"
+    },
+    "26": {
+      "authors": "John Jasper; Dustin G. Mixon",
+      "source": "2608.13539",
+      "title": "HRT counterexamples with exponential tails"
+    },
+    "27": {
+      "authors": "Karl Christ; Xiang He; Ilya Tyomkin",
+      "source": "2608.14080",
+      "title": "Scrollar invariants of singular curves on toric surfaces"
+    },
+    "28": {
+      "authors": "Kostiantyn Tolmachov",
+      "source": "2608.14340",
+      "title": "Gluing parabolic character sheaves"
+    },
+    "29": {
+      "authors": "Xidan Song; Ruifeng Cao",
+      "source": "2608.14695",
+      "title": "Exact Ordered Ruzsa-Szemeredi Numbers for Matchings of Size Two"
+    },
+    "30": {
+      "authors": "Yuhang Liu",
+      "source": "2608.14862",
+      "title": "On the Positivity of the Products of Positive Primitive Forms"
+    },
+    "31": {
+      "authors": "Jinbi Zhang",
+      "source": "2608.15031",
+      "title": "Non-standard derived equivalences over arbitrary fields"
+    },
+    "32": {
+      "authors": "Daren Dong",
+      "source": "2608.15431",
+      "title": "Singular-weight Conway-invariant Jacobi forms of index four"
+    },
+    "33": {
+      "authors": "Feifan Gong; Kehua Wang; Wei Wang",
+      "source": "2608.15733",
+      "title": "On the Spectral Determination of Complements of \\(T\\)-shape Trees"
+    },
+    "34": {
+      "authors": "Seyed Hassan Alavi; Ashraf Daneshkhah; Martin W. Liebeck; Cheryl E. Praeger",
+      "source": "2608.16412",
+      "title": "A new flag-transitive linear space"
+    },
+    "35": {
+      "authors": "Frank Gounelas; Christian Liedtke",
+      "source": "2608.17953",
+      "title": "Symmetric Differentials on K3 Surfaces"
+    },
+    "36": {
+      "authors": "Avik Chakravarty; Daeboem Choi; Shengjing Xu",
+      "source": "2608.18054",
+      "title": "Counterexamples to Sato's Weak F-Equivalence Conjecture and a Gorenstein Refinement"
+    },
+    "37": {
+      "authors": "Benjy Firester; Raphael Tsiamis",
+      "source": "2608.18074",
+      "title": "On Chern's conjecture for minimal submanifolds of the sphere"
+    },
+    "38": {
+      "authors": "Wanjing Tang",
+      "source": "2608.18499",
+      "title": "Essential spectra and eigenvalue asymptotics of Fourier blocks of the elastic Neumann-Poincar\u00e9 operator on tori"
+    },
+    "39": {
+      "authors": "Stefano Coniglio; Fabio Furini; Ivana Ljubi\u0107; Pablo San Segundo; Johannes Th\u00fcerauf; Emiliano Traversi",
+      "source": "2608.18769",
+      "title": "An Integer Programming Approach to Compute Lower Bounds for Ramsey Numbers Using Circulant Graphs"
+    },
+    "40": {
+      "authors": "Boris Shapiro",
+      "source": "2608.19733",
+      "title": "Real polynomials with given multiplicities of real roots: Complete conjectural description of homology"
+    },
+    "41": {
+      "authors": "Yun-Heng Du; Song-Yan Xie",
+      "source": "2608.20216",
+      "title": "Sharp Summability of Nevanlinna Defects for Finite-Lower-Order Holomorphic Curves"
+    },
+    "42": {
+      "authors": "J. Huang; F. Sukochev; A. Tomskova",
+      "source": "2608.20933",
+      "title": "A Schur Multiplier with Unequal Operator and Completely Bounded Norms on $S_4$"
+    },
+    "43": {
+      "authors": "Mirel Caib\u00e3r; Andrea Loi",
+      "source": "2608.21911",
+      "title": "Complex Hyperbolic Immersions of Cheng--Yau Metrics on Thullen Domains"
+    },
+    "44": {
+      "authors": "Daming Cao",
+      "source": "2608.21991",
+      "title": "Tight Weighted Second-Order Asymptotics for the Wyner--Ahlswede--K\u00f6rner Problem Under Regular Posterior Geometry"
+    },
+    "45": {
+      "authors": "Bj\u00f8rn Kjos-Hanssen; Travis Rivera Petit",
+      "source": "2608.22271",
+      "title": "Exact versus unique nondeterministic automatic complexity"
+    },
+    "46": {
+      "authors": "Kenta Noguchi",
+      "source": "2608.22814",
+      "title": "Congruence classes of monodromies of even triangulations"
+    },
+    "47": {
+      "authors": "Zhenduo Wen; Amin Gohari; Mich\u00e8le Wigger",
+      "source": "2608.23465",
+      "title": "Exact Rate Exponent Tradeoff for New Classes of Distributed Hypothesis Testing Problems"
+    },
+    "48": {
+      "authors": "Ken Vandermeersch",
+      "source": "2608.23702",
+      "title": "Nilpotent groups with Dehn function $n^2 \\log n$"
+    },
+    "49": {
+      "authors": "Zhaoyang Ma; Shufei Wu; Qinghou Zeng",
+      "source": "2608.24095",
+      "title": "Sharp Bisection Bounds for Digraphs"
+    },
+    "50": {
+      "authors": "Jenia Tevelev",
+      "source": "2608.25031",
+      "title": "Log MMP Constraints on Curves with Cuspidal Singularities"
+    },
+    "51": {
+      "authors": "Yalin Sun; Cheng Xing; Ruiwei Xu",
+      "source": "2608.25330",
+      "title": "New non-quadratic Euclidean complete affine maximal type hypersurfaces via Calabi affine geometry"
+    },
+    "52": {
+      "authors": "Bochao Kong",
+      "source": "2608.25447",
+      "title": "Tautological Pushforwards of Hilbert Schemes of Points on Curves and Surfaces"
+    },
+    "53": {
+      "authors": "Ryoichiro Noda",
+      "source": "2608.25471",
+      "title": "Exact Hausdorff measures and fine geometry of collisions of independent Markov processes"
+    },
+    "54": {
+      "authors": "Kaimin Cheng",
+      "source": "2608.25899",
+      "title": "Sharp extremal asymptotics for Cusick's sum-of-digits bias at fixed Hamming weight"
+    },
+    "55": {
+      "authors": "Lingyuan Ye; Yiqi Xu",
+      "source": "2608.26874",
+      "title": "Failure of Higher-Order Truth within Intuitionistic Propositional Logic"
+    },
+    "56": {
+      "authors": "Subhadip Dey; Miko\u0142aj Fr\u0105czyk; Sebastian Hurtado",
+      "source": "2608.27274",
+      "title": "On some aspects of discrete groups acting ergodically on the boundary"
+    },
+    "57": {
+      "authors": "Martin Kassabov; J. M. Landsberg; Victor Souza; Philip Speegle",
+      "source": "2608.27434",
+      "title": "Disjoint and nearly disjoint sums of matrix multiplication tensors and their centroids"
+    }
+  },
+  "protocol": "Single text response graded by math-expr; not the official tool-enabled MathArena run with an LLM judge.",
+  "revision": "977a3a0083198e11ac4f20fe79288351cebd6281",
+  "selection": {
+    "dropped_reason": "math-expr controls did not reject wrong answers",
+    "dropped_rows": [
+      6,
+      8
+    ],
+    "rows": 55,
+    "rows_total": 57,
+    "strategy": "all rows with math-expr-compatible golds"
+  },
+  "sha256": "a635931866406bbe7eb5cee8a4e47e188634b3c25b0b0b83dc06d36435e75609",
+  "split": "train (the only split)",
+  "task_count": 55,
+  "tasks_sha256": "7ee274a0fb00a58dd8b16ffa86abbcb4d2fec66edfc99497d4980305a9a87a75"
+}

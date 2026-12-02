@@ -1,0 +1,12 @@
+{
+  "id": "macos-finder-rename-folder-001",
+  "instruction": "In Finder, rename the folder \"Drafts\" in the Documents folder to \"Final\". Keep its contents.",
+  "source": "ported from OSWorld os/e0df059f-28a6-4169-924f-b9623e7184cc (rename in the file manager; Finder analogue); DynBench port, not an official MacArena task",
+  "setup": [
+    "rm -rf ~/Documents/Drafts ~/Documents/Final; mkdir -p ~/Documents/Drafts && printf 'keep\\n' > ~/Documents/Drafts/notes.txt"
+  ],
+  "check": {
+    "command": "if [ -f ~/Documents/Final/notes.txt ] && [ ! -e ~/Documents/Drafts ]; then echo RENAMED; else echo NOT_RENAMED; fi",
+    "expect_stdout": "RENAMED"
+  }
+}

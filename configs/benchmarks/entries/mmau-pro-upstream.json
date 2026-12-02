@@ -1,0 +1,76 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmau-pro-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mmau-pro-upstream/source.json",
+    "tasks": "benchmarks/mmau-pro-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/gamma-lab-umd/MMAU-Pro@b8516c217464d53be36d6dc334fda3cd578ed103/test.parquet",
+          "sha256": "6a0d3d5ded7ea0ced0aa73365a75804a9eeec19db00216890b2349975d097c97",
+          "row_groups": [
+            0
+          ]
+        },
+        "audio_0": {
+          "source": "hf://datasets/gamma-lab-umd/MMAU-Pro@b8516c217464d53be36d6dc334fda3cd578ed103/data.zip",
+          "zip_member": "data/41e6dbee-18f3-40bf-9288-6609ce64f043.wav",
+          "sha256": "ecff78426f9b89b0085b1c3a2a6ef3791223e3769378297b0f9812e4333c913b"
+        }
+      },
+      "inputs": {
+        "template": "Listen to the audio clip and answer the question by choosing one of the options below.\n\nQuestion: {question}\n\nOptions:\n- {choices}\n\nReply with the exact chosen option text on the last line in the format:\nFINAL: <option>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "choices": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "choices",
+            "join": "\n- "
+          }
+        },
+        "audio": [
+          "payload.audio_asset"
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "audio"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "audio"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "mmau-pro",
+    "location": "hf://datasets/gamma-lab-umd/MMAU-Pro",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-4.0"
+  }
+}

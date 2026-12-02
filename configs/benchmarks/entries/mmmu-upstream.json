@@ -1,0 +1,72 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmmu-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mmmu-upstream/source.json",
+    "tasks": "benchmarks/mmmu-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/MMMU/MMMU@876ce5cb130f7f7e290ce4d9984357737d4db5cf/Energy_and_Power/dev-00000-of-00001.parquet",
+          "sha256": "7dce43662be6b4dce89e982bd5950a24396f1e039d3f0cfba0bf0b710f699b2a"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nOptions:\n{options}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "options": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "options",
+            "format_options": true
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "image_1"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "mmmu",
+    "location": "hf://datasets/MMMU/MMMU",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

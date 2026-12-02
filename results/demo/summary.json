@@ -1,0 +1,1862 @@
+{
+  "schema_version": 1,
+  "run_id": "mmlu-pro-demo",
+  "created_at": "2026-10-22T15:15:11.531499+00:00",
+  "snapshot_id": "mmlu_pro-53eccdad70ee3a25",
+  "protocol_hash": "6f0f069f5a731d5aaaf68546f08e471206c4134e2074b9365e34165d96eafc53",
+  "synthetic": true,
+  "verification_level": "local_unverified",
+  "official_leaderboard_eligible": false,
+  "model_identities": [
+    {
+      "config_id": "demo_alpha",
+      "declared_revision": "mock-v1",
+      "family": "synthetic",
+      "identity_status": "synthetic",
+      "requested_model": "synthetic-alpha"
+    },
+    {
+      "config_id": "demo_beta",
+      "declared_revision": "mock-v1",
+      "family": "synthetic",
+      "identity_status": "synthetic",
+      "requested_model": "synthetic-beta"
+    }
+  ],
+  "source": {
+    "benchmark_id": "mmlu_pro",
+    "dataset": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
+    "revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+    "file": "data/test-00000-of-00001.parquet",
+    "sha256": "0e24a191921c2f453518a537a8b2117bd137e7714d4ef1565e9ba06c1ecb9ad8",
+    "license": "MIT",
+    "split": "test"
+  },
+  "sample": {
+    "strategy": "category_round_robin_sha256/v1",
+    "seed": 42,
+    "requested_size": 42,
+    "actual_size": 42,
+    "upstream_rows": 12032,
+    "exact_duplicate_rows_removed": 0,
+    "category_counts": {
+      "biology": 3,
+      "business": 3,
+      "chemistry": 3,
+      "computer science": 3,
+      "economics": 3,
+      "engineering": 3,
+      "health": 3,
+      "history": 3,
+      "law": 3,
+      "math": 3,
+      "other": 3,
+      "philosophy": 3,
+      "physics": 3,
+      "psychology": 3
+    },
+    "near_duplicate_review": "pending",
+    "diversity_quota_exception": "single-source pilot"
+  },
+  "protocol": {
+    "environment": "remote-text-api/no-tools/v1",
+    "grader": "rule/multiple_choice/v1",
+    "grader_config": {},
+    "max_output_tokens": 2048,
+    "pass_rule": "one valid final option equals the reference answer",
+    "prompt_template": "Answer this multiple-choice question. You may reason before answering.\nEnd your response with exactly: FINAL: <one option letter>.\n\nSubject: {category}\nQuestion: {question}\n{options}",
+    "reasoning_effort": null,
+    "runner": "direct_multiple_choice/v1",
+    "temperature": null,
+    "tools": []
+  },
+  "limitations": [
+    "Single-source pilot with unreviewed tasks; no official SOTA-Fail collection",
+    "Custom zero-shot protocol; not comparable with official benchmark scores",
+    "Synthetic outputs are pipeline tests, not model capability evidence"
+  ],
+  "models": {
+    "demo_alpha": {
+      "expected_attempts": 84,
+      "valid_attempts": 71,
+      "successes": 8,
+      "failures": 63,
+      "unscored": 8,
+      "not_run": 0,
+      "errors": 5,
+      "scored_coverage": 0.8452380952380952,
+      "success_fraction_of_all_planned_attempts": 0.09523809523809523,
+      "conditional_accuracy": 0.11267605633802817,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_complete": false,
+      "cost_usd": 0
+    },
+    "demo_beta": {
+      "expected_attempts": 84,
+      "valid_attempts": 74,
+      "successes": 10,
+      "failures": 64,
+      "unscored": 6,
+      "not_run": 0,
+      "errors": 4,
+      "scored_coverage": 0.8809523809523809,
+      "success_fraction_of_all_planned_attempts": 0.11904761904761904,
+      "conditional_accuracy": 0.13513513513513514,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_complete": false,
+      "cost_usd": 0
+    }
+  },
+  "tasks": [
+    {
+      "problem_id": "mmlu_pro:test:2848",
+      "revision_hash": "c7e6659eef05396bc92795d5ee4f17b90345dda4471d5c6f39dcc04e3a193ef8",
+      "category": "biology",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "43570af052934dc3b8199ccb97fbf93e",
+            "ab22d57e462f47f1aa3a1ed07fe5cfb6"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "3a4fb3f2dd364c77a40c5df26ecbd20f",
+            "a4b75ad64a064e79a303067f4e095f01"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:167",
+      "revision_hash": "c6b83a1b9ef3cb44abd73c79ec233efa3fc3f8fa47128fef5ad96cd9831787b6",
+      "category": "business",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 0,
+          "successes": 0,
+          "failures": 0,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "cc85bfaa5fd6401294a55388651ed124",
+            "c6656f5d6f8d4cb7a662dfac8dfc9061"
+          ],
+          "returned_models": []
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "d9b095e658ee4382b37354e939a87ea0",
+            "db49d7d289cf47fb82f67f684138bfe2"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:4299",
+      "revision_hash": "245e6f5c083f02793b5a7d5c067405c3a40874e6a429faa3e12f946a1f9e73f6",
+      "category": "chemistry",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "8a749c43be374ac78d684e598fab2281",
+            "8f622c6e3c474b519bd1ccf810d87000"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 1,
+          "failures": 0,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "8acfca43dee6492cb271aa4e7decb06e",
+            "acfdf456bcc84061b55653ab5cff149f"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:10594",
+      "revision_hash": "f5c9036cd31c45177091bedd365dbf19aca2a3b43d2a8a4aa64be9eb7649ea58",
+      "category": "computer science",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "7c6f2aecf7984d04ab58c20ec359fcb5",
+            "894b7957add0449f8458cef8b6928658"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "db7437cf57fe44f9883a87a6ca61ec78",
+            "b2d1c8d2034649b3a98c66843de510a4"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:6951",
+      "revision_hash": "7ea605d927749eaf4f57c0d70108693d323c3861989d232a9b65eb7d08b492e3",
+      "category": "economics",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "9b8723a9ba39412b8a3574b3d2a73880",
+            "c911c6d6a7564a0dbb0dd0876e7c4951"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "929d2334d0be4306bf7cca5d898ea8eb",
+            "08ce81b1bfa746a1adc8c09bfebac157"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:11545",
+      "revision_hash": "4abd40246de82fc162bde18db1d2424361e6bb7a5ef334ce608022e8ba5d4730",
+      "category": "engineering",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "76214727398142b1be4d151bcfdfac01",
+            "640743af7cea43c0be2d410379566262"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "deb9d92ec1c248de8460cd2d2dcb9072",
+            "bf3578e1b23e4aa5a87404554fc0615d"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:6609",
+      "revision_hash": "2c3619c8aeeaff3af98d6aebccabc5024c2f43b2ba10cf429d278494854cbff6",
+      "category": "health",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "4036e88a5e2642298845817662a3b4de",
+            "09cd8232a0b74382aae830419cfd8666"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "155ca1290f3e42ce9060b25f38dc3a00",
+            "c4e1b6874c4b43b09dd31df9fc8a7946"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:4892",
+      "revision_hash": "a820db9f9ccf75bdace7ca31fdfdbec6a7fb88111bc887d8b1259685e9c9369d",
+      "category": "history",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "4203b900b409487eacc0c8bddfc28bef",
+            "95668e5b588242329a0923bb9d98aef6"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "b064e231971c4a6a8abb3b0f30a99eb6",
+            "15c0cebf63b24bef832bdf6fcf057abb"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:1330",
+      "revision_hash": "7f15b0f7194c9f40d3d5b1ce626cc30966a499d1359618b72be23dc35c4062f3",
+      "category": "law",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "8428b86fc0e54fa0a4a99609fc29bf7b",
+            "425f6ec0dad14852ae43d17303e7c7c4"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 1,
+          "failures": 0,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "e70789e9daa6456a8a91785d2d188df4",
+            "c0b86d7d435e42479ae72304810003db"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:8793",
+      "revision_hash": "3f2c377a784cb3f6fe2b3864990c7e22e5719be7478b2a3eed78161ffa511721",
+      "category": "math",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "211c3672b6934524a389579c16e556dd",
+            "70c36a4d3ec443249e49887afeb6d0ac"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "7377f3070d744c8db11322f665a51f2c",
+            "c4cd407d203145df9c7763aa874865f5"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:5203",
+      "revision_hash": "098621b68f9ed15f7b1611afd348657d83daa6bf9637631cc9367fb0a0493597",
+      "category": "other",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "52db5652dbdc4e8eacd02b7ef039f0e5",
+            "11aa2fc050ea4c5b87839abb3caa4c0d"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "8b4c0d8e4a28441daab9244f7c289f88",
+            "2dad1dd92cb74e39b58522ddac2699fc"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:11177",
+      "revision_hash": "76300567085cd90738bab35d13abcfd07229c09c00cf9b0265d08f65885a4c95",
+      "category": "philosophy",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "5d76a7768016496297fcc805f65f7e8a",
+            "03159351353344a4a4f3321de0bb77df"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "0a6bfcaa46e04c91bbc9f427108b18df",
+            "2c44de55d7c94b48845a558f5e0e880d"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:10286",
+      "revision_hash": "6d81d24fbe89e6239fc9e0eaef216a0db09027c95961658f85b3df303cd15590",
+      "category": "physics",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "1032ae3ec721478b81532bc42c189527",
+            "27e29b02f8d84d43acfac9aed4c76b07"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "20d6c16feb154787a8057d7baef2b97a",
+            "fca48fbf9e494f0a85acc5ab0a008a7d"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:2394",
+      "revision_hash": "a9659ca626bdb528f1c7fd606e4e291d7be400e810810819c12409fb6ecd6957",
+      "category": "psychology",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "ab83befc942747b1a169ffd1de1ff342",
+            "e40e4e9ed8cb402bbb926c147f3a656f"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "9109a2d1d8054e1aa286745ae8e672c3",
+            "253795cb750a43bbaa034d1bd688e2b5"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:3059",
+      "revision_hash": "cc43fc5d41fce98c20426d5d36e422c86d638903d56ed11bb40ba856a5e06316",
+      "category": "biology",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "7d37ec02b68e42a3894fc4244acfa4b1",
+            "602cee341c734a378b46ef68a7361520"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "f5090a1d42c2433896d1c3a1909ab9b8",
+            "dcae068300be4bab883d927cf831f45d"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:174",
+      "revision_hash": "8dab74abb7cb3f300eb5b3c657884f24ee270725d688a01f92791e0649161156",
+      "category": "business",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "d76a1b08d60b42a6b1b04c9417fec97b",
+            "47b9f6aa49fa494f939f2f742aab0b33"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "e7b657c6161d43f591071d375036809d",
+            "248fd220e8d0427eb903a22cd7e4199a"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:4598",
+      "revision_hash": "cd83829eddb374d701868dceb833474b9d43e5f760c681490b5327e9656efa2a",
+      "category": "chemistry",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "084211f7390349b096c070b522354d27",
+            "340f53bc81224f408d80f01f737225e6"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "5af76377c216444c9291e9bdaa8719f0",
+            "2d2633a89de74b46be93470c7b150181"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:10622",
+      "revision_hash": "1c7d75d5c86bfb274b74e951a407743059c021b3829bdc80d43a427513801298",
+      "category": "computer science",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 0,
+          "successes": 0,
+          "failures": 0,
+          "unscored": 2,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "7bacc0bc53eb4865a9a722377b748294",
+            "a9b3c5902cdf4fe88f2e344d8a4599ee"
+          ],
+          "returned_models": []
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "f739dd2935734d898d40d00e382bf18c",
+            "af5208598dbd425f8eb9dbcbc6960d91"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:7151",
+      "revision_hash": "3ba4cf8e9675fe99573b351b8d49447196f30caf64882cf6fea94980564922f9",
+      "category": "economics",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 2,
+          "failures": 0,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "96ff66b791f348ce96e3222df356e0ea",
+            "a7a0378bfbd24cbf96f6689d7646693c"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "783c609360854f3281e43351961ca302",
+            "36e3fe96ba6041bf9b791305bf113a80"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:11602",
+      "revision_hash": "be5ba7b15dd4cdbbfbe6481e8b316605a58581f93bdddb23c8a060772e86265a",
+      "category": "engineering",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "3e364ccd3cca4f39aa49426b7bddef55",
+            "bc2e42161ae4404cbb52bd34bec6a90b"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "5a70d6e19d944cbaafcbdb52840b03e9",
+            "ddd1e1145e7142b889de6dd001e456f1"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:6220",
+      "revision_hash": "b1843d57b1edeff4003954dcc9eea163220740c37648e54ea7c349347186e1f7",
+      "category": "health",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "d226855c30d448ccaae6fb1af96df87d",
+            "87a84f48c5f04b3e97b89fe9fdadc0ba"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "c22f6175d8484ef09dea7dbb265cc6fe",
+            "fcde3e26d4cc4e7dabc5a64bcffa5e55"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:4838",
+      "revision_hash": "6551b04595dda8fab6872384f0441a7401d1f196116d2851fdfe10dbc7aa909c",
+      "category": "history",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "0a636c80761d4d53b62e7e42ed354112",
+            "1ef4e069a7964aa4b9f3b2194b2db423"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "748f44509bb74915b910c3e37bf9ad4f",
+            "736e7f5c1f0c48168645fca6add0c89f"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:1373",
+      "revision_hash": "c21c878e7731ebd474b0c7627679fe66db18eb4519d9a534a3c3e84c55f8965b",
+      "category": "law",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "cf7f405789444e97a9bf322d895040b8",
+            "307d7ad6db4443c2907aab8268a2c542"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "37a59db2325c489b949b4d06bc308cb4",
+            "57d33738b29d47af8171addaddfd1c62"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:7975",
+      "revision_hash": "d890373c0ed0bafe5844fc39a194e016b61f1b6baf6f9baafa45d2ceb0ec4a13",
+      "category": "math",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "e137dc9d1ce145fa94fe1c9d2f75dfa8",
+            "9de718bca2b647de87f50f8fb0473b1b"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "d33af8f2a16c4f4ab541675cbe7c7f71",
+            "8cb4f34d871c40c896148c21e10ebcbb"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:5865",
+      "revision_hash": "f411c066c16bbd9ff6dee33fdf425279c5bce64c1621cdc2d65154f6fe9dd31f",
+      "category": "other",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "f306e9b0b89642e98cafc8cd8927fdc2",
+            "41c192a6827145409ec8a8924ed04b1b"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "cad6daa149554a77b25729e1b3c95fd3",
+            "9aab14605c374b108a49db9a0809446d"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:11161",
+      "revision_hash": "22a949f0c9cb8725085077b44cdb3fe304a5cc87478c140a09edbf37980e1428",
+      "category": "philosophy",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "a01db283cb4b48368966fae4570b01c4",
+            "b9ac35ce42cf4e2086ca9632f6fce6ce"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "5d9aac9551264b00979ef7e600af37d1",
+            "21a14705b42c4cf1add7122fba69bcc1"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:9420",
+      "revision_hash": "e6fb597f4ce9a5a8ae77dec028fa5b7241d9db7c692d6468890e45f542640c90",
+      "category": "physics",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "9db86b1dda874e4cb8d17b0666682376",
+            "440b24b2e0c747798a1d5cf806529f68"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "f79edf0d960d4cde9147397e1ea783cd",
+            "28d75714caa04a0fb834a9fc0f0d2772"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:2503",
+      "revision_hash": "1e1957276cebf73030e032ff2762952e7163ebf0140459190f03323d6a238133",
+      "category": "psychology",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "75f20073e86b4a73a8a8890e694c8795",
+            "0afc50b8f4a34cb4973159721292a5c1"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "e4e05c6be53342fcb328fdc1203d16d7",
+            "71e8ace05ce848288e6a5f23d28ada91"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:2858",
+      "revision_hash": "04a7b20162555ed0cbd3a4e2641c0b1437b38e9494bf0b7abe4456bc2706bea1",
+      "category": "biology",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "5adf17b606aa45c2a1ceb36ef1c2733d",
+            "cd49df90508745c287db2068432abe6c"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "4b7c3f5ba3ff476ba3c3c9817e009692",
+            "82e2962d8eb74bff943f9a7c14de88df"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:732",
+      "revision_hash": "d023a44ef6e1a5a3fa76c28cbd47e279482638b8b8cb18ae0e735023d1556a35",
+      "category": "business",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "2b38949fe3284c7abfb17545b912727a",
+            "0c78d565fe18482ea58a250750ec1efc"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "d53810af19bc49409f728f6eba48b7c7",
+            "2996bfa678e84550824b0af8da90bc7d"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:4205",
+      "revision_hash": "1bf98e18d29ec48d4b14e4c1dca475c0513eef0f8c74cd4384a428cbdfb925cc",
+      "category": "chemistry",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "ecec710a872f46baa2a0aacf799f7ee3",
+            "53deac60de504066b65d82c1aab40992"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "4f5793a753ae44d2af238d301056ff96",
+            "f6a80aa4a5824f09bd86f1e597988f79"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:10604",
+      "revision_hash": "d76a1a17393b386028d7438455f83496128d6f4f51a69bc75265ec615e40cce2",
+      "category": "computer science",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "f22f5e47ae2c4840be9984f51d7bb8f4",
+            "b901cafbabe74958af4cf21ea0801d05"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "176ffb98d5bf441a9eaf899e1df3d01b",
+            "4093099192324656bf441dca17f87efa"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:7243",
+      "revision_hash": "cee99b2952548bc744cd22bd66cb5440e255cc8ac20b680751b88f07e3f416f3",
+      "category": "economics",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "81d6c80c2f0f4de882c001e61012cd92",
+            "900623dda4de4774b97d7a178b82be28"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "07209aebe161483a97ecde81a30fe0bd",
+            "ff195d5909d54fbd8733facf11ba5300"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:11897",
+      "revision_hash": "a6554fc48a65520101586fee89050697397f93f6af0a4fcce451cdf99548368f",
+      "category": "engineering",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "2d38ea262eb24811a8ce670ad56318e2",
+            "406499170ab9422b938f2c2f40d7342e"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "0abde63160cc4aa2978af4722fb400af",
+            "1dcf0c2453b74879976c82dd1d40083a"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:6529",
+      "revision_hash": "0d84672ebc78396b942d320dcd8e51a761c4203b9675b6380cf2db1900f9f399",
+      "category": "health",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "42bf538adbe14ee4bb4c5df284e4b369",
+            "2c02838e069442a49ccae8b4f5454f00"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "86e65207ff71442ca6daaae3a0c85c09",
+            "5caa22c8a5674427850bb6c3047d0f40"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:5023",
+      "revision_hash": "e6cea55b7578b640cb2fc111158722945cbe9c9d245898d6d7c6156b1b591045",
+      "category": "history",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "34b3954f38384eb29d5b6e4dbd0df447",
+            "917ab84c80474a7dbaca638a04b12ae9"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "18469f26cf3f45b8be8bdcb0cda4775c",
+            "6b3dfb327e774e7e9cfe3768e89d29fb"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:1345",
+      "revision_hash": "98249c9ac8550a7804ae7f0215c8d5ed44fc49f0431a6dcef3151d40375a32c6",
+      "category": "law",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "f0227900da5a414c8016ed72138b498c",
+            "c63f2276157c46f799667cb1787ff171"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "0b989d91fe954e0d937dfb467cf0cedf",
+            "b4a06e9044b8442a9ef24831344805ac"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:8061",
+      "revision_hash": "dbd4391afd806dacf16254c8ef245f699ccdef5776d786ff793a89fefafce9f4",
+      "category": "math",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "bd3a6fe953a74ee296025cedd09a06e3",
+            "b6b4950912c24faf84c147f603467d88"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "8f6c0683551b439cb4277e4db29fcdae",
+            "8c281586ae4c447d86ab276613010cac"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:5970",
+      "revision_hash": "6e37d174125d100390fbe5efc3d01f676d4bf86b80391d106e027451f0e65e25",
+      "category": "other",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "0554cd6e947a4ac98a55811c4c076fa3",
+            "dfde81f015d64701bc79b50e17532d98"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "0492fe5f9a57483ba4b7463beb724c01",
+            "0033da20d6a34d7396d9a89b3229dec9"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:10924",
+      "revision_hash": "8410a769fbcd72956a31c3db9c731d5da73abcde5f08b00463f7a1b45d1126a2",
+      "category": "philosophy",
+      "review_status": "unreviewed",
+      "status": "insufficient_evidence",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 1,
+          "attempt_refs": [
+            "8e92e5c7af314082925996e9aaf6f0da",
+            "aca6ea1b102d4e15b20bbd787825ccf5"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "ff73330448994a40a4c22789fd5f4c37",
+            "722094cab43049929c3a11a64a5a3914"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:9695",
+      "revision_hash": "b7b54c7ab6dcb385b73dd11dd9750210231ce4681191a87b049fd602571fe2c5",
+      "category": "physics",
+      "review_status": "unreviewed",
+      "status": "demo_all_failed",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "47ce15fba18c4a6fa0fe5bcbc77a4cb4",
+            "78a11d854c184a03bee586244c8415ab"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 0,
+          "failures": 2,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "5992915c87084665821241789e54254f",
+            "3ff2f48850a24c27a10898d559ca8ea0"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    },
+    {
+      "problem_id": "mmlu_pro:test:2461",
+      "revision_hash": "f7ddab2c8a4d185b99c7f8f97ead4baafea47331bde08e33fb40224f5de3ac52",
+      "category": "psychology",
+      "review_status": "unreviewed",
+      "status": "observed_success",
+      "models": {
+        "demo_alpha": {
+          "expected_attempts": 2,
+          "valid_attempts": 2,
+          "successes": 1,
+          "failures": 1,
+          "unscored": 0,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "be4e27e20d8a41e0ad3f03ec4d9a5fc6",
+            "4e55d3cca25d46589823ed52566498f0"
+          ],
+          "returned_models": [
+            "synthetic-alpha"
+          ]
+        },
+        "demo_beta": {
+          "expected_attempts": 2,
+          "valid_attempts": 1,
+          "successes": 0,
+          "failures": 1,
+          "unscored": 1,
+          "not_run": 0,
+          "errors": 0,
+          "attempt_refs": [
+            "c51fb1f186944ae79bcd1477dee484f6",
+            "572e8c1e05ff4378bd3a71809c0e8247"
+          ],
+          "returned_models": [
+            "synthetic-beta"
+          ]
+        }
+      }
+    }
+  ],
+  "failure_candidates": [],
+  "demo_all_failed": [
+    "mmlu_pro:test:2848",
+    "mmlu_pro:test:4892",
+    "mmlu_pro:test:8793",
+    "mmlu_pro:test:11177",
+    "mmlu_pro:test:3059",
+    "mmlu_pro:test:174",
+    "mmlu_pro:test:4598",
+    "mmlu_pro:test:9420",
+    "mmlu_pro:test:2503",
+    "mmlu_pro:test:2858",
+    "mmlu_pro:test:732",
+    "mmlu_pro:test:7243",
+    "mmlu_pro:test:11897",
+    "mmlu_pro:test:5023",
+    "mmlu_pro:test:9695"
+  ],
+  "status_counts": {
+    "demo_all_failed": 15,
+    "insufficient_evidence": 12,
+    "observed_success": 15
+  },
+  "official_sota_fail": {
+    "target_size": 1000,
+    "actual_size": 0,
+    "status": "not_published",
+    "reason": "pilot panel and task review are not official admission"
+  },
+  "export_hash": "5a1aeefe046e4ade633fda09a38a69eafd4614edd87e11309a90dc0bc7173219"
+}

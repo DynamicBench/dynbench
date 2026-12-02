@@ -1,0 +1,78 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "simplebench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/simplebench-upstream/source.json",
+    "tasks": "benchmarks/simplebench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/simple-bench/SimpleBench@fbc2e429085bdedad7d1a236d2bc9bc18c95f16e#simple_bench_public_set.csv",
+          "sha256": "f685a31753b3ea28a6d89f7c4bfd9cef9f8fce97ed466663e4c085a1b1bb6a1f"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nOptions:\nA. {opt_A}\nB. {opt_B}\nC. {opt_C}\nD. {opt_D}\nE. {opt_E}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question_func",
+            "sha256": "payload.question_sha256"
+          },
+          "opt_A": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option1"
+          },
+          "opt_B": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option2"
+          },
+          "opt_C": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option3"
+          },
+          "opt_D": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option4"
+          },
+          "opt_E": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option5"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "reasoning",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "simplebench",
+    "location": "git+https://github.com/simple-bench/SimpleBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

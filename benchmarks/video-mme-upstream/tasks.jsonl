@@ -1,0 +1,1 @@
+{"task_id": "video-mme:probe-0", "payload": {"row": 96, "video_asset": "video_0", "question_sha256": "440233c6ae12e2a283d392e8b5d3b04f248ceaf3b45e7029ae3214e267aebadf"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

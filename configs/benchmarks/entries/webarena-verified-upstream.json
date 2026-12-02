@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "webarena-verified-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/webarena-verified-upstream/source.json",
+    "tasks": "benchmarks/webarena-verified-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "https://raw.githubusercontent.com/ServiceNow/webarena-verified/6473f72db5dcefc97b5725b59e734504edc28a21/assets/dataset/webarena-verified.json",
+          "sha256": "d65275660814663375028e9017e1f929e3c38321041b125795e2713b52243d30",
+          "format": "json"
+        }
+      },
+      "inputs": {
+        "template": "WebArena-Verified GitLab Task (starting at http://gitlab.local/)\n\nIntent: {question}\n\nUse the browser tools (`open_page`, `get_dom`, `get_url`, `click`, `type_text`, `submit_form`) to navigate the GitLab web app and perform the requested action. When finished, call `submit_answer(task_type='mutate', status='SUCCESS', retrieved_data=null)`.",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "intent",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/webarena-verified-upstream/env.py",
+          "sha256": "e6869d96a11998dbb60ec9eb3ae72f1266c575e67ce6186b0ce4beab5011dab5"
+        },
+        "data": [
+          "dataset"
+        ],
+        "max_turns": 20
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "verified"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "gui",
+      "web",
+      "agent",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "webarena-verified",
+    "location": "git+https://github.com/ServiceNow/webarena-verified",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

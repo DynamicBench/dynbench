@@ -1,0 +1,1 @@
+{"task_id": "mmau-pro:41e6dbee-18f3-40bf-9288-6609ce64f043", "payload": {"row": 2, "audio_asset": "audio_0", "question_sha256": "e580c203e07eab230990771953edc940c794509e5ba000278ee23cfbe7dfff00"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

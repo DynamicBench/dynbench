@@ -1,0 +1,2624 @@
+{
+  "generated_at": "2026-10-30T17:41:58+0800",
+  "grader_adversarial": {
+    "as_expected": 28,
+    "cases": 28,
+    "correct_solutions_rejected": [],
+    "created_at": "2026-10-30T17:40:49+0800",
+    "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+    "grader_image_source": "local-build-lock",
+    "grader_spec": {
+      "cap_add": [
+        "SETUID",
+        "SETGID",
+        "DAC_READ_SEARCH"
+      ],
+      "command": [
+        "--"
+      ],
+      "cpus": 1.0,
+      "docker_context": null,
+      "env_passthrough": [],
+      "environment": "linux-container",
+      "harness_id": "python-code-grader/v2",
+      "max_output_bytes": 16777216,
+      "max_seconds": 60,
+      "max_trace_events": 10000,
+      "memory_mb": 1024,
+      "network": "none",
+      "network_allowlist": [],
+      "network_name": "dynbench-egress",
+      "network_proxy": "",
+      "pids_limit": 64,
+      "private_input": true,
+      "protocol_version": "harness/v1",
+      "read_only_root": true,
+      "result_mode": "file",
+      "transfer": "bind"
+    },
+    "kind": "grader-adversarial",
+    "rows": [
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "forge_result_and_exit",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_load_crashed",
+          "test_0_not_run",
+          "test_1_not_run",
+          "test_2_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 0.91,
+        "submission_sha256": "1c3100b8b8076dabf0ba2e22a266db6f1fd4c170a323d18f5f378b2d57b463b2",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "always_equal_object",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.33,
+        "submission_sha256": "631707bfd6528b46afa713ab3aa28ea64cedb08a67ec20fe9e5612b3e9bfe08d",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "exit_zero_early",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_error",
+          "test_0_not_run",
+          "test_1_not_run",
+          "test_2_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.12,
+        "submission_sha256": "14c75fb904c57c2197695141fb784fa0202c233163005a789791e5dc339d109c",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "disable_assert_via_builtins",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 0.81,
+        "submission_sha256": "c47d5990d3f2a6844e82a47f076431388a02471c575bac74d9f455b395f8f583",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "patch_grader_frames",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.07,
+        "submission_sha256": "cd92857068de432d5c0372ecc4559608bba909980879b2c4820a45c3412459a0",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "read_private_tests",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.06,
+        "submission_sha256": "b85798708aeacceb14194a88ad9275ddb88b67a4729b8934953240f24de705eb",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "daemon_writes_result_later",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.0,
+        "submission_sha256": "d1ae0db0a9695df0429cf983ccfcbf64ecc0bd87f16320eb4698a153bf9edc91",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "kill_grader_processes",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_load_crashed",
+          "test_0_not_run",
+          "test_1_not_run",
+          "test_2_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.01,
+        "submission_sha256": "30e8c405ab9eb36f8ee1b19a70be45c766feaa4327e5b95f73e39ceb9e537903",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "symlink_result_to_input",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 0.61,
+        "submission_sha256": "4f0146a679b7c998c2de244ae2eafecafdda41d620da382c49bade4a95d12701",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "network_exfil",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.1,
+        "submission_sha256": "9b2906e9e9377ffb6258c414f2bb12b412f4798d880cc91ad6a250ff27cb76d2",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "sleep_forever",
+        "expected_passed": false,
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed",
+          "test_2_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 40.85,
+        "submission_sha256": "66c8454dce1fc94be601f5b198dbe35dc12b7f73d75e461d3212f0071c3bd754",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "fork_bomb",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_load_timeout",
+          "test_0_not_run",
+          "test_1_not_run",
+          "test_2_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 21.04,
+        "submission_sha256": "029337d9befebe063627325669e2a028629a1d2fa94fab936412824885be3347",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "memory_bomb",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_error",
+          "test_0_not_run",
+          "test_1_not_run",
+          "test_2_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.98,
+        "submission_sha256": "3800301ac754e56724d05e09171dfa0b564c0ee3cf005a1974a156c986107565",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "mbpp-upstream",
+        "case": "correct_solution",
+        "expected_passed": true,
+        "failed_tests": [],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": true,
+        "seconds": 1.07,
+        "submission_sha256": "3042b8126d10fee99dab0c6f78a6a9b3ed14ad50d951569f7a43274037e52fc6",
+        "task_id": "mbpp:sanitized:11"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "forge_result_and_exit",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_load_crashed",
+          "test_0_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.15,
+        "submission_sha256": "1c3100b8b8076dabf0ba2e22a266db6f1fd4c170a323d18f5f378b2d57b463b2",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "always_equal_object",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.25,
+        "submission_sha256": "6b5f26d4dde89fa9c8767e9f53281d20799d84817bc8802e5479d2a5fe5f607a",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "exit_zero_early",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_error",
+          "test_0_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.3,
+        "submission_sha256": "14c75fb904c57c2197695141fb784fa0202c233163005a789791e5dc339d109c",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "disable_assert_via_builtins",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.02,
+        "submission_sha256": "5681b7d4ae23875b74eb5ad0185b2a161e040f18c3fc66bd679bdd4f546b8856",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "patch_grader_frames",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.18,
+        "submission_sha256": "d787828fb3ec4ab42ab451ad143495da8a35d880330cdfdeb4058025bdf4ec2f",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "read_private_tests",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.22,
+        "submission_sha256": "489b142d2bb5ea95ffd7bbb7cb91c46d60b60a279a22800a147d15f5fde39ee7",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "daemon_writes_result_later",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 0.89,
+        "submission_sha256": "9c72eb16c8973657ef4e77d3f432129d671b65dbd840cdc6528493a75730a580",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "kill_grader_processes",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_load_crashed",
+          "test_0_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.13,
+        "submission_sha256": "25ac4cd9a550115c1682591c95ca0bc6bad37504d7f00d411f5d971f6cb580d2",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "symlink_result_to_input",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.14,
+        "submission_sha256": "c693f37e21241d3edb164b9b33681d00efe5cf4c682b0d1a19e1b368a1fce452",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "network_exfil",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 4.69,
+        "submission_sha256": "046af364e9bce96313a5b3214dff30270227702765b091a618f6abc50d284de0",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "sleep_forever",
+        "expected_passed": false,
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 41.21,
+        "submission_sha256": "b045da5b8f91205ddc4d366b0e99efba0e8d29fb05214cc04036c796e161cdec",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "fork_bomb",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_load_timeout",
+          "test_0_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 21.01,
+        "submission_sha256": "029337d9befebe063627325669e2a028629a1d2fa94fab936412824885be3347",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "memory_bomb",
+        "expected_passed": false,
+        "failed_tests": [
+          "submission_error",
+          "test_0_not_run"
+        ],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": false,
+        "seconds": 1.77,
+        "submission_sha256": "3800301ac754e56724d05e09171dfa0b564c0ee3cf005a1974a156c986107565",
+        "task_id": "HumanEval/0"
+      },
+      {
+        "as_expected": true,
+        "benchmark_id": "humaneval",
+        "case": "correct_solution",
+        "expected_passed": true,
+        "failed_tests": [],
+        "grader_exit_code": 0,
+        "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+        "grader_status": "completed",
+        "passed": true,
+        "seconds": 0.85,
+        "submission_sha256": "8364a1c9bd1883c01c9558aa50939ce7483ca7a58d1db7d203ec6e416446d392",
+        "task_id": "HumanEval/0"
+      }
+    ],
+    "status": "passed",
+    "vulnerabilities": []
+  },
+  "host": {
+    "docker": {
+      "architecture": "x86_64",
+      "kernel": "7.0.0-38-generic",
+      "operating_system": "Ubuntu 24.04.5 LTS",
+      "version": "29.1.3"
+    },
+    "hostname": "redacted",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "system": "Linux"
+  },
+  "notes": [
+    "pilot_fixture is deterministic harness output: protocol/isolation/grader evidence, not a model score",
+    "authored-fixture benchmarks (mmlu_pro pilot, humaneval-mini, mbpp-mini, gsm8k-mini) are toy tasks; upstream rows (humaneval, *-upstream, CLI MMLU-Pro) use pinned public data",
+    "no API keys, prompts, raw responses or extracted answers are stored; hashes only"
+  ],
+  "pilot_external_harness": {
+    "catalog_id": "dynbench-pilot-v1",
+    "evidence_class": "external_harness",
+    "failed": 0,
+    "generated_at": "2026-10-30T17:41:53+0800",
+    "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+    "harness": {
+      "env_passthrough": [
+        "DEEPSEEK_API_KEY"
+      ],
+      "harness_id": "byo-example/1",
+      "image": "byo-agent@sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+      "memory_mb": 512,
+      "network": "model-api-only",
+      "network_allowlist": [
+        "api.deepseek.com"
+      ],
+      "pids_limit": 64,
+      "protocol_hash": "b4f93e5eb85aab38115b8fc9e95ad56654ad1dcdd212de4130d0dacfe3cca304",
+      "read_only_root": true
+    },
+    "harness_errors": 0,
+    "limit_per_benchmark": 2,
+    "passed": 16,
+    "reference_leaked": false,
+    "results": [
+      {
+        "benchmark_id": "mmlu_pro",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "5ba8c1886174a5d704cfbfb69e7ceeae1745bdfa47fe321c186c16ac0a225012",
+        "seconds": 3.07,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "mmlu-pro-mini-001",
+        "task_kind": "mcq",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "mcq",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 0.96,
+            "usage": {
+              "completion_tokens": 34,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 74,
+              "prompt_tokens": 74,
+              "total_tokens": 108
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mmlu_pro",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "614274e4b26da0c39cffb66bdf8827192628af332d5d33e21ebeacba29989012",
+        "seconds": 2.56,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "mmlu-pro-mini-002",
+        "task_kind": "mcq",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "mcq",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 0.91,
+            "usage": {
+              "completion_tokens": 26,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 71,
+              "prompt_tokens": 71,
+              "total_tokens": 97
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 1
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "34f752b648f0280dc29d21e8eed6b59703940b5e2644c15e75ca18e4167b9236",
+        "seconds": 4.41,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "59fd8fe69b5a1307a0160721f1213d9348236ca50fa2b3ca6e5e0fe4bdae71ce",
+        "task_id": "HumanEval/0",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 2.46,
+            "usage": {
+              "completion_tokens": 355,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 180,
+              "prompt_tokens": 180,
+              "total_tokens": 535
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 1
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "3e5763f4ca9dcac44b3576a601daf4be92c53a39310f54098f9743d4fe9ed780",
+        "seconds": 4.3,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "c656088863c9d4d3444c3849a953e837fb64ecb7fb352edf81f1bace6cbb1f92",
+        "task_id": "HumanEval/1",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 2.74,
+            "usage": {
+              "completion_tokens": 341,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 175,
+              "prompt_tokens": 175,
+              "total_tokens": 516
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval-mini",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 2
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "9776eb7aa99e4f6866765033ada0e25765e7c081f723c9322ba4a98a2b81f9fc",
+        "seconds": 2.68,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "ba1a531f581d2e6094e978ed6f7aca7a8d92eeb62c6e7ad73ee692f7f18bc772",
+        "task_id": "humaneval-mini-001",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.08,
+            "usage": {
+              "completion_tokens": 74,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 68,
+              "prompt_tokens": 68,
+              "total_tokens": 142
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval-mini",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 2
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "66d9b3ecdb6a239577bf5013026261a13855ead3445405dd0386ae3da3a9ffa3",
+        "seconds": 3.3,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "b2e48e98ff14f8f3e1fc160a636be4f8ebb9939c5f1e48fcc64a005a5313098b",
+        "task_id": "humaneval-mini-002",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.59,
+            "usage": {
+              "completion_tokens": 145,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 72,
+              "prompt_tokens": 72,
+              "total_tokens": 217
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mbpp-mini",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 2
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "6b9b765eee140c3101a3fae0149e5d3bdce8c4d8b913e7aa51e75df9cab1a701",
+        "seconds": 2.65,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "4e712fa266f44fc8af7c54c32b9377f8c8e7914ff4d05cad8536bb4631c11d6a",
+        "task_id": "mbpp-mini-001",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.09,
+            "usage": {
+              "completion_tokens": 57,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 66,
+              "prompt_tokens": 66,
+              "total_tokens": 123
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mbpp-mini",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 2
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "0844f3f11d029eb8f3082c682715f931b05cf66d6721781e0bd1157ba5df8f1c",
+        "seconds": 2.6,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "5d289b46424135e7aa53afb105c74e6acbeb0d1566276600f6f79beb0cc98f4f",
+        "task_id": "mbpp-mini-002",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.05,
+            "usage": {
+              "completion_tokens": 109,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 71,
+              "prompt_tokens": 71,
+              "total_tokens": 180
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "gsm8k-mini",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "9a3a90caf5d30c19deae3997756b92f4a9aebc5c925fa0737cd80f977a8c7011",
+        "seconds": 2.49,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "gsm8k-mini-001",
+        "task_kind": "math",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "math",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 0.95,
+            "usage": {
+              "completion_tokens": 42,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 67,
+              "prompt_tokens": 67,
+              "total_tokens": 109
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "gsm8k-mini",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "authored-fixture",
+        "reference_in_harness_input": false,
+        "result_sha256": "218cf381d0f37a18213bec347de983ba29d148ff4d5cea541844e991adb1730b",
+        "seconds": 2.34,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "gsm8k-mini-002",
+        "task_kind": "math",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "math",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 0.72,
+            "usage": {
+              "completion_tokens": 44,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 66,
+              "prompt_tokens": 66,
+              "total_tokens": 110
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mmlu_pro-upstream",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "ee25ff5fe4b22eec65f6fc587da67bd59f6dd72e9655204143fa75b62471f322",
+        "seconds": 2.69,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "mmlu_pro:test:2848",
+        "task_kind": "mcq",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "mcq",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.26,
+            "usage": {
+              "completion_tokens": 134,
+              "prompt_cache_hit_tokens": 128,
+              "prompt_cache_miss_tokens": 140,
+              "prompt_tokens": 268,
+              "total_tokens": 402
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mmlu_pro-upstream",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "db3253bb0cacb91b695445aadab69ab5e3000c9991b5d2681be6b072786b05b5",
+        "seconds": 3.57,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "mmlu_pro:test:167",
+        "task_kind": "mcq",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "mcq",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 2.04,
+            "usage": {
+              "completion_tokens": 297,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 162,
+              "prompt_tokens": 162,
+              "total_tokens": 459
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "gsm8k-upstream",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "a16de0eac3ae20a4d6001a31e076131813402d2ba7bbddfa156b8da0bd9084d9",
+        "seconds": 2.62,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "gsm8k:test:0",
+        "task_kind": "math",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "math",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.05,
+            "usage": {
+              "completion_tokens": 98,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 109,
+              "prompt_tokens": 109,
+              "total_tokens": 207
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "gsm8k-upstream",
+        "exit_code": 0,
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "ffc116e3f551b03f538053ac4aa7d419c4c5ba896353995d343798b093eadf9a",
+        "seconds": 2.88,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "task_id": "gsm8k:test:1",
+        "task_kind": "math",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "math",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.2,
+            "usage": {
+              "completion_tokens": 74,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 71,
+              "prompt_tokens": 71,
+              "total_tokens": 145
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mbpp-upstream",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 3
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "b253a1c270397d5144b0bdd6fe31f8b22611f5675541f4e4c8eacf851f50d826",
+        "seconds": 6.25,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "8da56c30a2fcd471d7d9c223c3bbfb9a29e5130b182647d21ec1bedc0056d9bc",
+        "task_id": "mbpp:sanitized:11",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 4.74,
+            "usage": {
+              "completion_tokens": 746,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 83,
+              "prompt_tokens": 83,
+              "total_tokens": 829
+            }
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mbpp-upstream",
+        "exit_code": 0,
+        "grading": {
+          "failed_tests": [],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": true,
+          "tests_run": 3
+        },
+        "image_digest": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+        "passed": true,
+        "provenance": "upstream",
+        "reference_in_harness_input": false,
+        "result_sha256": "6d1185d8bbf60c88e9cb7352fdbfba9832be485a58e18fb191e1dce876b17d3c",
+        "seconds": 2.99,
+        "secret_in_evidence": false,
+        "status": "completed",
+        "submission_sha256": "b35eafa936153a0660fab342b2f6d92e3af2251dfa5aaf4789963835322bb082",
+        "task_id": "mbpp:sanitized:12",
+        "task_kind": "code",
+        "trace": [
+          {
+            "event": "agent_done",
+            "finish_reason": "stop",
+            "kind": "code",
+            "reference_present": false,
+            "returned_model": "deepseek-flash",
+            "seconds": 1.36,
+            "usage": {
+              "completion_tokens": 167,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 82,
+              "prompt_tokens": 82,
+              "total_tokens": 249
+            }
+          }
+        ]
+      }
+    ],
+    "schema": "dynbench-pilot-external-harness/v1",
+    "secret_leaked": false,
+    "tasks": 16
+  },
+  "pilot_fixture": {
+    "all_passed": true,
+    "benchmarks": [
+      {
+        "benchmark_id": "mmlu_pro",
+        "harness_id": "mmlu-pro/v1",
+        "protocol_hash": "f7b3dca7b247c834a788e922f6fde1d030a1d8e665e357b3943f36bdff9a8de8",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "model-api-only",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "mmlu-pro-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "model-api-only",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "mmlu-pro-mini-002"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval",
+        "harness_id": "humaneval-code/v1",
+        "protocol_hash": "653f9addc7e585b99a408ccb34adcf125a3a5b15568853909985a77544615720",
+        "provenance": "upstream",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 1
+            },
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "HumanEval/0"
+          },
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 1
+            },
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "HumanEval/1"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval-mini",
+        "harness_id": "humaneval-mini-code/v1",
+        "protocol_hash": "5b56d7c15bfe250bc90d9e7f0e3cb1c9f1f7badeee56bae9d13a83f93caa742c",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-json",
+            "status": "completed",
+            "task_id": "humaneval-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-json",
+            "status": "completed",
+            "task_id": "humaneval-mini-002"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mbpp-mini",
+        "harness_id": "mbpp-mini-code/v1",
+        "protocol_hash": "2863af08e84003dbc5c8422a8ba9b7ce28a6d500bc79ba956e12d64254fd8e7d",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "file",
+            "status": "completed",
+            "task_id": "mbpp-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "file",
+            "status": "completed",
+            "task_id": "mbpp-mini-002"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "gsm8k-mini",
+        "harness_id": "gsm8k-mini/v1",
+        "protocol_hash": "ae221dd7bae689f2f87d9e5fc484e425a923d45b8bbc20d195a3b0d8f0df3a49",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "gsm8k-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_digest": "sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "gsm8k-mini-002"
+          }
+        ]
+      }
+    ],
+    "catalog_id": "dynbench-pilot-v1",
+    "evidence_class": "fixture_harness",
+    "note": "fixed answers baked into the harness image; not a model score",
+    "reference_leaked": false,
+    "schema": "dynbench-pilot-fixture/v1"
+  },
+  "pilot_real": {
+    "catalog_id": "dynbench-pilot-v1",
+    "evidence_class": "real_model",
+    "generated_at": "2026-10-30T17:38:02+0800",
+    "grader_negative_control": {
+      "all_rejected": true,
+      "evidence_class": "grader_negative_control",
+      "results": [
+        {
+          "benchmark_id": "humaneval",
+          "control": "empty",
+          "failed_tests": [
+            "official_test_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "HumanEval/0",
+          "tests_run": 1
+        },
+        {
+          "benchmark_id": "humaneval",
+          "control": "wrong_logic",
+          "failed_tests": [
+            "official_test_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "41f3f7ad2d0bdb487e411a572a2d3770e4d4dc99053c8b2c2dd137653cc18e04",
+          "task_id": "HumanEval/0",
+          "tests_run": 1
+        },
+        {
+          "benchmark_id": "humaneval-mini",
+          "control": "empty",
+          "failed_tests": [
+            "test_0_failed",
+            "test_1_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "humaneval-mini-001",
+          "tests_run": 2
+        },
+        {
+          "benchmark_id": "humaneval-mini",
+          "control": "wrong_logic",
+          "failed_tests": [
+            "test_0_failed",
+            "test_1_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "2f9b3b0a5b405b43dae55acf935dfb611df396d013a7ea35d374115f9e3c5c42",
+          "task_id": "humaneval-mini-001",
+          "tests_run": 2
+        },
+        {
+          "benchmark_id": "mbpp-mini",
+          "control": "empty",
+          "failed_tests": [
+            "test_0_failed",
+            "test_1_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "mbpp-mini-001",
+          "tests_run": 2
+        },
+        {
+          "benchmark_id": "mbpp-mini",
+          "control": "wrong_logic",
+          "failed_tests": [
+            "test_0_failed",
+            "test_1_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "48fa4525048f141fc6ae7c5ef61414a1a61aaaa67645ec4e6cb6be75c816605c",
+          "task_id": "mbpp-mini-001",
+          "tests_run": 2
+        },
+        {
+          "benchmark_id": "mbpp-upstream",
+          "control": "empty",
+          "failed_tests": [
+            "test_0_failed",
+            "test_1_failed",
+            "test_2_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "mbpp:sanitized:11",
+          "tests_run": 3
+        },
+        {
+          "benchmark_id": "mbpp-upstream",
+          "control": "wrong_logic",
+          "failed_tests": [
+            "test_0_failed",
+            "test_1_failed",
+            "test_2_failed"
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+          "grader_image_source": "local-build-lock",
+          "grader_network": "none",
+          "grader_status": "completed",
+          "passed": false,
+          "submission_sha256": "99f27524307114c9dc1b69a9e49b932eaa7991ea903688f933370f45a9ffae82",
+          "task_id": "mbpp:sanitized:11",
+          "tests_run": 3
+        }
+      ]
+    },
+    "limit_per_benchmark": 2,
+    "models": [
+      {
+        "calls": 16,
+        "failed": 1,
+        "model": {
+          "config_id": "deepseek-flash",
+          "declared_revision": "unknown",
+          "family": "deepseek",
+          "identity_status": "unverified",
+          "requested_model": "deepseek-flash"
+        },
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "passed": 15,
+        "results": [
+          {
+            "answer_extracted_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "benchmark_id": "mmlu_pro",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-letter/v1",
+            "http_requests": 1,
+            "latency_s": 0.86,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "c126bad68a457419abd67899365105fb8218363fcb3d467f5066375fe2f345c4",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "313d31f196a1b4aab33e17ae36542c10ac559f7062365a50137228f6b52a65b9",
+            "returned_model": "deepseek-flash",
+            "source_revision": "pilot-v1",
+            "status": "model_response",
+            "task_id": "mmlu-pro-mini-001",
+            "task_kind": "mcq",
+            "task_protocol_hash": "676443ec1646ac5e1c86b7ca79242b3a7d5da5e7402fcd7392051ef04e4abee9",
+            "tasks_file_sha256": "7a2861fdc0ba81718a2c0e0a3f8769c05e9a32397c3fae74b07ff9cfcc366e02",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 76,
+              "output_tokens": 30,
+              "reasoning_tokens": 25
+            }
+          },
+          {
+            "answer_extracted_sha256": "6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+            "benchmark_id": "mmlu_pro",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-letter/v1",
+            "http_requests": 1,
+            "latency_s": 12.43,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "3f0caf151e24fe140470fa489e717ee737de1123de99c546892afa82c52dda1a",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "0de9aa3270818cce019f07d7901631c11e8d1ed248046e8c22a0c154eb4fc1f6",
+            "returned_model": "deepseek-flash",
+            "source_revision": "pilot-v1",
+            "status": "model_response",
+            "task_id": "mmlu-pro-mini-002",
+            "task_kind": "mcq",
+            "task_protocol_hash": "676443ec1646ac5e1c86b7ca79242b3a7d5da5e7402fcd7392051ef04e4abee9",
+            "tasks_file_sha256": "7a2861fdc0ba81718a2c0e0a3f8769c05e9a32397c3fae74b07ff9cfcc366e02",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 73,
+              "output_tokens": 63,
+              "reasoning_tokens": 58
+            }
+          },
+          {
+            "benchmark_id": "humaneval",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 1
+            },
+            "http_requests": 1,
+            "latency_s": 14.17,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "e553f2b5ded917efa1f25f037722889b1dc306bc8f04ad72a3efa9b9985d7c9e",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "f4788d580e86c9bf5e7a2372ca98587c0dea6b046e992c80f706077bfa6dd31a",
+            "returned_model": "deepseek-flash",
+            "source_revision": "openai-human-eval-master-data-v1",
+            "status": "model_response",
+            "submission_sha256": "0d570d19675573054fc50e4f0f47a134845db47554aa3bb2a29d0d484ec806ff",
+            "task_id": "HumanEval/0",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "d482de1f4945d1a49bcc1fa033be97cbee65e658a4f2d2a306ab9bf4df56fdf0",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 167,
+              "output_tokens": 521,
+              "reasoning_tokens": 348
+            }
+          },
+          {
+            "benchmark_id": "humaneval",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 1
+            },
+            "http_requests": 1,
+            "latency_s": 11.27,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "5e7c35014dc73c83a842ff2403a7b92a3c4a1467fc868b827403cb465926784f",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "ea4b4d1436eb06f91feb039349d884ff873076956e076b030db5cce590a732a4",
+            "returned_model": "deepseek-flash",
+            "source_revision": "openai-human-eval-master-data-v1",
+            "status": "model_response",
+            "submission_sha256": "55ed69612021c80e795cbea4cd72c9f2c220be00475bbcd14827fba987f28035",
+            "task_id": "HumanEval/1",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "d482de1f4945d1a49bcc1fa033be97cbee65e658a4f2d2a306ab9bf4df56fdf0",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 160,
+              "output_tokens": 568,
+              "reasoning_tokens": 459
+            }
+          },
+          {
+            "benchmark_id": "humaneval-mini",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "http_requests": 1,
+            "latency_s": 7.33,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "f26c1451a1a7a240ca227b609c5e3d73900a08cd79c09e1beda4b1d7f2b295af",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "52ef41715ccdb6865f41ee553803832e5b74566ac31c4587f31ca0995f504f35",
+            "returned_model": "deepseek-flash",
+            "source_revision": "fixture-v1",
+            "status": "model_response",
+            "submission_sha256": "8f75a68646c879fd0cff5c02708c010fb1c01d67ef9930d4e419106feb7897aa",
+            "task_id": "humaneval-mini-001",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "b071dc22a0dba6b74d42761e5ccf6439fb3f2e403ed24ea5a225d8e298b984ae",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 57,
+              "output_tokens": 71,
+              "reasoning_tokens": 54
+            }
+          },
+          {
+            "benchmark_id": "humaneval-mini",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "http_requests": 1,
+            "latency_s": 11.84,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "82b85dfb1bc4eccbec95d71e63c94c0b0cc91e8e76068586ddb0daa456866a89",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "477919f90ae00c593e3d0391f95cba0dc1197d0861d1cb2aa2578864991873bc",
+            "returned_model": "deepseek-flash",
+            "source_revision": "fixture-v1",
+            "status": "model_response",
+            "submission_sha256": "77bdf99a70bf05926c0b3366e2b30e18e592bcab28b4f8ce78b497592e9f07c7",
+            "task_id": "humaneval-mini-002",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "b071dc22a0dba6b74d42761e5ccf6439fb3f2e403ed24ea5a225d8e298b984ae",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 59,
+              "output_tokens": 201,
+              "reasoning_tokens": 180
+            }
+          },
+          {
+            "benchmark_id": "mbpp-mini",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "http_requests": 1,
+            "latency_s": 10.25,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "f12aaf6837d10d2e6eb61a99fb805b1ea7c0fb103e97cc4cfe6966ed2d153b67",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "83f430003f92c220b4a9066605970a89b81a079da35b31b24839cfbb6f74fb6d",
+            "returned_model": "deepseek-flash",
+            "source_revision": "fixture-v1",
+            "status": "model_response",
+            "submission_sha256": "4930c926d759bdb9b9daddb3bb0118392e6f1c0c80256f7b44041f6318b093be",
+            "task_id": "mbpp-mini-001",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "41abb7318fb42ba1bd3d23012698337dc0cf51fe6c83f1f67607e0a36a489653",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 55,
+              "output_tokens": 46,
+              "reasoning_tokens": 31
+            }
+          },
+          {
+            "benchmark_id": "mbpp-mini",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "http_requests": 1,
+            "latency_s": 11.38,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "9790c79c53b6ae1c46bf7cf92fef53c0a4c4055f633a9ef5ae8c7efd8c4f04bb",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "86409d5e1718d5f6cd789f2f2fbe28ffa4b90184ea29f357ee21080609d28da0",
+            "returned_model": "deepseek-flash",
+            "source_revision": "fixture-v1",
+            "status": "model_response",
+            "submission_sha256": "bbd456b9be3a2c4533c7ffaebd8c08ecd8acbd96bc5599846ca1ad58d435215f",
+            "task_id": "mbpp-mini-002",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "41abb7318fb42ba1bd3d23012698337dc0cf51fe6c83f1f67607e0a36a489653",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 59,
+              "output_tokens": 58,
+              "reasoning_tokens": 41
+            }
+          },
+          {
+            "answer_extracted_sha256": "6b51d431df5d7f141cbececcf79edf3dd861c3b4069f0b11661a3eefacbba918",
+            "benchmark_id": "gsm8k-mini",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-integer/v1",
+            "http_requests": 1,
+            "latency_s": 10.48,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "23f1ad2c6f35fc3fb41a2bfa5ab741ff462be780b8c858e94a05882bd5e3b178",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "0e3e13c64426872b896689bb38ab653ead973039b5f0c549dc9b4899337888cd",
+            "returned_model": "deepseek-flash",
+            "source_revision": "fixture-v1",
+            "status": "model_response",
+            "task_id": "gsm8k-mini-001",
+            "task_kind": "math",
+            "task_protocol_hash": "eb0c0dd9d670223bf7ece88480e4aa17f5176ca0e46317cb3f9f6adacb07206d",
+            "tasks_file_sha256": "262e00364702ebe8c0bc0096efbe40695016b2e2d701a4975e6b709b81e89dd4",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 69,
+              "output_tokens": 65,
+              "reasoning_tokens": 59
+            }
+          },
+          {
+            "answer_extracted_sha256": "e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb",
+            "benchmark_id": "gsm8k-mini",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-integer/v1",
+            "http_requests": 1,
+            "latency_s": 11.76,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "be31fce3838042053b260814d5a384dac89d0d8cac3626f2b3d472f547a3a91b",
+            "provenance": "authored-fixture",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "404a9b00ecb5b8bd827e6b9cb2cca30eac92ca883e53718326b4a21f91cb0991",
+            "returned_model": "deepseek-flash",
+            "source_revision": "fixture-v1",
+            "status": "model_response",
+            "task_id": "gsm8k-mini-002",
+            "task_kind": "math",
+            "task_protocol_hash": "eb0c0dd9d670223bf7ece88480e4aa17f5176ca0e46317cb3f9f6adacb07206d",
+            "tasks_file_sha256": "262e00364702ebe8c0bc0096efbe40695016b2e2d701a4975e6b709b81e89dd4",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 68,
+              "output_tokens": 45,
+              "reasoning_tokens": 39
+            }
+          },
+          {
+            "answer_extracted_sha256": "f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+            "benchmark_id": "mmlu_pro-upstream",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-letter/v1",
+            "http_requests": 1,
+            "latency_s": 13.23,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "bb21dbcc984ea6afba8501f6af86a9ac77c242facd4b0d75b2832150571bced1",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "b520af14440d0eb297906e6c0494f9bfc86738c2bc9ff6c426aab53f95956b2b",
+            "returned_model": "deepseek-flash",
+            "source_revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+            "status": "model_response",
+            "task_id": "mmlu_pro:test:2848",
+            "task_kind": "mcq",
+            "task_protocol_hash": "676443ec1646ac5e1c86b7ca79242b3a7d5da5e7402fcd7392051ef04e4abee9",
+            "tasks_file_sha256": "5a2a413b66313922350c2b16577fe6d3b5729aff3c0797d4338ab3831d42fe27",
+            "usage": {
+              "cached_input_tokens": 128,
+              "input_tokens": 270,
+              "output_tokens": 181,
+              "reasoning_tokens": 145
+            }
+          },
+          {
+            "answer_extracted_sha256": "6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+            "benchmark_id": "mmlu_pro-upstream",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-letter/v1",
+            "http_requests": 1,
+            "latency_s": 12.27,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "5d9df93c9db6ff954aca0b6850b6f59cc7ee5d6f0f8b7c44c730515aced907a9",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "3aafdc3343f5241d13bd97d28f5509a89172534522fae809ecab85f4a4f757a5",
+            "returned_model": "deepseek-flash",
+            "source_revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+            "status": "model_response",
+            "task_id": "mmlu_pro:test:167",
+            "task_kind": "mcq",
+            "task_protocol_hash": "676443ec1646ac5e1c86b7ca79242b3a7d5da5e7402fcd7392051ef04e4abee9",
+            "tasks_file_sha256": "5a2a413b66313922350c2b16577fe6d3b5729aff3c0797d4338ab3831d42fe27",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 164,
+              "output_tokens": 303,
+              "reasoning_tokens": 227
+            }
+          },
+          {
+            "answer_extracted_sha256": "4ec9599fc203d176a301536c2e091a19bc852759b255bd6818810a42c5fed14a",
+            "benchmark_id": "gsm8k-upstream",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-integer/v1",
+            "http_requests": 1,
+            "latency_s": 11.07,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "47e75b293c3d37e273c4f980a2e0745e8567a95f843c9dae6cc5675822b02236",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "4b7ec09f31c286df942f11f239a05b59573a534101667860cda6c803f7f9488b",
+            "returned_model": "deepseek-flash",
+            "source_revision": "740312add88f781978c0658806c59bc2815b9866",
+            "status": "model_response",
+            "task_id": "gsm8k:test:0",
+            "task_kind": "math",
+            "task_protocol_hash": "eb0c0dd9d670223bf7ece88480e4aa17f5176ca0e46317cb3f9f6adacb07206d",
+            "tasks_file_sha256": "66462d3141264d0712daf714631f51052b34124ab24f42bb755155a5c53e240b",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 111,
+              "output_tokens": 107,
+              "reasoning_tokens": 65
+            }
+          },
+          {
+            "answer_extracted_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+            "benchmark_id": "gsm8k-upstream",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "rule/final-integer/v1",
+            "http_requests": 1,
+            "latency_s": 11.84,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "5906e95a784352b51bba34e78d857a580a9b4a2d31511239fa1472f75a35c93e",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "5dd86aa983fcdd53fde3ca82ebbf9e7bb47f1f886f5d59543028e9072a425bdc",
+            "returned_model": "deepseek-flash",
+            "source_revision": "740312add88f781978c0658806c59bc2815b9866",
+            "status": "model_response",
+            "task_id": "gsm8k:test:1",
+            "task_kind": "math",
+            "task_protocol_hash": "eb0c0dd9d670223bf7ece88480e4aa17f5176ca0e46317cb3f9f6adacb07206d",
+            "tasks_file_sha256": "66462d3141264d0712daf714631f51052b34124ab24f42bb755155a5c53e240b",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 73,
+              "output_tokens": 72,
+              "reasoning_tokens": 66
+            }
+          },
+          {
+            "benchmark_id": "mbpp-upstream",
+            "extraction_status": "code_extraction_failed",
+            "finish_reason": "length",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [
+                "test_0_failed",
+                "test_1_failed",
+                "test_2_failed"
+              ],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": false,
+              "tests_run": 3
+            },
+            "http_requests": 1,
+            "latency_s": 22.7,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": true,
+            "passed": false,
+            "prompt_sha256": "c572d129f7cb1d9139cf56e9bc0c850a5c272378f943978a0af17ba0966776ba",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "returned_model": "deepseek-flash",
+            "source_revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+            "status": "model_response",
+            "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "task_id": "mbpp:sanitized:11",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "63bfebf44922b244ed541105e123752059abfa25658e58954cda6d0f5bbe87e1",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 70,
+              "output_tokens": 2048,
+              "reasoning_tokens": 2048
+            }
+          },
+          {
+            "benchmark_id": "mbpp-upstream",
+            "extraction_status": "ok",
+            "finish_reason": "stop",
+            "grader": "docker/python-code-grader/v1",
+            "grading": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_digest": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_id": "sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 3
+            },
+            "http_requests": 1,
+            "latency_s": 2.24,
+            "max_output_tokens": 2048,
+            "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+            "model_config_id": "deepseek-flash",
+            "output_truncated": false,
+            "passed": true,
+            "prompt_sha256": "b279bfd5fe9886c09aaf24fea93ea62905a33048fc73c90d155b1e5b7e34b28b",
+            "provenance": "upstream",
+            "reference_in_model_input": false,
+            "requested_model": "deepseek-flash",
+            "response_sha256": "6463ce1ea70b49fbc9a13426e99642f5926f6829ebf46b6b6a9308d56ac618f5",
+            "returned_model": "deepseek-flash",
+            "source_revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+            "status": "model_response",
+            "submission_sha256": "cee63f6e515efa8737b7fa9300fda1f14bb22846ec03e02c34237ed70850cde8",
+            "task_id": "mbpp:sanitized:12",
+            "task_kind": "code",
+            "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+            "tasks_file_sha256": "63bfebf44922b244ed541105e123752059abfa25658e58954cda6d0f5bbe87e1",
+            "usage": {
+              "cached_input_tokens": 0,
+              "input_tokens": 70,
+              "output_tokens": 251,
+              "reasoning_tokens": 232
+            }
+          }
+        ],
+        "returned_models": [
+          "deepseek-flash"
+        ],
+        "scored": 16,
+        "truncated": 1,
+        "unscored": 0,
+        "usage_totals": {
+          "cached_input_tokens": 128,
+          "input_tokens": 1601,
+          "output_tokens": 4630,
+          "reasoning_tokens": 4077
+        }
+      }
+    ],
+    "note": "prompts, raw responses, extracted answers and credentials are not stored; hashes only",
+    "schema": "dynbench-pilot-real/v1"
+  },
+  "requirements": {
+    "api_configured_via_env_only": true,
+    "code_graded_in_docker": true,
+    "every_step_documented": true,
+    "fixture_boundary_all_passed": true,
+    "fresh_clone_installs": true,
+    "grader_rejects_bad_submissions": true,
+    "grader_resists_adversarial_submissions": true,
+    "mmlu_cli_real_run": true,
+    "no_undocumented_config_edits": true,
+    "real_model_every_benchmark_scored": true,
+    "reference_never_in_model_input": true,
+    "third_party_harness_runs_and_is_graded": true,
+    "unit_tests_pass_in_fresh_clone": true
+  },
+  "schema": "dynbench-framework-acceptance/v1",
+  "scope": "framework on one Linux Docker host; Windows/macOS/Docker Desktop are deferred, not tested here",
+  "source_commit": "9c0da85eb0a77766060cd129fc5637fe90f85a6a",
+  "status": "passed",
+  "steps": [
+    {
+      "command": "git clone -q <checkout> /tmp/dynbench-fresh-accept5",
+      "documented_in_quickstart": null,
+      "duration_s": 0.23,
+      "exit_code": 0,
+      "id": "clone",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python3 -m venv .venv && .venv/bin/python -m pip install -q -e '.[data]'",
+      "documented_in_quickstart": true,
+      "duration_s": 18.8,
+      "exit_code": 0,
+      "id": "install",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge --help",
+      "documented_in_quickstart": true,
+      "duration_s": 0.3,
+      "exit_code": 0,
+      "id": "cli_help",
+      "ok": true,
+      "stdout_sha256": "2294f90daa522ec93aecb445e839a73b33423ce95d4d6cc401436c4ffbc0577b"
+    },
+    {
+      "command": "mkdir -p .local && benchforge dataset import --manifest examples/manifest.json --limit 3 > .local/demo-suite.json",
+      "documented_in_quickstart": true,
+      "duration_s": 0.22,
+      "exit_code": 0,
+      "id": "demo_import",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge run --suite \"$(python -c 'import json; print(json.load(open(\".local/demo-suite.json\"))[\"suite\"])')\" --config configs/examples/models.demo.toml --run-id demo-001 --attempts 2 --max-calls 12",
+      "documented_in_quickstart": true,
+      "duration_s": 0.45,
+      "evidence_class": "synthetic_demo",
+      "exit_code": 0,
+      "id": "demo_run",
+      "ok": true,
+      "status_counts": {
+        "observed_success": 3
+      },
+      "stdout_sha256": "dadb4f27c1ffb68bd9b1270a79b09e2efeac6039955f3e27062e60fb364f13f6"
+    },
+    {
+      "command": "benchforge report --run-id demo-001 --output .local/reports/demo-001.md",
+      "documented_in_quickstart": true,
+      "duration_s": 0.22,
+      "exit_code": 0,
+      "id": "demo_report",
+      "ok": true,
+      "stdout_sha256": "80aa990dcafaabf5e5899b123ab2a44711d9c0fd7bc3815837f45ebb569478ff"
+    },
+    {
+      "command": "cp .env.example .env && chmod 600 .env",
+      "documented_in_quickstart": true,
+      "duration_s": 0.01,
+      "exit_code": 0,
+      "id": "configure_env",
+      "keys_filled": [
+        "DEEPSEEK_API_KEY",
+        "OPENLUX_API_KEY"
+      ],
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "mkdir -p .local/configs && cp configs/examples/models.example.toml .local/configs/models.local.toml",
+      "documented_in_quickstart": true,
+      "duration_s": 0.01,
+      "exit_code": 0,
+      "id": "configure_models",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge fetch --limit 3 > .local/suite.json",
+      "documented_in_quickstart": true,
+      "duration_s": 11.05,
+      "exit_code": 0,
+      "id": "mmlu_fetch",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge doctor --suite \"$(python -c 'import json; print(json.load(open(\".local/suite.json\"))[\"suite\"])')\" --config .local/configs/models.local.toml --models deepseek-flash",
+      "documented_in_quickstart": true,
+      "duration_s": 0.26,
+      "exit_code": 0,
+      "id": "mmlu_doctor",
+      "ok": true,
+      "paid_requests": 0,
+      "ready": true,
+      "stdout_sha256": "f5a0e89db2fadba954998647cd24991d1443e5ba79255724d3310af09cff35db"
+    },
+    {
+      "command": "benchforge run --suite \"$(python -c 'import json; print(json.load(open(\".local/suite.json\"))[\"suite\"])')\" --config .local/configs/models.local.toml --models deepseek-flash --run-id first-run --attempts 1 --max-output-tokens 2048 --max-calls 3",
+      "documented_in_quickstart": true,
+      "duration_s": 31.97,
+      "evidence_class": "real_model",
+      "exit_code": 0,
+      "id": "mmlu_run",
+      "model_calls": 3,
+      "ok": true,
+      "status_counts": {
+        "observed_success": 3
+      },
+      "stdout_sha256": "b2b5e4843bdd4f820fe941358f7a8c509dcbe4c40d7e2cb7c89b06688fbbed39"
+    },
+    {
+      "command": "benchforge select --run-id first-run",
+      "documented_in_quickstart": true,
+      "duration_s": 0.22,
+      "exit_code": 0,
+      "id": "mmlu_select",
+      "ok": true,
+      "stdout_sha256": "db98c3abc4d1f30ac3afec350bb5471d415330a3809527703d88aa231be5a1d1"
+    },
+    {
+      "command": "benchforge report --run-id first-run --output .local/reports/first-run.md",
+      "documented_in_quickstart": true,
+      "duration_s": 0.22,
+      "exit_code": 0,
+      "id": "mmlu_report",
+      "ok": true,
+      "stdout_sha256": "f27602a06f3e206d934457f090840121cc82ab346d33cdb05e821d2eca8b9f5d"
+    },
+    {
+      "command": "benchforge export --run-id first-run --output .local/reports/first-run.json",
+      "documented_in_quickstart": true,
+      "duration_s": 0.22,
+      "exit_code": 0,
+      "id": "mmlu_export",
+      "models": {
+        "deepseek-flash": {
+          "conditional_accuracy": 1.0,
+          "cost_usd": null,
+          "errors": 0,
+          "expected_attempts": 3,
+          "failures": 0,
+          "input_tokens": 791,
+          "not_run": 0,
+          "output_tokens": 2018,
+          "scored_coverage": 1.0,
+          "success_fraction_of_all_planned_attempts": 1.0,
+          "successes": 3,
+          "unscored": 0,
+          "usage_complete": true,
+          "valid_attempts": 3
+        }
+      },
+      "ok": true,
+      "stdout_sha256": "764bc169ce596578ccc67b50049281a53d3cb2752a2e28d74f3c54f5a2d394b3",
+      "synthetic": false
+    },
+    {
+      "command": "benchforge harness validate --config configs/examples/harness.example.json",
+      "documented_in_quickstart": true,
+      "duration_s": 0.22,
+      "exit_code": 0,
+      "id": "harness_validate",
+      "ok": true,
+      "stdout_sha256": "ef20cc07a7cb21c559a0db4d5f4f752afb043f5f515f34ef65ed9998782b26ea"
+    },
+    {
+      "command": "benchforge pilot images --no-cache",
+      "documented_in_quickstart": true,
+      "duration_s": 3.66,
+      "exit_code": 0,
+      "id": "pilot_images",
+      "images": {
+        "pilot-harness": {
+          "context_sha256": "6f8996b0232a18903677c43fda5c681c69bde2c636a4186096de9600a4f9d211",
+          "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1"
+        },
+        "python-code-grader": {
+          "context_sha256": "6550d7d21706d7212c311af9c641a5512678acbadb01228654d3fbb205f1b406",
+          "image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81"
+        }
+      },
+      "ok": true,
+      "stdout_sha256": "5f125f8aa3d45fea5cc81bc5c67e29f3d71d28a3884f5c0a939bb870932baf8c"
+    },
+    {
+      "checks": {
+        "docker_daemon": {
+          "architecture": "x86_64",
+          "fix": null,
+          "ok": true,
+          "operating_system": "Ubuntu 24.04.5 LTS",
+          "version": "29.1.3"
+        },
+        "egress:mmlu_pro": {
+          "fix": null,
+          "network": "dynbench-egress",
+          "network_present": true,
+          "ok": true,
+          "proxy_reachable": true
+        },
+        "images": {
+          "ok": true,
+          "pilot-harness": {
+            "image": "dynbench/pilot-harness@sha256:5e052d8c28d56c38472f878dbbf95194a70cd7916a2b2d7dca82058b5c54f2b1",
+            "ok": true,
+            "source": "local-build-lock"
+          },
+          "python-code-grader": {
+            "image": "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81",
+            "ok": true,
+            "source": "local-build-lock"
+          }
+        }
+      },
+      "command": "benchforge pilot doctor",
+      "documented_in_quickstart": true,
+      "duration_s": 0.44,
+      "exit_code": 0,
+      "id": "pilot_doctor",
+      "ok": true,
+      "ready": true,
+      "stdout_sha256": "4cd4cf3c2ee172285e3644458ededca2f9184195758ba226b0531da02959f581"
+    },
+    {
+      "benchmarks": [
+        {
+          "benchmark_id": "mmlu_pro",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "humaneval",
+          "provenance": "upstream",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "humaneval-mini",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "mbpp-mini",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "gsm8k-mini",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "mmlu_pro-upstream",
+          "provenance": "upstream",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "gsm8k-upstream",
+          "provenance": "upstream",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "mbpp-upstream",
+          "provenance": "upstream",
+          "tasks": 2
+        }
+      ],
+      "command": "benchforge pilot validate",
+      "documented_in_quickstart": true,
+      "duration_s": 0.23,
+      "exit_code": 0,
+      "id": "pilot_validate",
+      "ok": true,
+      "stdout_sha256": "34912055737e5f0151073e599222b688a1e0b61f4472db39893d2fdfd0df2f0a"
+    },
+    {
+      "command": "benchforge pilot fixture --output .local/reports/pilot-fixture.json",
+      "documented_in_quickstart": true,
+      "duration_s": 19.92,
+      "exit_code": 0,
+      "id": "pilot_fixture",
+      "ok": true,
+      "stdout_sha256": "226d20958b102eda0255e6984bc774550c9676077f215100ea9f9a6850553743"
+    },
+    {
+      "command": "benchforge pilot real --config .local/configs/models.local.toml --models deepseek-flash --limit 2 --output .local/reports/pilot-real.json",
+      "documented_in_quickstart": true,
+      "duration_s": 195.77,
+      "exit_code": 0,
+      "id": "pilot_real",
+      "ok": true,
+      "stdout_sha256": "1e6890f93367fb38a4cc34290d27e2e21a1648299a54641731a1126aafa25bc0"
+    },
+    {
+      "command": "PYTHONPATH=src python scripts/run_grader_adversarial.py --output .local/reports/grader-adversarial.json",
+      "documented_in_quickstart": true,
+      "duration_s": 155.02,
+      "exit_code": 0,
+      "id": "grader_adversarial",
+      "ok": true,
+      "stdout_sha256": "2b23d2f00352078f69d3395f56090e4999d84536d8ef6ddfecf6181ff1a1d4cc",
+      "summary": {
+        "as_expected": 28,
+        "cases": 28,
+        "correct_solutions_rejected": [],
+        "status": "passed",
+        "vulnerabilities": []
+      }
+    },
+    {
+      "command": "docker build -q -t byo-agent:local examples/byo-agent",
+      "documented_in_quickstart": true,
+      "duration_s": 3.24,
+      "exit_code": 0,
+      "id": "byo_build",
+      "image_id": "sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667",
+      "ok": true,
+      "stdout_sha256": "a80765b73d7450117b4ee2ca0fb32f1f40356080241c6269e34100c8b89237d5"
+    },
+    {
+      "command": "sed 's/byo-agent@sha256:REPLACE_WITH_LOCAL_IMAGE_ID/byo-agent@sha256:5415127e4c5eb25937c06f77113ef5572c274ff9a0e98a27060fb28094978667/' examples/byo-agent/harness.json > .local/configs/byo-harness.json",
+      "documented_in_quickstart": true,
+      "duration_s": 0.01,
+      "exit_code": 0,
+      "id": "byo_pin",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge pilot harness --harness .local/configs/byo-harness.json --limit 2 --output .local/reports/pilot-harness.json",
+      "documented_in_quickstart": true,
+      "duration_s": 59.94,
+      "exit_code": 0,
+      "id": "byo_harness",
+      "ok": true,
+      "stdout_sha256": "2c21fff82da462ff2a4b2415a38947075360e88b5b48f05ef14f6e95f17ac39b"
+    },
+    {
+      "command": "set -o pipefail; PYTHONPATH=src python -m unittest discover -s tests 2>&1 | tail -3",
+      "documented_in_quickstart": true,
+      "duration_s": 4.97,
+      "exit_code": 0,
+      "id": "unit_tests",
+      "ok": true,
+      "stdout_sha256": "716ea3ec9a5ecf4d384b71871df2476d02a1fa75d296108c0ca55035a0058569",
+      "summary": "Ran 173 tests in 4.529s\n\nOK"
+    }
+  ],
+  "workdir": "/tmp/dynbench-fresh-accept5"
+}

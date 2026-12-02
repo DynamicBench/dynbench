@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmmu-pro-upstream",
+    "task_kind": "mcq-image",
+    "provenance": "upstream",
+    "source": "benchmarks/mmmu-pro-upstream/source.json",
+    "tasks": "benchmarks/mmmu-pro-upstream/tasks.jsonl",
+    "default_limit": 5,
+    "tags": [
+      "upstream",
+      "qa",
+      "image"
+    ]
+  },
+  "upstream": {
+    "family": "mmmu",
+    "location": "hf://datasets/MMMU/MMMU_Pro",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

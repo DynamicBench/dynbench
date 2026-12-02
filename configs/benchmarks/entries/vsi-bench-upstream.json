@@ -1,0 +1,82 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "vsi-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/vsi-bench-upstream/source.json",
+    "tasks": "benchmarks/vsi-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/nyu-visionx/VSI-Bench@3a6a1cf9ac54c403509b15260897cc6ddc41b408/test_debiased.parquet",
+          "sha256": "dd4fcb087f724652f9f178af4ff6ebf2be1eb11bf7ffba51ce2b8396329ee9e1",
+          "row_groups": [
+            0
+          ]
+        },
+        "video_0": {
+          "source": "hf://datasets/nyu-visionx/VSI-Bench@3a6a1cf9ac54c403509b15260897cc6ddc41b408/scannetpp.zip",
+          "sha256": "164b2314107e070c7d8a652897404904adf36a8868c2293be04382727d9a19be",
+          "member": "scannetpp/7b6477cb95.mp4"
+        }
+      },
+      "inputs": {
+        "template": "Watch the frames sampled from this 3D indoor scene video and answer the spatial reasoning question.\n\nQuestion: {question}\n\nOptions:\n{options}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "options": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "options",
+            "join": "\n"
+          }
+        },
+        "video": [
+          {
+            "asset": "payload.video_asset",
+            "num_frames": 8,
+            "max_dim": 768
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "video",
+      "spatial"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "vsi-bench",
+    "location": "hf://datasets/nyu-visionx/VSI-Bench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

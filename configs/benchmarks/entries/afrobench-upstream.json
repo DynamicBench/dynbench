@@ -1,0 +1,58 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "afrobench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/afrobench-upstream/source.json",
+    "tasks": "benchmarks/afrobench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/masakhane/afrimmlu@96f247619673906ae4c321a3232afc67b98ea57e/data/swa/test.tsv",
+          "sha256": "714a1a0c3c7c5259e9ce44bd9101de1f75974dc2791cf2911f637044bb583424"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nChoices (A, B, C, D in order):\n{choices}\n\nReply with the single option letter (A, B, C, or D) on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "choices": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "choices"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "knowledge",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "afrobench",
+    "location": "hf://datasets/masakhane/afrimmlu",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

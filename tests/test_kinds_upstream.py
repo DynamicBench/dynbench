@@ -1,0 +1,181 @@
+"""LaTeX equivalence, IFEval checkers, image multiple choice and the second batch of upstream slices."""
+import base64
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from dynbench.adapters.models import api
+from dynbench.adapters.models.api import APIModelAdapter
+from dynbench.benchmarks import images, runner
+from dynbench.benchmarks.base import RunContext, get_kind
+from dynbench.benchmarks.catalog import load_catalog
+from dynbench.benchmarks.kinds.instructions import CHECKERS, SELF_CHECKS, follows
+from dynbench.benchmarks.kinds.latex import extract_latex, latex_equal, last_boxed
+from dynbench.benchmarks.kinds.vision import image_path
+from dynbench.core.config import ModelEndpoint
+from dynbench.core.models import TaskSpec
+
+from test_benchmarks import entry, handle
+
+ROOT = Path(__file__).parents[1]
+NEW = ("supergpqa-upstream", "aime2025-upstream", "math500-upstream", "ifeval-upstream",
+       "humanevalplus-upstream", "mmmu-pro-upstream")
+PNG = b"\x89PNG\r\n\x1a\nfake"
+
+
+class LatexTests(unittest.TestCase):
+    def test_equivalence_matches_the_hendrycks_rules(self):
+        for a, b in (("\\frac12", "\\frac{1}{2}"), ("0.5", "\\frac{1}{2}"), ("\\dfrac{3}{4}", "3/4"),
+                     ("\\left( 3, \\frac{\\pi}{2} \\right)", "(3,\\frac{\\pi}{2})"), ("x = 5", "5"),
+                     ("90^\\circ", "90"), ("\\sqrt2", "\\sqrt{2}"), ("10\\%", "10"),
+                     ("11111111100", "11,\\! 111,\\! 111,\\! 100"), ("1{,}000", "1000")):
+            self.assertTrue(latex_equal(a, b), (a, b))
+        for a, b in (("\\frac{1}{3}", "\\frac{1}{2}"), ("59", "5"), (None, "5"), ("1,2,3", "123")):
+            self.assertFalse(latex_equal(a, b), (a, b))
+
+    def test_extraction(self):
+        self.assertEqual(last_boxed("so $\\boxed{\\frac{1}{2}}$ and"), "\\frac{1}{2}")
+        self.assertEqual(extract_latex("work \\boxed{3}\nFINAL: $\\boxed{x^{2}}$"), "x^{2}")
+        self.assertEqual(extract_latex("**FINAL:** 12."), "12")
+        self.assertEqual(extract_latex("FINAL: \\(12\\)"), "12")
+        self.assertEqual(extract_latex("FINAL: \\[x+1\\]."), "x+1")
+        self.assertIsNone(extract_latex("no answer"))
+
+    def test_math500_controls_pass_on_the_whole_slice(self):
+        e = entry("math500-upstream")
+        kind = get_kind("math-expr")
+        records = kind.load(ROOT, e, 100)
+        rows = kind.controls(RunContext(ROOT, Path("/nonexistent")), e, records)
+        self.assertEqual([r for r in rows if not r["ok"]], [])
+        self.assertEqual(sum(r["control"] == "upstream_solution" for r in rows), len(records))
+
+
+class InstructionTests(unittest.TestCase):
+    def test_self_checks_cover_every_checker(self):
+        self.assertEqual({c[0] for c in SELF_CHECKS}, set(CHECKERS))
+        for instruction_id, kwargs, good, bad in SELF_CHECKS:
+            self.assertTrue(follows(instruction_id, good, "", kwargs), (instruction_id, good))
+            self.assertFalse(follows(instruction_id, bad, "", kwargs), (instruction_id, bad))
+
+    def test_slice_kwargs_fit_the_checkers_and_empty_fails(self):
+        e = entry("ifeval-upstream")
+        kind = get_kind("instruction-following")
+        records = kind.load(ROOT, e, 100)
+        ctx = RunContext(ROOT, Path("/nonexistent"))
+        for record in records:
+            graded = kind.grade(ctx, e, record, "An answer.")  # TypeError here means a kwargs name drifted
+            self.assertEqual(graded["instructions_total"], len(record.reference["instruction_id_list"]))
+        self.assertTrue(all(r["ok"] for r in kind.controls(ctx, e, records)))
+
+
+class ImageChoiceTests(unittest.TestCase):
+    def record(self):
+        kind = get_kind("mcq-image")
+        e = entry("mmmu-pro-upstream")
+        return kind, e, kind.load(ROOT, e, 1)[0]
+
+    def test_question_labels_images_and_prompt_hash_covers_them(self):
+        kind, e, record = self.record()
+        question = kind.question(record.task.payload)
+        self.assertNotIn("<image ", question)
+        self.assertIn("\nA. ", question)
+        self.assertFalse(kind.leaks(record, question))
+
+    def test_send_attaches_pinned_images_and_refuses_changed_bytes(self):
+        kind = get_kind("mcq-image")
+        image = {"sha256": hashlib.sha256(PNG).hexdigest(), "format": "png", "label": 1}
+        payload = {"question": "What is in <image 1>?", "options": ["cat", "dog"], "images": [image],
+                   "upstream_id": "test_x_1"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "t.jsonl").write_text(json.dumps({"task_id": "x:1", "benchmark_id": "x", "source_revision": "r",
+                                                      "payload": payload, "reference": {"answer": "B"}}) + "\n")
+            e = {"benchmark_id": "x", "provenance": "upstream", "tasks": "t.jsonl", "revision": "r"}
+            record = kind.load(root, e, 1)[0]
+            ctx = RunContext(root, root / "state")
+            missing = kind.controls(ctx, e, [record])
+            self.assertFalse(missing[-1]["ok"])
+            path = image_path(ctx.state_dir, image)
+            path.parent.mkdir(parents=True)
+            path.write_bytes(PNG)
+            model = handle(["FINAL: B"])
+            row = kind.run_task(ctx, e, record, model)
+            self.assertTrue(row["passed"])
+            self.assertEqual(row["input_image_sha256"], [image["sha256"]])
+            parts = json.loads(model.adapter.calls[0])[0]["content"]
+            self.assertEqual([p["type"] for p in parts], ["text", "text", "image_url"])
+            self.assertIn("[image 1]", parts[0]["text"])
+            self.assertEqual(parts[2]["image_url"]["url"], "data:image/png;base64," + base64.b64encode(PNG).decode())
+            self.assertTrue(all(r["ok"] for r in kind.controls(ctx, e, [record])))
+            path.write_bytes(PNG + b"x")
+            with self.assertRaisesRegex(ValueError, "changed on disk"):
+                kind.image_bytes(ctx, record)
+
+    def test_image_parts_in_each_protocol(self):
+        parts = [{"type": "text", "text": "Q"}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}]
+        bodies = {}
+        for protocol in ("openai_compatible", "openai_responses", "anthropic_messages"):
+            endpoint = ModelEndpoint("x", "m", protocol, url="https://example.invalid", auth="none")
+            with mock.patch.object(api, "post_json", lambda url, headers, body, **kw: bodies.setdefault(protocol, body)):
+                try:
+                    APIModelAdapter(endpoint).chat([{"role": "user", "content": parts}], TaskSpec(max_output_tokens=8))
+                except Exception:  # the fake reply is not a valid response; only the request body matters
+                    pass
+        self.assertEqual(bodies["openai_compatible"]["messages"][0]["content"], parts)
+        self.assertEqual(bodies["openai_responses"]["input"][0]["content"][1], {"type": "input_image", "image_url": "data:image/png;base64,AAAA"})
+        self.assertEqual(bodies["anthropic_messages"]["messages"][0]["content"][1]["source"],
+                         {"type": "base64", "media_type": "image/png", "data": "AAAA"})
+
+
+class SliceTests(unittest.TestCase):
+    def test_new_slices_validate_and_match_their_sources(self):
+        catalog = load_catalog(ROOT)
+        entries = [entry(b) for b in NEW]
+        self.assertTrue(all("default" not in e["tags"] for e in entries))
+        report = runner.validate(ROOT, catalog, entries, limit=1000)
+        for row in report["benchmarks"]:
+            source = json.loads((ROOT / entry(row["benchmark_id"])["source"]).read_text())
+            self.assertEqual((row["tasks"], row["tasks_sha256"]), (source["task_count"], source["tasks_sha256"]))
+
+    def test_rule_controls_on_new_text_slices(self):
+        ctx = RunContext(ROOT, Path("/nonexistent"))
+        for benchmark_id in ("supergpqa-upstream", "aime2025-upstream"):
+            e = entry(benchmark_id)
+            kind = get_kind(e["task_kind"])
+            self.assertTrue(all(r["ok"] for r in kind.controls(ctx, e, kind.load(ROOT, e, 1))))
+
+    def test_humanevalplus_keeps_tests_and_solution_private(self):
+        e = entry("humanevalplus-upstream")
+        kind = get_kind("code-numpy")
+        self.assertEqual(kind.requirements(ROOT, e)["images"], ["dynbench/python-code-grader-numpy:lock"])
+        for record in kind.load(ROOT, e, 100):
+            self.assertEqual(set(record.task.payload), {"prompt", "entry_point"})
+            self.assertTrue({"test", "canonical_solution"} <= set(record.reference))
+
+    def test_lock_tag_resolves_through_the_build_lock_only(self):
+        name = "python-code-grader-numpy"
+        pinned = f"dynbench/{name}@sha256:" + "d" * 64
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(images, "image_present", return_value=True):
+            state = Path(tmp)
+            with self.assertRaises(ValueError):
+                images.resolve_image(images.NUMPY_GRADER, ROOT, state)
+            digest = images.context_digest(ROOT / images.IMAGE_CONTEXTS[name])
+            images.lock_path(state).write_text(json.dumps({name: {"image": pinned, "context_sha256": digest}}))
+            self.assertEqual(images.resolve_image(images.NUMPY_GRADER, ROOT, state), (pinned, "local-build-lock"))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class SymbolicEquivalenceTests(unittest.TestCase):
+    def test_equivalent_forms_pass_and_wrong_answers_fail(self):
+        from dynbench.benchmarks.kinds.latex import symbolic_equal
+        # hmmt-feb2026:9, answered by a real model: string rules said "different"
+        self.assertTrue(symbolic_equal("50(1 - \\frac{1}{2^{101} - 1})", "\\frac{100(2^{100}-1)}{2^{101}-1}"))
+        self.assertTrue(symbolic_equal("\\frac{7}{2}", "3.5"))
+        self.assertFalse(symbolic_equal("\\frac{7}{2}", "\\frac{7}{3}"))
+        self.assertFalse(symbolic_equal("420261", "4202619"))

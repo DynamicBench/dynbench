@@ -1,0 +1,25 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "osworld-linux",
+    "task_kind": "desktop",
+    "provenance": "upstream",
+    "desktop_config": "configs/platforms/desktop.json",
+    "adapter": "osworld",
+    "upstream_repo": "https://github.com/xlang-ai/OSWorld",
+    "upstream_commit": "044bc33901cb893808e3f91ebc9a17ed8e54b44c",
+    "default_limit": 1,
+    "environment": "linux",
+    "tags": [
+      "desktop",
+      "linux"
+    ]
+  },
+  "upstream": {
+    "family": "osworld",
+    "location": "git+https://github.com/xlang-ai/OSWorld",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

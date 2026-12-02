@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "putnambench-upstream",
+  "location": "git+https://github.com/trishullab/PutnamBench",
+  "revision": "a635813f5edf297d928f9bd5ef8324a26bdde09c",
+  "license": "none-declared",
+  "asset_file": "informal/putnam.json",
+  "asset_sha256": "b2be6223c8790076e50735ef8f99e5b31c3ec9fe60d87dee00cec820b0a9c7d1",
+  "probe_mode": "t0-ondemand-hash-pinned",
+  "tasks_count": 1,
+  "tasks_sha256": "462b064e299a4440ffc08d257ce43222b99e23f02452905f54c64eb92f6aaecf"
+}

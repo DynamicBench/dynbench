@@ -1,0 +1,1 @@
+{"task_id": "mrcr:probe-0", "payload": {"row": 0, "question_sha256": "ff23c505ee2abcf4966678e782530ffaf0961363b93385bf446e820c185350cb"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}, "required_prefix": {"from": {"asset": "dataset", "row": "payload.row", "column": "random_string_to_prepend"}}}}

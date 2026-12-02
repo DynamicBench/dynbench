@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "lawbench-upstream",
+  "location": "git+https://github.com/open-compass/LawBench",
+  "revision": "e30981bb3ff54c41571f222e0b23e92d27375388",
+  "license": "Apache-2.0",
+  "asset_file": "data/zero_shot/1-2.json",
+  "asset_sha256": "860d9f9e64706d5396d014027e571e1191b25c753fbea35a31710fc741fa8aa3",
+  "tasks_count": 1,
+  "tasks_sha256": "20145d0bfa794a4c7822a088ac987340edb7c3c3d60a190226f676267838da82",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

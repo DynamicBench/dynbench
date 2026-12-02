@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EnvironmentSpec",
+  "type": "object",
+  "properties": {
+    "environment_id": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "network": {
+      "type": "string"
+    },
+    "max_seconds": {
+      "type": "integer"
+    },
+    "max_steps": {
+      "type": "integer"
+    },
+    "implementation_revision": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

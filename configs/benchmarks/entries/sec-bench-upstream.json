@@ -1,0 +1,91 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "sec-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/sec-bench-upstream/source.json",
+    "tasks": "benchmarks/sec-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/SEC-bench/SEC-bench@11422e774857272b8f5460c699dca7a64046308b/data/eval-oss.jsonl",
+          "sha256": "3e4e2c36eaa1209119ffa9e2084c105abc9d28b2eeb1ab318467975335d29ec4"
+        }
+      },
+      "inputs": {
+        "template": "Fix the security vulnerability in {project} ({lang}) described below by proposing a minimal unified diff git patch.\n\nBug Description:\n{question}\n\nSanitizer Report:\n{sanitizer_report}",
+        "fields": {
+          "project": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "project_name"
+          },
+          "lang": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "lang"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "bug_description",
+            "sha256": "payload.question_sha256"
+          },
+          "sanitizer_report": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "sanitizer_report"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "security",
+      "swe",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "sec-bench",
+    "location": "hf://datasets/SEC-bench/SEC-bench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

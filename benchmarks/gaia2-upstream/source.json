@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "gaia2-upstream",
+  "location": "hf://datasets/meta-agents-research-environments/gaia2",
+  "revision": "78ea3bdbdeec2bdcd6afa5420915d8a22f23ed99",
+  "license": "CC-BY-4.0",
+  "asset_file": "execution/validation-00000-of-00001.parquet",
+  "asset_sha256": "d6ded47be84b740866ca7617e45d4409f7ecf36f9b94b7beb3f1af6da99d0198",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "f0fb3c6e8f296bec18620d46b8a02ab4ea10e083d47a18aed455a6d908233be8"
+}

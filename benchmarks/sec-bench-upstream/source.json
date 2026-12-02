@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "sec-bench-upstream",
+  "location": "hf://datasets/SEC-bench/SEC-bench",
+  "revision": "11422e774857272b8f5460c699dca7a64046308b",
+  "license": "MIT",
+  "asset_file": "data/eval-oss.jsonl",
+  "asset_sha256": "3e4e2c36eaa1209119ffa9e2084c105abc9d28b2eeb1ab318467975335d29ec4",
+  "tasks_count": 1,
+  "tasks_sha256": "9cd112d582d403b6862513fca1ac48ef5fd40e1df9b29fc9278f5e03de80fdf9",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

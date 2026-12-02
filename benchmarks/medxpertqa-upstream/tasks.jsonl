@@ -1,0 +1,1 @@
+{"task_id": "medxpertqa:probe-0", "payload": {"row": 0, "question_sha256": "48effc8beb872c196d51f24cf786f371417b8585ee3e0c5a0a544c1cd57274dd"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "label"}}}}

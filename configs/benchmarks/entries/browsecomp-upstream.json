@@ -1,0 +1,78 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "browsecomp-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/browsecomp-upstream/source.json",
+    "tasks": "benchmarks/browsecomp-upstream/tasks.jsonl",
+    "tasks_count": 1,
+    "tasks_sha256": "fc1f1df80581c1c58fea5812715fecca3d4fc0478ab39ca26b3c90155af31293",
+    "default_limit": 1,
+    "tags": [
+      "upstream",
+      "composed",
+      "agent",
+      "factual",
+      "t0-probe"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "note": "Independent LLM judge verifying BrowseComp final answer equivalence against decrypted gold."
+      }
+    },
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv",
+          "sha256": "7b24471cd5b3eb2a46830a14802b5c029ea62f488ff75a0f88af7923d1454abf",
+          "format": "csv"
+        }
+      },
+      "inputs": {
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row_index",
+            "column": "problem",
+            "xor_decrypt": "canary",
+            "sha256": "reference.sha256.question"
+          }
+        },
+        "template": "{question}\n\nProvide a clear, concise final answer."
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "fields": {
+          "question": "payload.question",
+          "target": "reference.answer"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    }
+  },
+  "upstream": {
+    "family": "browsecomp",
+    "location": "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv",
+    "observer": "http-head",
+    "adapter": "composed-on-demand",
+    "license": "MIT"
+  }
+}

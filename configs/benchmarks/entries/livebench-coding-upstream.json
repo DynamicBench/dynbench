@@ -1,0 +1,65 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "livebench-coding-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/livebench-coding-upstream/source.json",
+    "tasks": "benchmarks/livebench-coding-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/livebench/coding@a958549fdd8aa57be0a3fafe7b205ffc160ed5f4/data/test-00000-of-00001.parquet",
+          "sha256": "5f02d01fb21672f5d84169f940adab46ff3ca09b9159fd42fdd289bc9be23502",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nReturn your complete Python 3 program inside a single ```python code block.",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "turns.0",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "program",
+        "language": "python",
+        "compare": "tokens",
+        "time_limit": 5,
+        "memory_mb": 1024
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "competitive",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "livebench-coding",
+    "location": "hf://datasets/livebench/coding",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "none-declared"
+  }
+}

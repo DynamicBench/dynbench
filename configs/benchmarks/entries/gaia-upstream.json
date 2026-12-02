@@ -1,0 +1,55 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "gaia-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/gaia-upstream/source.json",
+    "tasks": "benchmarks/gaia-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/gaia-benchmark/GAIA@682dd723ee1e1697e00360edccf2366dc8418dd9/2023/validation/metadata.parquet",
+          "sha256": "d9141bad0081af438d1ee36d188c5197035dc22a01f64e3f2ee17e45469518e9"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nProvide your final answer alone on the last line.",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "Question",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "agent",
+      "reasoning",
+      "composed",
+      "text",
+      "deterministic"
+    ]
+  },
+  "upstream": {
+    "family": "gaia",
+    "location": "hf://datasets/gaia-benchmark/GAIA",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

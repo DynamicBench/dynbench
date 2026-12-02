@@ -1,0 +1,2339 @@
+{
+  "desktop_platform": {
+    "environment_default_layer": {
+      "linux": "linux-base",
+      "macos": "mac-desktop",
+      "windows": "win-desktop"
+    },
+    "layer_evidence": [
+      {
+        "boot_to_ready_s": 91.9,
+        "clean_desktop": {
+          "documents_entries": "0",
+          "textedit_running": false
+        },
+        "layer": "mac-desktop",
+        "record": "results/acceptance/native-macos-unified/layers/mac-desktop-boot-check.json",
+        "record_sha256": "851a0bbae4989dc0ffa755df2acb1c6ccd6dfa3d6c8b8fc31c499daed7b0b9e2",
+        "schema": "dynbench-boot-check/v1",
+        "status": "desktop-ready",
+        "steps": []
+      },
+      {
+        "boot_to_ready_s": 68.6,
+        "clean_desktop": null,
+        "layer": "mac-desktop",
+        "record": "results/acceptance/native-macos-unified/layers/mac-desktop-build.json",
+        "record_sha256": "3d5acb8016bf99a86e37a0a4a35b91623608ee433089e203a3120aa9ecec21d1",
+        "schema": "dynbench-layer-build/v1",
+        "status": "finalised",
+        "steps": [
+          [
+            "filevault-off",
+            true
+          ],
+          [
+            "format-aux-disk",
+            true
+          ],
+          [
+            "aux-disk-noauto",
+            true
+          ],
+          [
+            "kcpassword",
+            true
+          ],
+          [
+            "auto-login-user",
+            true
+          ],
+          [
+            "no-sleep",
+            true
+          ],
+          [
+            "no-screensaver",
+            true
+          ],
+          [
+            "no-window-restore",
+            true
+          ],
+          [
+            "clean-user-files",
+            true
+          ],
+          [
+            "verify",
+            true
+          ],
+          [
+            "shutdown",
+            true
+          ]
+        ]
+      },
+      {
+        "boot_to_ready_s": 18.4,
+        "clean_desktop": {
+          "console_visible": false,
+          "documents_entries": "0",
+          "windowed_processes": [
+            "explorer"
+          ]
+        },
+        "layer": "win-desktop",
+        "record": "results/acceptance/native-windows-unified/layers/win-desktop-boot-check.json",
+        "record_sha256": "e28b9458d05065e760efddc971e8557b5f57fc9766ecd122f1b7c4bf66844377",
+        "schema": "dynbench-boot-check/v1",
+        "status": "desktop-ready",
+        "steps": []
+      },
+      {
+        "boot_to_ready_s": 21.8,
+        "clean_desktop": null,
+        "layer": "win-desktop",
+        "record": "results/acceptance/native-windows-unified/layers/win-desktop-build.json",
+        "record_sha256": "a532d2ab2333870b1aa7668264978d391aea575a01d93fc9acca8420aa70d5b5",
+        "schema": "dynbench-layer-build/v1",
+        "status": "finalised",
+        "steps": [
+          [
+            "hidden-launcher",
+            true
+          ],
+          [
+            "logon-task-hidden",
+            true
+          ],
+          [
+            "verify-task",
+            true
+          ],
+          [
+            "console-quickedit-off",
+            true
+          ],
+          [
+            "clean-user-files",
+            true
+          ],
+          [
+            "shutdown",
+            true
+          ]
+        ]
+      }
+    ],
+    "layers": {
+      "linux-base": {
+        "finalised": true,
+        "kind": "base",
+        "os": "linux",
+        "parent": null,
+        "provenance": {
+          "guest": "Ubuntu 22.04",
+          "upstream": "OSWorld HF release Ubuntu.qcow2.zip",
+          "zip_sha256": "b795b6cd4c69b252c1b4f10150a347795555032501b60fd031751ed09b896712"
+        },
+        "sha256": "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+      },
+      "mac-base": {
+        "finalised": true,
+        "kind": "base",
+        "os": "macos",
+        "parent": null,
+        "provenance": {
+          "guest": "macOS 15.8.2 24H232 x86_64",
+          "installer": "Docker-OSX sequoia recovery BaseSystem.img"
+        },
+        "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+      },
+      "mac-desktop": {
+        "finalised": true,
+        "kind": "adapter",
+        "os": "macos",
+        "parent": "mac-base",
+        "provenance": {
+          "recipe": "MacDesktopRecipe",
+          "steps_sha256": "8f977d6036f7f95a0e8b4787a6aac351043117e11a1263b755aa20ada33f3eee"
+        },
+        "sha256": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+      },
+      "win-base": {
+        "finalised": true,
+        "kind": "base",
+        "os": "windows",
+        "parent": null,
+        "provenance": {
+          "builder": "dockur-windows",
+          "guest_build": "10.0.22631.2715",
+          "iso": "tiny11-2311-x64.iso",
+          "iso_sha256": "a028800a91addc35d8ae22dce7459b67330f7d69d2f11c70f53c0fdffa5b4280",
+          "note": "aux includes dockur install-complete marker windows.boot",
+          "oem": "platforms/windows/oem"
+        },
+        "sha256": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+      },
+      "win-desktop": {
+        "finalised": true,
+        "kind": "adapter",
+        "os": "windows",
+        "parent": "win-base",
+        "provenance": {
+          "recipe": "WinDesktopRecipe",
+          "steps_sha256": "8e9fbaabda5ae4cc6ec38b6e781d65f36e53aae2e0275ae1683473b5736776aa"
+        },
+        "sha256": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+      }
+    }
+  },
+  "generated_at": "2026-10-30T02:27:23+0800",
+  "goal_status": "blocked",
+  "known_docker_contexts": [
+    "default"
+  ],
+  "native_platform_sources": [
+    {
+      "adapter": "waa",
+      "agent_loop_versions": [
+        3
+      ],
+      "environment": "windows",
+      "evidence_dir": "results/acceptance/native-windows-unified",
+      "layer_chains": [
+        "win-base -> win-desktop"
+      ],
+      "models": [
+        "openlux-gpt54-mini",
+        "openlux-sonnet46"
+      ],
+      "platform": "windows-native",
+      "real_model_failed": 3,
+      "real_model_passed": 3,
+      "real_model_runs": 6,
+      "runtime_images": [
+        "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea"
+      ],
+      "source": "Windows Agent Arena tasks + official WAA evaluator on tiny11 base layer",
+      "status": "executed",
+      "tasks": [
+        {
+          "benchmark": "windows-agent-arena",
+          "grader_controls_ok": true,
+          "real_model_failed": 1,
+          "real_model_passed": 1,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-366de66e-cba-4a657e-negative.json",
+              "record_sha256": "c52ec38eafab8f455f0ea82640d609e25799de04496d3fd9e7fe7044a2725a5d",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-366de66e-cba-4a657e-oracle.json",
+              "record_sha256": "95749533d9db3b8d95a33aeab7f47b900ac4b8dfbd340f28a1ca9511b06a7d24",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 13,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-366de66e-cba-4a657e-openlux-sonnet46.json",
+              "record_sha256": "7f15c2abbcd2e668fb09042cd5c71b7af4269803d2a46becdf01438405e731d4",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 2837,
+                "prompt_tokens": 109615
+              },
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-366de66e-cba-4a657e-openlux-gpt54-mini.json",
+              "record_sha256": "aff795f131815f851a42752999b52c39883cde33001565f60e92d9c396a2dfd4",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 329,
+                "prompt_tokens": 23441
+              },
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+          "task_source": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json"
+        },
+        {
+          "benchmark": "windows-agent-arena",
+          "grader_controls_ok": true,
+          "real_model_failed": 1,
+          "real_model_passed": 1,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-1876fe7f-6fd-2f0e09-negative.json",
+              "record_sha256": "7d5a833012eeb872faefb6d94db4d41a210ac5e5d6056b87e6141c66448c65ba",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-1876fe7f-6fd-2f0e09-oracle.json",
+              "record_sha256": "be0b0cec6f39e5b838c5db48481807006e97413eb0e012359999f8537b2b4ea6",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 14,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-1876fe7f-6fd-2f0e09-openlux-sonnet46.json",
+              "record_sha256": "a75374a84ca0d8e60fd80bb2354f383dccce7e51f9b04784c94804d1a4d41c58",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 3188,
+                "prompt_tokens": 121678
+              },
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-1876fe7f-6fd-2f0e09-openlux-gpt54-mini.json",
+              "record_sha256": "f76014f8115e8b5c0cd956f0c95e5686a37cf348096c8c20010d0a8beff84546",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 341,
+                "prompt_tokens": 23272
+              },
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS",
+          "task_source": "file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS.json"
+        },
+        {
+          "benchmark": "windows-agent-arena",
+          "grader_controls_ok": true,
+          "real_model_failed": 1,
+          "real_model_passed": 1,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-9504989a-0d6-b6f7b6-negative.json",
+              "record_sha256": "d0fd626784a6f90bec18638edaa8461e00bb1ae7211ef6d6499681a9938cf78c",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-9504989a-0d6-b6f7b6-oracle.json",
+              "record_sha256": "87c0cd527dbc113ec11dd3c8933107ff9de134970862f559b2980f390079348b",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 12,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-9504989a-0d6-b6f7b6-openlux-sonnet46.json",
+              "record_sha256": "c702523741d7f86ba8c91f4038d9d788dbfd52046ae4e3953b770597bbfedf6a",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 2933,
+                "prompt_tokens": 110051
+              },
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+              "harness_error": null,
+              "layers": [
+                [
+                  "win-base",
+                  "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+                ],
+                [
+                  "win-desktop",
+                  "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-windows-unified/20261029T161212-9504989a-0d6-b6f7b6-openlux-gpt54-mini.json",
+              "record_sha256": "ed81d2a1f5cf4bd70a67b1f0dadd8311b25d4d365eeac0682f20b126e2eefea8",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 355,
+                "prompt_tokens": 23764
+              },
+              "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "9504989a-0d6e-4017-aefb-d359f6c752aa-wos",
+          "task_source": "settings/9504989a-0d6e-4017-aefb-d359f6c752aa-wos.json"
+        }
+      ]
+    },
+    {
+      "adapter": "osworld",
+      "agent_loop_versions": [
+        3
+      ],
+      "environment": "linux",
+      "evidence_dir": "results/acceptance/native-linux-unified",
+      "layer_chains": [
+        "linux-base"
+      ],
+      "models": [
+        "openlux-gpt54-mini",
+        "openlux-sonnet46"
+      ],
+      "platform": "linux-native",
+      "real_model_failed": 4,
+      "real_model_passed": 2,
+      "real_model_runs": 6,
+      "runtime_images": [
+        "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9"
+      ],
+      "source": "OSWorld tasks + official OSWorld evaluator on OSWorld Ubuntu base layer",
+      "status": "executed",
+      "tasks": [
+        {
+          "benchmark": "osworld",
+          "grader_controls_ok": true,
+          "real_model_failed": 0,
+          "real_model_passed": 2,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-e0df059f-28a-652b24-negative.json",
+              "record_sha256": "9208a2a7826bba6c3e076bf64421f11ea712ab3b0e6072a119d7dcf1ec51a7c6",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-e0df059f-28a-652b24-oracle.json",
+              "record_sha256": "55ba5ef2129a7afd377952c6b41094f0eaba9442dfbbde861c3ca7b16e497e8a",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 8,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-e0df059f-28a-652b24-openlux-sonnet46.json",
+              "record_sha256": "f900e412a49f9632099291e7ec408275215bc5466805f31c03552b04ac7449da",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 1561,
+                "prompt_tokens": 60598
+              },
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 5,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-e0df059f-28a-652b24-openlux-gpt54-mini.json",
+              "record_sha256": "8f188cb8a45f4543abf875efb8d04847d48ca74e1a800b4fce15ba3e4620de1c",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 107,
+                "prompt_tokens": 7281
+              },
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "e0df059f-28a6-4169-924f-b9623e7184cc",
+          "task_source": "os/e0df059f-28a6-4169-924f-b9623e7184cc.json"
+        },
+        {
+          "benchmark": "osworld",
+          "grader_controls_ok": true,
+          "real_model_failed": 2,
+          "real_model_passed": 0,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-28cc3b7e-b19-9fb5b9-negative.json",
+              "record_sha256": "231a20f9a9a8db28230908482be594cf9171ba7338847f2e0079573781d37d87",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-28cc3b7e-b19-9fb5b9-oracle.json",
+              "record_sha256": "6b609e8106d05cbc16cc5ecce37df01536b6da78853cc8b24e19dff8b36ef0ca",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-28cc3b7e-b19-9fb5b9-openlux-sonnet46.json",
+              "record_sha256": "e6cf64e5b1c9ad718a4f0d8b05f7b68593844d47982870b71a932da35f1101c5",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 3695,
+                "prompt_tokens": 128770
+              },
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-28cc3b7e-b19-9fb5b9-openlux-gpt54-mini.json",
+              "record_sha256": "612d45d3f7b780af526d0d0d328367db996e226992b80ab78d339477e6a73bb2",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 393,
+                "prompt_tokens": 23147
+              },
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "28cc3b7e-b194-4bc9-8353-d04c0f4d56d2",
+          "task_source": "os/28cc3b7e-b194-4bc9-8353-d04c0f4d56d2.json"
+        },
+        {
+          "benchmark": "osworld",
+          "grader_controls_ok": true,
+          "real_model_failed": 2,
+          "real_model_passed": 0,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-bedcedc4-4d7-b30d15-negative.json",
+              "record_sha256": "3e8b082a4e52a827412bce6ebbe8f58e623549b3a783c6ae3530c9155bfa1e4f",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-bedcedc4-4d7-b30d15-oracle.json",
+              "record_sha256": "5d154f6d1c4177bad267f26f53e820cc23a7a983f2c23e6514968a0b0755c688",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-bedcedc4-4d7-b30d15-openlux-sonnet46.json",
+              "record_sha256": "a943d0ed805d2b767a731e725591eae2e459755432063ffa7ab7f7eab3719cf8",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 3718,
+                "prompt_tokens": 137958
+              },
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+              "harness_error": null,
+              "layers": [
+                [
+                  "linux-base",
+                  "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-linux-unified/20261029T165520-bedcedc4-4d7-b30d15-openlux-gpt54-mini.json",
+              "record_sha256": "998b5e1ef5bf2c4a2b26183d4912e340dbae23bbbd37a0e907b5c979b8716f14",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 347,
+                "prompt_tokens": 23282
+              },
+              "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "bedcedc4-4d72-425e-ad62-21960b11fe0d",
+          "task_source": "os/bedcedc4-4d72-425e-ad62-21960b11fe0d.json"
+        }
+      ]
+    },
+    {
+      "adapter": "macos-ported",
+      "agent_loop_versions": [
+        3
+      ],
+      "environment": "macos",
+      "evidence_dir": "results/acceptance/native-macos-unified",
+      "layer_chains": [
+        "mac-base -> mac-desktop"
+      ],
+      "models": [
+        "openlux-gpt54-mini",
+        "openlux-sonnet46"
+      ],
+      "platform": "macos-native",
+      "real_model_failed": 3,
+      "real_model_passed": 3,
+      "real_model_runs": 6,
+      "runtime_images": [
+        "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c"
+      ],
+      "source": "x86 macOS on Docker-OSX/KVM; DynBench-ported tasks (not an official MacArena run)",
+      "status": "executed",
+      "tasks": [
+        {
+          "benchmark": "dynbench-ported",
+          "grader_controls_ok": true,
+          "real_model_failed": 1,
+          "real_model_passed": 1,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-texted-2d0be2-negative.json",
+              "record_sha256": "22bc5d7468586e27e450f59610c954532a0be2a65f0b8c24a3271f9f86472c2c",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-texted-2d0be2-oracle.json",
+              "record_sha256": "01b2fbf92520cee3bdc85d57678b7e4cf25f175526971965f65f422419c2b11b",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 14,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-texted-2d0be2-openlux-sonnet46.json",
+              "record_sha256": "712f5aaf49675d6e3d8db70038815990570745da7c188824d98382328cb7eb4e",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 3256,
+                "prompt_tokens": 119419
+              },
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 12,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-texted-2d0be2-openlux-gpt54-mini.json",
+              "record_sha256": "9e1d7c4fb694052fac1e36b97d366bbf0922add0b4f4967db7febac1c92843cd",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 239,
+                "prompt_tokens": 18260
+              },
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "macos-textedit-draft-001",
+          "task_source": "textedit-draft.json"
+        },
+        {
+          "benchmark": "dynbench-ported",
+          "grader_controls_ok": true,
+          "real_model_failed": 1,
+          "real_model_passed": 1,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-a3efe3-negative.json",
+              "record_sha256": "4bf585b4e352a976a973a94896c94875285a9653ec9f45a98dcea3940ec75122",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-a3efe3-oracle.json",
+              "record_sha256": "5305d90bf70c6182496facb11b97516f1dd5b4f52347bd5ff879b8811623860b",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 8,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-a3efe3-openlux-sonnet46.json",
+              "record_sha256": "1fcc614da2b4f74157c89756970f8a8a3dcb254760183357e83cf733688ecbcd",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 1678,
+                "prompt_tokens": 66792
+              },
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 5,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "done",
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-a3efe3-openlux-gpt54-mini.json",
+              "record_sha256": "541285866a07d39f68ee830ab912e5daa8158594f37285901d3767597463e3b8",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 97,
+                "prompt_tokens": 7186
+              },
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "macos-finder-new-folder-001",
+          "task_source": "finder-new-folder.json"
+        },
+        {
+          "benchmark": "dynbench-ported",
+          "grader_controls_ok": true,
+          "real_model_failed": 1,
+          "real_model_passed": 1,
+          "runs": [
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "negative_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-adb937-negative.json",
+              "record_sha256": "476d2f4836f8c5bcbe0ec81586fa0572cb4c413ca194c811e64edfe2397e3b64",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": null,
+              "agent_steps": 0,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": null,
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "oracle_control",
+              "model_config_id": null,
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-adb937-oracle.json",
+              "record_sha256": "d6cf0373896296ffddafef7e22a82b5578859c03279810b41ded0f35d25f27be",
+              "reference_in_model_input": false,
+              "returned_models": null,
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": null,
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-sonnet46",
+              "network": "dynbench-egress",
+              "passed": true,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-adb937-openlux-sonnet46.json",
+              "record_sha256": "bc54a7a0cd8063181095669fa7e4a023564c130982bda90d2894579cfb838e48",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "claude-sonnet-4-6"
+              ],
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 1.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 3664,
+                "prompt_tokens": 138422
+              },
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            },
+            {
+              "agent_loop_version": 3,
+              "agent_steps": 15,
+              "docker": {
+                "arch": "amd64",
+                "context": "default",
+                "kernel": "7.0.0-38-generic",
+                "os": "linux",
+                "version": "29.1.3"
+              },
+              "final_action": "max_steps",
+              "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+              "harness_error": null,
+              "layers": [
+                [
+                  "mac-base",
+                  "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+                ],
+                [
+                  "mac-desktop",
+                  "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+                ]
+              ],
+              "mode": "agent",
+              "model_config_id": "openlux-gpt54-mini",
+              "network": "dynbench-egress",
+              "passed": false,
+              "record": "results/acceptance/native-macos-unified/20261029T171236-macos-finder-adb937-openlux-gpt54-mini.json",
+              "record_sha256": "3e903df9ef98cb5d2f4251f5711b508b34c17fb2016cf715c843b507b88497cd",
+              "reference_in_model_input": false,
+              "returned_models": [
+                "gpt-5.4-mini"
+              ],
+              "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+              "schema": "dynbench-desktop-episode/v3",
+              "score": 0.0,
+              "teardown": {
+                "container_removed": true,
+                "run_dir_removed": true
+              },
+              "token_usage": {
+                "completion_tokens": 338,
+                "prompt_tokens": 22886
+              },
+              "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "verifier_error": null
+            }
+          ],
+          "status": "executed",
+          "task_id": "macos-finder-move-folder-001",
+          "task_source": "finder-move-folder.json"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "platform_matrix rows are fixture_harness evidence, not model scores",
+    "Docker Desktop running Linux images would only prove container compatibility, not native GUI behaviour",
+    "native_platform_sources: negative_control and oracle_control runs only prove the verifier can fail and pass; only mode=agent runs are model results",
+    "macOS rows are x86 macOS on Docker-OSX/KVM with DynBench-ported tasks, not MacArena",
+    "no API keys, prompts, raw responses or extracted answers are stored; only hashes"
+  ],
+  "platform_matrix": [
+    {
+      "benchmark_id": "humaneval",
+      "daemon": {
+        "architecture": "x86_64",
+        "kernel_version": "7.0.0-38-generic",
+        "operating_system": "Ubuntu 24.04.5 LTS",
+        "os_type": "linux",
+        "version": "29.1.3"
+      },
+      "docker_context": "default",
+      "evidence_class": "fixture_harness",
+      "grader": {
+        "docker_context": "default",
+        "failed_tests": [],
+        "grader_duration_s": 0.395,
+        "grader_executed_in_docker": true,
+        "grader_exit_code": 0,
+        "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+        "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+        "grader_image_id": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+        "grader_status": "completed",
+        "passed": true,
+        "tests_run": 1
+      },
+      "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "harness": {
+        "exit_code": 0,
+        "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+        "image_id": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+        "output_sha256": "04a388bb49a9b1186b6023305f18663e0005e2c9691775a14dbf5c399350a0c4",
+        "reference_present_in_harness_input": false,
+        "status": "completed"
+      },
+      "harness_image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+      "host": "test-host (Linux Docker Engine)",
+      "network_policy": "none",
+      "platform": "linux-container",
+      "status": "passed",
+      "task_id": "HumanEval/0",
+      "transfer": "copy"
+    },
+    {
+      "benchmark_id": "humaneval",
+      "docker_context": "desktop-linux",
+      "evidence_class": "fixture_harness",
+      "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "harness_image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+      "host": "macOS Docker Desktop",
+      "network_policy": "none",
+      "platform": "macos-host",
+      "reason": "docker context not configured on runner host",
+      "status": "unavailable",
+      "task_id": "HumanEval/0",
+      "transfer": "copy"
+    },
+    {
+      "benchmark_id": "humaneval",
+      "docker_context": "desktop-windows",
+      "evidence_class": "fixture_harness",
+      "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "harness_image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+      "host": "Windows Docker Desktop",
+      "network_policy": "none",
+      "platform": "windows-host",
+      "reason": "docker context not configured on runner host",
+      "status": "unavailable",
+      "task_id": "HumanEval/0",
+      "transfer": "copy"
+    }
+  ],
+  "real_model_evaluation": {
+    "calls": 8,
+    "evidence_class": "real_model",
+    "failed": 0,
+    "model": {
+      "config_id": "deepseek-flash",
+      "declared_revision": "unknown",
+      "family": "deepseek",
+      "identity_status": "unverified",
+      "requested_model": "deepseek-flash"
+    },
+    "passed": 8,
+    "results": [
+      {
+        "answer_extracted_sha256": "f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+        "benchmark_id": "mmlu_pro-upstream",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader": "rule/final-letter/v1",
+        "http_requests": 1,
+        "latency_s": 1.24,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "bb21dbcc984ea6afba8501f6af86a9ac77c242facd4b0d75b2832150571bced1",
+        "provenance": "upstream",
+        "reference_in_model_input": false,
+        "reference_sha256": "4ad0c063e14dcc22fb792d4b08eff8554cb615c4e7bd18c77ed8f491d5782df5",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "0696bb3e095632dc691622c6395dba75033d21d249ba63246a28b612858ac08d",
+        "returned_model": "deepseek-flash",
+        "source_revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+        "status": "model_response",
+        "task_id": "mmlu_pro:test:2848",
+        "task_protocol_hash": "676443ec1646ac5e1c86b7ca79242b3a7d5da5e7402fcd7392051ef04e4abee9",
+        "tasks_file_sha256": "5a2a413b66313922350c2b16577fe6d3b5729aff3c0797d4338ab3831d42fe27",
+        "usage": {
+          "input_tokens": 270,
+          "output_tokens": 120
+        }
+      },
+      {
+        "answer_extracted_sha256": "4ec9599fc203d176a301536c2e091a19bc852759b255bd6818810a42c5fed14a",
+        "benchmark_id": "gsm8k-upstream",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader": "rule/final-integer/v1",
+        "http_requests": 1,
+        "latency_s": 12.06,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "47e75b293c3d37e273c4f980a2e0745e8567a95f843c9dae6cc5675822b02236",
+        "provenance": "upstream",
+        "reference_in_model_input": false,
+        "reference_sha256": "905b42f94828587a7ef42fc7ba8099189e62d85d0ce525a14225d15c8e35e922",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "46af65d3a7469c1284684c6208e3b19dd20e6099ecd2a778df2ab416a7a86543",
+        "returned_model": "deepseek-flash",
+        "source_revision": "740312add88f781978c0658806c59bc2815b9866",
+        "status": "model_response",
+        "task_id": "gsm8k:test:0",
+        "task_protocol_hash": "eb0c0dd9d670223bf7ece88480e4aa17f5176ca0e46317cb3f9f6adacb07206d",
+        "tasks_file_sha256": "66462d3141264d0712daf714631f51052b34124ab24f42bb755155a5c53e240b",
+        "usage": {
+          "input_tokens": 111,
+          "output_tokens": 135
+        }
+      },
+      {
+        "benchmark_id": "mbpp-upstream",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader_agreement": true,
+        "grades": [
+          {
+            "docker_context": "default",
+            "failed_tests": [],
+            "grader_duration_s": 0.371,
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_id": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 3
+          }
+        ],
+        "http_requests": 1,
+        "latency_s": 14.72,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "c572d129f7cb1d9139cf56e9bc0c850a5c272378f943978a0af17ba0966776ba",
+        "provenance": "upstream",
+        "reference_in_model_input": false,
+        "reference_sha256": "d89310624085dee4552fd370e7bb73d1a5b1e42f99e0fa05e197a26de8d671d6",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "32f468e6568d101fc342c8d2114afb2b06695ef00a7ea0b030618564db298e4a",
+        "returned_model": "deepseek-flash",
+        "source_revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+        "status": "model_response",
+        "submission_sha256": "c1045e3957313538433fcebe3c1a30fd19bb0e0b0d03ae35e1945d4d0ec26a7e",
+        "task_id": "mbpp:sanitized:11",
+        "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+        "tasks_file_sha256": "63bfebf44922b244ed541105e123752059abfa25658e58954cda6d0f5bbe87e1",
+        "usage": {
+          "input_tokens": 70,
+          "output_tokens": 717
+        }
+      },
+      {
+        "benchmark_id": "humaneval",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader_agreement": true,
+        "grades": [
+          {
+            "docker_context": "default",
+            "failed_tests": [],
+            "grader_duration_s": 0.422,
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_id": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 1
+          }
+        ],
+        "http_requests": 1,
+        "latency_s": 9.77,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "e553f2b5ded917efa1f25f037722889b1dc306bc8f04ad72a3efa9b9985d7c9e",
+        "provenance": "upstream",
+        "reference_in_model_input": false,
+        "reference_sha256": "03d5969278aa724d1ed3dcf9584285fbd377cbe84af8a32e921a46ccba706e0a",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "134f46edddea6655b39f411fc7b46fb9071231796593577ff925701a18f34529",
+        "returned_model": "deepseek-flash",
+        "source_revision": "openai-human-eval-master-data-v1",
+        "status": "model_response",
+        "submission_sha256": "31582506a0de755f49f0368adb71a8a86c3b476ee40c02c37efd045be4258d04",
+        "task_id": "HumanEval/0",
+        "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+        "tasks_file_sha256": "d482de1f4945d1a49bcc1fa033be97cbee65e658a4f2d2a306ab9bf4df56fdf0",
+        "usage": {
+          "input_tokens": 167,
+          "output_tokens": 408
+        }
+      },
+      {
+        "answer_extracted_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+        "benchmark_id": "mmlu_pro",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader": "rule/final-letter/v1",
+        "http_requests": 1,
+        "latency_s": 10.52,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "c126bad68a457419abd67899365105fb8218363fcb3d467f5066375fe2f345c4",
+        "provenance": "authored-fixture",
+        "reference_in_model_input": false,
+        "reference_sha256": "6ed067e5a026651b1172a0fde32c0e12be7e448ef78786f37c6896994ee4d5b6",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "313d31f196a1b4aab33e17ae36542c10ac559f7062365a50137228f6b52a65b9",
+        "returned_model": "deepseek-flash",
+        "source_revision": "pilot-v1",
+        "status": "model_response",
+        "task_id": "mmlu-pro-mini-001",
+        "task_protocol_hash": "676443ec1646ac5e1c86b7ca79242b3a7d5da5e7402fcd7392051ef04e4abee9",
+        "tasks_file_sha256": "7a2861fdc0ba81718a2c0e0a3f8769c05e9a32397c3fae74b07ff9cfcc366e02",
+        "usage": {
+          "input_tokens": 76,
+          "output_tokens": 59
+        }
+      },
+      {
+        "answer_extracted_sha256": "6b51d431df5d7f141cbececcf79edf3dd861c3b4069f0b11661a3eefacbba918",
+        "benchmark_id": "gsm8k-mini",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader": "rule/final-integer/v1",
+        "http_requests": 1,
+        "latency_s": 11.87,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "23f1ad2c6f35fc3fb41a2bfa5ab741ff462be780b8c858e94a05882bd5e3b178",
+        "provenance": "authored-fixture",
+        "reference_in_model_input": false,
+        "reference_sha256": "1847858444da5598bc282bf0d8548a27f806785ea69579030dec93eecc1ee698",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "0e3e13c64426872b896689bb38ab653ead973039b5f0c549dc9b4899337888cd",
+        "returned_model": "deepseek-flash",
+        "source_revision": "fixture-v1",
+        "status": "model_response",
+        "task_id": "gsm8k-mini-001",
+        "task_protocol_hash": "eb0c0dd9d670223bf7ece88480e4aa17f5176ca0e46317cb3f9f6adacb07206d",
+        "tasks_file_sha256": "262e00364702ebe8c0bc0096efbe40695016b2e2d701a4975e6b709b81e89dd4",
+        "usage": {
+          "input_tokens": 69,
+          "output_tokens": 50
+        }
+      },
+      {
+        "benchmark_id": "mbpp-mini",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader_agreement": true,
+        "grades": [
+          {
+            "docker_context": "default",
+            "failed_tests": [],
+            "grader_duration_s": 0.37,
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_id": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 2
+          }
+        ],
+        "http_requests": 1,
+        "latency_s": 12.18,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "f12aaf6837d10d2e6eb61a99fb805b1ea7c0fb103e97cc4cfe6966ed2d153b67",
+        "provenance": "authored-fixture",
+        "reference_in_model_input": false,
+        "reference_sha256": "483ac0221772446bad64ee4122d22c5d34c0299b31c15fb35a54eb2248af60ba",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "83f430003f92c220b4a9066605970a89b81a079da35b31b24839cfbb6f74fb6d",
+        "returned_model": "deepseek-flash",
+        "source_revision": "fixture-v1",
+        "status": "model_response",
+        "submission_sha256": "4930c926d759bdb9b9daddb3bb0118392e6f1c0c80256f7b44041f6318b093be",
+        "task_id": "mbpp-mini-001",
+        "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+        "tasks_file_sha256": "41abb7318fb42ba1bd3d23012698337dc0cf51fe6c83f1f67607e0a36a489653",
+        "usage": {
+          "input_tokens": 55,
+          "output_tokens": 90
+        }
+      },
+      {
+        "benchmark_id": "humaneval-mini",
+        "extraction_status": "ok",
+        "finish_reason": "stop",
+        "grader_agreement": true,
+        "grades": [
+          {
+            "docker_context": "default",
+            "failed_tests": [],
+            "grader_duration_s": 0.378,
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_image_id": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 2
+          }
+        ],
+        "http_requests": 1,
+        "latency_s": 11.35,
+        "max_output_tokens": 2048,
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "passed": true,
+        "prompt_sha256": "f26c1451a1a7a240ca227b609c5e3d73900a08cd79c09e1beda4b1d7f2b295af",
+        "provenance": "authored-fixture",
+        "reference_in_model_input": false,
+        "reference_sha256": "20dedca6b471f44585b9ffb7a58581de058c3a2ca8932879427b34c449538d26",
+        "requested_model": "deepseek-flash",
+        "response_sha256": "52ef41715ccdb6865f41ee553803832e5b74566ac31c4587f31ca0995f504f35",
+        "returned_model": "deepseek-flash",
+        "source_revision": "fixture-v1",
+        "status": "model_response",
+        "submission_sha256": "8f75a68646c879fd0cff5c02708c010fb1c01d67ef9930d4e419106feb7897aa",
+        "task_id": "humaneval-mini-001",
+        "task_protocol_hash": "0af664e5b7e352dbf4688b18e03e590006d4f636187fd04822e84dd51c629a56",
+        "tasks_file_sha256": "b071dc22a0dba6b74d42761e5ccf6439fb3f2e403ed24ea5a225d8e298b984ae",
+        "usage": {
+          "input_tokens": 57,
+          "output_tokens": 67
+        }
+      }
+    ],
+    "returned_models": [
+      "deepseek-flash"
+    ],
+    "scored": 8,
+    "status": "executed",
+    "unscored": 0
+  },
+  "requirements": {
+    "adapter_layer_built_and_booted": true,
+    "docker_grader_executed": true,
+    "fixture_harness_linux": true,
+    "linux_native_gui": true,
+    "macos_docker_desktop": false,
+    "macos_native_gui": true,
+    "real_model_every_benchmark": true,
+    "same_agent_loop_all_desktops": true,
+    "windows_docker_desktop": false,
+    "windows_native_gui": true
+  },
+  "runner_host": {
+    "hostname": "redacted",
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "schema": "dynbench-acceptance/v1"
+}

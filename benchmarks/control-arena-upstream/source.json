@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "control-arena-upstream",
+  "location": "git+https://github.com/UKGovernmentBEIS/control-arena",
+  "revision": "d78ea86c79195e92171c87b1e8c7727673515ab1",
+  "license": "MIT",
+  "asset_file": "control_arena/settings/bash/bash_tasks.json",
+  "asset_sha256": "8c71b7ca24c1774793927a6fce3271b1ae0e880a3f49f526823de05aa665caef",
+  "tasks_count": 1,
+  "tasks_sha256": "8a58428cc1b79001064684c9642b753535fe1bb8d2fe0971f2fb58d531bb1379",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

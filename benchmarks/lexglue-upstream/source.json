@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "lexglue-upstream",
+  "location": "hf://datasets/coastalcph/lex_glue",
+  "revision": "c23fdff1a6bf74e0e1a71cb86f1e781d37da888c",
+  "license": "CC-BY-4.0",
+  "asset_file": "case_hold/test-00000-of-00001.parquet",
+  "asset_sha256": "0028b12e681c1ddd4370a53d6670334a4cf2c8b3179f1d5c2c9c10a95a1afe37",
+  "tasks_count": 1,
+  "tasks_sha256": "cf2fb28380eb10719050d869140eabc108815450ac4935be219b7b98a71db0e6",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

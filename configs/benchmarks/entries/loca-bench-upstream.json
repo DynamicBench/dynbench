@@ -1,0 +1,80 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "loca-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/loca-bench-upstream/source.json",
+    "tasks": "benchmarks/loca-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "students": {
+          "source": "https://raw.githubusercontent.com/hkust-nlp/LOCA-bench/8b6fac49d9edd92922593e703b74ea255357c3ec/gem/envs/course_assistant_s2l/files/students_info.json",
+          "sha256": "8d1d71566201cb27a8f20873a859f16c90860d86cab8dbcb49e2118552a45178",
+          "format": "json"
+        },
+        "emails": {
+          "source": "https://raw.githubusercontent.com/hkust-nlp/LOCA-bench/8b6fac49d9edd92922593e703b74ea255357c3ec/gem/envs/course_assistant_s2l/files/emails.jsonl",
+          "sha256": "c8e71624ea703d67fcf4b0e021ce79bb8273f1b8241675b30c33a9997cac5351",
+          "format": "jsonl"
+        },
+        "email_account": {
+          "source": "https://raw.githubusercontent.com/hkust-nlp/LOCA-bench/8b6fac49d9edd92922593e703b74ea255357c3ec/gem/envs/course_assistant_s2l/initial_workspace/email_account.txt",
+          "sha256": "b164f1f47f6e9d463e67b8d987111456c4704ff310f114974b7053a4a100fb9e",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/loca-bench-upstream/env.py",
+          "sha256": "d71ca285912565066e033f3cce7ebfbd0ea2733188bbe291b6b5349f8d3c1682"
+        },
+        "data": [
+          "students",
+          "emails",
+          "email_account"
+        ],
+        "max_turns": 24
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "verified"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "long-context",
+      "agent",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "loca-bench",
+    "location": "git+https://github.com/hkust-nlp/LOCA-bench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

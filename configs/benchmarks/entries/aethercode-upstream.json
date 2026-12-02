@@ -1,0 +1,65 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "aethercode-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/aethercode-upstream/source.json",
+    "tasks": "benchmarks/aethercode-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/m-a-p/AetherCode@54cf241935630d97700addba57807ddc7bca9040/v1_2024/test-00000-of-00041.parquet",
+          "sha256": "c2bc5ecc090d65575f96ac3f8d34d76db268474d64a7954a9bfc7818da482dc8",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nWrite a complete Python 3 program reading from standard input and writing to standard output. Return your solution inside a single ```python code block.",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "description",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "program",
+        "language": "python",
+        "compare": "tokens",
+        "time_limit": 5,
+        "memory_mb": 1024
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "competitive",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "aethercode",
+    "location": "hf://datasets/m-a-p/AetherCode",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

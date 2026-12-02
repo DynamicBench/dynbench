@@ -1,0 +1,20 @@
+{
+  "benchmark_id": "supergpqa-upstream",
+  "dataset": "https://huggingface.co/datasets/m-a-p/SuperGPQA",
+  "file": "SuperGPQA-all.jsonl",
+  "license": "ODC-BY",
+  "revision": "4430d4458112c7d4497fdcf94d7cc223313d6acf",
+  "selection": {
+    "difficulties": [
+      "easy",
+      "middle",
+      "hard"
+    ],
+    "per_difficulty": 34,
+    "strategy": "sha256(uuid) order, first rows per difficulty"
+  },
+  "sha256": "28b998e70205ee95e540317b5adc06a06552a3961fb50b153df126b833f7a910",
+  "split": "train (the only split)",
+  "task_count": 102,
+  "tasks_sha256": "2c40cb693ab7706e6e429b558b4c551abe43f4476171563c8f337541fd98e6d7"
+}

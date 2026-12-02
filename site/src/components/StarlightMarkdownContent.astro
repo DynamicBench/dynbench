@@ -1,0 +1,43 @@
+---
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import DocFlowchart from './DocFlowchart.astro';
+
+type FlowVariant =
+	| 'architecture'
+	| 'lifecycle'
+	| 'boundary'
+	| 'onboarding'
+	| 'verification'
+	| 'sota-fail'
+	| 'harness'
+	| 'quickstart'
+	| 'on-demand'
+	| 'desktop';
+
+const rawId = (Astro.locals.starlightRoute?.id || '').replace(/\\/g, '/');
+const slug = rawId.replace(/^en\//, '').replace(/\.(md|mdx)$/, '').replace(/\/index$/, '');
+const lang = Astro.locals.starlightRoute?.locale === 'en' ? 'en' : 'zh';
+
+const FLOW_BY_SLUG: Record<string, FlowVariant> = {
+	'start/quickstart': 'quickstart',
+	'arch/interfaces': 'architecture',
+	'arch/on-demand-data': 'on-demand',
+	'arch/composable-tasks': 'on-demand',
+	'arch/harnesses': 'harness',
+	'platform/desktop': 'desktop',
+	'platform/cross-platform': 'desktop',
+	'arch/site-data-contract': 'boundary',
+	'arch/lifecycle-sop': 'lifecycle',
+	'arch/onboarding-sop': 'onboarding',
+	'arch/adding-benchmarks': 'onboarding',
+	'arch/verification-sop': 'verification',
+	'arch/sota-fail-sop': 'sota-fail',
+};
+
+const variant = FLOW_BY_SLUG[slug];
+---
+
+<Default>
+	{variant && <DocFlowchart variant={variant} lang={lang} />}
+	<slot />
+</Default>

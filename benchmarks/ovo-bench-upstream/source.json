@@ -1,0 +1,15 @@
+{
+  "benchmark_id": "ovo-bench-upstream",
+  "location": "hf://datasets/JoeLeelyf/OVO-Bench",
+  "revision": "fec29e3385747b5642d995370143ba92d2819bd2",
+  "annotations_repo": "https://github.com/JoeLeelyf/OVO-Bench",
+  "annotations_commit": "c34093f9a072d93f9e1c6b923446dfba71f4528e",
+  "license": "CC-BY-NC-SA-4.0",
+  "asset_file": "data/ovo_bench_new.json",
+  "asset_sha256": "dc4a90daf26764dc8ab8b228ea4af864ba2ea50c2833ead8c9af6573f78ccf97",
+  "media_file": "hf://datasets/JoeLeelyf/OVO-Bench@fec29e3385747b5642d995370143ba92d2819bd2/chunked_videos.tar.partaa#chunked_videos/35.mp4",
+  "media_sha256": "3b4d65372c7229a8a3e911d3e61dc814f7c4545a1d270500973bcdc6fd53a724",
+  "tasks_count": 1,
+  "tasks_sha256": "b64bc4de4a3327337853fcd7e9e6212db1722fb21557b199610937fb9f0fa0f8",
+  "probe_mode": "t0-ondemand-remote-tar-member"
+}

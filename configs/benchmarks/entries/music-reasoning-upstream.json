@@ -1,0 +1,24 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "music-reasoning-upstream",
+    "task_kind": "math",
+    "provenance": "upstream",
+    "source": "benchmarks/music-reasoning-upstream/source.json",
+    "tasks": "benchmarks/music-reasoning-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "music",
+      "text",
+      "intake"
+    ]
+  },
+  "upstream": {
+    "family": "dpechenev-music-reasoning-benchmark",
+    "location": "hf://datasets/dpechenev/music-reasoning-benchmark",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "mit"
+  }
+}

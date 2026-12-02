@@ -1,0 +1,19 @@
+{
+  "benchmark_id": "ifeval-upstream",
+  "content_sha256": "6a85310ca8ce15eff755aa08a3a4ff931c7e273e7515ebb3c492ea85fd8288f2",
+  "dataset": "https://huggingface.co/datasets/google/IFEval",
+  "file": "ifeval_input_data.jsonl",
+  "files": {
+    "ifeval_input_data.jsonl": "git-blob:7c875005c09550bc3fd94c7f42867f78490bc554"
+  },
+  "license": "Apache-2.0",
+  "revision": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+  "selection": {
+    "prompts_with_unsupported_instructions": 154,
+    "rows": 100,
+    "strategy": "sha256(key) order, first prompts whose instructions are all supported"
+  },
+  "split": "train (the only split)",
+  "task_count": 100,
+  "tasks_sha256": "b800e73f8f1f6d657a01d8a7c88a11f552dcaaf57b155edf345acf018dbaccb4"
+}

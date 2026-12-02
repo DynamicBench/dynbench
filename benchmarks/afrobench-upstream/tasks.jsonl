@@ -1,0 +1,1 @@
+{"task_id": "afrobench:probe-0", "payload": {"row": 0, "question_sha256": "13d4c1978affce21773f9a6643c7306f33ebc50e280e485e9ee29fca1e5b51b4"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

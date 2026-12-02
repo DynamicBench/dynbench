@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BenchmarkSource",
+  "type": "object",
+  "properties": {
+    "benchmark_id": {
+      "type": "string"
+    },
+    "family": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "observer": {
+      "type": "string"
+    },
+    "adapter": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "tracking_status": {
+      "type": "string"
+    },
+    "check_interval_seconds": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "benchmark_id",
+    "family",
+    "location"
+  ],
+  "additionalProperties": false
+}

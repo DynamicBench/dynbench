@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "prm800k-upstream",
+  "location": "hf://datasets/tasksource/PRM800K",
+  "revision": "547b19506677a59037ee888838834b65e9b1ddd4",
+  "license": "MIT",
+  "asset_file": "phase1_test.jsonl",
+  "asset_sha256": "f4b3bc5b095e45c816453dc4d748b755c680d61d55f9895d929a335b487c727d",
+  "tasks_count": 1,
+  "tasks_sha256": "9fcd06cde61845208d0464fdc6fb8aab356361595190fcdec48e478e83357c64",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

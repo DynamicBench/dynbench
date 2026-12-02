@@ -1,0 +1,131 @@
+{
+  "environment": {
+    "boot_to_ready_s": 21.8,
+    "class": "WindowsVM",
+    "container_id": "e142f7a1f3e5b2a7d1df97dbc77fba05020d4f5fa77ca72043e9f3cb90493080",
+    "desktop_ready_check": null,
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "windows",
+    "guest_channel": {
+      "endpoint": "http://127.0.0.1:56711",
+      "kind": "http-guest-server"
+    },
+    "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+    "layers": [
+      {
+        "bytes": 9904848896,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "win-base",
+        "sha256": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:56711",
+        "viewer": "127.0.0.1:43715"
+      }
+    },
+    "os": "windows",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 6
+    },
+    "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "runtime_image_id": "sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "started_at": "2026-10-29T16:08:30.366325+00:00",
+    "task_overlay": {
+      "backing": "/layers/win-base/disk.qcow2",
+      "building": "win-desktop",
+      "chain": [
+        "win-base",
+        "win-desktop"
+      ],
+      "virtual_size": null
+    },
+    "verifier_channel_ready_s": 21.8
+  },
+  "finished_at": "2026-10-29T16:09:16.010476+00:00",
+  "layer": "win-desktop",
+  "manifest": {
+    "aux_sha256": {},
+    "bytes": 127664128,
+    "description": "win-base + guest server started hidden (no console window on the desktop), console QuickEdit off, clean Documents (recipe WinDesktopRecipe)",
+    "kind": "adapter",
+    "name": "win-desktop",
+    "os": "windows",
+    "parent": "win-base",
+    "provenance": {
+      "recipe": "WinDesktopRecipe",
+      "steps_sha256": "8e9fbaabda5ae4cc6ec38b6e781d65f36e53aae2e0275ae1683473b5736776aa"
+    },
+    "schema": "dynbench-disk-layer/v1",
+    "sha256": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+  },
+  "parent": "win-base",
+  "powered_off": true,
+  "recipe": "WinDesktopRecipe",
+  "recipe_description": "guest server launched through a hidden wscript launcher (no console window on the desktop), console QuickEdit off, Documents cleared, then shut down",
+  "schema": "dynbench-layer-build/v1",
+  "started_at": "2026-10-29T16:08:30.366299+00:00",
+  "status": "finalised",
+  "steps": [
+    {
+      "command_sha256": "29815471b2f98540cdb386da2a824f77e2a86bb9480bb85904cb68b0c5063a68",
+      "ok": true,
+      "returncode": 0,
+      "step": "hidden-launcher",
+      "sudo": false
+    },
+    {
+      "command_sha256": "ef6f917f6814e123ffa821d3fa6bf5da0f0bd3a371a354ae0c5c33baacec4f15",
+      "ok": true,
+      "returncode": 0,
+      "step": "logon-task-hidden",
+      "sudo": false
+    },
+    {
+      "command_sha256": "08b89541bddd9bbc676cb21957cd6f12c6e45ed1f6bf5d8b600700f206aed48c",
+      "ok": true,
+      "returncode": 0,
+      "step": "verify-task",
+      "sudo": false
+    },
+    {
+      "command_sha256": "893ed9ae36bf725ffddb67d8326d4321ae331deb81d8a7ed9dd9795fb89ea454",
+      "ok": true,
+      "returncode": 0,
+      "step": "console-quickedit-off",
+      "sudo": false
+    },
+    {
+      "command_sha256": "891bf8839d41763519a58d8bee54c90fdacd3e017c518c0888a0214c211a002e",
+      "ok": true,
+      "returncode": 0,
+      "step": "clean-user-files",
+      "sudo": false
+    },
+    {
+      "command_sha256": "ba856924edfd9d6a317da110808c43fd77cdad5b60d56e4b2fede51848295211",
+      "ok": true,
+      "returncode": 0,
+      "step": "shutdown",
+      "sudo": false
+    }
+  ],
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  }
+}

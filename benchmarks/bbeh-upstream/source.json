@@ -1,0 +1,15 @@
+{
+  "benchmark_id": "bbeh-upstream",
+  "repository": "https://github.com/google-deepmind/bbeh",
+  "revision": "80d12ca916b7158f22293fcf3144f4d3d854d4be",
+  "path": "bbeh/benchmark_tasks/*/task.json",
+  "license": "Apache-2.0 and CC-BY-4.0 for seven task families per LICENSE",
+  "selection": {
+    "rule": "All 23 task directories, examples split only; exclude canary sentinel. 4,600 rows total.",
+    "upstream_tasks": 23,
+    "rows": 4520,
+    "dropped": 0
+  },
+  "built_by": "scripts/data/build_bbeh_upstream.py",
+  "tasks_sha256": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771"
+}

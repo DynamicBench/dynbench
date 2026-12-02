@@ -1,0 +1,50 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "terminal-bench-3-0-upstream",
+    "task_kind": "harbor",
+    "provenance": "upstream",
+    "source": "benchmarks/terminal-bench-3-0-upstream/source.json",
+    "tasks": "benchmarks/terminal-bench-3-0-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "harbor": {
+      "dataset": "hf://datasets/harborframework/terminal-bench-3.0",
+      "revision": "2ee5a897d6be85513b41f44b945c4ff4d3e04a1d",
+      "agent_network": "none",
+      "verifier_network": "none",
+      "image_pins": {
+        "python:3.13-slim-bookworm": {
+          "digest": "sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3",
+          "platform_digests": {
+            "linux/amd64": "sha256:1284ed9f6807edb3fb05db99bce501971395b964ea445bc6d19d4eb5712ffeb6",
+            "linux/arm/v7": "sha256:df0a38d1338d06eec25160ebdb14181be1a0f0325ae8351f95db3c3cad96e2cd",
+            "linux/arm64/v8": "sha256:1fe519ebd04989f9d6927bfa447fb0767110a1f5934c9fc95d6cfafbfc358c90",
+            "linux/386": "sha256:f10865b03d5e65a54482d6da02a72c580ffcd5deb0480566ecb26a8fa6f06b46",
+            "linux/ppc64le": "sha256:3ffa743a8b454331e155e725fc1012276799c9d9a2bd1766185f6b354d3f7216"
+          }
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "terminal",
+      "agent",
+      "harbor",
+      "docker"
+    ],
+    "certify_tasks": [
+      "terminal-bench-3-0:interleaved-vigenere"
+    ]
+  },
+  "upstream": {
+    "family": "terminal-bench-3-0",
+    "location": "hf://datasets/harborframework/terminal-bench-3.0",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

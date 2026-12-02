@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "livebench-coding-upstream",
+  "location": "hf://datasets/livebench/coding",
+  "revision": "a958549fdd8aa57be0a3fafe7b205ffc160ed5f4",
+  "license": "none-declared",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "5f02d01fb21672f5d84169f940adab46ff3ca09b9159fd42fdd289bc9be23502",
+  "probe_mode": "t0-docker-program-ondemand",
+  "tasks_count": 1,
+  "tasks_sha256": "0543917db7e2b96578a7106748af3795ca5da9eaa56ca30779cb4c37368e5508"
+}

@@ -1,0 +1,17 @@
+{
+  "benchmark_id": "aime2026-upstream",
+  "dataset": "https://huggingface.co/datasets/MathArena/aime_2026",
+  "discovered_by": "dynbench discover --site huggingface --query MathArena (2026-11-11)",
+  "file": "data/train-00000-of-00001.parquet",
+  "hash_only": true,
+  "license": "CC-BY-NC-SA-4.0 (non-commercial)",
+  "revision": "d61f486805306e6e6b5913504c07763a99e1b112",
+  "selection": {
+    "rows": 30,
+    "strategy": "all rows"
+  },
+  "sha256": "ae72853349a46c5f08666feb42db2d09fb4ac4fd4768c726b29702df21c7768e",
+  "split": "train (the only split)",
+  "task_count": 30,
+  "tasks_sha256": "57f93f20d5ae78f0ce56f735ebed0cebcdb6584405eae2d371a9ccf46f9852d7"
+}

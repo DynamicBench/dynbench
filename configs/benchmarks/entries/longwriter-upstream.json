@@ -1,0 +1,57 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "longwriter-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/longwriter-upstream/source.json",
+    "tasks": "benchmarks/longwriter-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/THUDM/LongWriter@447539b356a8b09760b51eca876e19b6fc1f2dd7#evaluation/longbench_write_en.jsonl",
+          "sha256": "87800927761f340e48899e4df5d47fb7211ad4936a63420dbfa979660414259f"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/_shared/ifeval_grader.py",
+          "sha256": "67faf9e26d997d964b9bd79c1d47b9fe59dc6a3741a710e06983ecc61d1b3533"
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "long-context",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "longwriter",
+    "location": "git+https://github.com/THUDM/LongWriter",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

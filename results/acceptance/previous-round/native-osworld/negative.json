@@ -1,0 +1,23 @@
+{
+  "agent_steps": 0,
+  "container_id": "9efac43af3c70aecf81f51c9ed8ed5e1474dc478f25e3c45a394df3fa9442d5f",
+  "final_action": null,
+  "instruction_sha256": "9a9dd61e0c06a82e193c06537c043e53cea79c0c794fd53c02a93fd24827c858",
+  "mode": "negative_control",
+  "passed": false,
+  "schema": "dynbench-osworld-episode/v1",
+  "steps": [],
+  "task_id": "bedcedc4-4d72-425e-ad62-21960b11fe0d",
+  "task_sha256": "73a3fa1fb13e26f1976f4e8e78803e3c4bb4d9ed369680e503fa734c2c8f37bc",
+  "verifier": {
+    "conj": "or",
+    "duration_s": 0.03,
+    "funcs": [
+      "exact_match",
+      "exact_match"
+    ],
+    "implementation": "OSWorld DesktopEnv.evaluate (official task evaluator)",
+    "score": 0.0
+  },
+  "vm_platform": "Linux"
+}

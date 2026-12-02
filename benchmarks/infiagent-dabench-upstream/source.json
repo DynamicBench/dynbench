@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "infiagent-dabench-upstream",
+  "location": "hf://datasets/InfiAgent/DABench",
+  "revision": "b455d578e30fee513abd79936cbdf7a6de026cb5",
+  "license": "Apache-2.0",
+  "asset_file": "da-dev-questions.jsonl",
+  "asset_sha256": "430306c5813bf4f2b0e38f1b6ccee9693c36d5920b3322bd7c8ae46f475ce443",
+  "probe_mode": "t0-ondemand-hash-pinned",
+  "tasks_count": 1,
+  "tasks_sha256": "47c718d3985a46821eb232ec6cc18672ce85b71047745431d494f054ed0a3aff"
+}

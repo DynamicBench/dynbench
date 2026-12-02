@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "paper2code-upstream",
+  "location": "git+https://github.com/going-doer/Paper2Code",
+  "revision": "ba9169978043d5799c8d4f4a0963e6b66a24c2e1",
+  "license": "MIT",
+  "asset_file": "examples/Transformer_cleaned.json",
+  "asset_sha256": "156c19aed1502881d0f55bb5263ac3d28a2a98b13f506873a4cb6f56f0f13eb3",
+  "tasks_count": 1,
+  "tasks_sha256": "fd40748ec816410c98c079b4a362da0adb127ca3a8662a7402307f71616fb23f",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

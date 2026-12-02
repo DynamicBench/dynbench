@@ -1,0 +1,51 @@
+{
+  "location": "hf://datasets/ArtificialAnalysis/AA-LCR",
+  "revision": "9a77ef56b717057ade24ceab4d273712a0b4f19e",
+  "files": {
+    "AA-LCR_Dataset.csv": {
+      "sha256": "aea5198982436fa774f616964bbeb34716de9e94368a123275b9355765c9b73b",
+      "bytes": 145408
+    },
+    "AA-LCR_extracted-text.zip": {
+      "sha256": "5e839249826f6b9bd5324f0d139089c9dc481ccb3f212a6dfad00c51045d9d8a",
+      "bytes": 4023468
+    }
+  },
+  "license": "Apache-2.0",
+  "selection": {
+    "rule": "start with 100 upstream rows; retain the 93-row documented slice after the upstream leakage review, then drop 14 additional rows whose gold answer is present in the composed model input (including row 46, caught by DynBench validation); documents are pinned zip members and unused fixed slots are empty",
+    "upstream_tasks": 100,
+    "tasks": 79,
+    "dropped": 21,
+    "stages": {
+      "upstream_rows": 100,
+      "after_initial_7_row_filter": 93,
+      "after_input_leakage_filter": 79,
+      "dropped_initial": 7,
+      "dropped_leakage": 14
+    },
+    "dropped_question_ids": [
+      "3",
+      "4",
+      "7",
+      "33",
+      "34",
+      "41",
+      "44",
+      "51",
+      "52",
+      "53",
+      "54",
+      "56",
+      "57",
+      "60",
+      "62",
+      "64",
+      "70",
+      "71",
+      "77",
+      "79"
+    ]
+  },
+  "built_by": "scripts/data/build_aa_lcr_upstream.py"
+}

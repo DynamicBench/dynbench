@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "mlagentbench-upstream",
+  "location": "git+https://github.com/snap-stanford/MLAgentBench",
+  "revision": "5d71205cc20a8e95d43aa7cb7120e89ca3323e31",
+  "license": "MIT",
+  "asset_file": "MLAgentBench/benchmarks/vectorization/env/train.py",
+  "asset_sha256": "fe9442577dc78d1e53657f9ddf0904272d70de2b8e8759a531a484c68e2cbcf5",
+  "probe_mode": "t0-docker-script-grader-numpy",
+  "tasks_count": 1,
+  "tasks_sha256": "e1afde8c7efdef2ca800f4e7be5b4078fe2b748410b5af5b176e1dd020e77fff"
+}

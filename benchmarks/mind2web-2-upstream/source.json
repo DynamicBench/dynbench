@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "mind2web-2-upstream",
+  "location": "hf://datasets/osunlp/Mind2Web-2",
+  "revision": "54f5b2546c30b86812d9564f4800c0c6f77deb45",
+  "license": "CC-BY-4.0",
+  "asset_file": "dev_set.csv",
+  "asset_sha256": "b7391651aecb038939b4b1ad04251464098f6ca14bfeb179d761b6ce9b57e100",
+  "eval_script_file": "evaluation_scripts/2025_10_23/llava_commit.py",
+  "eval_script_sha256": "7ca53bc50272fcfc34fa9279d08c0aebdc03d82ba96de0e15a748216b3c5dbf7",
+  "tasks_count": 1,
+  "tasks_sha256": "c0c8b667daecb57b1ae491693e99e0bcf48690036de673726709a36b2116591c",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

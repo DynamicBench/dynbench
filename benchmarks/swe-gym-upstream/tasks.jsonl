@@ -1,0 +1,1 @@
+{"task_id": "swe-gym:probe-0", "payload": {"row": 0, "question_sha256": "6b50cd53338edfdf8a9ea38625cb2e31d13e1accf5ec63fde423748417ad2ef3"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "patch"}}}}

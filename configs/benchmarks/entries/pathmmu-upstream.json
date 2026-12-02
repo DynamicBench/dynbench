@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "pathmmu-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/pathmmu-upstream/source.json",
+    "tasks": "benchmarks/pathmmu-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/jamessyx/PathMMU@054e64e56e599e9636024f1471d49ecae4a2784f/data.json",
+          "sha256": "7351476669ea3116cd49561b388914c6873d4b690822f3f37df444f722e76f13",
+          "key": "PubMed.test_tiny"
+        },
+        "image_0": {
+          "source": "hf://datasets/jamessyx/PathMMU@054e64e56e599e9636024f1471d49ecae4a2784f/images.zip",
+          "zip_member": "images/8935e72f6218f48485fad3a392a39b2acb2669b44bd8972ff7552aa967537571.png",
+          "sha256": "0d98b27017bf5bbdcfbfa93d2bda4134af8ca199ce8e58be0da007086f0f6c11"
+        }
+      },
+      "inputs": {
+        "template": "Examine the pathology image carefully and answer the multiple-choice question.\n\nQuestion: {question}\n\nOptions:\n{options}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "options": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "options",
+            "join": "\n"
+          }
+        },
+        "images": [
+          "payload.image_asset"
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "medical"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "pathmmu",
+    "location": "hf://datasets/jamessyx/PathMMU",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-ND-4.0"
+  }
+}

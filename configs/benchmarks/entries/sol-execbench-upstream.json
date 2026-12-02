@@ -1,0 +1,86 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "sol-execbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/sol-execbench-upstream/source.json",
+    "tasks": "benchmarks/sol-execbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/nvidia/SOL-ExecBench@63699402f003496acc3af4eb534a5304a8ac1ea9/data/L1.parquet",
+          "sha256": "dbaf8476812194920e405118cc5f4abc65035b79a4307b5ee88fb07666ceed48"
+        }
+      },
+      "inputs": {
+        "template": "SOL-ExecBench L1 Operator: `{op_name}`\n\nDescription:\n{description}\n\nAxes:\n{axes_schema}\n\nInputs:\n{inputs_schema}\n\nOutputs:\n{outputs_schema}\n\nWrite an optimized GPU kernel (Triton / CUDA / PyTorch) exposing top-level `def run(x, conv1_weight, norm1_weight, norm1_bias, conv2_weight, norm2_weight, norm2_bias, eps):` matching the specification and numerical outputs. Return your code in a single ```python code block.",
+        "fields": {
+          "op_name": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "name"
+          },
+          "description": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "description",
+            "sha256": "payload.question_sha256"
+          },
+          "axes_schema": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "axes"
+          },
+          "inputs_schema": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "inputs"
+          },
+          "outputs_schema": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "outputs"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "kernel-opt",
+        "mode": "callable",
+        "entrypoint": "run",
+        "reference_entrypoint": "run",
+        "rtol": 0.001,
+        "atol": 0.001,
+        "target_speedup": 1.0,
+        "timeout": 90
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "kernel-opt",
+      "docker",
+      "composed"
+    ],
+    "tasks_sha256": "fd599261d8c8892fb051f51fbd7e0befc16332546b59c9380a7555bc7e7546cb"
+  },
+  "upstream": {
+    "family": "sol-execbench",
+    "location": "hf://datasets/nvidia/SOL-ExecBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "other"
+  }
+}

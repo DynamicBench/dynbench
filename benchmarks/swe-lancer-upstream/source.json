@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "swe-lancer-upstream",
+  "location": "git+https://github.com/openai/preparedness",
+  "revision": "b78dab1da774a6456b1ed9c48c9ff194ee3ff36d",
+  "license": "MIT",
+  "asset_file": "project/swelancer/all_swelancer_tasks.csv",
+  "asset_sha256": "5c3a6d4570b49be0d9fced98f5b32487420b16f25c98d6658830e31fa03f049a",
+  "tasks_count": 1,
+  "tasks_sha256": "29f39ad86b7835ee72827ecc47ce1debfe7f920802c239dab3ee85789ab9f35e",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

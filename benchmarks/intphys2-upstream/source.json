@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "intphys2-upstream",
+  "location": "hf://datasets/facebook/IntPhys2",
+  "revision": "a077a2f94e25889016fc6e5983cf21e2ddc25fb2",
+  "license": "CC-BY-NC-4.0",
+  "asset_file": "Debug/metadata.csv",
+  "asset_sha256": "2831c3e9ce34cb0944dcf2de34bd89f8e7cf456528af7cc229815c85221d2d5b",
+  "media_file": "Debug/Videos/083861b17a8b3f4bef7e3aaad0b960318a5ea19ca98258fe2bfd700d11343e3d.mp4",
+  "media_sha256": "a6b0b020086c7b0e91e33066c1b3254718c3664c8a8c2ca0ba82a0ac33bd44e9",
+  "tasks_count": 1,
+  "tasks_sha256": "0d1518253387b8d524db6313498957249311ae5aa7c5c6601fb56f428867c6d6",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,1 @@
+{"task_id": "ioi-bench:2024_nile_00-samples", "payload": {"row": 0, "question_sha256": "152d211e9afd85c203db69b07965ccd3cd78eeef2c6653bdc0868c5b010c5120"}, "reference": {"answer": {"from": {"asset": "solutions", "row": 4404, "column": "code"}}}}

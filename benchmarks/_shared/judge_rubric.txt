@@ -1,0 +1,12 @@
+You are a strict rubric grader. Decide whether the model's response satisfies the single evaluation criterion below.
+
+Prompt:
+{question}
+
+Evaluation Criterion:
+{rubric}
+
+Model Response:
+{predicted_answer}
+
+Does the model response clearly satisfy this criterion? Reply with a single word only: YES or NO.

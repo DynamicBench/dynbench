@@ -1,0 +1,1 @@
+{"task_id": "wmt24pp:probe-0", "payload": {"row": 0, "question_sha256": "0198b018eb3c02628f2f3c37386a1c83b8c09a3e26f3b7b5f90439f29863ab4c"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "target"}}}}

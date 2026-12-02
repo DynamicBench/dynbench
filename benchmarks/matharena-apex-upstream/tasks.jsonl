@@ -1,0 +1,1 @@
+{"task_id": "matharena-apex:probe-0", "payload": {"row": 0, "question_sha256": "d5a65ea0d6e0464fbf2f65ce56c14723a82070b99fafbe78a91ee68c69c549f5"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

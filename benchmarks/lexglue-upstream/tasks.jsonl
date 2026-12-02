@@ -1,0 +1,1 @@
+{"task_id": "lexglue:probe-0", "payload": {"row": 0, "question_sha256": "f8c5472143dd848e10724c34775d991af600111fbe97347ac3e0f0ceae7c141d"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "label", "index_to_letter": true}}}}

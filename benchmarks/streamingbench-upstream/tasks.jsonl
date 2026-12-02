@@ -1,0 +1,1 @@
+{"task_id": "streamingbench:probe-0", "payload": {"row": 1000, "video_asset": "video_0", "question_sha256": "82aac8f94dd99396c0082910e0cf088cdbf1935ca194310cfa3b7086ca807c6f", "options_sha256": "7586197f9301f7b980aaa88ef666e44eae704f55d2ffc6602d7b9b719b89ff2f"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

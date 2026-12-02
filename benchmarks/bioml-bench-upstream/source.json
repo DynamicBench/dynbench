@@ -1,0 +1,14 @@
+{
+  "benchmark_id": "bioml-bench-upstream",
+  "location": "git+https://github.com/science-machine/biomlbench",
+  "revision": "673f3d8d3462fc6cdcbbd9695fba612b9332ca65",
+  "license": "MIT",
+  "assay": "TNKS2_HUMAN_Tsuboyama_2023_5JRT",
+  "proteingym_source": "https://zenodo.org/records/15293562/files/cv_folds_singles_substitutions.zip#cv_folds_singles_substitutions/TNKS2_HUMAN_Tsuboyama_2023_5JRT.csv",
+  "proteingym_sha256": "807206198593ced9d8c5ce42d9fe1e9328d67ab79249b1d6edcfe5e56735943a",
+  "description_sha256": "8b52537a2b8a8bdbbf414f8065c7cec997d959825d39ba55d08f013a3cab25c6",
+  "scorer_sha256": "232045a086d467ab21c6ab4af9d2e01c8eb853716d5b1278eee5fa9b77da6465",
+  "tasks_count": 1,
+  "tasks_sha256": "e60c95d6ab86d3b73fa252aae045a4b6a821e37c9b97ca203edc5562cc87636e",
+  "probe_mode": "t0-zenodo-zip-member-isolated-docker"
+}

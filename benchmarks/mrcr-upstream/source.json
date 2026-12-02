@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "mrcr-upstream",
+  "location": "hf://datasets/openai/mrcr",
+  "revision": "f4c69fae7cf81f7ca26b9fee34b392a50f6b8a1d",
+  "license": "MIT",
+  "asset_file": "2needle/2needle_0.parquet",
+  "asset_sha256": "1c297b254bf64a31856b74918cd7db889a214503e0b67daa834e84f20df6aa93",
+  "tasks_count": 1,
+  "tasks_sha256": "c9e51f4ac084f1877c5800138eed47c74883ea1d269a5702e91d408d5f5aa9aa",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

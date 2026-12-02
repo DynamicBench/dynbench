@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "olympicarena-upstream",
+  "location": "hf://datasets/GAIR/OlympicArena",
+  "revision": "001189f4e78bbdbe436770a2763a4283c6224709",
+  "license": "CC-BY-NC-SA-4.0",
+  "asset_file": "Geography/val-00000-of-00001.parquet",
+  "asset_sha256": "d89329fd1707b3503112721d41a8090496463cf77dff20eaf1cfbbc5493d3b74",
+  "tasks_count": 1,
+  "tasks_sha256": "1c4d3ca2527a5b797070bf5eb9ab27dd586557a761c4706eb7f67f45bde4a39d",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "ifbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/ifbench-upstream/source.json",
+    "tasks": "benchmarks/ifbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/allenai/IFBench@488918665d53f867fa908a293769ec6e71e74aec#data/IFBench_test.jsonl",
+          "sha256": "d2ada7da94a38cfe406351614c4e686846ed2da6d1b339db95fa5ead19554a4a"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/_shared/ifeval_grader.py",
+          "sha256": "67faf9e26d997d964b9bd79c1d47b9fe59dc6a3741a710e06983ecc61d1b3533"
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "instruction",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "ifbench",
+    "location": "git+https://github.com/allenai/IFBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

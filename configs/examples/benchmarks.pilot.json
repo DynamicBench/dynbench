@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "catalog_id": "dynbench-pilot-v1",
+  "benchmarks": [
+    {"benchmark_id":"mmlu_pro","kind":"container-jsonl","task_kind":"mcq","provenance":"authored-fixture","tasks":"benchmarks/mmlu-pro-mini/tasks.jsonl","revision":"pilot-v1","harness":"configs/examples/harness.mmlu-pro.example.json","pilot_limit":2},
+    {"benchmark_id":"humaneval","kind":"container-jsonl","task_kind":"code","provenance":"upstream","source":"registry/benchmarks/humaneval.json","tasks":"registry/benchmarks/data/humaneval.jsonl","harness":"configs/examples/harness.humaneval.example.json","pilot_limit":2},
+    {"benchmark_id":"humaneval-mini","kind":"container-jsonl","task_kind":"code","provenance":"authored-fixture","tasks":"benchmarks/humaneval-mini/tasks.jsonl","revision":"fixture-v1","harness":"configs/examples/harness.humaneval-mini.example.json","pilot_limit":2},
+    {"benchmark_id":"mbpp-mini","kind":"container-jsonl","task_kind":"code","provenance":"authored-fixture","tasks":"benchmarks/mbpp-mini/tasks.jsonl","revision":"fixture-v1","harness":"configs/examples/harness.mbpp-mini.example.json","pilot_limit":2},
+    {"benchmark_id":"gsm8k-mini","kind":"container-jsonl","task_kind":"math","provenance":"authored-fixture","tasks":"benchmarks/gsm8k-mini/tasks.jsonl","revision":"fixture-v1","harness":"configs/examples/harness.gsm8k-mini.example.json","pilot_limit":2}
+  ],
+  "upstream_slices": [
+    {"benchmark_id":"mmlu_pro-upstream","pairs_with":"mmlu_pro","task_kind":"mcq","provenance":"upstream","source":"benchmarks/mmlu-pro-upstream/source.json","tasks":"benchmarks/mmlu-pro-upstream/tasks.jsonl","pilot_limit":2},
+    {"benchmark_id":"gsm8k-upstream","pairs_with":"gsm8k-mini","task_kind":"math","provenance":"upstream","source":"benchmarks/gsm8k-upstream/source.json","tasks":"benchmarks/gsm8k-upstream/tasks.jsonl","pilot_limit":2},
+    {"benchmark_id":"mbpp-upstream","pairs_with":"mbpp-mini","task_kind":"code","provenance":"upstream","source":"benchmarks/mbpp-upstream/source.json","tasks":"benchmarks/mbpp-upstream/tasks.jsonl","pilot_limit":2}
+  ]
+}

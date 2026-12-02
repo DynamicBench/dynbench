@@ -1,0 +1,819 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "swe-bench-verified-upstream",
+      "controls": [
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5631@sha256:c76510e12a1765211e064f6e8de09e51ac0f7839f60d72305b374e004308b6a1",
+            "task_image_id": "sha256:c76510e12a1765211e064f6e8de09e51ac0f7839f60d72305b374e004308b6a1"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "e4defa116a80d295904e49635299777a6bcb54d06733b150c254a0efa2d14a21",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "319af10028a496cfa5908cde247e4527b0ea7ef42811b8e0f241fbe45a0e5211",
+          "grader_seconds": 2.74,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            15,
+            15
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5631",
+          "tests_run": 17
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5631@sha256:c76510e12a1765211e064f6e8de09e51ac0f7839f60d72305b374e004308b6a1",
+            "task_image_id": "sha256:c76510e12a1765211e064f6e8de09e51ac0f7839f60d72305b374e004308b6a1"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "e4defa116a80d295904e49635299777a6bcb54d06733b150c254a0efa2d14a21",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "7e1e64e0e99090fd503edbab7ce5b00f2dc28c29a3067fef67b00ce8776af367",
+          "grader_seconds": 2.34,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            15,
+            15
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 1016,
+          "patch_files": 1,
+          "patch_sha256": "21f9c28433e251db7f9b2313a75ce5cad6140818a4a6ed0bbab1fc81bfe09605",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5631",
+          "tests_run": 17
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7982@sha256:1b6cd660102de29c36d28954eb2f6158b93d11b855a9bbfc577a55eb67a8f375",
+            "task_image_id": "sha256:1b6cd660102de29c36d28954eb2f6158b93d11b855a9bbfc577a55eb67a8f375"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "ea23bc251f932837af34e132386997c8c91485ec90e5042f6c80c5a44aa53285",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "3583d8492d223c3d85cd2942bc409837a7ff6cf0e61d53a0d93c15ed682b6f1e",
+          "grader_seconds": 5.29,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            78,
+            78
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7982",
+          "tests_run": 90
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7982@sha256:1b6cd660102de29c36d28954eb2f6158b93d11b855a9bbfc577a55eb67a8f375",
+            "task_image_id": "sha256:1b6cd660102de29c36d28954eb2f6158b93d11b855a9bbfc577a55eb67a8f375"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "ea23bc251f932837af34e132386997c8c91485ec90e5042f6c80c5a44aa53285",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "25f33fbfd75c5d5a80651abdb22e7cdd8f43bb69a1f8a57c709ee0bf197dfaee",
+          "grader_seconds": 5.08,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            78,
+            78
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 441,
+          "patch_files": 1,
+          "patch_sha256": "76762ad86ffeec79de2f946c2dd097c003a9dd6097b8c9e7829d71338056222f",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7982",
+          "tests_run": 90
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7432@sha256:5ec7065f9477542610ea5137247539d8f1c9762112803b0690d5ccb2e64d2f07",
+            "task_image_id": "sha256:5ec7065f9477542610ea5137247539d8f1c9762112803b0690d5ccb2e64d2f07"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "61c218bbd690a0709d38cda924840d1157ad956b9e60409abcb04318edcb37e1",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "64594e1a9b25cb6caaa08f8ade05fd090a39edac348fe03c24c24fe905522962",
+          "grader_seconds": 4.47,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            77,
+            77
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7432",
+          "tests_run": 101
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7432@sha256:5ec7065f9477542610ea5137247539d8f1c9762112803b0690d5ccb2e64d2f07",
+            "task_image_id": "sha256:5ec7065f9477542610ea5137247539d8f1c9762112803b0690d5ccb2e64d2f07"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "61c218bbd690a0709d38cda924840d1157ad956b9e60409abcb04318edcb37e1",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "b7c145a2a6f7494d032ba21f6c8efee86c9830e8ffb55ab6db7d0ee3d050509c",
+          "grader_seconds": 4.48,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            77,
+            77
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 456,
+          "patch_files": 1,
+          "patch_sha256": "fe1bcec846085b964928724c5e75591b1e0280ef37dd9cdb7faf31a89cfcf062",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7432",
+          "tests_run": 101
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5809@sha256:0185f5d9efb9cf1364122a7eff7fc5f02227698d01f7e4f2d593917816df42d3",
+            "task_image_id": "sha256:0185f5d9efb9cf1364122a7eff7fc5f02227698d01f7e4f2d593917816df42d3"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "d91612830bde43fffe596f8f45a332afa32089e13c5464f80b03110789c80e23",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "0cb2755f7e448e55c8a68119d23f3cd582210afd9e0fbcd7ec5638950d2ed3b8",
+          "grader_seconds": 2.36,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            3,
+            3
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5809",
+          "tests_run": 4
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5809@sha256:0185f5d9efb9cf1364122a7eff7fc5f02227698d01f7e4f2d593917816df42d3",
+            "task_image_id": "sha256:0185f5d9efb9cf1364122a7eff7fc5f02227698d01f7e4f2d593917816df42d3"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "d91612830bde43fffe596f8f45a332afa32089e13c5464f80b03110789c80e23",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "270b1f1c9c831cc897052dcfbb27add5bf247475122c8b527eeed64edb1874e6",
+          "grader_seconds": 2.12,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            3,
+            3
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 657,
+          "patch_files": 1,
+          "patch_sha256": "61efb9f46d91358079c84a64a3bed46abf0f1616952b41cbcb9efcd6956e57db",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5809",
+          "tests_run": 4
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7521@sha256:570a5872f1a0250ef52d735285f64dff43ce02ba79f7750e7c4dd9de9c7ebcb5",
+            "task_image_id": "sha256:570a5872f1a0250ef52d735285f64dff43ce02ba79f7750e7c4dd9de9c7ebcb5"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "551194ba4ce7a66c12c3d259214c8a600d7083266b67d57df7ec2ca4e0254c33",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            2
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "ac41eb9d07f15ff743561f8c7bdd5f65e95a55055899a6a4d474cd47b164f59e",
+          "grader_seconds": 8.54,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            125,
+            125
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7521",
+          "tests_run": 154
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7521@sha256:570a5872f1a0250ef52d735285f64dff43ce02ba79f7750e7c4dd9de9c7ebcb5",
+            "task_image_id": "sha256:570a5872f1a0250ef52d735285f64dff43ce02ba79f7750e7c4dd9de9c7ebcb5"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "551194ba4ce7a66c12c3d259214c8a600d7083266b67d57df7ec2ca4e0254c33",
+          "expected_pass": true,
+          "fail_to_pass": [
+            2,
+            2
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "dc8eb70695a39024353ad484cd5754e7009ac747df9799b0d94803b8f54972c1",
+          "grader_seconds": 8.28,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            125,
+            125
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 446,
+          "patch_files": 1,
+          "patch_sha256": "e1f62165b6ecc14c60b08bb71a59b927adba0c3b9a8393394481cc6a4f0f8f0e",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7521",
+          "tests_run": 154
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5262@sha256:0d6480e4b7519e81cdc8359fedfeb5389e1949f31a8bc9da7869b0d66a7ce2a4",
+            "task_image_id": "sha256:0d6480e4b7519e81cdc8359fedfeb5389e1949f31a8bc9da7869b0d66a7ce2a4"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "adbc73dc6e01945e96cec786299d9081c9bf5ea9916f53eb393b4f73ca3aaab9",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "8c65fa2b5ec5b078769ff6ecc68674c3cf33694cbd76159de9c20c37a42e47f9",
+          "grader_seconds": 8.73,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            108,
+            108
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5262",
+          "tests_run": 112
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5262@sha256:0d6480e4b7519e81cdc8359fedfeb5389e1949f31a8bc9da7869b0d66a7ce2a4",
+            "task_image_id": "sha256:0d6480e4b7519e81cdc8359fedfeb5389e1949f31a8bc9da7869b0d66a7ce2a4"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "adbc73dc6e01945e96cec786299d9081c9bf5ea9916f53eb393b4f73ca3aaab9",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "430278a7a1bdab7c2e58963e9ca288671d7a8ac5fd1d19a040ac828fdce7e060",
+          "grader_seconds": 8.58,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            108,
+            108
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 437,
+          "patch_files": 1,
+          "patch_sha256": "2dbcd95f7a4bf52ae721d6289d1d4ee68dbb08ada5082e98784a7138fc126428",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5262",
+          "tests_run": 112
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-10051@sha256:e38365e835d4ba57f3e7331778894f51ac20bf6c5893827065da8657525e123f",
+            "task_image_id": "sha256:e38365e835d4ba57f3e7331778894f51ac20bf6c5893827065da8657525e123f"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "1e8c906946b43d963fe5977bbeed36629a58f772f33b982a27fd70b886d95be6",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "f853ed7b15eb72611ffda0e1a21497f8d92b99be132f40c60b1f409912e12229",
+          "grader_seconds": 2.42,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            15,
+            15
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-10051",
+          "tests_run": 23
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-10051@sha256:e38365e835d4ba57f3e7331778894f51ac20bf6c5893827065da8657525e123f",
+            "task_image_id": "sha256:e38365e835d4ba57f3e7331778894f51ac20bf6c5893827065da8657525e123f"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "1e8c906946b43d963fe5977bbeed36629a58f772f33b982a27fd70b886d95be6",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "f6cf48750dc34a7a59a6d9e514280ad60039e9e9212b1910c333b30faf2187ec",
+          "grader_seconds": 2.22,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            15,
+            15
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 1119,
+          "patch_files": 1,
+          "patch_sha256": "9662c12536a07d0cc5a6ce6f781edb31ea013af4df0e156522ca624aaed634c0",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-10051",
+          "tests_run": 23
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-6202@sha256:d2d9f0bf1ed8a5f50799291be86144768c3f7ad9400482d6dab7f05830f3e226",
+            "task_image_id": "sha256:d2d9f0bf1ed8a5f50799291be86144768c3f7ad9400482d6dab7f05830f3e226"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "3be481e544d934575c46857149011bf95107fd58870708dd3589e18349430b8a",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "56e9628d898df5cdc78988a83eec5e9684d3b1b689c325426027a8c3051e23bf",
+          "grader_seconds": 5.36,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            72,
+            72
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-6202",
+          "tests_run": 74
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-6202@sha256:d2d9f0bf1ed8a5f50799291be86144768c3f7ad9400482d6dab7f05830f3e226",
+            "task_image_id": "sha256:d2d9f0bf1ed8a5f50799291be86144768c3f7ad9400482d6dab7f05830f3e226"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "3be481e544d934575c46857149011bf95107fd58870708dd3589e18349430b8a",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "7da6be4d12f6ef378b32971036565ea76bfeb1f6441a808940dbf3202357c04a",
+          "grader_seconds": 5.4,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            72,
+            72
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 432,
+          "patch_files": 1,
+          "patch_sha256": "1ad8e233a57c0c3176d18b4de6631176270f1f16fbdd1a33e8ee0181dc02f37a",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-6202",
+          "tests_run": 74
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7205@sha256:1c6124cd5254db8831df455575eff2795b0cbeb849d10846388e30e00870e495",
+            "task_image_id": "sha256:1c6124cd5254db8831df455575eff2795b0cbeb849d10846388e30e00870e495"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "6077c9487949abbf8434973d707154d61548773aca88c1336f2a7af76764e752",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            10
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "95599b5f44c0f6c3a7c4bdef0a14da14f075d041377a68bd954b1782fde65bd5",
+          "grader_seconds": 2.99,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            16,
+            16
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7205",
+          "tests_run": 29
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7205@sha256:1c6124cd5254db8831df455575eff2795b0cbeb849d10846388e30e00870e495",
+            "task_image_id": "sha256:1c6124cd5254db8831df455575eff2795b0cbeb849d10846388e30e00870e495"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "6077c9487949abbf8434973d707154d61548773aca88c1336f2a7af76764e752",
+          "expected_pass": true,
+          "fail_to_pass": [
+            10,
+            10
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "670065ae8c6ff331663186d36b4ca3910100da065a69ecc53aaedcff81c5cc65",
+          "grader_seconds": 2.9,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            16,
+            16
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 572,
+          "patch_files": 1,
+          "patch_sha256": "3c49041a5759e3b82c185699eca4abb784bc4c0df2c99677370d2a3f3f6ee4f2",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7205",
+          "tests_run": 28
+        },
+        {
+          "control": "empty_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pallets_1776_flask-5014@sha256:bde4fbdafa36141d4396944da88ec37aabdef612ed36920090675bccd0ca5d72",
+            "task_image_id": "sha256:bde4fbdafa36141d4396944da88ec37aabdef612ed36920090675bccd0ca5d72"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "a752d2d3520db71513c263dd476e8da457395a447a346f6b5c18782dc0faf034",
+          "expected_pass": false,
+          "fail_to_pass": [
+            0,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "f345acfdaec3cc4a6813b53168154f99db2b08624e33e17016bbea61c75e3d6d",
+          "grader_seconds": 2.6,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "pass_to_pass": [
+            59,
+            59
+          ],
+          "patch_applied_with": null,
+          "patch_bytes": 0,
+          "patch_files": 0,
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "task_id": "swe-bench-verified:pallets__flask-5014",
+          "tests_run": 60
+        },
+        {
+          "control": "gold_patch",
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pallets_1776_flask-5014@sha256:bde4fbdafa36141d4396944da88ec37aabdef612ed36920090675bccd0ca5d72",
+            "task_image_id": "sha256:bde4fbdafa36141d4396944da88ec37aabdef612ed36920090675bccd0ca5d72"
+          },
+          "eval_script_changes": [
+            "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+          ],
+          "eval_script_sha256": "a752d2d3520db71513c263dd476e8da457395a447a346f6b5c18782dc0faf034",
+          "expected_pass": true,
+          "fail_to_pass": [
+            1,
+            1
+          ],
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "a325a299694adc10beecaac260021c4a7744f4a31c907b48d634c414e0b37b8a",
+          "grader_seconds": 2.64,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "pass_to_pass": [
+            59,
+            59
+          ],
+          "patch_applied_with": "git apply --verbose",
+          "patch_bytes": 390,
+          "patch_files": 1,
+          "patch_sha256": "087d51d66413bfa35111ac0eca31f1db1636572702cfd967c428049b453f451d",
+          "task_id": "swe-bench-verified:pallets__flask-5014",
+          "tests_run": 60
+        }
+      ],
+      "grader": "docker/swe-bench-resolved/v1",
+      "ok": true,
+      "task_kind": "swe-patch"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T02:41:37+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

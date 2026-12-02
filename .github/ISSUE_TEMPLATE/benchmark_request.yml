@@ -1,0 +1,36 @@
+name: Benchmark Request
+description: Suggest a new frontier benchmark to track or onboard into DynBench
+labels: ["benchmark"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Benchmark Name
+      placeholder: e.g., SWE-bench Verified / FrontierMath
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Official Repository / Dataset URL
+      placeholder: https://huggingface.co/datasets/... or https://github.com/...
+    validations:
+      required: true
+  - type: dropdown
+    id: license
+    attributes:
+      label: Upstream Dataset License
+      options:
+        - Permissive (MIT / Apache-2.0 / BSD)
+        - Research / Non-Commercial (CC BY-NC, custom)
+        - Gated / Requires Approval
+        - Unknown
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Capability Domain & Grading Notes
+      description: What capability does it measure, and what runtime/grader requirements (Docker, GPU, VM, LLM judge) does it need?
+    validations:
+      required: true

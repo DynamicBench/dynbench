@@ -1,0 +1,122 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "windows-agent-arena",
+    "bridge_command": [],
+    "client_image": "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440",
+    "flavor": "waa",
+    "os": "windows",
+    "package_root": "/client",
+    "required_layer": "win-base",
+    "task_root": "${DYNBENCH_NATIVE}/WindowsAgentArena/src/win-arena-container/client/evaluation_examples_windows/examples"
+  },
+  "agent_steps": 0,
+  "benchmark": "windows-agent-arena",
+  "environment": {
+    "boot_to_ready_s": 21.6,
+    "class": "WindowsVM",
+    "container_id": "01ed807458d26a6ecb397d87f64d3409cf189619f5cd519185f3077a89457fb6",
+    "desktop_ready_check": null,
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "windows",
+    "guest_channel": {
+      "endpoint": "http://127.0.0.1:60883",
+      "kind": "http-guest-server"
+    },
+    "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+    "layers": [
+      {
+        "bytes": 9904848896,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "win-base",
+        "sha256": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+      },
+      {
+        "bytes": 127664128,
+        "hash_verified": false,
+        "kind": "adapter",
+        "name": "win-desktop",
+        "sha256": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:60883",
+        "viewer": "127.0.0.1:52953"
+      }
+    },
+    "os": "windows",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 6
+    },
+    "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "runtime_image_id": "sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "started_at": "2026-10-30T05:09:40.766958+00:00",
+    "task_overlay": {
+      "backing": "/layers/win-desktop/disk.qcow2",
+      "chain": [
+        "win-base",
+        "win-desktop"
+      ],
+      "virtual_size": 51539607552
+    },
+    "verifier_channel_ready_s": 21.6
+  },
+  "final_action": null,
+  "generated_at": "2026-10-30T05:09:40.766942+00:00",
+  "instruction_sha256": "2206dbb1f3392761f7ee63dba35bc6525dd92c3afe4f9288f4995d080186e6cc",
+  "mode": "oracle_control",
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "oracle": {
+    "commands_sha256": "a23b20c1b6197fc7d3cc2fc8dfd7c584c3782ef3b57c995ed05850009edb6004",
+    "returncodes": [
+      1
+    ]
+  },
+  "passed": true,
+  "reference_in_model_input": false,
+  "run_id": "20261030T050906-366de66e-cba-4a657e-oracle",
+  "schema": "dynbench-desktop-episode/v3",
+  "setup": {
+    "config_steps": 0,
+    "duration_s": 4.88,
+    "ok": true,
+    "phase": "setup"
+  },
+  "steps": [],
+  "task_id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+  "task_sha256": "606eadc4c24b4c14c4d0b377f73763f5998872db43217d531e36d2c95f18425d",
+  "task_source": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "verifier": {
+    "detail": {
+      "conj": null,
+      "duration_s": 13.07,
+      "funcs": [
+        "exact_match",
+        "compare_text_file"
+      ]
+    },
+    "error": null,
+    "implementation": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+    "passed": true,
+    "score": 1.0
+  },
+  "wall_s": 41.5
+}

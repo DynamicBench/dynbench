@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProblemRevision",
+  "type": "object",
+  "properties": {
+    "problem_id": {
+      "type": "string"
+    },
+    "upstream_id": {
+      "type": "string"
+    },
+    "benchmark_id": {
+      "type": "string"
+    },
+    "source_revision": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "answer": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "original_source": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "modality": {
+      "type": "string"
+    },
+    "review_status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "upstream_id",
+    "benchmark_id",
+    "source_revision",
+    "question",
+    "options",
+    "answer",
+    "category",
+    "original_source"
+  ],
+  "additionalProperties": false
+}

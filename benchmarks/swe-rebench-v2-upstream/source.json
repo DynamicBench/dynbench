@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "swe-rebench-v2-upstream",
+  "location": "hf://datasets/nebius/SWE-rebench-V2",
+  "revision": "d7608f017a29ab256400ad4b73d5248d97204966",
+  "license": "CC-BY-4.0",
+  "asset_file": "data/train-00000-of-00001.parquet",
+  "asset_sha256": "0e0bf9355f892ad74ae98d4e1c404f39fd6654a8e351ee3e6ab162e4a64cd3ad",
+  "tasks_count": 1,
+  "tasks_sha256": "3b9edb1f338039bc04af3e34d16902f13158bc0471b942c86a787e5e6e911887",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

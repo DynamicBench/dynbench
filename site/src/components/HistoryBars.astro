@@ -1,0 +1,108 @@
+---
+// MMLU-Pro public per-question outputs, re-scored: one stacked bar per model
+// (passed / failed / unscored), followed by the same numbers as a table.
+import data from '../data/public.json';
+
+const artifacts = data.history.artifacts;
+const parts = [
+	{ key: 'passed', label: '判为正确', color: 'var(--db-pass)' },
+	{ key: 'failed', label: '判为错误', color: 'var(--db-fail)' },
+	{ key: 'unscored', label: '无法判分', color: 'var(--db-slot)' },
+] as const;
+const pct = (n: number, total: number) => (100 * n) / total;
+const fmt = (n: number) => n.toLocaleString('zh-CN');
+---
+
+<figure class="db-figure history-bars">
+	<ul class="db-legend">
+		{parts.map((p) => (
+			<li><span class="swatch" style={`background:${p.color}`} />{p.label}</li>
+		))}
+	</ul>
+	<div class="bars">
+		{
+			artifacts.map((a) => (
+				<div class="bar-row">
+					<code class="model">{a.model}</code>
+					<div class="bar" role="img" aria-label={`${a.model}：正确 ${a.passed}，错误 ${a.failed}，无法判分 ${a.unscored}，共 ${a.rows} 题`}>
+						{parts.map((p) => (
+							<span
+								class="seg"
+								style={`width:${pct(a[p.key], a.rows)}%;background:${p.color}`}
+								title={`${p.label} ${fmt(a[p.key])}（${pct(a[p.key], a.rows).toFixed(1)}%）`}
+							/>
+						))}
+					</div>
+					<span class="value">{pct(a.passed, a.rows).toFixed(1)}%</span>
+				</div>
+			))
+		}
+	</div>
+	<details>
+		<summary>表格</summary>
+		<table>
+			<thead>
+				<tr><th>模型（上游声明）</th><th>行数</th><th>正确</th><th>错误</th><th>无法判分</th><th>缺题</th></tr>
+			</thead>
+			<tbody>
+				{artifacts.map((a) => (
+					<tr><td><code>{a.model}</code></td><td>{fmt(a.rows)}</td><td>{fmt(a.passed)}</td><td>{fmt(a.failed)}</td><td>{fmt(a.unscored)}</td><td>{fmt(a.missing)}</td></tr>
+				))}
+			</tbody>
+		</table>
+	</details>
+	<figcaption>
+		右侧数字是判为正确的比例。“无法判分”是输出里找不到可解析的答案，不算答错；这些都是上游公开的旧输出，模型名是上游声明，未经身份核验。
+	</figcaption>
+</figure>
+
+<style>
+	.swatch {
+		width: 0.8rem;
+		height: 0.8rem;
+		border-radius: 2px;
+	}
+	.bars {
+		display: grid;
+		gap: 0.6rem;
+		margin-block: 0.75rem;
+	}
+	.bar-row {
+		display: grid;
+		grid-template-columns: minmax(8rem, 15rem) 1fr 3.5rem;
+		gap: 0.75rem;
+		align-items: center;
+	}
+	.model {
+		overflow-wrap: anywhere;
+		font-size: var(--sl-text-xs);
+	}
+	.bar {
+		display: flex;
+		gap: 2px;
+		height: 1rem;
+	}
+	.seg {
+		display: block;
+		height: 100%;
+	}
+	.seg:first-child {
+		border-radius: 4px 0 0 4px;
+	}
+	.seg:last-child {
+		border-radius: 0 4px 4px 0;
+	}
+	.value {
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+		color: var(--db-ink-strong);
+	}
+	@media (max-width: 36rem) {
+		.bar-row {
+			grid-template-columns: 1fr 3.5rem;
+		}
+		.model {
+			grid-column: 1 / -1;
+		}
+	}
+</style>

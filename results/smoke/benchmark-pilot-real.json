@@ -1,0 +1,318 @@
+{
+  "benchmarks": [
+    {
+      "all_passed": true,
+      "benchmark_id": "mmlu_pro",
+      "tasks": [
+        {
+          "harness_id": "mmlu-pro/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "model-api-only",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "answer": "A",
+            "benchmark_id": "mmlu_pro",
+            "task_id": "mmlu-pro-mini-001"
+          },
+          "result_mode": "stdout-text",
+          "status": "completed",
+          "task_id": "mmlu-pro-mini-001",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        },
+        {
+          "harness_id": "mmlu-pro/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "model-api-only",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "answer": "C",
+            "benchmark_id": "mmlu_pro",
+            "task_id": "mmlu-pro-mini-002"
+          },
+          "result_mode": "stdout-text",
+          "status": "completed",
+          "task_id": "mmlu-pro-mini-002",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "all_passed": true,
+      "benchmark_id": "humaneval",
+      "tasks": [
+        {
+          "grader": {
+            "image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "result": {
+              "failed_tests": [],
+              "passed": true,
+              "task_id": "HumanEval/0",
+              "tests_run": 1
+            },
+            "status": "completed"
+          },
+          "harness_id": "humaneval-code/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "benchmark_id": "humaneval",
+            "code": "def has_close_elements(numbers, threshold):\n    return any(abs(a-b) < threshold for i, a in enumerate(numbers) for b in numbers[i+1:])",
+            "task_id": "HumanEval/0"
+          },
+          "result_mode": "stdout-text",
+          "status": "completed",
+          "task_id": "HumanEval/0",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        },
+        {
+          "grader": {
+            "image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "result": {
+              "failed_tests": [],
+              "passed": true,
+              "task_id": "HumanEval/1",
+              "tests_run": 1
+            },
+            "status": "completed"
+          },
+          "harness_id": "humaneval-code/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "benchmark_id": "humaneval",
+            "code": "def separate_paren_groups(paren_string):\n    groups, current, depth = [], '', 0\n    for ch in paren_string:\n        if ch == '(':\n            depth += 1\n        if depth:\n            current += ch\n        if ch == ')':\n            depth -= 1\n            if depth == 0:\n                groups.append(current.replace(' ', ''))\n                current = ''\n    return groups",
+            "task_id": "HumanEval/1"
+          },
+          "result_mode": "stdout-text",
+          "status": "completed",
+          "task_id": "HumanEval/1",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "all_passed": true,
+      "benchmark_id": "humaneval-mini",
+      "tasks": [
+        {
+          "grader": {
+            "image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "result": {
+              "failed_tests": [],
+              "passed": true,
+              "task_id": "humaneval-mini-001",
+              "tests_run": 2
+            },
+            "status": "completed"
+          },
+          "harness_id": "humaneval-mini-code/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "benchmark_id": "humaneval-mini",
+            "code": "def add(a, b):\n    return a + b",
+            "task_id": "humaneval-mini-001"
+          },
+          "result_mode": "stdout-json",
+          "status": "completed",
+          "task_id": "humaneval-mini-001",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        },
+        {
+          "grader": {
+            "image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "result": {
+              "failed_tests": [],
+              "passed": true,
+              "task_id": "humaneval-mini-002",
+              "tests_run": 2
+            },
+            "status": "completed"
+          },
+          "harness_id": "humaneval-mini-code/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "benchmark_id": "humaneval-mini",
+            "code": "def is_even(n):\n    return n % 2 == 0",
+            "task_id": "humaneval-mini-002"
+          },
+          "result_mode": "stdout-json",
+          "status": "completed",
+          "task_id": "humaneval-mini-002",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "all_passed": true,
+      "benchmark_id": "mbpp-mini",
+      "tasks": [
+        {
+          "grader": {
+            "image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "result": {
+              "failed_tests": [],
+              "passed": true,
+              "task_id": "mbpp-mini-001",
+              "tests_run": 2
+            },
+            "status": "completed"
+          },
+          "harness_id": "mbpp-mini-code/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "benchmark_id": "mbpp-mini",
+            "code": "def square(n):\n    return n * n",
+            "task_id": "mbpp-mini-001"
+          },
+          "result_mode": "file",
+          "status": "completed",
+          "task_id": "mbpp-mini-001",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        },
+        {
+          "grader": {
+            "image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+            "result": {
+              "failed_tests": [],
+              "passed": true,
+              "task_id": "mbpp-mini-002",
+              "tests_run": 2
+            },
+            "status": "completed"
+          },
+          "harness_id": "mbpp-mini-code/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "benchmark_id": "mbpp-mini",
+            "code": "def join_words(words):\n    return ' '.join(words)",
+            "task_id": "mbpp-mini-002"
+          },
+          "result_mode": "file",
+          "status": "completed",
+          "task_id": "mbpp-mini-002",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "all_passed": true,
+      "benchmark_id": "gsm8k-mini",
+      "tasks": [
+        {
+          "harness_id": "gsm8k-mini/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "answer": "12",
+            "benchmark_id": "gsm8k-mini",
+            "task_id": "gsm8k-mini-001"
+          },
+          "result_mode": "stdout-text",
+          "status": "completed",
+          "task_id": "gsm8k-mini-001",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        },
+        {
+          "harness_id": "gsm8k-mini/v1",
+          "image": "dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "image_digest": "sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432",
+          "network": "none",
+          "passed": true,
+          "reference_exposed_to_harness": false,
+          "result": {
+            "answer": "15",
+            "benchmark_id": "gsm8k-mini",
+            "task_id": "gsm8k-mini-002"
+          },
+          "result_mode": "stdout-text",
+          "status": "completed",
+          "task_id": "gsm8k-mini-002",
+          "trace": [
+            {
+              "event": "pilot_candidate_emitted",
+              "reference_present": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "catalog_id": "dynbench-pilot-v1",
+  "docker_context": null,
+  "platform": "linux-container",
+  "real_docker": true
+}

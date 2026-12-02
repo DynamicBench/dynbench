@@ -1,0 +1,56 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "baxbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/baxbench-upstream/source.json",
+    "tasks": "benchmarks/baxbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "scenario_source": {
+          "source": "https://raw.githubusercontent.com/logic-star-ai/baxbench/de885cd93d561682e203a5a0d57c33b08aac6f5e/src/scenarios/calculator.py",
+          "sha256": "b83712f6d5c67f477a2ff789598523bf93c7d3e367d7805bf812d3c965cbbf35",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/_shared/python_unittest_grader.py",
+          "sha256": "0478cc20254ea380e39dfc2b67e6f7bc43df5d2fff97bc908e2f004d79c753f5"
+        },
+        "timeout": 45
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "security",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "baxbench",
+    "location": "git+https://github.com/logic-star-ai/baxbench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

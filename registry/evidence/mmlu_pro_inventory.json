@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/TIGER-AI-Lab/MMLU-Pro",
+  "repository_commit": "f418b116db00b065c2aea046518d8fcf74d39872",
+  "repository_tree": "69f6d31a71a8d83419b21e3e4ff784d838813c0a",
+  "checked_on": "2026-10-23",
+  "result_package_count": 48,
+  "result_redistribution_status": "not_separately_confirmed; raw outputs remain local",
+  "artifacts": [
+    {
+      "path": "eval_results/model_outputs_DeepSeek-Coder-V2_5shots.zip",
+      "git_blob_sha1": "86f24a444054005c37253bd999aa3b44fa0821b2",
+      "size": 4011875,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_DeepSeek-Coder-V2_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Llama-2-13b-hf_5shots.zip",
+      "git_blob_sha1": "b7b922dd5b97f58d702b616f118e2da37de94439",
+      "size": 3175051,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Llama-2-13b-hf_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Llama-2-70b-hf_5shots.zip",
+      "git_blob_sha1": "6e62a2d22d929207936b6b74e7405724de3bc46c",
+      "size": 3276558,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Llama-2-70b-hf_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Llama-2-7b-hf_5shots.zip",
+      "git_blob_sha1": "ec367f14d9ad779d91aa356702cecf4bd584c4f5",
+      "size": 3098504,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Llama-2-7b-hf_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3-70B-Instruct_5shots.zip",
+      "git_blob_sha1": "d20ec11c936f2ea1c113275de79129087aa46a03",
+      "size": 4372261,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3-70B-Instruct_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3-70B_5shots.zip",
+      "git_blob_sha1": "c99be5562f114d9c832c26cc0bae50abbed484d8",
+      "size": 4187941,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3-70B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3-8B-Instruct_5shots.zip",
+      "git_blob_sha1": "c0ae57741c720933df647925d9e44d6fc529af77",
+      "size": 4422781,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3-8B-Instruct_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3-8B_5shots.zip",
+      "git_blob_sha1": "04186fdbf4cc1a2c0b00f4e4163be2bc90060f00",
+      "size": 4136315,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3-8B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3_1-70B-Instruct_5shots.zip",
+      "git_blob_sha1": "62cb8df94f0c83705cb222dd8fe857f6f3402b42",
+      "size": 3745363,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3_1-70B-Instruct_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3_1-70B_5shots.zip",
+      "git_blob_sha1": "bec031123a3c28ebbfbfbef35740886e56f2082c",
+      "size": 3500970,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3_1-70B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3_1-8B-Instruct_5shots.zip",
+      "git_blob_sha1": "487d6cf8bb205ab955258d9419d55550e6ce888e",
+      "size": 3937818,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3_1-8B-Instruct_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Meta-Llama-3_1-8B_5shots.zip",
+      "git_blob_sha1": "83c8a6fba11568e6f683d452c437dce757ecccc9",
+      "size": 3481454,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Meta-Llama-3_1-8B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Mistral-7B-Instruct-v0.1_5shots.zip",
+      "git_blob_sha1": "7f1482bb962f9b7d10927dcc74f4a323431641a6",
+      "size": 3494303,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Mistral-7B-Instruct-v0.1_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Mistral-7B-Instruct-v0.2_5shots.zip",
+      "git_blob_sha1": "0ad9fff30996b32c3bc794d8dec77b4f6c6ca908",
+      "size": 3798841,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Mistral-7B-Instruct-v0.2_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Mistral-7B-v0.1_5shots.zip",
+      "git_blob_sha1": "1f759ba708e673bef98415f35db3b8e3e5e74ed5",
+      "size": 3177727,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Mistral-7B-v0.1_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Mistral-7B-v0.2-hf_5shots.zip",
+      "git_blob_sha1": "7d2e8addf2254c389f17a03a9830f7dc44105871",
+      "size": 3176739,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Mistral-7B-v0.2-hf_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Mixtral-8x7B-Instruct-v0.1_5shots.zip",
+      "git_blob_sha1": "555ed4c26b7be28151b18587beda36679021a9f8",
+      "size": 3521102,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Mixtral-8x7B-Instruct-v0.1_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Mixtral-8x7B-v0.1_5shots.zip",
+      "git_blob_sha1": "684aa68a3a037d0ec215a3edbaa9c489a5ed0349",
+      "size": 3289938,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Mixtral-8x7B-v0.1_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Phi-3-mini-4k-instruct_5shots.zip",
+      "git_blob_sha1": "fdc380aea9588b9b62c59bed18c43fdba0767f8a",
+      "size": 3696740,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Phi-3-mini-4k-instruct_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Qwen1.5-110B_5shots.zip",
+      "git_blob_sha1": "03af6df8c77c3d238ae6d835baece4b2f7adac56",
+      "size": 3335590,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Qwen1.5-110B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Qwen1.5-14B-Chat_5shots.zip",
+      "git_blob_sha1": "d6df10c9cbd1296961ab601189771848468253b2",
+      "size": 4588819,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Qwen1.5-14B-Chat_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Qwen1.5-72B-Chat_5shots.zip",
+      "git_blob_sha1": "8f81fdff09f3713f6e50c7f604179159de128fd0",
+      "size": 4190708,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Qwen1.5-72B-Chat_5shots.zip",
+      "pilot_artifact_id": "qwen15_72b_chat",
+      "identity_status": "upstream_declared_unverified"
+    },
+    {
+      "path": "eval_results/model_outputs_Qwen1.5-7B-Chat_5shots.zip",
+      "git_blob_sha1": "6f74827c39b4ecfcb3daf4bce73be8f5436b251a",
+      "size": 4054339,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Qwen1.5-7B-Chat_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Yi-34B_5shots.zip",
+      "git_blob_sha1": "a76c23a341bde06a3f2d7174b12d801c343d6cb5",
+      "size": 3230333,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Yi-34B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Yi-6B_5shots.zip",
+      "git_blob_sha1": "ca967ea1da1848c5b81cc05e1c0860f7414c41dd",
+      "size": 3206745,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Yi-6B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_Yi-6b-Chat_5shots.zip",
+      "git_blob_sha1": "46e4ec98ac127f7aa268866924ff3dd2fccf47f8",
+      "size": 3688068,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_Yi-6b-Chat_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_arx_0314_5shots.json.zip",
+      "git_blob_sha1": "b55e6bfac0403d0058a8b9adede18eda70a9e8f9",
+      "size": 5713722,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_arx_0314_5shots.json.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_arx_3_5shots.zip",
+      "git_blob_sha1": "f9dcbf30c9115022c15d969a755d661ee1ecd200",
+      "size": 6302277,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_arx_3_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_c4ai-command-r-v01_5shots.zip",
+      "git_blob_sha1": "c81d5e2edf6235433476f1659f30ca17cd9b3f4c",
+      "size": 3738583,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_c4ai-command-r-v01_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_claude-3-5-haiku-20241022_5shots.json.zip",
+      "git_blob_sha1": "1cf6603085194ed136a75fb70fbdefc428fe3072",
+      "size": 5437605,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_claude-3-5-haiku-20241022_5shots.json.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_claude-3-5-sonnet-20241022_5shots.json.zip",
+      "git_blob_sha1": "7a90384c892463f340b34d6722fc134644a95e9c",
+      "size": 5593166,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_claude-3-5-sonnet-20241022_5shots.json.zip",
+      "pilot_artifact_id": "claude35_sonnet_20241022",
+      "identity_status": "upstream_declared_unverified"
+    },
+    {
+      "path": "eval_results/model_outputs_claude-3.5-sonnet_5shots.zip",
+      "git_blob_sha1": "d09324dff5c8e6aca532c4e01dbb1182ff748c4e",
+      "size": 5832962,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_claude-3.5-sonnet_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_deepseek-chat-v2_5_5shots.zip",
+      "git_blob_sha1": "c06ccabfdbaccbf1b3945771516ffa52773c0e23",
+      "size": 5371421,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_deepseek-chat-v2_5_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_deepseek_5shots.zip",
+      "git_blob_sha1": "766dabf21a864aefe8962274398b02ff454d8a8b",
+      "size": 5355806,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_deepseek_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_flash_0shots_00_35_03.zip",
+      "git_blob_sha1": "f4b6fb9584aec84f8f721f1d5bd3376b074259e7",
+      "size": 4454796,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_flash_0shots_00_35_03.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_gemini-1.5-flash-002_5shots.zip",
+      "git_blob_sha1": "9b348315aab1cface37b4339b72a2ed83a7c5b30",
+      "size": 3926017,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_gemini-1.5-flash-002_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_gemini-1.5-pro-002_5shots.zip",
+      "git_blob_sha1": "43d20af2a99677d6501457259c7ea54b2f83cbd9",
+      "size": 3554333,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_gemini-1.5-pro-002_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_gemini-3.1-pro_5-shots.zip",
+      "git_blob_sha1": "978a51b3c8e99d2b41e1aa85195bd555152e68f6",
+      "size": 5834484,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_gemini-3.1-pro_5-shots.zip",
+      "pilot_artifact_id": "gemini31_pro",
+      "identity_status": "upstream_declared_unverified"
+    },
+    {
+      "path": "eval_results/model_outputs_gemma-7b_5shots.zip",
+      "git_blob_sha1": "ad8967e52db76ab81774071b16dc270c313f9684",
+      "size": 3293512,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_gemma-7b_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_gpt-4o-2024-08-06_5shots.zip",
+      "git_blob_sha1": "b268319a90269875c875faa3bc01457b4b1815b9",
+      "size": 6896492,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_gpt-4o-2024-08-06_5shots.zip",
+      "pilot_artifact_id": "gpt4o_20240806",
+      "identity_status": "upstream_declared_unverified"
+    },
+    {
+      "path": "eval_results/model_outputs_gpt-4o-mini_5shots.zip",
+      "git_blob_sha1": "578c72ff4900e467a579fb284a7c2a28e3eb698c",
+      "size": 6676254,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_gpt-4o-mini_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_gpt4o(2024-05-13)_5shots.zip",
+      "git_blob_sha1": "b751ac1de7cba5f2cce56c09b57438977207b97b",
+      "size": 6741877,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_gpt4o%282024-05-13%29_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_iask_pro_5shots.json.zip",
+      "git_blob_sha1": "a8d0d8f17ea72ae8482a14e7d61723ab62a39546",
+      "size": 6844634,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_iask_pro_5shots.json.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_jamba-1.5-large_5shots.zip",
+      "git_blob_sha1": "dae7c2ca2222c567225ad7ea4273e955680ef362",
+      "size": 2920361,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_jamba-1.5-large_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_mathstral-7B_5shots.zip",
+      "git_blob_sha1": "b62b1c2ca91470d005fcd8b356b2a416034dacbf",
+      "size": 3596659,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_mathstral-7B_5shots.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_opus_2shots_00_37_14.zip",
+      "git_blob_sha1": "8c331dc6141a7e565994fba2a570a2866a498c67",
+      "size": 5027175,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_opus_2shots_00_37_14.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_sonnet-3.5_0shots_09_34_29.zip",
+      "git_blob_sha1": "8b0610d0b23273184598fef11f0c56e85a5277fc",
+      "size": 5849089,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_sonnet-3.5_0shots_09_34_29.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    },
+    {
+      "path": "eval_results/model_outputs_sonnet_0shots_12_01_18.zip",
+      "git_blob_sha1": "3602eac46e377f0c7cd1bd7e3342d992bcf5dbcb",
+      "size": 4598679,
+      "source_url": "https://github.com/TIGER-AI-Lab/MMLU-Pro/blob/f418b116db00b065c2aea046518d8fcf74d39872/eval_results/model_outputs_sonnet_0shots_12_01_18.zip",
+      "pilot_artifact_id": null,
+      "identity_status": "not_reviewed"
+    }
+  ]
+}

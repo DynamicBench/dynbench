@@ -1,0 +1,1 @@
+{"task_id": "chartqa:probe-0", "payload": {"row": 0, "question_sha256": "eb697f30c3dda9f02fd0c6ae1d31ea55b6f38a5fb759f7c7f2cd7d41a410d534"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "label"}}}}

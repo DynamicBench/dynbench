@@ -1,0 +1,11 @@
+#!/bin/sh
+# Every binary Codex needs to act must be present and runnable here, not just the CLI:
+# without codex-code-mode-host it starts, talks to the model and cannot run a single command.
+H=/opt/dynbench-harness/bin
+for b in codex codex-code-mode-host codex-exec-server rg; do
+  [ -x "$H/$b" ] || { echo "{\"error\": \"missing $b\"}"; exit 1; }
+done
+"$H/rg" --version >/dev/null 2>&1 || { echo '{"error": "rg does not run"}'; exit 1; }
+v=$("$H/codex" --version 2>/dev/null | head -n1) || exit 1
+[ -n "$v" ] || exit 1
+printf '{"name": "codex", "version": "%s"}\n' "$(echo "$v" | sed 's/[^A-Za-z0-9 ._-]//g')"

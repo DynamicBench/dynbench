@@ -1,0 +1,807 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "ifeval-upstream",
+      "controls": [
+        {
+          "control": "punctuation:no_comma:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "punctuation:no_comma:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:number_words:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:number_words:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:number_words:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:number_words:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:forbidden_words:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:forbidden_words:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:number_highlighted_sections:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:number_highlighted_sections:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:frequency:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:frequency:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "combination:repeat_prompt:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "combination:repeat_prompt:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "startend:quotation:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "startend:quotation:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:existence:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:existence:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:title:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:title:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:letter_frequency:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "keywords:letter_frequency:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:number_bullet_lists:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:number_bullet_lists:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_content:number_placeholders:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_content:number_placeholders:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:number_paragraphs:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:number_paragraphs:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "startend:end_checker:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "startend:end_checker:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_content:postscript:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_content:postscript:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_content:postscript:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_content:postscript:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "combination:two_responses:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "combination:two_responses:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:json_format:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:json_format:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:multiple_sections:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:multiple_sections:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:nth_paragraph_first_word:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "length_constraints:nth_paragraph_first_word:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:constrained_response:follows",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "detectable_format:constrained_response:violates",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": null
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3633"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:374"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2355"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2905"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3506"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2398"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3376"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2739"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1980"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:334"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2070"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3409"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2921"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2229"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3425"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3324"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3084"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1825"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3755"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1498"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2243"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1897"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2250"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2790"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2265"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3538"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3615"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1886"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2475"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2436"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2798"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1012"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2118"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3518"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2071"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2759"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1643"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:122"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1342"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3732"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3540"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3536"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1551"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1518"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1480"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3439"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2273"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:288"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1332"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1857"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2751"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3081"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1601"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2969"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:2785"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1377"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:357"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1286"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:1216"
+        },
+        {
+          "control": "empty_response",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "response_sha256": "0aad7da77d2ed59c396c99a74e49f3a4524dcdbcb5163251b1433d640247aeb4",
+          "task_id": "ifeval:3629"
+        }
+      ],
+      "grader": "rule/ifeval-strict/v1",
+      "ok": true,
+      "task_kind": "instruction-following"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T01:42:16+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

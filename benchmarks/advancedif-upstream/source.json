@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "advancedif-upstream",
+  "location": "hf://datasets/facebook/AdvancedIF",
+  "revision": "e20cba9b94b59c027dfab00b29244e8bc42e4ab4",
+  "license": "CC-BY-NC-4.0",
+  "asset_file": "if_oss_full_data.csv",
+  "asset_sha256": "9a54916200ab4b7baee81268b9ea03f35d5fdb9f829da90d03ec7e8e9a40fec7",
+  "tasks_count": 1,
+  "tasks_sha256": "c127b5a5e33b92c04ebd4ba2f90934e733374ba2b67512b8e34717a14426488a",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

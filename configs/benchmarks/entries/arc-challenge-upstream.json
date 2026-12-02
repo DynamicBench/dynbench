@@ -1,0 +1,25 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "arc-challenge-upstream",
+    "task_kind": "mcq",
+    "provenance": "upstream",
+    "source": "benchmarks/arc-challenge-upstream/source.json",
+    "tasks": "benchmarks/arc-challenge-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "science",
+      "qa",
+      "text",
+      "intake"
+    ]
+  },
+  "upstream": {
+    "family": "ai2-arc",
+    "location": "hf://datasets/allenai/ai2_arc",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "cc-by-sa-4.0"
+  }
+}

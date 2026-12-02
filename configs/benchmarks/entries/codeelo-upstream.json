@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "codeelo-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/codeelo-upstream/source.json",
+    "tasks": "benchmarks/codeelo-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/Qwen/CodeElo@45a2cbba03bd9d20fbca040c2f7da91b2594c444/test.json",
+          "sha256": "217a19639a30b8f5028a7d6d246781957dc76c028a86f6a994d69f8e0a068c70"
+        }
+      },
+      "inputs": {
+        "template": "# {title}\n\n{description}\n\n## Input\n{input_spec}\n\n## Output\n{output_spec}\n\nWrite a complete Python 3 program reading from standard input and writing to standard output. Return your solution inside a single ```python code block.",
+        "fields": {
+          "title": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "title"
+          },
+          "description": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "description",
+            "sha256": "payload.question_sha256"
+          },
+          "input_spec": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "input"
+          },
+          "output_spec": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "output"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "program",
+        "language": "python",
+        "compare": "tokens",
+        "time_limit": 5,
+        "memory_mb": 1024
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "competitive",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "codeelo",
+    "location": "hf://datasets/Qwen/CodeElo",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

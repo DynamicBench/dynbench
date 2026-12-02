@@ -1,0 +1,1 @@
+{"task_id": "paper2code:transformer-probe-0", "payload": {"row": 0, "question_sha256": "d4376890d631a2ea237cdc47b0f115badd8c11b14731a4df8d9086d790ce1591"}, "reference": {"answer": {"from": "asset:criteria"}}}

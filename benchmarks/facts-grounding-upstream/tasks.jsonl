@@ -1,0 +1,1 @@
+{"task_id": "facts-grounding:probe-0", "payload": {"row": 0, "question_sha256": "91d4753c9280318c3f766084a38bf6fdf55fb3b6049f2129cdf7fded00bfe04e"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "context_document"}}, "controls": [{"name": "ungrounded_refusal", "answer": "I have no answer.", "expected": false}]}}

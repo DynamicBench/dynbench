@@ -1,0 +1,14 @@
+{
+  "benchmark_id": "humaneval",
+  "revision": "openai-human-eval-master-data-v1",
+  "assets": {
+    "local_path": "data/humaneval.jsonl",
+    "sha256": "d482de1f4945d1a49bcc1fa033be97cbee65e658a4f2d2a306ab9bf4df56fdf0",
+    "dataset": "OpenAI HumanEval",
+    "file": "HumanEval.jsonl",
+    "license": "MIT",
+    "split": "test"
+  },
+  "components": {"data_sha256": "b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef"},
+  "source_status": "released"
+}

@@ -1,0 +1,1 @@
+{"task_id": "deep-research-bench:id-51", "payload": {"row": 50, "question_sha256": "be9662c3e1b98085586521b65a3aea9289cf715abf27f6df439975cb132c9fe0"}, "reference": {"answer": {"from": {"asset": "criteria", "row": "payload.row", "column": "criterions"}}}}

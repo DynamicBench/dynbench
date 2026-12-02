@@ -1,0 +1,1 @@
+{"task_id": "hwe-bench:probe-0", "payload": {"row": 0, "question_sha256": "8baf5cecc20ff6bcc89c013c323b20e611ef685a1568b0e67d5fdc28095cb79a"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "fix_patch"}}}}

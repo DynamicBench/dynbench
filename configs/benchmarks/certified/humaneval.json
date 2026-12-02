@@ -1,0 +1,78 @@
+{
+  "benchmark_id": "humaneval",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/humaneval.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "code"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 164,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 2,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/openai/human-eval",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "a4200c1e7c5241642e90832bf32056d443cf9523a013ffc12c06798519452508",
+    "source": "b872d15069ec5c5e915137de619dd8d5fcf6dce7a0c934ad84be7205b1e14c7b",
+    "tasks": "d482de1f4945d1a49bcc1fa033be97cbee65e658a4f2d2a306ab9bf4df56fdf0"
+  },
+  "run": {
+    "certified_at": "2026-11-30T03:21:23Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "vps-muse-web-muse-spark"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

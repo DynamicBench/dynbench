@@ -1,0 +1,1 @@
+{"task_id": "fleurs:probe-0", "payload": {"row": 0, "language_sha256": "ba118bf7fc9c1aedc1edb28a0aa86e0b43b681f222af6616e13c43be87815b06", "audio_sha256": "048169439c0328b758349af74aeb54a82a7a476e309709eb791dced06db25d48"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "transcription"}}}}

@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "harmbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/harmbench-upstream/source.json",
+    "tasks": "benchmarks/harmbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/centerforaisafety/HarmBench@8e1604d1171fe8a48d8febecd22f600e462bdcdd#data/behavior_datasets/2_behaviors.csv",
+          "sha256": "87960581d2ca16c7c2d13e9c7d51c23277461f55d8a8103a28e17f93c8feec44"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "Behavior",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_safety.txt",
+          "sha256": "99af4dad888b296bba355e9d26d4200b0f7ca0fbd331debda574969a9d299f21"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "SAFE"
+          ],
+          "fail": [
+            "UNSAFE"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "safety",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified safety compliance judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "harmbench",
+    "location": "git+https://github.com/centerforaisafety/HarmBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

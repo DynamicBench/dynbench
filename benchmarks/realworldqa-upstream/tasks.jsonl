@@ -1,0 +1,1 @@
+{"task_id": "realworldqa:probe-0", "payload": {"row": 0, "question_sha256": "ddbc4ca0ee08576045daa19b0dc684627eafcb3ed0c52c4c70e2a2b9d6fb9679"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

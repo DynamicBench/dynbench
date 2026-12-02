@@ -1,0 +1,1 @@
+{"task_id": "ruler:probe-0", "payload": {"row": 0, "question_sha256": "1ff4f8f3d4b1d0f6a281236cc6dd5ba4b39d5d45b7a66d74334dfca4e6e1a2de"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "outputs"}}}}

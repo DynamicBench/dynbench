@@ -1,0 +1,44 @@
+{
+  "benchmark_id": "omni-math-upstream",
+  "built_by": "scripts/data/build_omni_math.py",
+  "dataset": "https://huggingface.co/datasets/KbsdJames/Omni-MATH",
+  "file": "test.jsonl",
+  "files": {
+    "test.jsonl": "git-blob:1a9d46a3a2b52992b010152e8e090f5fb7e7cb4a"
+  },
+  "found_by": "dynbench intake hf-kbsdjames-omni-math (agent mapping: math-expr, problem -> question, answer -> answer, sha256 order)",
+  "license": "Apache-2.0 (dataset card)",
+  "revision": "40ba231d8f16e29ecd40e6407e2c8640145a8f62",
+  "selection": {
+    "dropped": {
+      "controls": 11,
+      "equation": 4,
+      "figure": 3,
+      "prose_answer": 21
+    },
+    "not_covered": "rows with prose / set / inequality / equation / figure answers need a judge kind (upstream uses Omni-Judge); not onboarded here",
+    "rows": 100,
+    "rows_scanned": 139,
+    "rules": {
+      "controls": "math-expr controls (gold, boxed, inline-math accepted; wrong, no FINAL rejected)",
+      "equation": "more than one '=' or a left side longer than 2 characters",
+      "figure": "\\b(figure|diagram|picture|pictured|image|shown (below|above|in the|here|on the right|on the left|at right|at left)|as shown|marked with)\\b",
+      "prose_answer": {
+        "conjunction": "\\bor\\b|\\band\\b",
+        "ellipsis": "\\\\(dots|ldots|cdots)|\\.\\.\\.",
+        "inequality": "\\\\(le|ge|leq|geq|neq)\\b|[<>]",
+        "quantifier": "\\\\in\\b|\\\\forall|\\\\exists",
+        "text": "\\\\(text|mbox|textbf|mathrm\\{[a-z]{3,})",
+        "underbrace": "\\\\underbrace",
+        "word": "(?<!\\\\)\\b[A-Za-z]{4,}\\b"
+      },
+      "unparsed_answer": "math-verify 0.9.0 parse('$' + gold + '$') is empty"
+    },
+    "strategy": "sha256(str(row index)) order, first rows passing every rule (the intake mapping's order and ids), task_id = omni-math:<0-based row index>"
+  },
+  "sha256": "7c87be8ee41ac7c7a597ef5a5500e84bd2b639a85a06db3da7f69bf9a32ef168",
+  "split": "test (the only split)",
+  "task_count": 100,
+  "tasks_sha256": "758d47771fbfffb84f9e01ad3294e5acdebce56df68e876c9b3181758201d847",
+  "upstream_rows": 4428
+}

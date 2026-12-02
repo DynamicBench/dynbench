@@ -1,0 +1,73 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "include-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/include-upstream/source.json",
+    "tasks": "benchmarks/include-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/CohereLabs/include-base-44@d2e1f6015f67a43c02a9a68db98e2298e2d6a660/Kazakh/validation-00000-of-00001.parquet",
+          "sha256": "9582a2de85dfa1a22c1b8775c02781cf282ab8eb46371790083f2d1164225619"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nOptions:\nA. {opt_A}\nB. {opt_B}\nC. {opt_C}\nD. {opt_D}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "opt_A": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option_a"
+          },
+          "opt_B": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option_b"
+          },
+          "opt_C": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option_c"
+          },
+          "opt_D": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option_d"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "knowledge",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "include",
+    "location": "hf://datasets/CohereLabs/include-base-44",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

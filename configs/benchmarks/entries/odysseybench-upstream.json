@@ -1,0 +1,82 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "odysseybench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/odysseybench-upstream/source.json",
+    "tasks": "benchmarks/odysseybench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "subtask": {
+          "source": "https://raw.githubusercontent.com/microsoft/OdysseyBench/3389881fa9e1dbc6e13c5b0706da8007e88d09d4/tasks/1-1/subtasks_plus/0.json",
+          "sha256": "7ed28c00c4a9cf29ed473db3230f5b0788535787ab2a20e50e6b5b46bb1c1963",
+          "format": "json"
+        },
+        "chat_history": {
+          "source": "https://raw.githubusercontent.com/microsoft/OdysseyBench/3389881fa9e1dbc6e13c5b0706da8007e88d09d4/tasks/1-1/chat_histories_plus/0_day_session.json",
+          "sha256": "1fc5ca1ae4a0c20e706770d2bc9125fb5a14fa8a8ea1294ce5bcc46e7c3f1781",
+          "format": "json"
+        }
+      },
+      "inputs": {
+        "template": "You are Bob's office assistant. Use the chat history search/session tools to find the exact date and time slot Bob confirmed for his upcoming meeting, then create the corresponding calendar event on Bob's calendar.\n\nRequest: {question}",
+        "fields": {
+          "question": {
+            "asset": "subtask",
+            "row": "payload.row",
+            "column": "query_sentence",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/odysseybench-upstream/env.py",
+          "sha256": "cfa6b470e62ed55421c9efe5d4df57840c6018a220e12ddd6988b3deb5f2be6f"
+        },
+        "data": [
+          "chat_history"
+        ],
+        "max_turns": 15
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "bob_calendar_slots"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "office",
+      "agent",
+      "memory",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "odysseybench",
+    "location": "git+https://github.com/microsoft/OdysseyBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

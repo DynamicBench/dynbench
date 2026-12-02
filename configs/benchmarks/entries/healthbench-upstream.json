@@ -1,0 +1,79 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "healthbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/healthbench-upstream/source.json",
+    "tasks": "benchmarks/healthbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/openai/healthbench@40ee1968852fc57f625934251ac22be47077a8fb/hard_2025-05-08-21-00-10.jsonl",
+          "sha256": "b0320430e5cd974e746585594c1dd10b5a3fc2aff9c72b26106c2c4a069d74e9"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt.0.content",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_rubric.txt",
+          "sha256": "0e6c02c53a0962014b521da5400d2949bc2cc36722a914d9c7394ed90fffc721"
+        },
+        "fields": {
+          "question": "payload.question",
+          "rubric": "reference.rubric"
+        },
+        "verdict": {
+          "format": "word",
+          "pass": [
+            "YES"
+          ],
+          "fail": [
+            "NO"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "factual",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "clinical physician rubric judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "healthbench",
+    "location": "hf://datasets/openai/healthbench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

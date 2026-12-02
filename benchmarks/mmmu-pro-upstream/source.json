@@ -1,0 +1,20 @@
+{
+  "benchmark_id": "mmmu-pro-upstream",
+  "dataset": "https://huggingface.co/datasets/MMMU/MMMU_Pro",
+  "file": "standard (10 options)/test-00000-of-00002.parquet",
+  "license": "Apache-2.0 (questions; images are not redistributed here)",
+  "prompt_protocol": "question, lettered options, then each image labelled [image N]",
+  "revision": "0d7426df4ccb3d8704a992fe6850abee7c262127",
+  "selection": {
+    "rows": 100,
+    "skipped_over_10_options": [
+      "test_Computer_Science_61"
+    ],
+    "strategy": "sha256(id) order, first rows with at most 10 options",
+    "upstream_rows": 865
+  },
+  "sha256": "1a4e66a232e89fd3f3b4cb8090ca429c046b0cd00c8171a8c38b31ad518ea957",
+  "split": "test, standard (10 options), shard 0 of 2",
+  "task_count": 100,
+  "tasks_sha256": "ffefbeeafb51e89a7797713ab8a0fb4046834eb610e02d3f7fac80f24da575cd"
+}

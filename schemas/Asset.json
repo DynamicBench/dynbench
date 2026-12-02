@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Asset",
+  "type": "object",
+  "properties": {
+    "asset_id": {
+      "type": "string"
+    },
+    "media_type": {
+      "type": "string"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "local_path": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset_id",
+    "media_type",
+    "sha256",
+    "local_path"
+  ],
+  "additionalProperties": false
+}

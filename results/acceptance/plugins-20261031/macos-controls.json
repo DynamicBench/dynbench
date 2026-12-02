@@ -1,0 +1,183 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "macos-ported",
+      "controls": [
+        {
+          "control": "negative_control",
+          "environment": {
+            "boot_to_ready_s": 98.4,
+            "class": "MacOSVM",
+            "container_id": "61e705165ff9747ced77d4f57dc5b2a51a9bd7b9167d7ee18997b4b68c991c67",
+            "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null",
+            "docker": {
+              "arch": "amd64",
+              "context": "default",
+              "kernel": "7.0.0-38-generic",
+              "os": "linux",
+              "version": "29.1.3"
+            },
+            "environment": "macos",
+            "guest_channel": {
+              "endpoint": "dynbench@127.0.0.1:41023",
+              "kind": "ssh"
+            },
+            "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+            "layers": [
+              {
+                "bytes": 50504925184,
+                "hash_verified": false,
+                "kind": "base",
+                "name": "mac-base",
+                "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+              },
+              {
+                "bytes": 74186752,
+                "hash_verified": false,
+                "kind": "adapter",
+                "name": "mac-desktop",
+                "sha256": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+              }
+            ],
+            "network": {
+              "name": "dynbench-egress",
+              "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+              "published": {
+                "guest": "127.0.0.1:41023",
+                "viewer": "127.0.0.1:41789"
+              }
+            },
+            "os": "macos",
+            "qemu_extra": [
+              "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+            ],
+            "resources": {
+              "cpus": 4,
+              "ram_gb": 8
+            },
+            "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+            "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+            "started_at": "2026-10-30T19:26:52.704388+00:00",
+            "task_overlay": {
+              "backing": "/layers/mac-desktop/disk.qcow2",
+              "chain": [
+                "mac-base",
+                "mac-desktop"
+              ],
+              "virtual_size": 137438953472
+            },
+            "verifier_channel_ready_s": 69.5
+          },
+          "expected_pass": false,
+          "harness_error": null,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "macos-textedit-draft-001",
+          "verifier": {
+            "detail": {
+              "check_sha256": "d843f107c28ab64bae279e55fbdc379a7d8590bd2b15db80e5f6f1d60ae8769e",
+              "expected_sha256": "fc6f50fbceffdc50e2f7bb20bf1b308a10cd876c9e97e9c512785f6eeb6fb4c8",
+              "stdout_sha256": "8af1d328d75e91cf5fff2deab39607be475491d16c45e89a2721eb14bb9a701e"
+            },
+            "error": null,
+            "implementation": "DynBench ported-task verifier (guest shell check over verifier channel)",
+            "passed": false,
+            "score": 0.0
+          }
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "boot_to_ready_s": 91.5,
+            "class": "MacOSVM",
+            "container_id": "41caace6b288d951733ab0cae052aecbc5d1bedf6bfc0498620c372e66f6ef62",
+            "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null",
+            "docker": {
+              "arch": "amd64",
+              "context": "default",
+              "kernel": "7.0.0-38-generic",
+              "os": "linux",
+              "version": "29.1.3"
+            },
+            "environment": "macos",
+            "guest_channel": {
+              "endpoint": "dynbench@127.0.0.1:43495",
+              "kind": "ssh"
+            },
+            "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+            "layers": [
+              {
+                "bytes": 50504925184,
+                "hash_verified": false,
+                "kind": "base",
+                "name": "mac-base",
+                "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+              },
+              {
+                "bytes": 74186752,
+                "hash_verified": false,
+                "kind": "adapter",
+                "name": "mac-desktop",
+                "sha256": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+              }
+            ],
+            "network": {
+              "name": "dynbench-egress",
+              "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+              "published": {
+                "guest": "127.0.0.1:43495",
+                "viewer": "127.0.0.1:59595"
+              }
+            },
+            "os": "macos",
+            "qemu_extra": [
+              "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+            ],
+            "resources": {
+              "cpus": 4,
+              "ram_gb": 8
+            },
+            "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+            "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+            "started_at": "2026-10-30T19:28:32.877143+00:00",
+            "task_overlay": {
+              "backing": "/layers/mac-desktop/disk.qcow2",
+              "chain": [
+                "mac-base",
+                "mac-desktop"
+              ],
+              "virtual_size": 137438953472
+            },
+            "verifier_channel_ready_s": 69.2
+          },
+          "expected_pass": true,
+          "harness_error": null,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "macos-textedit-draft-001",
+          "verifier": {
+            "detail": {
+              "check_sha256": "d843f107c28ab64bae279e55fbdc379a7d8590bd2b15db80e5f6f1d60ae8769e",
+              "expected_sha256": "fc6f50fbceffdc50e2f7bb20bf1b308a10cd876c9e97e9c512785f6eeb6fb4c8",
+              "stdout_sha256": "fc6f50fbceffdc50e2f7bb20bf1b308a10cd876c9e97e9c512785f6eeb6fb4c8"
+            },
+            "error": null,
+            "implementation": "DynBench ported-task verifier (guest shell check over verifier channel)",
+            "passed": true,
+            "score": 1.0
+          }
+        }
+      ],
+      "grader": "desktop/benchmark-verifier/v1",
+      "ok": true,
+      "task_kind": "desktop"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-10-31T03:30:08+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

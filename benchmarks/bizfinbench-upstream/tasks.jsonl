@@ -1,0 +1,1 @@
+{"task_id": "bizfinbench:conterfactual_en_0", "payload": {"row": 0, "question_sha256": "2d277753b2b6f94d039ca0380641d1fbc9abcf83ec7621d39bd4d99cf84ab673"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "choices.0.message.content.0.text"}}}}

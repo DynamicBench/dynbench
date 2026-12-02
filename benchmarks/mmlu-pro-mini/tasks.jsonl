@@ -1,0 +1,2 @@
+{"task_id":"mmlu-pro-mini-001","benchmark_id":"mmlu_pro","source_revision":"pilot-v1","payload":{"question":"What is 2 + 2?","options":["4","3","5","22"]},"reference":{"answer":"A"}}
+{"task_id":"mmlu-pro-mini-002","benchmark_id":"mmlu_pro","source_revision":"pilot-v1","payload":{"question":"Which number is even?","options":["7","9","10","11"]},"reference":{"answer":"C"}}

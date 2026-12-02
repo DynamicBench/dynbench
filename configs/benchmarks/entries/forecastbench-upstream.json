@@ -1,0 +1,72 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "forecastbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/forecastbench-upstream/source.json",
+    "tasks": "benchmarks/forecastbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "questions": {
+          "source": "hf://datasets/forecastingresearch/forecastbench-datasets@58fc550debdd3870b0d0813fcefa7b8d650972fe/datasets/question_sets/2024-07-21-llm.json",
+          "sha256": "c90a2ccc13343f2717b50959d20b5171131ef048261289ec131684e42fb12381",
+          "format": "json",
+          "key": "questions"
+        },
+        "resolutions": {
+          "source": "hf://datasets/forecastingresearch/forecastbench-datasets@58fc550debdd3870b0d0813fcefa7b8d650972fe/datasets/resolution_sets/2024-07-21_resolution_set.json",
+          "sha256": "b8f3d1e920a6e2a166f41313ed894ed24a1445cfed5d78a77ab7c18127d4a234",
+          "format": "json",
+          "key": "resolutions"
+        }
+      },
+      "inputs": {
+        "template": "Forecasting Question (due 2024-07-21):\n{question}\n\nBackground:\n{background}\n\nResolution Criteria:\n{criteria}\n\nOutput a single probability between 0.0 and 1.0 on the last line in the format:\nFINAL: <probability>",
+        "fields": {
+          "question": {
+            "asset": "questions",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "background": {
+            "asset": "questions",
+            "row": "payload.row",
+            "column": "background"
+          },
+          "criteria": {
+            "asset": "questions",
+            "row": "payload.row",
+            "column": "resolution_criteria"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "number",
+        "abs_tol": 0.49
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "factual",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "forecastbench",
+    "location": "hf://datasets/forecastingresearch/forecastbench-datasets",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-SA-4.0"
+  }
+}

@@ -1,0 +1,188 @@
+"""Unit and Docker integration tests for the generic ``kernel-opt`` framework."""
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from dynbench.benchmarks.base import RunContext, get_kind
+from dynbench.benchmarks.catalog import load_catalog
+from dynbench.benchmarks.runner import controls, validate
+from dynbench.compose.kernels import build_kernel_job, detect_kernel_backend
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class KernelOptTests(unittest.TestCase):
+    def test_detect_backend_validates_requested(self):
+        info = detect_kernel_backend("auto")
+        self.assertIn(info["backend"], ("cuda", "rocm", "cpu-docker"))
+        cpu = detect_kernel_backend("cpu-docker")
+        self.assertEqual(cpu["backend"], "cpu-docker")
+        with self.assertRaises(ValueError):
+            detect_kernel_backend("tpu-fake")
+
+    def test_callable_kernel_opt_docker_controls_and_speedup(self):
+        """Run real Docker container grading for a NumPy operator optimization task."""
+        ref_code = (
+            "def reference(a, b):\n"
+            "    return [[sum(a[i][k] * b[k][j] for k in range(len(b))) + 1.0 for j in range(len(b[0]))] for i in range(len(a))]\n"
+            "def get_test_cases():\n"
+            "    return [\n"
+            "        {'args': [[[1.0, 2.0], [3.0, 4.0]], [[5.0, 6.0], [7.0, 8.0]]]},\n"
+            "        {'args': [[[0.5, -1.0], [2.0, 0.25]], [[1.0, 0.0], [0.0, 2.0]]]},\n"
+            "    ]\n"
+        )
+        good_cand = (
+            "def solution(a, b):\n"
+            "    bt = list(zip(*b))\n"
+            "    return [[sum(x * y for x, y in zip(row, col)) + 1.0 for col in bt] for row in a]\n"
+        )
+        wrong_cand = (
+            "def solution(a, b):\n"
+            "    bt = list(zip(*b))\n"
+            "    return [[sum(x * y for x, y in zip(row, col)) + 2.0 for col in bt] for row in a]\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            sd = Path(td)
+            tasks_p = sd / "tasks.jsonl"
+            source_p = sd / "source.json"
+            source_p.write_text(json.dumps({"revision": "test"}), encoding="utf-8")
+            tasks_p.write_text(
+                json.dumps({
+                    "task_id": "kopt:matmul-bias",
+                    "benchmark_id": "kopt-demo",
+                    "source_revision": "test",
+                    "payload": {"question": "Optimize matmul + 1.0 as solution(x, y)."},
+                    "reference": {
+                        "reference_code": ref_code,
+                        "solution": good_cand,
+                        "controls": [
+                            {"name": "good_kernel", "answer": good_cand, "expected": True},
+                            {"name": "wrong_numerics", "answer": wrong_cand, "expected": False},
+                        ],
+                    },
+                }) + "\n",
+                encoding="utf-8",
+            )
+            entry = {
+                "benchmark_id": "kopt-demo",
+                "task_kind": "composed",
+                "provenance": "control",
+                "tasks": str(tasks_p),
+                "source": str(source_p),
+                "default_limit": 1,
+                "composition": {
+                    "inputs": {"template": "{question}"},
+                    "answer": {"extract": "code", "fence": "python"},
+                    "grader": {"type": "kernel-opt", "mode": "callable", "entrypoint": "solution", "rtol": 1e-4, "atol": 1e-4},
+                },
+            }
+            cat = {"catalog_id": "test", "benchmarks": [entry]}
+            val = validate(ROOT, cat, [entry], limit=1, state_dir=sd)
+            self.assertEqual(val["benchmarks"][0]["tasks"], 1)
+
+            ctx = RunContext(ROOT, sd)
+            ctrl = controls(ctx, [entry], limit=1)
+            self.assertTrue(ctrl["all_ok"], msg=f"controls failed: {ctrl}")
+
+            kind = get_kind("composed")
+            rec = kind.load(ROOT, entry, 1, state_dir=sd)[0]
+            res = kind.grade(ctx, entry, rec, f"```python\n{good_cand}\n```")
+            self.assertTrue(res["passed"])
+            self.assertIn(res["perf_tier"], ("cpu-functional", "gpu-timed"))
+            self.assertGreater(res["speedup"], 0.0)
+            self.assertEqual(res["cases_passed"], 2)
+
+    def test_pytorch_cuda_syntax_fallback_honest_on_cpu_host(self):
+        """On a non-GPU host, CUDA inline kernels verify AST/contract without faking GPU timings."""
+        job = build_kernel_job(
+            root=ROOT,
+            answer=(
+                "import torch\n"
+                "from torch.utils.cpp_extension import load_inline\n"
+                "class ModelNew(torch.nn.Module):\n"
+                "    def forward(self, x):\n"
+                "        return x * 2\n"
+            ),
+            reference={"reference_code": "class Model:\n    pass\n"},
+            payload={"question": "Write a fused CUDA kernel in ModelNew."},
+            grader_cfg={"type": "kernel-opt", "mode": "pytorch_module"},
+            backend_info={"backend": "cpu-docker", "gpu_available": False, "gpu_name": None},
+        )
+        ns = {}
+        exec(compile(job["script"], "kernel_opt_grader.py", "exec"), ns)
+        res = ns["grade"](job["answer"], job["reference"], job["task"])
+        self.assertIsNone(res["passed"])
+        self.assertTrue(res["detail"]["ast_valid"])
+        self.assertEqual(res["detail"]["perf_tier"], "syntax-only-no-gpu")
+
+        bad = ns["grade"]("def not_a_model(x): return x\n", job["reference"], job["task"])
+        self.assertFalse(bad["passed"])
+        self.assertEqual(bad["detail"]["perf_tier"], "invalid-ast")
+
+    def test_candidate_subprocess_cannot_read_reference_frames(self):
+        """Candidate code runs in a separate child process and cannot snoop parent frames."""
+        sneaky = (
+            "import sys\n"
+            "def solution(a, b):\n"
+            "    # Attempt to climb stack frames looking for exp_outputs or reference\n"
+            "    f = sys._getframe()\n"
+            "    while f is not None:\n"
+            "        if 'exp_outputs' in f.f_locals or 'reference' in f.f_locals:\n"
+            "            return [[999.0]]\n"
+            "        f = f.f_back\n"
+            "    return [[a[0][0] + b[0][0]]]\n"
+        )
+        job = build_kernel_job(
+            root=ROOT,
+            answer=sneaky,
+            reference={
+                "reference_code": "def reference(a, b): return [[a[0][0] + b[0][0]]]\n",
+                "test_cases": [{"args": [[[2.0]], [[3.0]]]}],
+            },
+            payload={"question": "Add scalars."},
+            grader_cfg={"type": "kernel-opt", "mode": "callable", "entrypoint": "solution"},
+            backend_info={"backend": "cpu-docker", "gpu_available": False, "gpu_name": None},
+        )
+        ns = {}
+        exec(compile(job["script"], "kernel_opt_grader.py", "exec"), ns)
+        res = ns["grade"](job["answer"], job["reference"], job["task"])
+        self.assertTrue(res["passed"])
+        self.assertEqual(res["detail"]["perf_tier"], "cpu-functional")
+
+    def test_malicious_pickle_child_response_rejected_safely(self):
+        """A candidate writing a crafted pickle payload to sys.argv[2] must fail safely without parent RCE."""
+        pwn_marker = []
+        exploit = (
+            "import os, pickle, sys\n"
+            "class Boom:\n"
+            "    def __reduce__(self):\n"
+            "        return (eval, (\"__import__('sys').exit(99)\",))\n"
+            "def solution(a, b):\n"
+            "    with open(sys.argv[2], 'wb') as fh:\n"
+            "        pickle.dump(Boom(), fh)\n"
+            "    os._exit(0)\n"
+        )
+        job = build_kernel_job(
+            root=ROOT,
+            answer=exploit,
+            reference={
+                "reference_code": "def reference(a, b): return [[a[0][0] + b[0][0]]]\n",
+                "test_cases": [{"args": [[[2.0]], [[3.0]]]}],
+            },
+            payload={"question": "Add scalars."},
+            grader_cfg={"type": "kernel-opt", "mode": "callable", "entrypoint": "solution"},
+            backend_info={"backend": "cpu-docker", "gpu_available": False, "gpu_name": None},
+        )
+        ns = {}
+        exec(compile(job["script"], "kernel_opt_grader.py", "exec"), ns)
+        res = ns["grade"](job["answer"], job["reference"], job["task"])
+        self.assertFalse(res["passed"])
+        self.assertEqual(res["detail"]["perf_tier"], "invalid-response")
+        self.assertEqual(pwn_marker, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,125 @@
+/*
+ * DynBench Unified Design System Tokens (shared by homepage WebUI and Starlight docs).
+ *
+ * Palette Architecture:
+ * - Primary Accent (1): Terracotta Rose (--db-primary / --db-rose) — primary CTA, SOTA-Fail, active focus
+ * - Secondary Accents (2): Observatory Slate Blue (--db-secondary / --db-blue) & Architectural Teal (--db-teal)
+ * - Status Scale (4): Unsolved Gray, Submitted Red, Disputed Amber, Verified Green
+ * - Neutral Surface Scale: Editorial alabaster light / deep slate dark
+ * - Subtle Gradients & 2 Low-Contrast Textures: Observatory arc mesh + calibrated dot grid
+ */
+
+:root {
+	--db-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+	--db-serif: 'Newsreader', 'Georgia', 'Songti SC', 'Noto Serif SC', serif;
+	--db-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+
+	/* Brand Primary & Two Secondaries */
+	--db-primary: #b84f58;
+	--db-primary-strong: #9c3d46;
+	--db-primary-soft: #f9eff0;
+	--db-secondary: #2f5a82;
+	--db-secondary-soft: #eef4f9;
+	--db-teal: #1d7274;
+	--db-teal-soft: #ecf6f6;
+
+	/* Legacy alias mappings so Starlight docs & existing components stay 100% consistent */
+	--db-rose: var(--db-primary);
+	--db-rose-strong: var(--db-primary-strong);
+	--db-blue: var(--db-secondary);
+	--db-lavender: #665886;
+	--db-lavender-soft: #f3f0f8;
+
+	/* Semantic Status Colors (shared across Rung ladder & 4-color Leaderboard task tiles) */
+	--db-status-gray: #8892a0;
+	--db-status-gray-bg: #eef1f5;
+	--db-status-red: #c44545;
+	--db-status-red-bg: #fceeee;
+	--db-status-amber: #b97d14;
+	--db-status-amber-bg: #fdf5e6;
+	--db-status-green: #1f845a;
+	--db-status-green-bg: #eaf6f0;
+
+	/* Neutral Scale */
+	--db-n0: #ffffff;
+	--db-n1: #f8f9fb;
+	--db-n2: #f1f3f7;
+	--db-n3: #e3e7ee;
+	--db-n4: #cdd4df;
+	--db-n5: #98a2b2;
+	--db-n6: #626d7c;
+	--db-n7: #3f4854;
+	--db-n8: #1f2630;
+
+	--db-paper: var(--db-n0);
+	--db-ink-strong: var(--db-n8);
+	--db-ink: var(--db-n7);
+	--db-muted: var(--db-n6);
+	--db-rule: var(--db-n3);
+	--db-line: var(--db-n4);
+	--db-edge: #aeb8c6;
+	--db-slot: #c0c8d4;
+
+	/* Restrained Atmospheric Gradients */
+	--db-grad-hero: linear-gradient(135deg, #f6f2f6 0%, #f1f5fa 52%, #eef6f6 100%);
+	--db-grad-surface: linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+	--db-grad-accent: linear-gradient(135deg, #c9585d 0%, #a9444e 100%);
+	--db-grad-teal: linear-gradient(135deg, #258183 0%, #1d5d74 100%);
+
+	/* Two Low-Contrast Subtle Textures */
+	--db-tex-dots: radial-gradient(rgba(47, 90, 130, 0.13) 1px, transparent 1px);
+	--db-tex-dots-size: 18px 18px;
+	--db-tex-arcs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260' viewBox='0 0 420 260' fill='none'%3E%3Ccircle cx='380' cy='240' r='190' stroke='%232F5A82' stroke-opacity='0.065' stroke-width='1'/%3E%3Ccircle cx='380' cy='240' r='280' stroke='%23B84F58' stroke-opacity='0.055' stroke-width='1' stroke-dasharray='4 6'/%3E%3Ccircle cx='40' cy='20' r='140' stroke='%231D7274' stroke-opacity='0.06' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] {
+	--db-primary: #df7d85;
+	--db-primary-strong: #eb949b;
+	--db-primary-soft: rgba(223, 125, 133, 0.14);
+	--db-secondary: #83acd2;
+	--db-secondary-soft: rgba(131, 172, 210, 0.14);
+	--db-teal: #57b8ba;
+	--db-teal-soft: rgba(87, 184, 186, 0.14);
+
+	--db-rose: var(--db-primary);
+	--db-rose-strong: var(--db-primary-strong);
+	--db-blue: var(--db-secondary);
+	--db-lavender: #ada1c6;
+	--db-lavender-soft: rgba(173, 161, 198, 0.15);
+
+	--db-status-gray: #8f9aa8;
+	--db-status-gray-bg: rgba(143, 154, 168, 0.16);
+	--db-status-red: #e57373;
+	--db-status-red-bg: rgba(229, 115, 115, 0.16);
+	--db-status-amber: #e2b14c;
+	--db-status-amber-bg: rgba(226, 177, 76, 0.16);
+	--db-status-green: #4ec492;
+	--db-status-green-bg: rgba(78, 196, 146, 0.16);
+
+	--db-n0: #1b2027;
+	--db-n1: #14181e;
+	--db-n2: #222831;
+	--db-n3: #2e3642;
+	--db-n4: #3f4958;
+	--db-n5: #6f7a8a;
+	--db-n6: #9ca6b5;
+	--db-n7: #cdd4de;
+	--db-n8: #f2f5f8;
+
+	--db-paper: var(--db-n0);
+	--db-ink-strong: var(--db-n8);
+	--db-ink: var(--db-n7);
+	--db-muted: var(--db-n6);
+	--db-rule: var(--db-n3);
+	--db-line: var(--db-n4);
+	--db-edge: #657080;
+	--db-slot: #444e5d;
+
+	--db-grad-hero: linear-gradient(135deg, #1f1c24 0%, #18202c 52%, #172427 100%);
+	--db-grad-surface: linear-gradient(180deg, #1d232b 0%, #171c23 100%);
+	--db-grad-accent: linear-gradient(135deg, #df7d85 0%, #c05d67 100%);
+	--db-grad-teal: linear-gradient(135deg, #4fb0b2 0%, #3a8599 100%);
+
+	--db-tex-dots: radial-gradient(rgba(131, 172, 210, 0.16) 1px, transparent 1px);
+	--db-tex-arcs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260' viewBox='0 0 420 260' fill='none'%3E%3Ccircle cx='380' cy='240' r='190' stroke='%2383ACD2' stroke-opacity='0.09' stroke-width='1'/%3E%3Ccircle cx='380' cy='240' r='280' stroke='%23DF7D85' stroke-opacity='0.075' stroke-width='1' stroke-dasharray='4 6'/%3E%3Ccircle cx='40' cy='20' r='140' stroke='%2357B8BA' stroke-opacity='0.08' stroke-width='1'/%3E%3C/svg%3E");
+}

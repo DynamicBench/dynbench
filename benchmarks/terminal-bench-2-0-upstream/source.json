@@ -1,0 +1,15 @@
+{
+  "benchmark_id": "terminal-bench-2-0-upstream",
+  "location": "hf://datasets/harborframework/terminal-bench-2.0",
+  "revision": "f2e8c75e23add71613117eecc9498f53bcd7e04e",
+  "license": "Apache-2.0",
+  "tasks_count": 1,
+  "tasks_sha256": "610ce164834c8787e4085c77ae871f3a72a1d2c3e9b1714492d7254720a858c1",
+  "image_pins": {
+    "alexgshaw/reshard-c4-data:20251031": {
+      "digest": "sha256:92d209e704785e17ad6b3f740e813dd72bc7ac33982ce435d197ab9d890eac2a",
+      "platform_digests": {}
+    }
+  },
+  "probe_mode": "t0-harbor-docker-ondemand"
+}

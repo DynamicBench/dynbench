@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "mmmu-upstream",
+  "location": "hf://datasets/MMMU/MMMU",
+  "revision": "876ce5cb130f7f7e290ce4d9984357737d4db5cf",
+  "license": "Apache-2.0",
+  "asset_file": "Energy_and_Power/dev-00000-of-00001.parquet",
+  "asset_sha256": "7dce43662be6b4dce89e982bd5950a24396f1e039d3f0cfba0bf0b710f699b2a",
+  "tasks_count": 1,
+  "tasks_sha256": "32f4acc3c85ec676f0031e4af738cbd1acbf95dd398b5d5a319b2d37cc925c01",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

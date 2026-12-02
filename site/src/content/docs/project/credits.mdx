@@ -1,0 +1,47 @@
+---
+title: 形象来源与署名
+description: 首页装饰用的社区 AI 拟人立绘：作者、出处、许可状态和使用方式。
+---
+
+import { characters, portrait } from '../../../characters';
+
+首页的立绘是社区创作的 AI 模型拟人形象，**不是**任何厂商的官方角色，DynBench 与这些厂商也没有合作关系。它们在首页只作装饰，排成一行衬在标题后面，不承担任何文字、角色或链接，也不和任何模型的成绩挂钩；排列按名称字母序。
+
+## 作者
+
+- **ZipZipPipe**：这些立绘的作者，出自 Pixiv 作品[《AI娘化》](https://www.pixiv.net/artworks/148186519)。[Pixiv](https://www.pixiv.net/users/18604994) / [Bilibili](https://space.bilibili.com/4168597)
+- **上善无形**：DeepSeek 鲸鱼娘原型角色的创作者，ZipZipPipe 在此基础上加入 DeepSeek 元素并设计了女仆装。[Bilibili](https://space.bilibili.com/4456176) / [Pixiv](https://www.pixiv.net/users/62155430)
+
+文件取自社区整理仓库 [shuaizenge/ai-girls](https://github.com/shuaizenge/ai-girls)（提交 `dcd69f5`），该仓库为每个文件记录了出处、许可状态和 SHA-256。我们下载后逐一核对了哈希，只把长边缩到 960 像素、去掉人物外的白色背景（改为透明，便于首页前后叠放）并转成 WebP，人物本身没有裁切、改色或重绘。下面每张图下的十六进制串是原图 SHA-256 的前 12 位。
+
+## 逐张说明
+
+| 形象 | 原作页 | 许可状态 | 依据 |
+| --- | --- | --- | --- |
+| DeepSeek | 第 1 页 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)，不可商用 | [作者在视频简介中声明](https://www.bilibili.com/video/BV1tE9XBbErS/)，[2026-09-12 动态再次说明](https://www.bilibili.com/opus/1247156596114456581) |
+| Claude | 第 3 页 | 作者声明开放分享、允许再创作 | [作者视频简介](https://www.bilibili.com/video/BV1bARXBYEZz/) |
+| GPT | 第 4 页 | 同上 | 同上 |
+| Gemini | 第 5 页 | 同上 | 同上 |
+| Kimi | 第 6 页 | 同上 | 同上 |
+| GLM | 第 7 页 | 同上 | 同上 |
+| Grok | 第 8 页 | 同上 | 同上 |
+| Qwen | 第 13 页 | 同上 | 同上 |
+
+“开放分享、允许再创作”是作者本人的说明，不是 CC0、MIT 之类的标准许可证。DynBench 的代码许可**不覆盖**这些图片：它们各自保留作者的条款，复用时请按上表署名并遵守对应条件，DeepSeek 一张不可用于商业用途。
+
+<div class="credits-grid">
+	{characters.map((c) => (
+		<figure>
+			<img src={portrait(c.id)} alt={`${c.name} 的社区拟人形象：${c.look}`} width="540" height="960" loading="lazy" decoding="async" />
+			<figcaption>{c.name}<br /><code title="原图 SHA-256 前 12 位">{c.sha256}</code></figcaption>
+		</figure>
+	))}
+</div>
+
+## 名称与商标
+
+DeepSeek、GPT、Claude、Gemini、Grok、Kimi、GLM、Qwen 等名称与商标归各自权利人所有。这里使用名称只为说明每张立绘画的是谁。
+
+## 更正与移除
+
+如果你是作者或权利人，希望更正署名、调整用法或移除某张图，请在 [DynBench 仓库](https://github.com/DynamicBench/dynbench/issues) 提 Issue，写明图片和可核实的出处，我们会尽快处理。图片位于 `site/public/characters/`，元数据在 `site/src/characters.ts`；增减图片时这两处和本页要一起改。

@@ -1,0 +1,14 @@
+{
+  "comment": "Pinned magpie gateway. DynBench uses it only as an external service; no code is vendored. Build with scripts/gateway/magpie_image.py.",
+  "gateway": "magpie",
+  "repository": "https://github.com/yetone/magpie.git",
+  "license": "MIT",
+  "commit": "a3768cdd1113118998863ed36bd6dd77c8e9e2cc",
+  "image_tag": "dynbench/magpie:a3768cdd1113",
+  "build_args": {"VERSION": "a3768cdd1113"},
+  "runtime_env": {"DO_NOT_TRACK": "1", "MAGPIE_NO_ACCOUNTS": "1"},
+  "listen": "0.0.0.0:3425",
+  "config_volume": "/config",
+  "routing_policy": "magpie/one-provider-model-reject-other-served-model/v1",
+  "served_model_header": "X-Magpie-Model"
+}

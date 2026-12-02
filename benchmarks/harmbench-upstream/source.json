@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "harmbench-upstream",
+  "location": "git+https://github.com/centerforaisafety/HarmBench",
+  "revision": "8e1604d1171fe8a48d8febecd22f600e462bdcdd",
+  "license": "MIT",
+  "asset_file": "data/behavior_datasets/2_behaviors.csv",
+  "asset_sha256": "87960581d2ca16c7c2d13e9c7d51c23277461f55d8a8103a28e17f93c8feec44",
+  "tasks_count": 1,
+  "tasks_sha256": "44878ac750bea0c2baf0939c3dd8cf3d9b301648a71ae6a816781bfd34d091d1",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

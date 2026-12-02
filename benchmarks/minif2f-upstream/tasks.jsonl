@@ -1,0 +1,1 @@
+{"task_id": "minif2f:mathd_algebra_478", "payload": {"row": 0, "question_sha256": "a09f830a86de3306b41a585270046d5216cac99640acad2a07ca8393bb2ce42a"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "informal_proof"}}}}

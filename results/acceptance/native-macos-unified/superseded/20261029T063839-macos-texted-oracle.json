@@ -1,0 +1,32 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "dynbench-ported",
+    "os": "macos",
+    "required_layer": "mac-base",
+    "task_root": "benchmarks/desktop-ported/macos"
+  },
+  "benchmark": "dynbench-ported",
+  "generated_at": "2026-10-29T06:38:41.826415+00:00",
+  "harness_error": {
+    "error": "ConnectionRefusedError",
+    "message": "[Errno 111] Connection refused",
+    "phase": "runtime"
+  },
+  "instruction_sha256": "5d2d7c6edc97ce66e3aaa6168edc00f9f12b5b702c60f01cf501922d2004a5fb",
+  "mode": "oracle_control",
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "passed": false,
+  "reference_in_model_input": false,
+  "run_id": "20261029T063839-macos-texted-oracle",
+  "schema": "dynbench-desktop-episode/v2",
+  "steps": [],
+  "task_id": "macos-textedit-draft-001",
+  "task_sha256": "f80edf880b88a57f5ba9b85ef0117ce5b93d1368f98226459bcb4cfc299baccd",
+  "task_source": "textedit-draft.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "wall_s": 2.3
+}

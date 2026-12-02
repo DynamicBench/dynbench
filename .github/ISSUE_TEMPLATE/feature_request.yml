@@ -1,0 +1,18 @@
+name: Feature Request
+description: Propose a new harness adapter, grader primitive, environment backend, or WebUI improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Problem & Motivation
+      description: What workflow or capability gap does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Which layer(s) of the six-layer architecture (Data / Model / Harness / Container / Env / Grader) does this touch?
+    validations:
+      required: true

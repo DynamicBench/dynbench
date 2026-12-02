@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Reference injected harness: one bash block per turn, OpenAI-compatible chat API, stdlib only.
+
+Reads /task/instruction.md and /opt/dynbench-harness/config.json; the model comes from
+OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL. Prints one DYNBENCH_TRACE line per turn.
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+config = json.load(open("/opt/dynbench-harness/config.json"))
+steps = int(config.get("max_steps", 20))
+command_timeout = int(config.get("command_timeout", 60))
+max_tokens = int(config.get("max_tokens", 4096))
+instruction = open("/task/instruction.md", encoding="utf-8").read()
+system = (f"You are solving a task in a Linux container, working directory {os.getcwd()}. Each turn, reply with exactly "
+          f"one fenced ```bash code block with the next command(s); they run non-interactively with a {command_timeout}s "
+          f"limit and you see the exit code and the end of the output. When the task is done, reply with the single "
+          f"word DONE and no code block. You have at most {steps} turns.")
+messages = [{"role": "system", "content": system}, {"role": "user", "content": instruction}]
+url = os.environ["OPENAI_BASE_URL"].rstrip("/") + "/chat/completions"
+headers = {"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"], "Content-Type": "application/json"}
+
+
+def trace(**event):
+    print("DYNBENCH_TRACE " + json.dumps(event), flush=True)
+
+
+def chat():
+    body = json.dumps({"model": os.environ["OPENAI_MODEL"], "messages": messages, "max_tokens": max_tokens}).encode()
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=900) as r:
+                data = json.load(r)
+            return data["choices"][0]["message"]["content"] or "", data.get("usage") or {}
+        except urllib.error.HTTPError as e:
+            if e.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                raise
+        time.sleep(2 ** attempt)
+
+
+for step in range(steps):
+    try:
+        reply, usage = chat()
+    except Exception as error:  # the trace says why; the grader still runs on whatever is in the container
+        trace(step=step, status="model_error", error=type(error).__name__)
+        sys.exit(3)
+    messages.append({"role": "assistant", "content": reply})
+    block = re.findall(r"```(?:bash|sh)?\n(.*?)```", reply, re.S)
+    if not block:
+        if reply.strip().upper().startswith("DONE"):
+            trace(step=step, action="done", usage=usage)
+            sys.exit(0)
+        trace(step=step, action="invalid", usage=usage)
+        messages.append({"role": "user", "content": "Reply with exactly one ```bash code block, or DONE."})
+        continue
+    try:
+        done = subprocess.run(["bash", "-c", block[-1]], capture_output=True, timeout=command_timeout)
+        code, out = done.returncode, (done.stdout + done.stderr).decode("utf-8", "replace")
+    except subprocess.TimeoutExpired:
+        code, out = None, ""
+    trace(step=step, action="command", exit_code=code, usage=usage,
+          command_sha256=hashlib.sha256(block[-1].encode()).hexdigest())
+    messages.append({"role": "user", "content": f"exit_code: {code}\noutput:\n{out[-4000:]}"})
+trace(step=steps, action="max_steps")

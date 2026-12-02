@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "livecodebench-upstream",
+  "location": "hf://datasets/livecodebench/code_generation_lite",
+  "revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+  "license": "CC",
+  "asset_file": "test6.jsonl",
+  "asset_sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5",
+  "probe_mode": "t0-docker-program-ondemand",
+  "tasks_count": 1,
+  "tasks_sha256": "4d284a07a9f5812cba080c1307b38ee04f00a9d5b2cee53f6746b9974c7828fc"
+}

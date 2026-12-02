@@ -1,0 +1,80 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "tablebench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/tablebench-upstream/source.json",
+    "tasks": "benchmarks/tablebench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/Multilingual-Multimodal-NLP/TableBench@a23c244f9ccae1ea238d614fe7620984707e411a/TableBench.jsonl",
+          "sha256": "ebcc6fcea565c9c0a51ecf1c72be58b3b7db7e9466a6a9581d0dc882cc72279e"
+        }
+      },
+      "inputs": {
+        "template": "Context:\n{context}\n\n{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "context": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "table"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "office",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "tablebench",
+    "location": "hf://datasets/Multilingual-Multimodal-NLP/TableBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

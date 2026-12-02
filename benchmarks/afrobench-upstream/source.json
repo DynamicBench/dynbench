@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "afrobench-upstream",
+  "location": "hf://datasets/masakhane/afrimmlu",
+  "revision": "96f247619673906ae4c321a3232afc67b98ea57e",
+  "license": "Apache-2.0",
+  "asset_file": "data/swa/test.tsv",
+  "asset_sha256": "714a1a0c3c7c5259e9ce44bd9101de1f75974dc2791cf2911f637044bb583424",
+  "tasks_count": 1,
+  "tasks_sha256": "765122c34aefa3d2dffb6c6b54490ab8852b44c7214682a24429a49024ba3560",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

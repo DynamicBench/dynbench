@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "mmau-pro-upstream",
+  "location": "hf://datasets/gamma-lab-umd/MMAU-Pro",
+  "revision": "b8516c217464d53be36d6dc334fda3cd578ed103",
+  "license": "CC-BY-NC-4.0",
+  "asset_file": "test.parquet",
+  "asset_sha256": "6a0d3d5ded7ea0ced0aa73365a75804a9eeec19db00216890b2349975d097c97",
+  "media_file": "data.zip#data/41e6dbee-18f3-40bf-9288-6609ce64f043.wav",
+  "media_sha256": "ecff78426f9b89b0085b1c3a2a6ef3791223e3769378297b0f9812e4333c913b",
+  "tasks_count": 1,
+  "tasks_sha256": "7c505cbc13b29a8daebf26e7216c86fb989011128ad32d9e7c896c92bd3d6b95",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

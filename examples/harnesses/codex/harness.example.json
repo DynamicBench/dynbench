@@ -1,0 +1,9 @@
+{
+  "schema": "dynbench-injected-harness/v1",
+  "comment": "Build with `python scripts/harness/build_codex_bundle.py`, then put the printed image ID below.",
+  "harness_id": "codex/0.167.0",
+  "image": "dynbench/codex-bundle@sha256:REPLACE_WITH_IMAGE_ID",
+  "config": {"cli": "codex exec", "release": "rust-v0.167.0", "wire_api": "responses"},
+  "max_seconds": 1800,
+  "credential": "gateway-key"
+}

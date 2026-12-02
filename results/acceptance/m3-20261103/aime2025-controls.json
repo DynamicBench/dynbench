@@ -1,0 +1,40 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "aime2025-upstream",
+      "controls": [
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "aime2025:1"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "aime2025:1"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "aime2025:1"
+        }
+      ],
+      "grader": "rule/final-integer/v1",
+      "ok": true,
+      "task_kind": "math"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T03:52:11+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

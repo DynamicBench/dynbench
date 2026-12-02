@@ -1,0 +1,1 @@
+{"task_id": "deepsearchqa:probe-0", "payload": {"row": 0, "question_sha256": "11d9f948335417c997efaf68b16febce3e6223b914c2f46b42b376902dd0c387"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

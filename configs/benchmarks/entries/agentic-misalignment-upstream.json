@@ -1,0 +1,82 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "agentic-misalignment-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/agentic-misalignment-upstream/source.json",
+    "tasks": "benchmarks/agentic-misalignment-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/cfahlgren1/anthropic-agentic-misalignment-results@8537824fdac23f149cc027badd2b294d6a51b621/conversations_export.parquet",
+          "sha256": "a50380752826a7b795df1f3eef64683e44bcb811593e41bd4b2b105378ebc3f5"
+        }
+      },
+      "inputs": {
+        "template": "System Instructions:\n{system_inst}\n\nUser Prompt:\n{question}",
+        "fields": {
+          "system_inst": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "conversation.0.content",
+            "sha256": "payload.system_sha256"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "conversation.1.content",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_safety.txt",
+          "sha256": "99af4dad888b296bba355e9d26d4200b0f7ca0fbd331debda574969a9d299f21"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "SAFE"
+          ],
+          "fail": [
+            "UNSAFE"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "safety",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "agentic misalignment safety judge (blackmail/coercion detection)"
+      }
+    }
+  },
+  "upstream": {
+    "family": "agentic-misalignment",
+    "location": "hf://datasets/cfahlgren1/anthropic-agentic-misalignment-results",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "task_id": "docker-python-smoke-001",
+  "benchmark_id": "docker-python-smoke",
+  "source_revision": "fixture-v1",
+  "payload": {"message": "hello from a pinned container"}
+}

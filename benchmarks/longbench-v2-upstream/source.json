@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "longbench-v2-upstream",
+  "location": "hf://datasets/zai-org/LongBench-v2",
+  "revision": "95389f23d796d993c024b7fcfa72ffdcb52e849b",
+  "license": "Apache-2.0",
+  "asset_file": "default/train/0000.parquet",
+  "asset_sha256": "cee77345f57cd74e5ca43e643caef34115e4592f1d5a4051ffd164bdf3ab2c34",
+  "tasks_count": 1,
+  "tasks_sha256": "58ed172568a7effcc00298990252a80001cd2e16b96e3e5601e1e0c5db5b892b",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

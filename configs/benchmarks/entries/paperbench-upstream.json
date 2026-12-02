@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "paperbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/paperbench-upstream/source.json",
+    "tasks": "benchmarks/paperbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "paper": {
+          "source": "https://github.com/openai/preparedness/raw/b78dab1da774a6456b1ed9c48c9ff194ee3ff36d/project/paperbench/data/papers/adaptive-pruning/paper.md",
+          "sha256": "ab75e6e9238f2a06e33354f35c110111f6737675f2b4be6ca4fd2de373fd28ff",
+          "format": "text"
+        },
+        "rubric": {
+          "source": "https://raw.githubusercontent.com/openai/preparedness/b78dab1da774a6456b1ed9c48c9ff194ee3ff36d/project/paperbench/data/papers/adaptive-pruning/rubric.json",
+          "sha256": "5dadc6dd588a3843ca106364ba6412688dcbb460d06aaca6a90b78d86fedbbaa",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "Read the research paper below and write a complete, executable reproduction plan and core Python implementation covering datasets, baseline models, LoRA setup, the proposed adaptive pruning algorithm, and Section 5 evaluation metrics.\n\n{question}",
+        "fields": {
+          "question": "asset:paper"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "swe",
+      "research",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "paperbench",
+    "location": "git+https://github.com/openai/preparedness",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "benchmark_id": "theoremqa-upstream",
+  "converted_by": "scripts/data/build_theoremqa.py",
+  "dataset": "https://huggingface.co/datasets/TIGER-Lab/TheoremQA",
+  "file": "data/test-00000-of-00001.parquet",
+  "license": "mit",
+  "mapping": {
+    "file": "data/test-00000-of-00001.parquet",
+    "filter": [
+      {
+        "field": "Picture",
+        "present": false
+      }
+    ],
+    "id_field": null,
+    "payload": {
+      "question": {
+        "field": "Question"
+      }
+    },
+    "reference": {
+      "answer": {
+        "field": "Answer"
+      },
+      "answer_type": {
+        "field": "Answer_type"
+      }
+    },
+    "selection": {
+      "rows": 800,
+      "strategy": "first"
+    },
+    "task_kind": "judge-qa"
+  },
+  "notes": [
+    "Image rows are included with per-task hash-pinned extracted Picture bytes and composed image input.",
+    "Grading uses composed judge with SimpleQA template; judge controls required."
+  ],
+  "revision": "a340b1782960a712843aae3ed25f1e013cc008a5",
+  "selection": {
+    "rows": 800,
+    "rule": "all 800 upstream rows: 747 text-only plus 53 rows with Picture, in upstream order",
+    "strategy": "first"
+  },
+  "sha256": "9004a864ce2e392be6ded23ed8487fd6f37a564bca1910cd2928a8e8be0ed1ad",
+  "split": "test (the only split)",
+  "task_count": 800,
+  "tasks_sha256": "1e7db3d80f0d8df85ae37dedf6866d02dd4e8b94ef4f8e12b3dcfde120a20359"
+}

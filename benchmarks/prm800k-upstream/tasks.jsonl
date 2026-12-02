@@ -1,0 +1,1 @@
+{"task_id": "prm800k:probe-0", "payload": {"row": 0, "question_sha256": "ad5b14b23ed9a9ea6232a345705013fe97fcefb1c39c4080305c21c38291cddd"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "question.ground_truth_answer"}}}}

@@ -1,0 +1,259 @@
+{
+  "benchmarks": [
+    {
+      "benchmark_id": "mmmu-pro-upstream",
+      "grader": "rule/final-letter/v1",
+      "provenance": "upstream",
+      "task_kind": "mcq-image"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "real_model",
+  "generated_at": "2026-11-03T03:27:04+0800",
+  "judge": null,
+  "limit_per_benchmark": null,
+  "max_output_tokens": 8192,
+  "models": [
+    {
+      "calls": 5,
+      "failed": 0,
+      "failed_truncated": 0,
+      "judge_usage_totals": {},
+      "model": {
+        "capabilities": [
+          "text",
+          "image"
+        ],
+        "config_id": "terra",
+        "declared_revision": "unknown",
+        "family": "gpt",
+        "identity_status": "unverified",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+      "model_config_id": "terra",
+      "passed": 5,
+      "per_benchmark": {
+        "mmmu-pro-upstream": {
+          "calls": 5,
+          "failed": 0,
+          "failed_truncated": 0,
+          "judge_usage_totals": {},
+          "passed": 5,
+          "provenance": "upstream",
+          "returned_models": [
+            "gpt-6.1-terra"
+          ],
+          "scored": 5,
+          "served_models": [
+            "gpt-6.1-terra"
+          ],
+          "task_kind": "mcq-image",
+          "truncated": 0,
+          "unscored": 0,
+          "usage_totals": {
+            "input_tokens": 1814,
+            "output_tokens": 4410,
+            "reasoning_tokens": 4233
+          }
+        }
+      },
+      "reference_in_model_input": false,
+      "requested_model": "gpt-6.1-terra",
+      "results": [
+        {
+          "answer_extracted_sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+          "benchmark_id": "mmmu-pro-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "rule/final-letter/v1",
+          "http_requests": 1,
+          "input_image_sha256": [
+            "610abc28c29fa093dfc4bee1336a3623b0d10c9c354c5eda9a0181c8a004117f"
+          ],
+          "latency_s": 9.62,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "74de7097907238ab69e45c084df70880f2082a04a18c66c2be0cec0eb8fc245b",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "33f705caaee0b2f667cbe1f18b2ccc6889143b1f0d3fcd0c17425d567b8928a9",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "0d7426df4ccb3d8704a992fe6850abee7c262127",
+          "status": "model_response",
+          "task_id": "mmmu-pro:validation_Clinical_Medicine_25",
+          "task_kind": "mcq-image",
+          "task_protocol_hash": "a36008b932fbbb368072569232dc70bd17dae47774f4808d19bdced2cbf970a1",
+          "tasks_file_sha256": "2b91173d213adbfd55edb48e74638c7df367f6745d74085999f7fc83a6cf7b2c",
+          "usage": {
+            "input_tokens": 392,
+            "output_tokens": 149,
+            "reasoning_tokens": 113
+          }
+        },
+        {
+          "answer_extracted_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "benchmark_id": "mmmu-pro-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "rule/final-letter/v1",
+          "http_requests": 1,
+          "input_image_sha256": [
+            "7a30c317183077c9a9481e3b3c194738a1ac708c3c7788e7e7a6b357b8882eb8"
+          ],
+          "latency_s": 7.14,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "f35925cd8d76557b4385af470aed3bf00de0c14dd056dcce2214a460ce4d448e",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "cab992c1c6fcbb4afcb5947e879e6ab14370baedbad692791bebc3e624da3d65",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "0d7426df4ccb3d8704a992fe6850abee7c262127",
+          "status": "model_response",
+          "task_id": "mmmu-pro:validation_Agriculture_21",
+          "task_kind": "mcq-image",
+          "task_protocol_hash": "a36008b932fbbb368072569232dc70bd17dae47774f4808d19bdced2cbf970a1",
+          "tasks_file_sha256": "2b91173d213adbfd55edb48e74638c7df367f6745d74085999f7fc83a6cf7b2c",
+          "usage": {
+            "input_tokens": 443,
+            "output_tokens": 81,
+            "reasoning_tokens": 56
+          }
+        },
+        {
+          "answer_extracted_sha256": "f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+          "benchmark_id": "mmmu-pro-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "rule/final-letter/v1",
+          "http_requests": 1,
+          "input_image_sha256": [
+            "0994268aff079b0837c2f7937202a353a7444429482d3a6aca6b5d2cc4a18ebf"
+          ],
+          "latency_s": 6.28,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "29fc8180a2a776be43763dc2e07ddac6c91b27e7a579e0ca49aafdb03dcefa02",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "07f5369c941b5c1a9e8cfd3065328582749b352d4cf3f4a12260f07e0ea41759",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "0d7426df4ccb3d8704a992fe6850abee7c262127",
+          "status": "model_response",
+          "task_id": "mmmu-pro:validation_Pharmacy_14",
+          "task_kind": "mcq-image",
+          "task_protocol_hash": "a36008b932fbbb368072569232dc70bd17dae47774f4808d19bdced2cbf970a1",
+          "tasks_file_sha256": "2b91173d213adbfd55edb48e74638c7df367f6745d74085999f7fc83a6cf7b2c",
+          "usage": {
+            "input_tokens": 262,
+            "output_tokens": 87,
+            "reasoning_tokens": 47
+          }
+        },
+        {
+          "answer_extracted_sha256": "3f39d5c348e5b79d06e842c114e6cc571583bbf44e4b0ebfda1a01ec05745d43",
+          "benchmark_id": "mmmu-pro-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "rule/final-letter/v1",
+          "http_requests": 1,
+          "input_image_sha256": [
+            "0a51a7a81d1902321d05bf28dee4b634bce66f5913234a88a6c20bfe2f9655fd"
+          ],
+          "latency_s": 67.49,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "aeb266879f5f2ea9c44a0087b41d89cf4f8291bba73c14468ef527912f6f769e",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "0da2c4395c9cdc5702353b49cb833749129f7089223adb6ae568c3659fe5eace",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "0d7426df4ccb3d8704a992fe6850abee7c262127",
+          "status": "model_response",
+          "task_id": "mmmu-pro:test_Design_159",
+          "task_kind": "mcq-image",
+          "task_protocol_hash": "a36008b932fbbb368072569232dc70bd17dae47774f4808d19bdced2cbf970a1",
+          "tasks_file_sha256": "2b91173d213adbfd55edb48e74638c7df367f6745d74085999f7fc83a6cf7b2c",
+          "usage": {
+            "input_tokens": 323,
+            "output_tokens": 1845,
+            "reasoning_tokens": 1827
+          }
+        },
+        {
+          "answer_extracted_sha256": "a83dd0ccbffe39d071cc317ddf6e97f5c6b1c87af91919271f9fa140b0508c6c",
+          "benchmark_id": "mmmu-pro-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "rule/final-letter/v1",
+          "http_requests": 1,
+          "input_image_sha256": [
+            "040803055824591d5d1dfbd5120a0201c86a5d6dd7ed3eafaf8923621324dde1"
+          ],
+          "latency_s": 78.12,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "724f5b063c4c93400011551f3c5b7f7884385e4d6c0e971818830f6993e52981",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "8016f0e187e287a57652ceeb766f9df99c1393eb11bfd63670f16e2ca3452867",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "0d7426df4ccb3d8704a992fe6850abee7c262127",
+          "status": "model_response",
+          "task_id": "mmmu-pro:test_Chemistry_240",
+          "task_kind": "mcq-image",
+          "task_protocol_hash": "a36008b932fbbb368072569232dc70bd17dae47774f4808d19bdced2cbf970a1",
+          "tasks_file_sha256": "2b91173d213adbfd55edb48e74638c7df367f6745d74085999f7fc83a6cf7b2c",
+          "usage": {
+            "input_tokens": 394,
+            "output_tokens": 2248,
+            "reasoning_tokens": 2190
+          }
+        }
+      ],
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 5,
+      "served_models": [
+        "gpt-6.1-terra"
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 1814,
+        "output_tokens": 4410,
+        "reasoning_tokens": 4233
+      }
+    }
+  ],
+  "note": "prompts, raw responses, extracted answers and credentials are not stored; hashes only",
+  "run_stamp": "20261103T032415",
+  "schema": "dynbench-run/v1"
+}

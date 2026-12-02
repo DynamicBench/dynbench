@@ -1,0 +1,71 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mathvista-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mathvista-upstream/source.json",
+    "tasks": "benchmarks/mathvista-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/AI4Math/MathVista@2b6ad69445fbb5695c9b165475e8decdbeb97747/data/testmini-00000-of-00001-725687bf7a18d64b.parquet",
+          "sha256": "373f6c0b412a9be2cec36711cee724e03f4c5db6908f3c13db903aa9694d4f2d",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nReply with the final numeric value on the last line in the format:\nFINAL: <number>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "query",
+            "sha256": "payload.question_sha256"
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "decoded_image"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "number",
+        "abs_tol": 0.05
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "math"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "mathvista",
+    "location": "hf://datasets/AI4Math/MathVista",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-SA-4.0"
+  }
+}

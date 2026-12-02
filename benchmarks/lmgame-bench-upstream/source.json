@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "lmgame-bench-upstream",
+  "location": "git+https://github.com/lmgame-org/GamingAgent",
+  "revision": "996d848ae5e3bf68433d663f38ef4da5bdfe5332",
+  "license": "MIT",
+  "asset_file": "computer_use/games/sokoban/levels",
+  "asset_sha256": "cd57059fc1096bba15c0be2c0093e18ae40492bfb3a8655b53461bd834629598",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "99bda84b229f1a4c3442378aef0126881a311160b776ad353aea6803e7377575"
+}

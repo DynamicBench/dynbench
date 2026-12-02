@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CollectionSnapshot",
+  "type": "object",
+  "properties": {
+    "snapshot_id": {
+      "type": "string"
+    },
+    "content_hash": {
+      "type": "string"
+    },
+    "track": {
+      "type": "string"
+    },
+    "protocol_hash": {
+      "type": "string"
+    },
+    "target_size": {
+      "type": "integer"
+    },
+    "actual_size": {
+      "type": "integer"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "content_hash",
+    "track",
+    "protocol_hash",
+    "target_size",
+    "actual_size",
+    "members"
+  ],
+  "additionalProperties": true
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "swe-bench-verified-upstream",
+    "task_kind": "swe-patch",
+    "provenance": "upstream",
+    "source": "benchmarks/swe-bench-verified-upstream/source.json",
+    "tasks": "benchmarks/swe-bench-verified-upstream/tasks.jsonl",
+    "default_limit": 3,
+    "tags": [
+      "upstream",
+      "swe",
+      "agentic"
+    ]
+  },
+  "upstream": {
+    "family": "swe-bench",
+    "location": "hf://datasets/SWE-bench/SWE-bench_Verified",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "none declared (ids and hashes only)"
+  }
+}

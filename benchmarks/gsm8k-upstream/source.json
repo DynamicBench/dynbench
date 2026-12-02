@@ -1,0 +1,15 @@
+{
+  "benchmark_id": "gsm8k-upstream",
+  "dataset": "https://huggingface.co/datasets/openai/gsm8k",
+  "file": "main/test-00000-of-00001.parquet",
+  "license": "MIT",
+  "revision": "740312add88f781978c0658806c59bc2815b9866",
+  "selection": {
+    "rows": 100,
+    "strategy": "first_rows"
+  },
+  "sha256": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+  "split": "test",
+  "task_count": 100,
+  "tasks_sha256": "a10c665cc862a4abcc5287768f894b2854539cf44d58b41d6725128ffc3c0833"
+}

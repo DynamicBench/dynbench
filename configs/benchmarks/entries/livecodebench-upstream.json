@@ -1,0 +1,67 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "livecodebench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/livecodebench-upstream/source.json",
+    "tasks": "benchmarks/livecodebench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/livecodebench/code_generation_lite@0fe84c3912ea0c4d4a78037083943e8f0c4dd505/test6.jsonl",
+          "sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5"
+        }
+      },
+      "inputs": {
+        "template": "# {title}\n\n{question}\n\nWrite a complete Python 3 program reading from standard input and writing to standard output. Return your solution inside a single ```python code block.",
+        "fields": {
+          "title": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question_title"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question_content",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "program",
+        "language": "python",
+        "compare": "tokens",
+        "time_limit": 5,
+        "memory_mb": 1024
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "competitive",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "livecodebench",
+    "location": "hf://datasets/livecodebench/code_generation_lite",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC"
+  }
+}

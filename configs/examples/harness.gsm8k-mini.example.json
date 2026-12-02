@@ -1,0 +1,1 @@
+{"harness_id":"gsm8k-mini/v1","image":"dynbench/pilot-harness@sha256:021c90cf09aeaf7548714248176d5c7b170d1afd8e5b6f39265e862e45948432","command":["agent","--task","/input/task.json"],"protocol_version":"harness/v1","network":"none","result_mode":"stdout-text","max_seconds":90,"cpus":0.5,"memory_mb":768,"pids_limit":64,"read_only_root":true}

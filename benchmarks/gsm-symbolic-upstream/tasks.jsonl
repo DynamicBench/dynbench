@@ -1,0 +1,1 @@
+{"task_id": "gsm-symbolic:probe-0", "payload": {"row": 0, "question_sha256": "72b73557d6cd361199aca17d91d5e544d4e3e4f055b959aefe4f9bd8d0678ed1"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

@@ -1,0 +1,795 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "windows-agent-arena",
+    "bridge_command": [],
+    "client_image": "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440",
+    "flavor": "waa",
+    "os": "windows",
+    "package_root": "/client",
+    "required_layer": "win-base",
+    "task_root": "${DYNBENCH_NATIVE}/WindowsAgentArena/src/win-arena-container/client/evaluation_examples_windows/examples"
+  },
+  "agent_steps": 15,
+  "benchmark": "windows-agent-arena",
+  "environment": {
+    "boot_to_ready_s": 21.7,
+    "class": "WindowsVM",
+    "container_id": "1e369eae804318ff6aea06ccd22609375e03f0ce3021ec16c152f1458e8d60c1",
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "windows",
+    "guest_channel": {
+      "endpoint": "http://127.0.0.1:48401",
+      "kind": "http-guest-server"
+    },
+    "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+    "layers": [
+      {
+        "bytes": 9904848896,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "win-base",
+        "sha256": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:48401",
+        "viewer": "127.0.0.1:43385"
+      }
+    },
+    "os": "windows",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 6
+    },
+    "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "runtime_image_id": "sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "started_at": "2026-10-29T05:39:36.072823+00:00",
+    "task_overlay": {
+      "backing": "/layers/win-base/disk.qcow2",
+      "chain": [
+        "win-base"
+      ],
+      "virtual_size": 51539607552
+    }
+  },
+  "final_action": "max_steps",
+  "generated_at": "2026-10-29T05:39:36.072805+00:00",
+  "instruction_sha256": "2206dbb1f3392761f7ee63dba35bc6525dd92c3afe4f9288f4995d080186e6cc",
+  "mode": "agent",
+  "model": {
+    "max_tokens": 600,
+    "model_config_fingerprint": "305d3d050d228936dde5c2f431a5fb2a990df0bcda0e2f18dc8da921b0bd87ec",
+    "model_config_id": "openlux-gpt54-mini",
+    "requested_model": "gpt-5.4-mini"
+  },
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "passed": false,
+  "reference_in_model_input": false,
+  "returned_models": [
+    "gpt-5.4-mini"
+  ],
+  "run_id": "20261029T053509-366de66e-cba-openlux-gpt54-mini",
+  "schema": "dynbench-desktop-episode/v2",
+  "setup": {
+    "config_steps": 0,
+    "duration_s": 4.9,
+    "ok": true,
+    "phase": "setup"
+  },
+  "steps": [
+    {
+      "action_kind": "key",
+      "action_sha256": "68cfec3fa80dde4ddce2c52a2b56a91a3e0c6f6bbe9b0f11a1332897056653ae",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 11.44,
+      "prompt_sha256": "67511ed27d85b46dac4911a4b30c1b3dc0b0f7bc2ded44864774587a483be789",
+      "response_sha256": "50dfe15357ac81851cb9da142a71388ad50b962ae290e9d077a9e3c7489aef78",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "e04142ac8b258d71bbc4f8bc0167d8252921ced2e13c08ab137ffd049fdb0c73",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 0,
+      "usage": {
+        "completion_tokens": 19,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 10,
+          "engine_ttft_ms": 1135,
+          "engine_ttlt_ms": 1336,
+          "pre_inference_ms": 183,
+          "service_tbt_ms": 10,
+          "service_ttft_ms": 1702,
+          "service_ttlt_ms": 1898,
+          "user_visible_ttft_ms": 1519
+        },
+        "prompt_tokens": 1422,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1441
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "ea361928a9820a6f202e27c17438929bd01891327191f1d9a1d4f08931314553",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 6.78,
+      "prompt_sha256": "2c17fb4550fc78ebd149734e8565e0261a0b89b50c7da685c1794129d601c332",
+      "response_sha256": "cfb14fbaf64a0132817f86182e4e32e642a4b156072ca03131ddcd0920502269",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "dcf4ad81e076e6fba1c8528b6c4e01cf1f37a8151c05dfdff853f017973abed4",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 1,
+      "usage": {
+        "completion_tokens": 19,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 11,
+          "engine_ttft_ms": 753,
+          "engine_ttlt_ms": 972,
+          "pre_inference_ms": 153,
+          "service_tbt_ms": 11,
+          "service_ttft_ms": 1275,
+          "service_ttlt_ms": 1489,
+          "user_visible_ttft_ms": 1122
+        },
+        "prompt_tokens": 1436,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1455
+      }
+    },
+    {
+      "action_kind": "key",
+      "action_sha256": "2c47324a07507e3890e2b155b6ade3d80f02147a944c90528a8552b0f72eb1c0",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 7.97,
+      "prompt_sha256": "19877f31e96db942b4b1317e47cbba71edeac3957f493d7cbf4584c96275b609",
+      "response_sha256": "109d44ddfaa40df62c5df9d24581b402caa6e5439db45a9267d3a8d816d6f966",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "615ea046fe672a1b0d466c1d9fd79750d0a8a152c97740d03089b67ac6f321cf",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 2,
+      "usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 16,
+          "engine_ttft_ms": 788,
+          "engine_ttlt_ms": 1095,
+          "pre_inference_ms": 139,
+          "service_tbt_ms": 17,
+          "service_ttft_ms": 1287,
+          "service_ttlt_ms": 1591,
+          "user_visible_ttft_ms": 1149
+        },
+        "prompt_tokens": 1449,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1467
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "0ad09da2ccb9980d0287e89a0c0bc9afa0a75c501ccb7a9490ffef5e0c3f8a83",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 7.22,
+      "prompt_sha256": "dddb61b18db081ba55f2dbdf0d3c400804fa930c5babd794f291d9c7de35400a",
+      "response_sha256": "fc23b2f1da0a1ab8e1985fc19ee5b6d9435b7957cee4ff19faebf3e92bd9b218",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "f6324c1212e6de4439be6c3665fa7bb60ca4cf0dc542cb49d26ba7bad5f7cada",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 3,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 9,
+          "engine_ttft_ms": 503,
+          "engine_ttlt_ms": 708,
+          "pre_inference_ms": 125,
+          "service_tbt_ms": 9,
+          "service_ttft_ms": 1021,
+          "service_ttlt_ms": 1223,
+          "user_visible_ttft_ms": 896
+        },
+        "prompt_tokens": 1461,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1483
+      }
+    },
+    {
+      "action_kind": "key",
+      "action_sha256": "a3469f883b0ab18296b75c1227c69bfdc921b6c91740ae6a5d4ecf8954ac095d",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 5.55,
+      "prompt_sha256": "e8c00b74c2c09166398a56914d5de3e5324f5a756e8036d2eb770a6d007b6585",
+      "response_sha256": "cb5d607493081f828e3273aa13a282b4fda2d2ba4da748ce4fc8352c47278a93",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "7545d82a5a26e5503d76da0e6be09e5437721bae8de731505ec8cd2456ca4029",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 4,
+      "usage": {
+        "completion_tokens": 21,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 8,
+          "engine_ttft_ms": 512,
+          "engine_ttlt_ms": 692,
+          "pre_inference_ms": 145,
+          "service_tbt_ms": 8,
+          "service_ttft_ms": 1032,
+          "service_ttlt_ms": 1207,
+          "user_visible_ttft_ms": 887
+        },
+        "prompt_tokens": 1476,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1497
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "179dcdc7d5519ab08f90ae917785caefee6f9385778020b1c20193323587f1b2",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 5.35,
+      "prompt_sha256": "dc4327e4aae785b35e744deecf0c16f6edcb3ccfd0f24ea653848c32a9129c79",
+      "response_sha256": "c6147319807223fa203c12bcfdcd06373c9085cd922a4e18cf99f0e0200c127c",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "9c4e5e09574c42fc0549a9ed48476f8ff307f884ead6bcc2335172cdac821aa2",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 5,
+      "usage": {
+        "completion_tokens": 19,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 11,
+          "engine_ttft_ms": 728,
+          "engine_ttlt_ms": 942,
+          "pre_inference_ms": 132,
+          "service_tbt_ms": 12,
+          "service_ttft_ms": 1225,
+          "service_ttlt_ms": 1450,
+          "user_visible_ttft_ms": 1093
+        },
+        "prompt_tokens": 1492,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1511
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "7dae7485554a89c1e1ccd1ad972bb585f83d0eafb86cda4c66be3e751c573690",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 10.14,
+      "prompt_sha256": "97d3b27997861800b99d8a6974bcd26a80b8894be3e38879aed1b9e6708ffb0e",
+      "response_sha256": "d50ca0a9c8ad8e0c057276f5a6ce04855156b90305d568ba65beef9f6da8c174",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "94b849dff70b5c2e7754e6d4423d070b128c18857868893fd4140d2c1f11e97c",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 6,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 8,
+          "engine_ttft_ms": 817,
+          "engine_ttlt_ms": 993,
+          "pre_inference_ms": 134,
+          "service_tbt_ms": 8,
+          "service_ttft_ms": 1323,
+          "service_ttlt_ms": 1494,
+          "user_visible_ttft_ms": 1188
+        },
+        "prompt_tokens": 1505,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1527
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "c4b992b741b68a07378ac3b294cdca28ef665344a3eebade292a1f91b0e0c3a8",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 7.08,
+      "prompt_sha256": "d6ad114cedf11797112c787d4575d244abd11bec15cfec37323107647cf29183",
+      "response_sha256": "cd790c2986ea17996162f3b59ab73a9a787640ea976137bb4821f5b7dea86da1",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "395072f5d813f43f442768c15fc405f4b658db13d62bd008f2d5ca17d3ead58d",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 7,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 5,
+          "engine_ttft_ms": 655,
+          "engine_ttlt_ms": 781,
+          "pre_inference_ms": 143,
+          "service_tbt_ms": 2,
+          "service_ttft_ms": 1239,
+          "service_ttlt_ms": 1284,
+          "user_visible_ttft_ms": 1096
+        },
+        "prompt_tokens": 1522,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1544
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "b1e316a0c83a5c82891575888bcc25deba35e336103fa73ca3a8a2c38ca7ac13",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 7.87,
+      "prompt_sha256": "915782d6d940f56ed72301b36693baa185b5892966e36442d6e8a3896ae9961c",
+      "response_sha256": "8f6ef9a4f9049acca07e1734e13c5ed2b9a3d7222ffdd4d4e224e8d14911b137",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "e3a91a74b3c324cc887bf327b31f6d0c9fdec5e85398abefd147c25ebcdb91e2",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 8,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 13,
+          "engine_ttft_ms": 1186,
+          "engine_ttlt_ms": 1480,
+          "pre_inference_ms": 151,
+          "service_tbt_ms": 13,
+          "service_ttft_ms": 1700,
+          "service_ttlt_ms": 1988,
+          "user_visible_ttft_ms": 1548
+        },
+        "prompt_tokens": 1540,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1562
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "1677b54b7720475d6010aaa1929ec71d2b4d2c8c4d7e0cbda5619f6bbfc7e37d",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 5.31,
+      "prompt_sha256": "891a0a6d20efeb3b1b652ac1856f7f0c2fd0d83c3c90f48587b8a61fdadcccd1",
+      "response_sha256": "148e3bdce6a9bc9ccb332817ba744f841438c311bc746a2424ded24847f362cf",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "500c2ff2c383d0346112f1fe12fa41441b1c9464098718b07f9457f15a8a1f99",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 9,
+      "usage": {
+        "completion_tokens": 35,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 9,
+          "engine_ttft_ms": 669,
+          "engine_ttlt_ms": 997,
+          "pre_inference_ms": 145,
+          "service_tbt_ms": 9,
+          "service_ttft_ms": 1185,
+          "service_ttlt_ms": 1506,
+          "user_visible_ttft_ms": 1040
+        },
+        "prompt_tokens": 1558,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1593
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "bc44f8b35fe94a2fae3081632ab5c3d717491d0cfd6fd7cacf5e6b7ba6bd0396",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 4.91,
+      "prompt_sha256": "8a7774692e0048940ebedee9839192f4e24202487e7c21daf2c6ae0f8eba3449",
+      "response_sha256": "7843a7d48b7a5f49767099748ab3c49515b659bc195cca059cc9a6e163631ed2",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "07ebd2f0ca69494a051139be159cfb2117bd6a9071dd6f6bab2fd114b06bbdab",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 10,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 7,
+          "engine_ttft_ms": 671,
+          "engine_ttlt_ms": 841,
+          "pre_inference_ms": 136,
+          "service_tbt_ms": 7,
+          "service_ttft_ms": 1179,
+          "service_ttlt_ms": 1343,
+          "user_visible_ttft_ms": 1042
+        },
+        "prompt_tokens": 1576,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1598
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "c0a1e5295fa211660ba36be5866858d0085bffb7e650bce0adc4eca894c1f0b6",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 8.59,
+      "prompt_sha256": "30bb19a242320c2d5ba19ce06b66ce2dccafabe16f67e1c0f3812ebf7bb42952",
+      "response_sha256": "7446bf6d2800a7f953b9542901fdf2932e86dd66368e793de7f17b02b606dbcd",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "0e217b0dcdf824dc3094b6ffc43ad039e3945a54da0b9933ef43ea9639ab4f93",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 11,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 7,
+          "engine_ttft_ms": 691,
+          "engine_ttlt_ms": 854,
+          "pre_inference_ms": 127,
+          "service_tbt_ms": 7,
+          "service_ttft_ms": 1195,
+          "service_ttlt_ms": 1351,
+          "user_visible_ttft_ms": 1068
+        },
+        "prompt_tokens": 1580,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1602
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "dcbacd50ac82b8bc87fc47b47466aed85b8e1a2abbb77a03a7f7043fdd6ec757",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 7.05,
+      "prompt_sha256": "ef234501508ad3d998897b5689545e1516612f74ef928b2e5ea9298849db13ce",
+      "response_sha256": "12f06f0df340cd3230bddd83c7c1effbf66d5593e773952a51094ec3b81ae13b",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "f81376c0b47d8955604821da9586b57775a9021da79354eab6531959a81d6705",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 12,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 7,
+          "engine_ttft_ms": 659,
+          "engine_ttlt_ms": 810,
+          "pre_inference_ms": 132,
+          "service_tbt_ms": 7,
+          "service_ttft_ms": 1168,
+          "service_ttlt_ms": 1332,
+          "user_visible_ttft_ms": 1036
+        },
+        "prompt_tokens": 1585,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1607
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "48f18f3b47a002958f24d97bd932bc459d754f5f6a54fcba03e203ceac513640",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 6.67,
+      "prompt_sha256": "05924adeeed4d7b3d189bd13447bb6234ec3cd285d80466f1e9fbfe63beff6c5",
+      "response_sha256": "b29f08cf621170a4fe654ee18e333a4cf23ff0e231fc2233a93b2e224cdf2c24",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "9a6ecad5b0e644021e2025f70c0672173078d58ab0be111feb6846adfbd9edea",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 13,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 9,
+          "engine_ttft_ms": 664,
+          "engine_ttlt_ms": 866,
+          "pre_inference_ms": 128,
+          "service_tbt_ms": 9,
+          "service_ttft_ms": 1164,
+          "service_ttlt_ms": 1360,
+          "user_visible_ttft_ms": 1035
+        },
+        "prompt_tokens": 1591,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1613
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "871dc69293cb92e6346a0f6af59919e79684c304167f0bd8f19b234772baf25a",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 6.0,
+      "prompt_sha256": "d01ece2a536ad27014b6b2d1f6dc26c5ac94c2b2d005ab5d7ffaecb5b38f51d7",
+      "response_sha256": "e9888454a72e1004ba2206a567e0070033b196f7afb77744f162797e8e620fea",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "232df122340f7834c4a7f5c8a56ff05b8b440f1e220700ac908c1821dc27fb40",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 14,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 13,
+          "engine_ttft_ms": 730,
+          "engine_ttlt_ms": 1037,
+          "pre_inference_ms": 140,
+          "service_tbt_ms": 14,
+          "service_ttft_ms": 1233,
+          "service_ttlt_ms": 1536,
+          "user_visible_ttft_ms": 1093
+        },
+        "prompt_tokens": 1593,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1615
+      }
+    }
+  ],
+  "task_id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+  "task_sha256": "606eadc4c24b4c14c4d0b377f73763f5998872db43217d531e36d2c95f18425d",
+  "task_source": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "token_usage": {
+    "completion_tokens": 329,
+    "prompt_tokens": 22786
+  },
+  "verifier": {
+    "detail": {
+      "conj": null,
+      "duration_s": 5.34,
+      "funcs": [
+        "exact_match",
+        "compare_text_file"
+      ]
+    },
+    "error": null,
+    "implementation": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+    "passed": false,
+    "score": 0.0
+  },
+  "wall_s": 167.6
+}

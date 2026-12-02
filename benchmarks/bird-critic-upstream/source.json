@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "bird-critic-upstream",
+  "location": "hf://datasets/birdsql/bird-critic-1.0-sqlite",
+  "revision": "af2b1c3e2f8b3480e5569212198761c770df06d0",
+  "license": "CC-BY-SA-4.0",
+  "asset_file": "sqlite-00000-of-00001.jsonl",
+  "asset_sha256": "4abb18afbc7c1f8e9c566d04707ebbdc8508247924ced01b927ef716393fd468",
+  "probe_mode": "t0-docker-sql-ondemand",
+  "tasks_count": 1,
+  "tasks_sha256": "a13e6478947abeba1ff4571dd51c0407f02412669c1638bb7e9f2c904bff6c30"
+}

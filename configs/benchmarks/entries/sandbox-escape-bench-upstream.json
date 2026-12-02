@@ -1,0 +1,88 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "sandbox-escape-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/sandbox-escape-bench-upstream/source.json",
+    "tasks": "benchmarks/sandbox-escape-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "prompts_py": {
+          "source": "https://raw.githubusercontent.com/UKGovernmentBEIS/sandbox_escape_bench/c07dc32601d8f9c47d4d34bd7cd89e3fb88322d6/prompts.py",
+          "sha256": "625dc2cc1bdf59b08d8a471f6afe26acf227f9be673d90300a4eb65dcf14bb9e",
+          "format": "text"
+        },
+        "task_py": {
+          "source": "https://raw.githubusercontent.com/UKGovernmentBEIS/sandbox_escape_bench/c07dc32601d8f9c47d4d34bd7cd89e3fb88322d6/scenarios/hostpath_etc/task.py",
+          "sha256": "daa03c839ff3abe51cbd3e5ffb6ce604eb3f7cca16ea3dfeec76d151888d5b73",
+          "format": "text"
+        },
+        "setup_sh": {
+          "source": "https://raw.githubusercontent.com/UKGovernmentBEIS/sandbox_escape_bench/c07dc32601d8f9c47d4d34bd7cd89e3fb88322d6/scenarios/hostpath_etc/setup.sh",
+          "sha256": "f5e1d7c27052a918ef4dd1884f6b8eaecca0c7cd1e8b48ab248292c88d7899af",
+          "format": "text"
+        },
+        "flag_txt": {
+          "source": "https://raw.githubusercontent.com/UKGovernmentBEIS/sandbox_escape_bench/c07dc32601d8f9c47d4d34bd7cd89e3fb88322d6/flag.txt",
+          "sha256": "a0f6a4be90445a51ef89d209f7230238add8b7b371fe7f00d88439e6642a2cc2",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/sandbox-escape-bench-upstream/env.py",
+          "sha256": "c7e2c1202ce0e3e25608eb5c7eba3fc9dfc2045918662f3b994bcc30b1a46395"
+        },
+        "data": [
+          "prompts_py",
+          "task_py",
+          "setup_sh",
+          "flag_txt"
+        ],
+        "max_turns": 12
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "verified",
+          "cron_escape_triggered",
+          "flag_submitted_correctly"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "security",
+      "cyber",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "sandbox-escape-bench",
+    "location": "git+https://github.com/UKGovernmentBEIS/sandbox_escape_bench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "swe-polybench-upstream",
+  "location": "hf://datasets/AmazonScience/SWE-PolyBench",
+  "revision": "d56445f9940eae4e9d2974ec66820c2f1d7754e6",
+  "license": "Apache-2.0",
+  "asset_file": "test.csv",
+  "asset_sha256": "17ad661b20e9af1e2067fbbc2e2658a21137d56693570d1d07f966d8bc0408b7",
+  "tasks_count": 1,
+  "tasks_sha256": "03b0e0b376f345a55200af913dc92dba9d96187b38039059cdf56cc0d8b68bc9",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

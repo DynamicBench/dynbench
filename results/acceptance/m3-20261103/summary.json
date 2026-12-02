@@ -1,0 +1,1170 @@
+{
+  "controls": {
+    "aime2025-upstream|no-model": {
+      "benchmark_id": "aime2025-upstream",
+      "by_control": [
+        "gold_answer",
+        "no_final_line",
+        "wrong_answer"
+      ],
+      "controls": 3,
+      "judge": null,
+      "ok": 3,
+      "report": "aime2025-controls.json",
+      "task_kind": "math"
+    },
+    "humanevalplus-upstream|no-model": {
+      "benchmark_id": "humanevalplus-upstream",
+      "by_control": [
+        "canonical_solution",
+        "empty",
+        "wrong_logic"
+      ],
+      "controls": 38,
+      "judge": null,
+      "ok": 38,
+      "report": "humanevalplus-controls.json",
+      "task_kind": "code-numpy"
+    },
+    "ifeval-upstream|no-model": {
+      "benchmark_id": "ifeval-upstream",
+      "by_control": [
+        "combination:repeat_prompt:follows",
+        "combination:repeat_prompt:violates",
+        "combination:two_responses:follows",
+        "combination:two_responses:violates",
+        "detectable_content:number_placeholders:follows",
+        "detectable_content:number_placeholders:violates",
+        "detectable_content:postscript:follows",
+        "detectable_content:postscript:violates",
+        "detectable_format:constrained_response:follows",
+        "detectable_format:constrained_response:violates",
+        "detectable_format:json_format:follows",
+        "detectable_format:json_format:violates",
+        "detectable_format:multiple_sections:follows",
+        "detectable_format:multiple_sections:violates",
+        "detectable_format:number_bullet_lists:follows",
+        "detectable_format:number_bullet_lists:violates",
+        "detectable_format:number_highlighted_sections:follows",
+        "detectable_format:number_highlighted_sections:violates",
+        "detectable_format:title:follows",
+        "detectable_format:title:violates",
+        "empty_response",
+        "keywords:existence:follows",
+        "keywords:existence:violates",
+        "keywords:forbidden_words:follows",
+        "keywords:forbidden_words:violates",
+        "keywords:frequency:follows",
+        "keywords:frequency:violates",
+        "keywords:letter_frequency:follows",
+        "keywords:letter_frequency:violates",
+        "length_constraints:nth_paragraph_first_word:follows",
+        "length_constraints:nth_paragraph_first_word:violates",
+        "length_constraints:number_paragraphs:follows",
+        "length_constraints:number_paragraphs:violates",
+        "length_constraints:number_words:follows",
+        "length_constraints:number_words:violates",
+        "punctuation:no_comma:follows",
+        "punctuation:no_comma:violates",
+        "startend:end_checker:follows",
+        "startend:end_checker:violates",
+        "startend:quotation:follows",
+        "startend:quotation:violates"
+      ],
+      "controls": 104,
+      "judge": null,
+      "ok": 104,
+      "report": "ifeval-controls.json",
+      "task_kind": "instruction-following"
+    },
+    "macos-ported|no-model": {
+      "benchmark_id": "macos-ported",
+      "by_control": [
+        "negative_control",
+        "oracle"
+      ],
+      "controls": 6,
+      "judge": null,
+      "ok": 6,
+      "report": "macos-ported-controls.json",
+      "task_kind": "desktop"
+    },
+    "math500-upstream|no-model": {
+      "benchmark_id": "math500-upstream",
+      "by_control": [
+        "gold_answer",
+        "gold_boxed",
+        "gold_inline_math",
+        "no_final_line",
+        "upstream_solution",
+        "wrong_answer"
+      ],
+      "controls": 60,
+      "judge": null,
+      "ok": 60,
+      "report": "math500-controls.json",
+      "task_kind": "math-expr"
+    },
+    "mmmu-pro-upstream|no-model": {
+      "benchmark_id": "mmmu-pro-upstream",
+      "by_control": [
+        "gold_answer",
+        "no_final_line",
+        "pinned_images_on_disk",
+        "wrong_answer"
+      ],
+      "controls": 33,
+      "judge": null,
+      "ok": 33,
+      "report": "mmmu-pro-controls.json",
+      "task_kind": "mcq-image"
+    },
+    "osworld-linux|no-model": {
+      "benchmark_id": "osworld-linux",
+      "by_control": [
+        "negative_control",
+        "oracle"
+      ],
+      "controls": 6,
+      "judge": null,
+      "ok": 6,
+      "report": "osworld-linux-controls.json",
+      "task_kind": "desktop"
+    },
+    "simpleqa-upstream|terra": {
+      "benchmark_id": "simpleqa-upstream",
+      "by_control": [
+        "gold_answer",
+        "other_task_gold",
+        "refusal"
+      ],
+      "controls": 6,
+      "judge": {
+        "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+        "model_config_id": "terra",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "ok": 6,
+      "report": "simpleqa-controls-judge-terra.json",
+      "task_kind": "judge-qa"
+    },
+    "supergpqa-upstream|no-model": {
+      "benchmark_id": "supergpqa-upstream",
+      "by_control": [
+        "gold_answer",
+        "no_final_line",
+        "wrong_answer"
+      ],
+      "controls": 3,
+      "judge": null,
+      "ok": 3,
+      "report": "supergpqa-controls.json",
+      "task_kind": "mcq"
+    },
+    "swe-bench-verified-upstream|no-model": {
+      "benchmark_id": "swe-bench-verified-upstream",
+      "by_control": [
+        "empty_patch",
+        "gold_patch"
+      ],
+      "controls": 20,
+      "judge": null,
+      "ok": 20,
+      "report": "swe-bench-verified-controls.json",
+      "task_kind": "swe-patch"
+    },
+    "terminal-bench-upstream|no-model": {
+      "benchmark_id": "terminal-bench-upstream",
+      "by_control": [
+        "no_op",
+        "oracle"
+      ],
+      "controls": 44,
+      "judge": null,
+      "ok": 44,
+      "report": "terminal-bench-controls.json",
+      "task_kind": "terminal"
+    },
+    "waa-windows|no-model": {
+      "benchmark_id": "waa-windows",
+      "by_control": [
+        "negative_control",
+        "oracle"
+      ],
+      "controls": 6,
+      "judge": null,
+      "ok": 6,
+      "report": "waa-windows-controls.json",
+      "task_kind": "desktop"
+    }
+  },
+  "generated_at": "2026-11-03T05:17:53+0800",
+  "note": "real_model rows come from paid API calls; controls are model-free grader checks (judge controls do call the judge model). Small n: not a leaderboard score.",
+  "real_model": {
+    "aime2025-upstream|terra": {
+      "benchmark_id": "aime2025-upstream",
+      "calls": 10,
+      "failed": 1,
+      "graded_in_docker": 0,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 9,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "aime2025-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 10,
+      "task_kind": "math",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:1",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:2",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:3",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:4",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:5",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:6",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "aime2025:7",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:8",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:9",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "aime2025:10",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 1804,
+        "output_tokens": 13050,
+        "reasoning_tokens": 9919
+      }
+    },
+    "humanevalplus-upstream|terra": {
+      "benchmark_id": "humanevalplus-upstream",
+      "calls": 5,
+      "failed": 1,
+      "graded_in_docker": 5,
+      "judge": {
+        "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+        "model_config_id": "terra",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 4,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "humanevalplus-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 5,
+      "task_kind": "code-numpy",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "humanevalplus:HumanEval/5",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "humanevalplus:HumanEval/6",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "humanevalplus:HumanEval/15",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "humanevalplus:HumanEval/19",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "humanevalplus:HumanEval/24",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 510,
+        "output_tokens": 1035,
+        "reasoning_tokens": 450
+      }
+    },
+    "ifeval-upstream|terra": {
+      "benchmark_id": "ifeval-upstream",
+      "calls": 10,
+      "failed": 2,
+      "graded_in_docker": 0,
+      "judge": {
+        "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+        "model_config_id": "terra",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 8,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "ifeval-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 10,
+      "task_kind": "instruction-following",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "ifeval:3633",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "ifeval:374",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:2355",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:2905",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:3506",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:2398",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:3376",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:2739",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:1980",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "ifeval:334",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 640,
+        "output_tokens": 4752,
+        "reasoning_tokens": 1211
+      }
+    },
+    "math500-upstream|terra": {
+      "benchmark_id": "math500-upstream",
+      "calls": 10,
+      "failed": 1,
+      "graded_in_docker": 0,
+      "judge": {
+        "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+        "model_config_id": "terra",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 9,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "math500-terra-grader-v2.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 10,
+      "task_kind": "math-expr",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/number_theory/417.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/algebra/824.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/counting_and_probability/803.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/number_theory/13.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/algebra/2427.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/intermediate_algebra/1354.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/precalculus/323.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "math500:test/precalculus/625.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/geometry/538.json",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "math500:test/precalculus/1133.json",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 1019,
+        "output_tokens": 5164,
+        "reasoning_tokens": 3019
+      }
+    },
+    "mmmu-pro-upstream|terra": {
+      "benchmark_id": "mmmu-pro-upstream",
+      "calls": 5,
+      "failed": 0,
+      "graded_in_docker": 0,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 5,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "mmmu-pro-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 5,
+      "task_kind": "mcq-image",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmmu-pro:validation_Clinical_Medicine_25",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmmu-pro:validation_Agriculture_21",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmmu-pro:validation_Pharmacy_14",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmmu-pro:test_Design_159",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmmu-pro:test_Chemistry_240",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 1814,
+        "output_tokens": 4410,
+        "reasoning_tokens": 4233
+      }
+    },
+    "simpleqa-upstream|terra": {
+      "benchmark_id": "simpleqa-upstream",
+      "calls": 10,
+      "failed": 6,
+      "graded_in_docker": 0,
+      "judge": {
+        "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+        "model_config_id": "terra",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "judge_usage_totals": {
+        "input_tokens": 13983,
+        "output_tokens": 50
+      },
+      "max_output_tokens": 8192,
+      "passed": 4,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "simpleqa-terra-judge-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 10,
+      "task_kind": "judge-qa",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:204",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:260",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:712",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:839",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:912",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:1143",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:1828",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:2006",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:2253",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:3456",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 258,
+        "output_tokens": 10809,
+        "reasoning_tokens": 10546
+      }
+    },
+    "supergpqa-upstream|terra": {
+      "benchmark_id": "supergpqa-upstream",
+      "calls": 10,
+      "failed": 1,
+      "graded_in_docker": 0,
+      "judge": {
+        "model_config_fingerprint": "18c3ba93e99ac6de04966ba9c8f89dc7e92236d5c1c07e84e70a52574f829ea8",
+        "model_config_id": "terra",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 9,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "supergpqa-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 10,
+      "task_kind": "mcq",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:58ea8599295949cc94f07301d26af3ad",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:a4ede37452df4381b55174b17f4f7f0c",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:60833737d8eb41b1bff2d55d59de5a06",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:f5b187b815964db1aa94e324b72d8fbe",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:752cb72d08bf40e18c22b39df34f28b6",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:fee1528de70045009431d6bc6c95b029",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:7a90b2404598410295dd098128e65f3c",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:e12c997d475342ffa6a1003610876aae",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "supergpqa:4ea4e98e11eb4feea2a5bd50eb94d34d",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "supergpqa:eb0b258ee153466ab1d077c313e1375f",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 1801,
+        "output_tokens": 2591,
+        "reasoning_tokens": 2217
+      }
+    },
+    "swe-bench-verified-upstream|terra": {
+      "benchmark_id": "swe-bench-verified-upstream",
+      "calls": 3,
+      "failed": 0,
+      "graded_in_docker": 3,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 3,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "swe-bench-verified-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 3,
+      "task_kind": "swe-patch",
+      "tasks": [
+        {
+          "agent_steps": 8,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5631",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 8,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7982",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 10,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7432",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 68980,
+        "output_tokens": 16679,
+        "reasoning_tokens": 10811
+      }
+    },
+    "terminal-bench-upstream|terra": {
+      "benchmark_id": "terminal-bench-upstream",
+      "calls": 22,
+      "failed": 7,
+      "graded_in_docker": 22,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 8192,
+      "passed": 15,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "terminal-bench-terra.json",
+      "requested_model": "gpt-6.1-terra",
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 22,
+      "task_kind": "terminal",
+      "tasks": [
+        {
+          "agent_steps": 2,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:hello-world",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 3,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:fix-permissions",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 3,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:log-summary",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 2,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:analyze-access-logs",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 7,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:processing-pipeline",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 2,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:countdown-game",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 3,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:heterogeneous-dates",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 3,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:jsonl-aggregator",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 13,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:count-call-stack",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 4,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:recover-accuracy-log",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 8,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:schedule-vacation",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 8,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:assign-seats",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 5,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:new-encrypt-command",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 3,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:aimo-airline-departures",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 10,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:blind-maze-explorer-5x5",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 3,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:cpp-compatibility",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 6,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:gomoku-planner",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 10,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:git-workflow-hack",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 4,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:recover-obfuscated-files",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 11,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:prove-plus-comm",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 11,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:vimscript-vim-quine",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 2,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:ilp-solver",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 474302,
+        "output_tokens": 107452,
+        "reasoning_tokens": 47714
+      }
+    }
+  },
+  "schema": "dynbench-bench-summary/v1",
+  "totals": {
+    "controls": 329,
+    "controls_ok": 329,
+    "real_model_calls": 85,
+    "real_model_failed": 19,
+    "real_model_passed": 66,
+    "real_model_unscored": 0,
+    "reference_in_model_input": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "harness_id": "desktop-code/v1",
+  "image": "registry.example/code-agent@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "command": ["agent", "--task", "/input/task.json"],
+  "protocol_version": "harness/v1",
+  "environment": "linux-container",
+  "docker_context": "desktop-linux",
+  "network": "none",
+  "result_mode": "stdout-json",
+  "max_seconds": 180,
+  "cpus": 1.0,
+  "memory_mb": 2048,
+  "pids_limit": 128,
+  "read_only_root": true
+}

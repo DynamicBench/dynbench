@@ -1,0 +1,668 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "windows-agent-arena",
+    "bridge_command": [],
+    "client_image": "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440",
+    "flavor": "waa",
+    "os": "windows",
+    "package_root": "/client",
+    "required_layer": "win-base",
+    "task_root": "${DYNBENCH_NATIVE}/WindowsAgentArena/src/win-arena-container/client/evaluation_examples_windows/examples"
+  },
+  "agent_loop": {
+    "history_fields": [
+      "action",
+      "thought",
+      "screen_changed"
+    ],
+    "history_items": 10,
+    "max_steps": 15,
+    "settle": "min settle_s, then until two identical screenshots or stable_timeout_s",
+    "settle_s": 1.5,
+    "stable_timeout_s": 8.0,
+    "version": 3
+  },
+  "agent_steps": 15,
+  "benchmark": "windows-agent-arena",
+  "environment": {
+    "boot_to_ready_s": 21.6,
+    "class": "WindowsVM",
+    "container_id": "8a91377fe7a077c64880989f7d3c573db7328eded90e5bca97c3b8a7f94c3dee",
+    "desktop_ready_check": null,
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "windows",
+    "guest_channel": {
+      "endpoint": "http://127.0.0.1:34079",
+      "kind": "http-guest-server"
+    },
+    "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+    "layers": [
+      {
+        "bytes": 9904848896,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "win-base",
+        "sha256": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7"
+      },
+      {
+        "bytes": 127664128,
+        "hash_verified": false,
+        "kind": "adapter",
+        "name": "win-desktop",
+        "sha256": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:34079",
+        "viewer": "127.0.0.1:47593"
+      }
+    },
+    "os": "windows",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 6
+    },
+    "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "runtime_image_id": "sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "started_at": "2026-10-30T07:01:22.918847+00:00",
+    "task_overlay": {
+      "backing": "/layers/win-desktop/disk.qcow2",
+      "chain": [
+        "win-base",
+        "win-desktop"
+      ],
+      "virtual_size": 51539607552
+    },
+    "verifier_channel_ready_s": 21.6
+  },
+  "final_action": "max_steps",
+  "generated_at": "2026-10-30T07:01:22.918829+00:00",
+  "instruction_sha256": "2206dbb1f3392761f7ee63dba35bc6525dd92c3afe4f9288f4995d080186e6cc",
+  "mode": "agent",
+  "model": {
+    "max_tokens": 3000,
+    "model_config_fingerprint": "1167badd69c31588bbc878887795c3ddf45dbb03c0e5cc64deeb349454763a59",
+    "model_config_id": "deepseek-flash",
+    "requested_model": "deepseek-flash"
+  },
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "passed": false,
+  "reference_in_model_input": false,
+  "returned_models": [
+    "deepseek-flash"
+  ],
+  "run_id": "20261030T065830-366de66e-cba-4a657e-deepseek-flash",
+  "schema": "dynbench-desktop-episode/v3",
+  "setup": {
+    "config_steps": 0,
+    "duration_s": 4.86,
+    "ok": true,
+    "phase": "setup"
+  },
+  "steps": [
+    {
+      "action_kind": "click",
+      "action_sha256": "6517119317dd15b2cef548874c19d2d2702d634d0b059e3f7cb56a501c6e58b4",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 2.0,
+      "prompt_sha256": "1effcffe2e71858a361f5fa694bd808b145bbc29e8dc9b36284d18830c9440b4",
+      "response_sha256": "d13d8be721305d7f86672aa298ec3264e9794858fa8d17f3ca4a3fbd2217332d",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "a941f0b9fb3ca0d01c69a71a5cbf6b7565b9040d76cb5a6395b871667ebd43fe",
+      "settle_extra_s": 3.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 0,
+      "usage": {
+        "completion_tokens": 104,
+        "completion_tokens_details": {
+          "reasoning_tokens": 79
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 852,
+        "prompt_tokens": 980,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1084
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "badd2c1e46b4ec644f298e0764b81b4a27184d184c9366e2929871cc951cab5e",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 2.02,
+      "prompt_sha256": "0d8a08e3a9dec5dd3dfa4d4f588723936fab1d288c0782f707f8311b322e8895",
+      "response_sha256": "64a83dfc8fa1f256b35d7179cc193b4483b580c98e74600c9c25885158f8c07e",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "e7c1aa978573e14421b7794ae9d6ee6e62cd6bbde5f4b87266333afb8386b28d",
+      "settle_extra_s": 2.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 1,
+      "usage": {
+        "completion_tokens": 100,
+        "completion_tokens_details": {
+          "reasoning_tokens": 67
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 891,
+        "prompt_tokens": 1019,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1119
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "5c9b674fc482942ba9a93058d557c7d56e3eeb7d1d8369c013cd4b450e167d5c",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 0.99,
+      "prompt_sha256": "fdef3792973245f8b55b8ee756b80da3dfdd096d3cb55d5308a322440f7d4624",
+      "response_sha256": "24cfe060382990e94f5c3f3ca528a0cf8e87d120efeb038bc60b5f3c9f9bee56",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "e075f6ff4086cdd4ee7c3d3526e55666239889f3955c927977fdd5516784fe5e",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 2,
+      "usage": {
+        "completion_tokens": 46,
+        "completion_tokens_details": {
+          "reasoning_tokens": 18
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 930,
+        "prompt_tokens": 1058,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1104
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "e829cc3676478770ccad95e1f1cf65108f2745c38379eef7432ae4a3f769fa4d",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 1.21,
+      "prompt_sha256": "ed15a69cf29a6383f582c525cf46083dc92a589ae21c3587ed56c43fa1a17d97",
+      "response_sha256": "7e80efb5a47d1e7d77662ac21a2d84dd744470abde16e6129baf764c94dabd31",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "71e3d8797beece9467bad7bad061a3cf8065614170491de4a1f709bbd1fa40fd",
+      "settle_extra_s": 2.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 3,
+      "usage": {
+        "completion_tokens": 38,
+        "completion_tokens_details": {
+          "reasoning_tokens": 10
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 840,
+        "prompt_tokens": 1096,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "total_tokens": 1134
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "0ad09da2ccb9980d0287e89a0c0bc9afa0a75c501ccb7a9490ffef5e0c3f8a83",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 1.13,
+      "prompt_sha256": "79a89f6bc1b89712b65de3864c9575b96edc3016913cfdb4e63833ef7b62ddcc",
+      "response_sha256": "632f9e6e81e72471a47c64fd4f459abd2e09502dd0fe8826fd8f9d03149668f3",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "31eb16b3063dc1d99a1782821b276b7cfd0717d10d2fcd95b5ed47ba39e57e80",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 4,
+      "usage": {
+        "completion_tokens": 64,
+        "completion_tokens_details": {
+          "reasoning_tokens": 31
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 880,
+        "prompt_tokens": 1136,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "total_tokens": 1200
+      }
+    },
+    {
+      "action_kind": "key",
+      "action_sha256": "9bb01c6234e829c113a2a0973e611a19c973c62663e8dfcaba48c2d1e09299e4",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 1.3,
+      "prompt_sha256": "5cd28cf9f22819b90cf9a58086bb090dbc34d96eaabb8cdccaaf893eeda1eee0",
+      "response_sha256": "191fdcbae378ac8ca53c3b0fc4b8b5a8c27bc3960ea519e9df9f3c003f01300a",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "67b5ba6f1d91037821f4958d3fd4e62d9c480b360410b9c837120e9087153aef",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 5,
+      "usage": {
+        "completion_tokens": 64,
+        "completion_tokens_details": {
+          "reasoning_tokens": 41
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 918,
+        "prompt_tokens": 1174,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "total_tokens": 1238
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "5e82702b03aede58f676d0fea6c3adc89f86efde8042e06b9b1533f90adcfa95",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 2.16,
+      "prompt_sha256": "b25fbca960eeb51ed31abd46fe67a7053d68c04f52304cb609260b4445182a25",
+      "response_sha256": "a05f5279fcb5b9e77bea8a1678840a1bbdb7d492efe8f70d8690489bc2b5938a",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "c178bc1db1b99823c40d854d33a0933a04cfa7c096acd2b7092a4b8b26af20ea",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 6,
+      "usage": {
+        "completion_tokens": 198,
+        "completion_tokens_details": {
+          "reasoning_tokens": 141
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 824,
+        "prompt_tokens": 1208,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 1406
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "da5d73a8cb7b3b718e30c345b0bc9b400c4697fc369567e563fed3e21f7b7865",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 2.9,
+      "prompt_sha256": "7eb9f83bdd554cc51c32b96c827cccde0f7e1ed017b164dfc31d01e6e2f38aed",
+      "response_sha256": "f3d353e619b96df4c4a4bbf0100874c126b2b4dbc951fda1e6d311182114d654",
+      "returned_model": "deepseek-flash",
+      "screen_changed": false,
+      "screenshot_sha256": "56aae2b758bc2eed51299f355e71ad2aac2cf3cdc4f437608e1927dda4124662",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 7,
+      "usage": {
+        "completion_tokens": 262,
+        "completion_tokens_details": {
+          "reasoning_tokens": 223
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 849,
+        "prompt_tokens": 1233,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 1495
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "6242e91295a097a95a895f4c132790057aa2a784c7b7c2c068823db2f1e955b4",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 1.58,
+      "prompt_sha256": "b45dbb0c96f3a3b6e1f940095bb9bb2746dbeb7d609633116eb1001d4fc10238",
+      "response_sha256": "214e042a49c9ff85c912238d7e4a7e0b58e1dcbf03a81ba320e588102cea4677",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "56aae2b758bc2eed51299f355e71ad2aac2cf3cdc4f437608e1927dda4124662",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 8,
+      "usage": {
+        "completion_tokens": 101,
+        "completion_tokens_details": {
+          "reasoning_tokens": 78
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 899,
+        "prompt_tokens": 1283,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 1384
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "92aed1ff00ad058871959216a35b03c8c63626f154350d6cdb333b73dca5e5c0",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 2.12,
+      "prompt_sha256": "8d62063b46b07c0cb604410194be5913ffd3835f2356afdedea297cf495187fe",
+      "response_sha256": "3572d8d441fbc5319c0ad3cab348c6570586f83536398d04ae4164f3b6f73039",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "35cd635a9d1d9acd31f0564b13062c2a508c7c9ed149cb893b8a7b7c3bb26541",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 9,
+      "usage": {
+        "completion_tokens": 147,
+        "completion_tokens_details": {
+          "reasoning_tokens": 69
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 935,
+        "prompt_tokens": 1319,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 1466
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "8679dbbb1de744336ffb60e3c94788b70e1d4dee0447639d85c2b7e3aca51301",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 1.59,
+      "prompt_sha256": "59e3bbf9d79369b65672b7e82bd465b60c6f3a84f325442fbd6fa5c2f1255149",
+      "response_sha256": "14ef938440ff3389ccdb82240885e7a2d5f751c8983603ac313988a9182d15ae",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "6f15c76f29c7ac720159bf84ba74861fee6b02da20a27f0ff08d386b14d436a4",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 10,
+      "usage": {
+        "completion_tokens": 144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 54
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 847,
+        "prompt_tokens": 1359,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "total_tokens": 1503
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "fee204b1b32f088337900c0d6e85d91a9221d1eb7409694789a5d7887f577358",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 2.51,
+      "prompt_sha256": "91da4bf52812c0f7852f2a6ea1930343ff76143071ea3b1b37d7743e31ad754c",
+      "response_sha256": "3b376780c8d1066163201d600e4753d9956599fbcdd0ba3fb4e0c329310b1ec1",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "65fb442a892b861e0ba42ac33b2597606fd95d5deb1f519d5e4524b8fb93f24e",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 11,
+      "usage": {
+        "completion_tokens": 228,
+        "completion_tokens_details": {
+          "reasoning_tokens": 201
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 1232,
+        "prompt_tokens": 1360,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1588
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "7d34cd73addf7433ff3004699419fdf1aa54a3de150993d1751f157f95d73f31",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 2.01,
+      "prompt_sha256": "0ceb513c4369ec49fa6af067d47469c03f963d44534a355911a7d6811274ca62",
+      "response_sha256": "fc1463fcd05db2137c6c871bbf8628b72f108c6af4178e3bc3fd101b80062bb5",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "37b42d05d7283e8e31a1309ac0458d4a95931a43d12967b6a01e27726a1e0d53",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 12,
+      "usage": {
+        "completion_tokens": 177,
+        "completion_tokens_details": {
+          "reasoning_tokens": 101
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 1233,
+        "prompt_tokens": 1361,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1538
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "99a9df33f23a5e0d7556e8a127ccfcbd6ddec88775f1a673a02b575d1b1d5fcb",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 1.79,
+      "prompt_sha256": "fe18efcd8bbccbbd9c890c1b956f9b162a28b9301afff10e6342076e7769b315",
+      "response_sha256": "da205704121f14cd73a6362581e19241e51aaf3c326c0bb24ce77231867f2116",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "78c62dc5d71af39d9d8ec9a2a0a5938e068d22174e3bc9d26f0e8ece884b0643",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 13,
+      "usage": {
+        "completion_tokens": 109,
+        "completion_tokens_details": {
+          "reasoning_tokens": 86
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 1231,
+        "prompt_tokens": 1359,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1468
+      }
+    },
+    {
+      "action_error": "no JSON object in reply",
+      "action_kind": "invalid",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1280,
+        800
+      ],
+      "http_status": 200,
+      "latency_s": 1.88,
+      "prompt_sha256": "5be286be0f290e10f08b7558d061375bfe309f982555b26aeffc90c9911f3217",
+      "response_sha256": "99054d5693b95e0414478172e5c5b430bff5bd4188e8c3356f60b7a3f843f1f9",
+      "returned_model": "deepseek-flash",
+      "screenshot_sha256": "adf53a78c059b103e2da6edf257a1d6c8c9e7e9f732ee6b26bda30545adaccd1",
+      "shown_screen": [
+        1280,
+        800
+      ],
+      "step": 14,
+      "usage": {
+        "completion_tokens": 113,
+        "completion_tokens_details": {
+          "reasoning_tokens": 60
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 1227,
+        "prompt_tokens": 1355,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1468
+      }
+    }
+  ],
+  "task_id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+  "task_sha256": "606eadc4c24b4c14c4d0b377f73763f5998872db43217d531e36d2c95f18425d",
+  "task_source": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "token_usage": {
+    "completion_tokens": 1895,
+    "prompt_tokens": 18300,
+    "reasoning_tokens": 1259
+  },
+  "truncated_steps": 0,
+  "verifier": {
+    "detail": {
+      "conj": null,
+      "duration_s": 5.36,
+      "funcs": [
+        "exact_match",
+        "compare_text_file"
+      ]
+    },
+    "error": null,
+    "implementation": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+    "passed": false,
+    "score": 0.0
+  },
+  "wall_s": 104.1
+}

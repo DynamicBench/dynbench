@@ -1,0 +1,73 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "medhelm-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/medhelm-upstream/source.json",
+    "tasks": "benchmarks/medhelm-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/HanjieChen/ChallengeClinicalQA@013b9447f2a2426155c0de02a42e03d4540a3501#medbullets/medbullets_op4.csv",
+          "sha256": "f35c24c7940fd3fd28594a4081e66bded3718cd98b4491d0f307d34ceb945893"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nOptions:\nA. {opt_A}\nB. {opt_B}\nC. {opt_C}\nD. {opt_D}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "opt_A": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "opa"
+          },
+          "opt_B": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "opb"
+          },
+          "opt_C": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "opc"
+          },
+          "opt_D": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "opd"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "knowledge",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "medhelm",
+    "location": "git+https://github.com/HanjieChen/ChallengeClinicalQA",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

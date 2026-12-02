@@ -1,0 +1,1 @@
+{"task_id": "mmsi-bench:probe-0", "payload": {"row": 0, "question_sha256": "8cca3115eae472c2ae56db2f89a14366b2ff1c71627a9bfac77882a7f2887562"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

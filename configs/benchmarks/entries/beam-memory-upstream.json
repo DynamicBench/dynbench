@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "beam-memory-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/beam-memory-upstream/source.json",
+    "tasks": "benchmarks/beam-memory-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/Mohammadta/BEAM@3205395e897e7318c7b094ef4e6047b9b82dbb03/data/100K-00000-of-00001.parquet",
+          "sha256": "c0519be25907005ba873c927c50877471d550873039d96c041554d0075a78ace"
+        }
+      },
+      "inputs": {
+        "template": "You are given a long multi-session conversation history below.\n\nConversation History:\n{chat_history}\n\nQuestion:\n{question}\n\nAnswer strictly based on the conversation history above. If the information is not present in the conversation, state so clearly.",
+        "fields": {
+          "chat_history": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "chat",
+            "sha256": "payload.chat_sha256"
+          },
+          "question": "payload.question"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "long-context",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "long-term memory semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "beam-memory",
+    "location": "hf://datasets/Mohammadta/BEAM",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-SA-4.0"
+  }
+}

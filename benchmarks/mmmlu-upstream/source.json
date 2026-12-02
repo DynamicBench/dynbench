@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "mmmlu-upstream",
+  "location": "hf://datasets/openai/MMMLU",
+  "revision": "325a01dc3e173cac1578df94120499aaca2e2504",
+  "license": "MIT",
+  "asset_file": "test/mmlu_ZH-CN.csv",
+  "asset_sha256": "cb4354776463e0414597a4685588d72eb5cb6a1d79caf3efa0c9e0c2764786f1",
+  "tasks_count": 1,
+  "tasks_sha256": "5aa93478ef9c213212d630d8f5ba98cc28e205d6636ef79ed20ac8cd06021b49",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "macos-finder-move-folder-001",
+  "instruction": "Move the folder named \"MyFolder\" from the Desktop to the Documents folder.",
+  "source": "ported from WindowsAgentArena file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS (Finder analogue); DynBench port, not an official MacArena task",
+  "setup": ["killall TextEdit 2>/dev/null; rm -rf ~/Documents/MyFolder ~/Desktop/MyFolder; mkdir -p ~/Desktop/MyFolder; true"],
+  "check": {
+    "command": "if [ -d ~/Documents/MyFolder ] && [ ! -e ~/Desktop/MyFolder ]; then echo MOVED; else echo NOT_MOVED; fi",
+    "expect_stdout": "MOVED"
+  }
+}

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Run Codex non-interactively on /task/instruction.md in the current directory.
+# Config is generated here from the gateway env; no login state, no host files.
+set -eu
+H=/opt/dynbench-harness
+export CODEX_HOME="$(mktemp -d)"
+cat > "$CODEX_HOME/config.toml" <<CFG
+model = "$OPENAI_MODEL"
+model_provider = "dynbench"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
+[model_providers.dynbench]
+name = "dynbench gateway"
+base_url = "$OPENAI_BASE_URL"
+env_key = "OPENAI_API_KEY"
+wire_api = "responses"
+CFG
+# The task container is the sandbox: it has no network except the model gateway.
+export PATH="$H/bin:$PATH"
+exec "$H/bin/codex" exec --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox "$(cat /task/instruction.md)"

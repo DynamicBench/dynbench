@@ -1,0 +1,23 @@
+{
+  "task_kind": "math",
+  "file": "aime_2024_problems.parquet",
+  "id_field": "ID",
+  "payload": {
+    "question": {
+      "field": "Problem"
+    }
+  },
+  "reference": {
+    "answer": {
+      "field": "Answer",
+      "transform": "int_str"
+    },
+    "solution": {
+      "field": "Solution"
+    }
+  },
+  "selection": {
+    "strategy": "sha256",
+    "rows": 30
+  }
+}

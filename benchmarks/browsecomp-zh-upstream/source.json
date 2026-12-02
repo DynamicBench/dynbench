@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "browsecomp-zh-upstream",
+  "location": "hf://datasets/PALIN2018/BrowseComp-ZH",
+  "revision": "15b7bffc8af684c9b012843fb4f6353838ea3357",
+  "license": "Apache-2.0",
+  "asset_file": "test.parquet",
+  "asset_sha256": "6a184350b413086db316f70882492a983bb889e4dd1157b8e75f11632dba0cc5",
+  "tasks_count": 1,
+  "tasks_sha256": "7b89eeadb9bec891e571cc4ccd183066bb1b82e25d9b1ab4cdcb8f11b21305b4",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

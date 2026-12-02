@@ -1,0 +1,1 @@
+{"task_id": "erqa:probe-0", "payload": {"row": 0, "question_sha256": "ae0f58b7873354c82d92626f644cf5945a587c27cdb96a588019519e3ad7b09b"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: DynBench Documentation & Architecture
+    url: https://dynbench-site.vercel.app/start/vision/
+    about: Browse six-layer architecture specs, quickstart, and SOPs before filing an issue.
+  - name: Live Benchmark Status Matrix
+    url: https://dynbench-site.vercel.app/benchmarks/
+    about: Check whether a benchmark is already tracked, runnable, certified, or blocked.

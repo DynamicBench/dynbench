@@ -1,0 +1,87 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "minif2f-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/minif2f-upstream/source.json",
+    "tasks": "benchmarks/minif2f-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/cat-searcher/minif2f-lean4@70a1249ce240667f6bcdd1ccd62f847f0e065d57/test.jsonl",
+          "sha256": "5eedbd2c3268cd84072f9fa496aa166c69987bf54b0f982d979f3c2ac4331dd4"
+        }
+      },
+      "inputs": {
+        "template": "Prove the following theorem in Lean 4 (replacing `sorry` with a complete, valid proof).\n\nInformal statement:\n{informal_stmt}\n\nLean 4 header and theorem:\n```lean4\n{header}\n\n{question}\n```",
+        "fields": {
+          "informal_stmt": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "informal_stmt"
+          },
+          "header": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "header"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "formal_statement",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "math",
+      "formal-math",
+      "lean4",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "formal/mathematical proof correctness judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "minif2f",
+    "location": "hf://datasets/cat-searcher/minif2f-lean4",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

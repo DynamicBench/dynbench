@@ -1,0 +1,79 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "ovo-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/ovo-bench-upstream/source.json",
+    "tasks": "benchmarks/ovo-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "https://raw.githubusercontent.com/JoeLeelyf/OVO-Bench/c34093f9a072d93f9e1c6b923446dfba71f4528e/data/ovo_bench_new.json",
+          "sha256": "dc4a90daf26764dc8ab8b228ea4af864ba2ea50c2833ead8c9af6573f78ccf97",
+          "format": "json"
+        },
+        "video_0": {
+          "source": "hf://datasets/JoeLeelyf/OVO-Bench@fec29e3385747b5642d995370143ba92d2819bd2/chunked_videos.tar.partaa",
+          "tar_member": "chunked_videos/35.mp4",
+          "sha256": "3b4d65372c7229a8a3e911d3e61dc814f7c4545a1d270500973bcdc6fd53a724"
+        }
+      },
+      "inputs": {
+        "template": "Watch the frames sampled from this online video clip (up to timestamp {realtime}s) and answer the multiple-choice question.\n\nQuestion: {question}\n\nOptions:\n{options}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "options": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "options",
+            "format_options": true
+          }
+        },
+        "video": [
+          {
+            "asset": "payload.video_asset",
+            "num_frames": 8,
+            "max_dim": 768
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "video"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "ovo-bench",
+    "location": "hf://datasets/JoeLeelyf/OVO-Bench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-SA-4.0"
+  }
+}

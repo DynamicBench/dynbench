@@ -1,0 +1,181 @@
+{
+  "benchmarks": [
+    {
+      "benchmark_id": "macos-ported",
+      "grader": "desktop/benchmark-verifier/v1",
+      "provenance": "ported",
+      "task_kind": "desktop"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "real_model",
+  "generated_at": "2026-10-31T03:32:59+0800",
+  "judge": null,
+  "limit_per_benchmark": 1,
+  "max_output_tokens": 3000,
+  "models": [
+    {
+      "calls": 1,
+      "failed": 1,
+      "failed_truncated": 0,
+      "judge_usage_totals": {},
+      "model": {
+        "config_id": "deepseek-flash",
+        "declared_revision": "unknown",
+        "family": "deepseek",
+        "identity_status": "unverified",
+        "requested_model": "deepseek-flash"
+      },
+      "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+      "model_config_id": "deepseek-flash",
+      "passed": 0,
+      "per_benchmark": {
+        "macos-ported": {
+          "calls": 1,
+          "failed": 1,
+          "failed_truncated": 0,
+          "judge_usage_totals": {},
+          "passed": 0,
+          "provenance": "ported",
+          "returned_models": [
+            "deepseek-flash"
+          ],
+          "scored": 1,
+          "task_kind": "desktop",
+          "truncated": 0,
+          "unscored": 0,
+          "usage_totals": {
+            "input_tokens": 16784,
+            "output_tokens": 2397,
+            "reasoning_tokens": 1864
+          }
+        }
+      },
+      "reference_in_model_input": false,
+      "requested_model": "deepseek-flash",
+      "results": [
+        {
+          "agent_steps": 15,
+          "benchmark_id": "macos-ported",
+          "environment": {
+            "boot_to_ready_s": 90.8,
+            "class": "MacOSVM",
+            "container_id": "6b5eaa65c04d176959ad2179a22b546533344defc0cfae2fcabb23008ad48816",
+            "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null",
+            "docker": {
+              "arch": "amd64",
+              "context": "default",
+              "kernel": "7.0.0-38-generic",
+              "os": "linux",
+              "version": "29.1.3"
+            },
+            "environment": "macos",
+            "guest_channel": {
+              "endpoint": "dynbench@127.0.0.1:47831",
+              "kind": "ssh"
+            },
+            "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+            "layers": [
+              {
+                "bytes": 50504925184,
+                "hash_verified": false,
+                "kind": "base",
+                "name": "mac-base",
+                "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+              },
+              {
+                "bytes": 74186752,
+                "hash_verified": false,
+                "kind": "adapter",
+                "name": "mac-desktop",
+                "sha256": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+              }
+            ],
+            "network": {
+              "name": "dynbench-egress",
+              "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+              "published": {
+                "guest": "127.0.0.1:47831",
+                "viewer": "127.0.0.1:53011"
+              }
+            },
+            "os": "macos",
+            "qemu_extra": [
+              "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+            ],
+            "resources": {
+              "cpus": 4,
+              "ram_gb": 8
+            },
+            "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+            "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+            "started_at": "2026-10-30T19:30:08.430429+00:00",
+            "task_overlay": {
+              "backing": "/layers/mac-desktop/disk.qcow2",
+              "chain": [
+                "mac-base",
+                "mac-desktop"
+              ],
+              "virtual_size": 137438953472
+            },
+            "verifier_channel_ready_s": 69.4
+          },
+          "finish_reason": "done",
+          "grader": "desktop/benchmark-verifier/v1",
+          "grading": {
+            "verifier": {
+              "detail": {
+                "check_sha256": "d843f107c28ab64bae279e55fbdc379a7d8590bd2b15db80e5f6f1d60ae8769e",
+                "expected_sha256": "fc6f50fbceffdc50e2f7bb20bf1b308a10cd876c9e97e9c512785f6eeb6fb4c8",
+                "stdout_sha256": "8af1d328d75e91cf5fff2deab39607be475491d16c45e89a2721eb14bb9a701e"
+              },
+              "error": null,
+              "implementation": "DynBench ported-task verifier (guest shell check over verifier channel)",
+              "passed": false,
+              "score": 0.0
+            },
+            "verifier_executed": true
+          },
+          "harness_error": null,
+          "latency_s": null,
+          "max_output_tokens": 3000,
+          "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+          "model_config_id": "deepseek-flash",
+          "output_truncated": false,
+          "passed": false,
+          "prompt_sha256": "743119667f48f69226ae8fa96797229809a86c7809f6ee4f16e4620f1acfc6ca",
+          "provenance": "ported",
+          "reference_in_model_input": false,
+          "requested_model": "deepseek-flash",
+          "response_sha256": "4b9606034d36ea72ed0a940b0034a498013fe78e6216c8d11588ab6d83c00c77",
+          "returned_model": "deepseek-flash",
+          "source_revision": "f80edf880b88a57f5ba9b85ef0117ce5b93d1368f98226459bcb4cfc299baccd",
+          "status": "agent_episode",
+          "task_id": "macos-textedit-draft-001",
+          "task_kind": "desktop",
+          "task_protocol_hash": "ffb5a226877bf489278601cf5cd90974861ce0cd4f377e0c7762749ccc758b62",
+          "tasks_file_sha256": "75845a1d8ab16f288d4c8e5580e610328624af43f62a64c043922c3c2b6c5e4f",
+          "usage": {
+            "input_tokens": 16784,
+            "output_tokens": 2397,
+            "reasoning_tokens": 1864
+          }
+        }
+      ],
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 1,
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 16784,
+        "output_tokens": 2397,
+        "reasoning_tokens": 1864
+      }
+    }
+  ],
+  "note": "prompts, raw responses, extracted answers and credentials are not stored; hashes only",
+  "run_stamp": "20261031T033008",
+  "schema": "dynbench-run/v1"
+}

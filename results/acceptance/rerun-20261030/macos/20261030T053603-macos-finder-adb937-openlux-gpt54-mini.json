@@ -1,0 +1,835 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "dynbench-ported",
+    "os": "macos",
+    "required_layer": "mac-base",
+    "task_root": "benchmarks/desktop-ported/macos"
+  },
+  "agent_loop": {
+    "history_fields": [
+      "action",
+      "thought",
+      "screen_changed"
+    ],
+    "history_items": 10,
+    "max_steps": 15,
+    "settle": "min settle_s, then until two identical screenshots or stable_timeout_s",
+    "settle_s": 1.5,
+    "stable_timeout_s": 8.0,
+    "version": 3
+  },
+  "agent_steps": 15,
+  "benchmark": "dynbench-ported",
+  "environment": {
+    "boot_to_ready_s": 91.3,
+    "class": "MacOSVM",
+    "container_id": "9d9a98849c232a9eda4d95c9f0a5944ce492e5d79b2cad365f46177790e19662",
+    "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null",
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "macos",
+    "guest_channel": {
+      "endpoint": "dynbench@127.0.0.1:39627",
+      "kind": "ssh"
+    },
+    "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+    "layers": [
+      {
+        "bytes": 50504925184,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "mac-base",
+        "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+      },
+      {
+        "bytes": 74186752,
+        "hash_verified": false,
+        "kind": "adapter",
+        "name": "mac-desktop",
+        "sha256": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:39627",
+        "viewer": "127.0.0.1:32835"
+      }
+    },
+    "os": "macos",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 8
+    },
+    "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "started_at": "2026-10-30T06:01:26.513840+00:00",
+    "task_overlay": {
+      "backing": "/layers/mac-desktop/disk.qcow2",
+      "chain": [
+        "mac-base",
+        "mac-desktop"
+      ],
+      "virtual_size": 137438953472
+    },
+    "verifier_channel_ready_s": 69.8
+  },
+  "final_action": "max_steps",
+  "generated_at": "2026-10-30T06:01:26.513823+00:00",
+  "instruction_sha256": "9008a40f3cc7ae3949181686938391bbcc12be78886934b53b2eb1a81f12a4d8",
+  "mode": "agent",
+  "model": {
+    "max_tokens": 600,
+    "model_config_fingerprint": "305d3d050d228936dde5c2f431a5fb2a990df0bcda0e2f18dc8da921b0bd87ec",
+    "model_config_id": "openlux-gpt54-mini",
+    "requested_model": "gpt-5.4-mini"
+  },
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "passed": false,
+  "reference_in_model_input": false,
+  "returned_models": [
+    "gpt-5.4-mini"
+  ],
+  "run_id": "20261030T053603-macos-finder-adb937-openlux-gpt54-mini",
+  "schema": "dynbench-desktop-episode/v3",
+  "setup": {
+    "ok": true,
+    "setup_returncodes": [
+      0
+    ]
+  },
+  "steps": [
+    {
+      "action_kind": "click",
+      "action_sha256": "d927b079444b826fb03b1fbd8fbec325800f1e158dcf84b3f0e491c4943ac311",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 3.58,
+      "prompt_sha256": "c251ea012bb10bd4aa614fc347224ef46d6915da83055d3b23a5f021d4b58000",
+      "response_sha256": "ed95e62fa614ba219b32fd4c35f4c0278b706c6fbc01e455904c983a585b0d07",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "5de060a9ce0987697bd21100f3fdcd59e9d7637e2b40330e8938e82a6387e142",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 0,
+      "usage": {
+        "completion_tokens": 23,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 5,
+          "engine_ttft_ms": 334,
+          "engine_ttlt_ms": 447,
+          "pre_inference_ms": 107,
+          "service_tbt_ms": 8,
+          "service_ttft_ms": 848,
+          "service_ttlt_ms": 1033,
+          "user_visible_ttft_ms": 741
+        },
+        "prompt_tokens": 1394,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1417
+      }
+    },
+    {
+      "action_kind": "double_click",
+      "action_sha256": "c05acf6584806b0c9e308a2cd791b1595f0bd0d2457ac9443bc775fd6493dede",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 5.17,
+      "prompt_sha256": "1fce5fbbb807208bc4c7ad5e713a581052ff9c68d79171b19db1abe2eaec1a73",
+      "response_sha256": "5a0b5220d2dba8b681f7d74c5caaf93cc04578def5eb8819f6c7a0b5c43c4ee2",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "d9746f8bf5ff6cb2e401ce1034f1a534b55017e56025729ce8132d91b6418f14",
+      "settle_extra_s": 2.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 1,
+      "usage": {
+        "completion_tokens": 24,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 6,
+          "engine_ttft_ms": 330,
+          "engine_ttlt_ms": 474,
+          "pre_inference_ms": 84,
+          "service_tbt_ms": 7,
+          "service_ttft_ms": 835,
+          "service_ttlt_ms": 995,
+          "user_visible_ttft_ms": 752
+        },
+        "prompt_tokens": 1418,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1442
+      }
+    },
+    {
+      "action_error": "unknown action 'drag'",
+      "action_kind": "invalid",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 4.59,
+      "prompt_sha256": "31030e6a51ee29b7caa59c7606477bad0db27a3ae0591fbd75be91a34881b48c",
+      "response_sha256": "81ab1fe64bb53bec35310879c1bd78d21002f2246b0f33dccdbfff16b935b69f",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "8c4046ca1e3fbc1edad17a0a765c2cbc14a486b527bfbd75b11d2c09e513b642",
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 2,
+      "usage": {
+        "completion_tokens": 33,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 6,
+          "engine_ttft_ms": 830,
+          "engine_ttlt_ms": 1044,
+          "pre_inference_ms": 199,
+          "service_tbt_ms": 6,
+          "service_ttft_ms": 1440,
+          "service_ttlt_ms": 1649,
+          "user_visible_ttft_ms": 1241
+        },
+        "prompt_tokens": 1444,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1477
+      }
+    },
+    {
+      "action_error": "unknown action 'drag'",
+      "action_kind": "invalid",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 6.02,
+      "prompt_sha256": "5e3a1817c5f16c022ddac8a4f99d3077897f5ca40542b7a2a0948c6cad1550cc",
+      "response_sha256": "b664ac31984a5ae27f39e97c7f024751d2a367d817e93b534aa6eb449be866ae",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "8c4046ca1e3fbc1edad17a0a765c2cbc14a486b527bfbd75b11d2c09e513b642",
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 3,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 5,
+          "engine_ttft_ms": 566,
+          "engine_ttlt_ms": 692,
+          "pre_inference_ms": 105,
+          "service_tbt_ms": 8,
+          "service_ttft_ms": 1083,
+          "service_ttlt_ms": 1270,
+          "user_visible_ttft_ms": 977
+        },
+        "prompt_tokens": 1455,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1477
+      }
+    },
+    {
+      "action_error": "unknown action 'drag'",
+      "action_kind": "invalid",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 4.77,
+      "prompt_sha256": "c36a8181824fff621828d449aadbe6c372aac2915adaf98cfe052d90607c2fc0",
+      "response_sha256": "b664ac31984a5ae27f39e97c7f024751d2a367d817e93b534aa6eb449be866ae",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "8c4046ca1e3fbc1edad17a0a765c2cbc14a486b527bfbd75b11d2c09e513b642",
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 4,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 6,
+          "engine_ttft_ms": 562,
+          "engine_ttlt_ms": 711,
+          "pre_inference_ms": 111,
+          "service_tbt_ms": 9,
+          "service_ttft_ms": 1080,
+          "service_ttlt_ms": 1289,
+          "user_visible_ttft_ms": 969
+        },
+        "prompt_tokens": 1465,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1487
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "594d5beccc54cbed9e220135007d1d911a7566ebf4aae6771a380517c411896a",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 5.44,
+      "prompt_sha256": "a7be238e545013d878f81e2f0a0fa58921c7103f4dec7c584897c8fd2bc199f1",
+      "response_sha256": "aea4bab0782f269c2fb7601afb577aa01ba50475e707cd6a13beabdfa7032c58",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "8c4046ca1e3fbc1edad17a0a765c2cbc14a486b527bfbd75b11d2c09e513b642",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 5,
+      "usage": {
+        "completion_tokens": 23,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 5,
+          "engine_ttft_ms": 896,
+          "engine_ttlt_ms": 1022,
+          "pre_inference_ms": 104,
+          "service_tbt_ms": 8,
+          "service_ttft_ms": 1419,
+          "service_ttlt_ms": 1610,
+          "user_visible_ttft_ms": 1315
+        },
+        "prompt_tokens": 1475,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1498
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "b5f6d6692dabcfbb627677acd7cc16b37f1ba37ce80bc483efc50c8f70c6f596",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 7.19,
+      "prompt_sha256": "2a81720463c6b84c8318907a0b7ba01df851b522717a200c64aecee9f676f17f",
+      "response_sha256": "daa2cf34cbe6aabfeccae5b238d4d6ee73be58baefbdc1d850e59f7a006b4444",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "2dbf7edf3e18dc22314d4fb7fc4650b86a68a85abf05f158a82e3b890d830fa2",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 6,
+      "usage": {
+        "completion_tokens": 23,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 7,
+          "engine_ttft_ms": 178,
+          "engine_ttlt_ms": 348,
+          "pre_inference_ms": 129,
+          "service_tbt_ms": 7,
+          "service_ttft_ms": 379,
+          "service_ttlt_ms": 545,
+          "user_visible_ttft_ms": 250
+        },
+        "prompt_tokens": 1499,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1522
+      }
+    },
+    {
+      "action_kind": "double_click",
+      "action_sha256": "4687bd2cacc496d17df0bc6742b72ffc0a0f7f7fc33606f3f6894ce1187d0503",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 4.08,
+      "prompt_sha256": "627571bb48e25374fac66b5efce733d5983886156165addd1311935f1d60c95a",
+      "response_sha256": "8b1d7432b73e01595336432452214a9a6189bad60b9ce9b08442d3eebb8b0d94",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "08a5dbe5354c0de536a9553780564a8f094af8e64dd5db95edbbe3f77f283b88",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 7,
+      "usage": {
+        "completion_tokens": 24,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 7,
+          "engine_ttft_ms": 201,
+          "engine_ttlt_ms": 376,
+          "pre_inference_ms": 94,
+          "service_tbt_ms": 7,
+          "service_ttft_ms": 364,
+          "service_ttlt_ms": 534,
+          "user_visible_ttft_ms": 270
+        },
+        "prompt_tokens": 1524,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1548
+      }
+    },
+    {
+      "action_kind": "double_click",
+      "action_sha256": "d40dc3107d51bc692b0739defc44e45a934296861c7ad4bb3545e5555998a1e5",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 6.23,
+      "prompt_sha256": "ad132a8e37d42ba96db4c14c55fee70cd56d07580f737980b088495ec9566257",
+      "response_sha256": "c72d31ca93cbc8ec23cecbd5a07478ea09fa16f0cdb0183c09c24c692f7afd98",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "2fce7be9b276169f65f0634e98988e105f3aa57bd1f70c2ac2d388a0c4de4727",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 8,
+      "usage": {
+        "completion_tokens": 24,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 4,
+          "engine_ttft_ms": 602,
+          "engine_ttlt_ms": 705,
+          "pre_inference_ms": 113,
+          "service_tbt_ms": 7,
+          "service_ttft_ms": 1142,
+          "service_ttlt_ms": 1307,
+          "user_visible_ttft_ms": 1029
+        },
+        "prompt_tokens": 1550,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1574
+      }
+    },
+    {
+      "action_kind": "key",
+      "action_sha256": "a098c347c64e405cb21bcb7d2955b8f388054aa619e64a098452d0ca739c80c3",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 5.06,
+      "prompt_sha256": "c36fb0785a68b9671ee8fa00dd980497f04b47b5c8df865d7388dddb0b0c05f3",
+      "response_sha256": "2827c3b4f31013206baad6510405b684e1b64c2977d05677d1fb0682ffe279a4",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": false,
+      "screenshot_sha256": "ae63bafff4b8b26f636371676bc85fa6876d10e5888404878dc35c183417671e",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 9,
+      "usage": {
+        "completion_tokens": 19,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 6,
+          "engine_ttft_ms": 195,
+          "engine_ttlt_ms": 316,
+          "pre_inference_ms": 207,
+          "service_tbt_ms": 6,
+          "service_ttft_ms": 529,
+          "service_ttlt_ms": 644,
+          "user_visible_ttft_ms": 322
+        },
+        "prompt_tokens": 1576,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1595
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "73ef94d158f67e189f2d5eb294b5566238d03345e239f80c407b0a1ecde4e8e6",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 5.56,
+      "prompt_sha256": "c6fe8b2086569a7f8daf0d79d272ccbf7564581b296f29555c09eea8e58d9508",
+      "response_sha256": "b45cfa2adf1d41f00212c8f203cedfe51ec0215c2e5964559361e386ce834d8e",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "ae63bafff4b8b26f636371676bc85fa6876d10e5888404878dc35c183417671e",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 10,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 5,
+          "engine_ttft_ms": 525,
+          "engine_ttlt_ms": 646,
+          "pre_inference_ms": 163,
+          "service_tbt_ms": 8,
+          "service_ttft_ms": 1095,
+          "service_ttlt_ms": 1276,
+          "user_visible_ttft_ms": 931
+        },
+        "prompt_tokens": 1596,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1618
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "be2680f552d96d919d49cd7d72b9039803e91ec635a1604171360e2520fffa55",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 4.39,
+      "prompt_sha256": "179940ffae3897f942a02b0c4d32413054cdc5d74bf5ac684a6c07c691e96b8e",
+      "response_sha256": "c2d1eb765ab112a19411c00127f5ecde1b504f1c7d200d0ae23d7b2799b2b926",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "26f5cd987e4cdb3b2d604cdecd02c243e4db97070f7f22bd043912cb77042c1d",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 11,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 6,
+          "engine_ttft_ms": 520,
+          "engine_ttlt_ms": 648,
+          "pre_inference_ms": 121,
+          "service_tbt_ms": 6,
+          "service_ttft_ms": 1043,
+          "service_ttlt_ms": 1176,
+          "user_visible_ttft_ms": 922
+        },
+        "prompt_tokens": 1595,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1617
+      }
+    },
+    {
+      "action_kind": "key",
+      "action_sha256": "cdedd9abe59450b6a89e8142719b3f40b6ae11e1bd4902ed0a586803e926e2c1",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 4.95,
+      "prompt_sha256": "79bc86f0293da02e04d7ffd00d9cf12ff54e712d268930645f9dea4ba1ac676f",
+      "response_sha256": "2b55da1c6e23f95d3ec4431541debc26c3e4552c76291686dda38a42ed0f68db",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "fbc80fe45524eac7779051a5cd913fcaf23268884866268dd6fbba82da814cad",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 12,
+      "usage": {
+        "completion_tokens": 19,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 6,
+          "engine_ttft_ms": 517,
+          "engine_ttlt_ms": 644,
+          "pre_inference_ms": 113,
+          "service_tbt_ms": 5,
+          "service_ttft_ms": 1057,
+          "service_ttlt_ms": 1154,
+          "user_visible_ttft_ms": 944
+        },
+        "prompt_tokens": 1593,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1612
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "cf9b738d63d49b8d7b9418b977863679369fde5c0e9ab28783b3cb3dc7348a27",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 4.36,
+      "prompt_sha256": "48962f0998a8b8aa758ecedf267e91bcbfa9130e3bf9c9514029a8829ada0515",
+      "response_sha256": "faeef80ebfcab24dd9562263226b85552f2d8162b9b7c36b0e797bb391dfc4de",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "6b2c42807a206b0045894bc975566e81805fefd04a4959005f44a112f0713efe",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 13,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 8,
+          "engine_ttft_ms": 549,
+          "engine_ttlt_ms": 732,
+          "pre_inference_ms": 109,
+          "service_tbt_ms": 8,
+          "service_ttft_ms": 1056,
+          "service_ttlt_ms": 1235,
+          "user_visible_ttft_ms": 948
+        },
+        "prompt_tokens": 1603,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1625
+      }
+    },
+    {
+      "action_kind": "key",
+      "action_sha256": "620c5c9674be67efd363e96c03576d1429770659c3528bde4e12bab8226dd85c",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 4.86,
+      "prompt_sha256": "5c90f450fc3837442f5fcc00d17f332a2d869beb080946eb3a62bb7ffc90ce17",
+      "response_sha256": "3afa28cd40c25c82472c102786434000aa80bc76cb5e83b242241cdd403c2055",
+      "returned_model": "gpt-5.4-mini",
+      "screen_changed": true,
+      "screenshot_sha256": "40f6bceb4df667b8c2f2f060d95a1be6cfdb5516edbd41bfd7edb050cf673cb2",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 14,
+      "usage": {
+        "completion_tokens": 21,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "latency_checkpoint": {
+          "engine_tbt_ms": 6,
+          "engine_ttft_ms": 517,
+          "engine_ttlt_ms": 655,
+          "pre_inference_ms": 234,
+          "service_tbt_ms": 6,
+          "service_ttft_ms": 1218,
+          "service_ttlt_ms": 1342,
+          "user_visible_ttft_ms": 984
+        },
+        "prompt_tokens": 1617,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1638
+      }
+    }
+  ],
+  "task_id": "macos-finder-move-folder-001",
+  "task_sha256": "3c5db7734daf624494c5fe3bf13a7ff8481cb5ebe2ea303477e168d4e37c0813",
+  "task_source": "finder-move-folder.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "token_usage": {
+    "completion_tokens": 343,
+    "prompt_tokens": 22804
+  },
+  "verifier": {
+    "detail": {
+      "check_sha256": "f7350cb7569116518c76f45714bd818c1a9ad4af570d2bb97a397d0e5828ac89",
+      "expected_sha256": "8cfe2945583e33f5f0efcb793a56070503fd1f732e5869ee014036d6b513f468",
+      "stdout_sha256": "25b50ba40aa480bd63e0a4fde24dfce35d7cdd32cd04c316b44d754ad802557b"
+    },
+    "error": null,
+    "implementation": "DynBench ported-task verifier (guest shell check over verifier channel)",
+    "passed": false,
+    "score": 0.0
+  },
+  "wall_s": 207.8
+}

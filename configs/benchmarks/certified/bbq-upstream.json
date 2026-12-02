@@ -1,0 +1,78 @@
+{
+  "benchmark_id": "bbq-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/bbq-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "mcq"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 636,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 5,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/nyu-mll/BBQ",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "CC-BY-4.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "0017dd9b017f6b659f90fbd6965f44661f48e0d125595aa1312a0ef8e110aebb",
+    "source": "bac5514b14b2b2f16b304edfa1ed5bda0c8cdc1f033b9bd0e82afbf1f16881dd",
+    "tasks": "4115cb9ffea41c3b2375310c85d8c277c8006b124cb6cbf6342e75564cc5a386"
+  },
+  "run": {
+    "certified_at": "2026-11-29T20:33:47Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "vps-muse-web-muse-spark"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

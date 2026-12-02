@@ -1,0 +1,38 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "terminal-bench-upstream",
+    "task_kind": "terminal",
+    "provenance": "upstream",
+    "source": "benchmarks/terminal-bench-upstream/source.json",
+    "tasks": "benchmarks/terminal-bench-upstream/tasks.jsonl",
+    "upstream_repo": "https://github.com/laude-institute/terminal-bench",
+    "upstream_commit": "d28711d0da2675d0bb1d56de45ae5df6082438a3",
+    "upstream_checkout": ".local/upstream/terminal-bench",
+    "base_image_pins": {
+      "ghcr.io/laude-institute/t-bench/python-3-13:20250620": "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5",
+      "ghcr.io/laude-institute/t-bench/ubuntu-24-04:20250624": "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+    },
+    "pytest_wheels_dir": ".local/toolchains/pytest-8.4.1/wheels",
+    "pytest_wheels": {
+      "pytest-8.4.1-py3-none-any.whl": "539c70ba6fcead8e78eebbf1115e8b589e7565830d7d006a8723f19ac8a0afb7",
+      "pluggy-1.7.0-py3-none-any.whl": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+      "iniconfig-2.3.1-py3-none-any.whl": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+      "packaging-26.3-py3-none-any.whl": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c",
+      "pygments-2.21.0-py3-none-any.whl": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+    },
+    "default_limit": 22,
+    "tags": [
+      "upstream",
+      "terminal",
+      "agentic"
+    ]
+  },
+  "upstream": {
+    "family": "terminal-bench",
+    "location": "git+https://github.com/laude-institute/terminal-bench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

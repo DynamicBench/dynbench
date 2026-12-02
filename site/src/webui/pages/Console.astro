@@ -1,0 +1,17 @@
+---
+import WebPage from '../../layouts/WebPage.astro';
+import { ui, type Lang } from '../../i18n/ui';
+import { Shell } from '../Shell';
+import { ConsolePage } from '../console/ConsolePage';
+import { pageBootstrap } from '../bootstrap';
+
+// Loads split JSON feeds dynamically: static `data/*.json` on GitHub Pages, or live `/api/*` under `dynbench console`.
+const { lang } = Astro.props as { lang: Lang };
+const boot = pageBootstrap(lang, import.meta.env.BASE_URL);
+---
+
+<WebPage lang={lang} path="console/" title={ui[lang].console.title}>
+	<Shell client:load page="console" repo={boot.repo} lang={lang} wide>
+		<ConsolePage client:load boot={boot} />
+	</Shell>
+</WebPage>

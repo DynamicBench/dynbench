@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelResponse",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string"
+    },
+    "returned_model": {
+      "type": "string"
+    },
+    "usage": {
+      "type": "object"
+    },
+    "finish_reason": {
+      "type": "string"
+    },
+    "routed_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "http_requests": {
+      "type": "integer"
+    },
+    "served_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cache_hit": {
+      "type": "boolean"
+    },
+    "tool_calls": {}
+  },
+  "required": [
+    "text",
+    "returned_model",
+    "usage"
+  ],
+  "additionalProperties": false
+}

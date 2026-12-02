@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "swe-gym-upstream",
+  "location": "hf://datasets/SWE-Gym/SWE-Gym",
+  "revision": "bb94ed9e39bbeb96a7fcbfb533b80f25a7fd59cb",
+  "license": "MIT",
+  "asset_file": "data/train-00000-of-00001.parquet",
+  "asset_sha256": "60569cea74bb281f7a5579467436a2bc1932c6e0c5f2f7fa0d084392abd9ad97",
+  "tasks_count": 1,
+  "tasks_sha256": "00e6dd4fab1e981241c101c6d8631099f40a958c7926a9c79b221eccf4022ee0",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

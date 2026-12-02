@@ -1,0 +1,52 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "aime2026-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/aime2026-upstream/source.json",
+    "tasks": "benchmarks/aime2026-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "math",
+      "text",
+      "non-commercial",
+      "2026"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/MathArena/aime_2026@d61f486805306e6e6b5913504c07763a99e1b112/data/train-00000-of-00001.parquet",
+          "sha256": "ae72853349a46c5f08666feb42db2d09fb4ac4fd4768c726b29702df21c7768e"
+        }
+      },
+      "inputs": {
+        "template": "Solve the math competition problem. Put your final integer answer inside \\boxed{{...}}.\n\n{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "match": {
+              "problem_idx": "payload.problem_idx"
+            },
+            "column": "problem",
+            "sha256": "reference.sha256.question"
+          }
+        }
+      },
+      "answer": {
+        "extract": "boxed"
+      },
+      "grader": {
+        "type": "expr"
+      }
+    }
+  },
+  "upstream": {
+    "family": "aime",
+    "location": "hf://datasets/MathArena/aime_2026",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-SA-4.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "hwe-bench-upstream",
+  "location": "hf://datasets/henryen/hwe-bench",
+  "revision": "ef3f000af6abdb4a8b4ba6292069694f4d17f14d",
+  "license": "Apache-2.0",
+  "asset_file": "chipsalliance__rocket-chip.jsonl",
+  "asset_sha256": "895c0c168669146db6089e28c42f80732af8e04dec39535fb8ef3d0761d684d4",
+  "tasks_count": 1,
+  "tasks_sha256": "94905533074dd7e862dfc18090801b50d7de64c8848b29e40e7cf1fae3c6e4a2",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

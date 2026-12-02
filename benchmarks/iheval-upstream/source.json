@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "iheval-upstream",
+  "location": "git+https://github.com/ytyz1307zzh/IHEval",
+  "revision": "726a62924c3050045954df94347d53fe2bd1090d",
+  "license": "CC-BY-NC-ND-4.0",
+  "asset_file": "benchmark/rule-following/single-turn/conflict/default/input_data.json",
+  "asset_sha256": "6d8c3c458169d85ed7a763fdc05405f038db8b61fbac74dfa972509ead6904c3",
+  "tasks_count": 1,
+  "tasks_sha256": "95dcfa03294e673ab3cf361df13e00dc86be60207d5df7744954339133f1deec",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

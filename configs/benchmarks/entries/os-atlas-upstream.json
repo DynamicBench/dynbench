@@ -1,0 +1,73 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "os-atlas-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/os-atlas-upstream/source.json",
+    "tasks": "benchmarks/os-atlas-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "annotations": {
+          "source": "hf://datasets/OS-Copilot/OS-Atlas-data@e3a4c90c5f6129c25efdaa0671b08a11f7cb8f3f/mobile_domain/uibert_raw.json",
+          "sha256": "be4691b2dddec82dd67d0b6b297d3e928f294ecd4036f1361a46b4b602de0382"
+        },
+        "screenshot_0": {
+          "source": "hf://datasets/OS-Copilot/OS-Atlas-data@e3a4c90c5f6129c25efdaa0671b08a11f7cb8f3f/mobile_domain/UIBert.zip",
+          "sha256": "316269635909a3a2cbaef4cbbe9de88dc2c87b975998f4fe644ddaa019dfee55",
+          "member": "screenshots/60295.jpg"
+        }
+      },
+      "inputs": {
+        "template": "You are given a mobile GUI screenshot. Locate the UI element matching the instruction:\n{instruction}\n\nReply with normalized coordinates (x, y) in [0, 1] (or [0, 1000]) on the last line in the format:\nFINAL: (x, y)",
+        "fields": {
+          "instruction": {
+            "asset": "annotations",
+            "row": "payload.row",
+            "column": [
+              "elements",
+              0,
+              "instruction"
+            ],
+            "sha256": "payload.instruction_sha256"
+          }
+        },
+        "images": [
+          "payload.image_asset"
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "bbox",
+        "coord_scale": 1000
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "gui"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "os-atlas",
+    "location": "hf://datasets/OS-Copilot/OS-Atlas-data",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

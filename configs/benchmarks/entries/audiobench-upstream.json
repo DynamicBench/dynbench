@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "audiobench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/audiobench-upstream/source.json",
+    "tasks": "benchmarks/audiobench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/AudioLLMs/dream_tts_mcq_test@a495d7c2a1facf4eb27af6dfc4c3878de8828cf8/data/test-00000-of-00005.parquet",
+          "sha256": "82d5ae6e7f185960b2c2d83d68bd3da0a5892be83ec6abcff522306e028b8eae",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "Listen to the audio and answer the question.\n\nQuestion: {question}\nOptions:\n{choices}\n\nReply with the exact chosen option (including its letter prefix) on the last line in the format:\nFINAL: <option>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "instruction",
+            "sha256": "payload.question_sha256"
+          },
+          "choices": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "choices",
+            "sha256": "payload.choices_sha256"
+          }
+        },
+        "audio": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "context"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "audio"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "audio"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "audiobench",
+    "location": "hf://datasets/AudioLLMs/dream_tts_mcq_test",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

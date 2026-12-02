@@ -1,0 +1,81 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "longbench-v2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/longbench-v2-upstream/source.json",
+    "tasks": "benchmarks/longbench-v2-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/zai-org/LongBench-v2@95389f23d796d993c024b7fcfa72ffdcb52e849b/default/train/0000.parquet",
+          "sha256": "cee77345f57cd74e5ca43e643caef34115e4592f1d5a4051ffd164bdf3ab2c34",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "Context:\n{context}\n\nQuestion:\n{question}\n\nOptions:\nA. {opt_A}\nB. {opt_B}\nC. {opt_C}\nD. {opt_D}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "context": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "context"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "opt_A": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "choice_A"
+          },
+          "opt_B": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "choice_B"
+          },
+          "opt_C": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "choice_C"
+          },
+          "opt_D": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "choice_D"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "long-context",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "longbench-v2",
+    "location": "hf://datasets/zai-org/LongBench-v2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

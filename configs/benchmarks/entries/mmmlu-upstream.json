@@ -1,0 +1,73 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmmlu-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mmmlu-upstream/source.json",
+    "tasks": "benchmarks/mmmlu-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/openai/MMMLU@325a01dc3e173cac1578df94120499aaca2e2504/test/mmlu_ZH-CN.csv",
+          "sha256": "cb4354776463e0414597a4685588d72eb5cb6a1d79caf3efa0c9e0c2764786f1"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nOptions:\nA. {opt_A}\nB. {opt_B}\nC. {opt_C}\nD. {opt_D}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "Question",
+            "sha256": "payload.question_sha256"
+          },
+          "opt_A": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "A"
+          },
+          "opt_B": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "B"
+          },
+          "opt_C": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "C"
+          },
+          "opt_D": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "D"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "knowledge",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "mmmlu",
+    "location": "hf://datasets/openai/MMMLU",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

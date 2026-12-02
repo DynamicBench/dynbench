@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "deepresearch-bench-ii-upstream",
+  "location": "git+https://github.com/imlrz/DeepResearch-Bench-II",
+  "revision": "ca2d511449646318535fd88c00790f4e85f18a7f",
+  "license": "Apache-2.0",
+  "asset_file": "tasks_and_rubrics.jsonl",
+  "asset_sha256": "263aaabb8c279fb16cbe7c9499afe82d657a8ab3ccfb07ace084387e367d921a",
+  "tasks_count": 1,
+  "tasks_sha256": "ab71d42b1e3b10ec7101f978f5a6974d748de9d2b201d4e390097ca15e1b4273",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

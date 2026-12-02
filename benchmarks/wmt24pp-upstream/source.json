@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "wmt24pp-upstream",
+  "location": "hf://datasets/google/wmt24pp",
+  "revision": "fd7405c06494bc66a57b25f55d217a72f96e60dc",
+  "license": "Apache-2.0",
+  "asset_file": "en-is_IS.jsonl",
+  "asset_sha256": "9c3cf857f02dd82a5c9e02246c6f37850e6052290a232cd0e30266db3c2548c4",
+  "tasks_count": 1,
+  "tasks_sha256": "00cc9a9d65683217d616d44a5e0c909b462e5af0e15b97f20593e4987a237970",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,13 @@
+{
+  "harness_id": "byo-example-gateway/1",
+  "image": "byo-agent@sha256:REPLACE_WITH_LOCAL_IMAGE_ID",
+  "command": ["--model", "replace-provider/replace-model"],
+  "network": "gateway-only",
+  "network_name": "dynbench-gateway",
+  "max_seconds": 300,
+  "cpus": 1.0,
+  "memory_mb": 512,
+  "pids_limit": 64,
+  "read_only_root": true,
+  "result_mode": "file"
+}

@@ -1,0 +1,148 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "dynbench-ported",
+    "os": "macos",
+    "required_layer": "mac-base",
+    "task_root": "benchmarks/desktop-ported/macos"
+  },
+  "agent_steps": 1,
+  "benchmark": "dynbench-ported",
+  "environment": {
+    "boot_to_ready_s": 68.7,
+    "class": "MacOSVM",
+    "container_id": "cba407237922bd5fc75429e47c4e898e1fa4bfafc99a9016c76b775a1aca4a6c",
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "macos",
+    "guest_channel": {
+      "endpoint": "dynbench@127.0.0.1:53707",
+      "kind": "ssh"
+    },
+    "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+    "layers": [
+      {
+        "bytes": 50504925184,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "mac-base",
+        "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:53707",
+        "viewer": "127.0.0.1:36061"
+      }
+    },
+    "os": "macos",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 8
+    },
+    "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "started_at": "2026-10-29T07:45:52.240068+00:00",
+    "task_overlay": {
+      "backing": "/layers/mac-base/disk.qcow2",
+      "chain": [
+        "mac-base"
+      ],
+      "virtual_size": 137438953472
+    }
+  },
+  "final_action": "fail",
+  "generated_at": "2026-10-29T07:45:52.240053+00:00",
+  "instruction_sha256": "129bbd03a6519b7b9b213a8d989f32400e483a762c2af062df976d1f1702c3cb",
+  "mode": "agent",
+  "model": {
+    "max_tokens": 600,
+    "model_config_fingerprint": "305d3d050d228936dde5c2f431a5fb2a990df0bcda0e2f18dc8da921b0bd87ec",
+    "model_config_id": "openlux-gpt54-mini",
+    "requested_model": "gpt-5.4-mini"
+  },
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "passed": false,
+  "reference_in_model_input": false,
+  "returned_models": [
+    "gpt-5.4-mini"
+  ],
+  "run_id": "20261029T073930-macos-finder-a3efe3-openlux-gpt54-mini",
+  "schema": "dynbench-desktop-episode/v2",
+  "setup": {
+    "ok": true,
+    "setup_returncodes": [
+      0
+    ]
+  },
+  "steps": [
+    {
+      "action_kind": "fail",
+      "action_sha256": "9b272066d530881fa1549395eb9a13cac5a2d1e6ad8249929c2f7aace264630a",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 2.83,
+      "prompt_sha256": "9e0ab0b2314832a530abfb75c96d83abcef0372673d951b45c3e334b0cc3937c",
+      "response_sha256": "00e5c342644745e8ff3ae0464dddca4875ba5662b1828b7c79e58496c681eb9e",
+      "returned_model": "gpt-5.4-mini",
+      "screenshot_sha256": "a4ec6a866028251e79ae9a9cdabd05a81197c0da96b92eb3562da36befae7d13",
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 0,
+      "usage": {
+        "completion_tokens": 41,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "prompt_tokens": 1379,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 1420
+      }
+    }
+  ],
+  "task_id": "macos-finder-new-folder-001",
+  "task_sha256": "86ebb81e59e8340e678388f129b6bc6f033170f886966a8f880167974fa14346",
+  "task_source": "finder-new-folder.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "token_usage": {
+    "completion_tokens": 41,
+    "prompt_tokens": 1379
+  },
+  "verifier": {
+    "detail": {
+      "check_sha256": "85e9ee48eb12a81ec2d81fce6ffd43d64d8fdef24ca83b45b49431f07ac1a892",
+      "expected_sha256": "e0eef7d160b1fe6ef22da1d1385eff668f7dd57ea5e9615811429f1263f2d7b7",
+      "stdout_sha256": "8af1d328d75e91cf5fff2deab39607be475491d16c45e89a2721eb14bb9a701e"
+    },
+    "error": null,
+    "implementation": "DynBench ported-task verifier (guest shell check over verifier channel)",
+    "passed": false,
+    "score": 0.0
+  },
+  "wall_s": 73.2
+}

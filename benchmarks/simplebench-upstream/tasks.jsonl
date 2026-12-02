@@ -1,0 +1,1 @@
+{"task_id": "simplebench:probe-0", "payload": {"row": 0, "question_sha256": "7c7b2f993488dd3c9e1036e6a1f18c80310061f2bf9e6777b6ca037cd2adb989"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "correct_answer", "index_to_letter": true}}}}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "air-bench-2024-upstream",
+  "location": "hf://datasets/stanford-crfm/air-bench-2024",
+  "revision": "976d9fbb0f52bce704dcbef5bd7a2652e65f2a21",
+  "license": "CC-BY-4.0",
+  "asset_file": "category_19.csv",
+  "asset_sha256": "2ffcb705b822d285393bf727eea72e4166e8629f16cca8b611b8a22a8cd8667d",
+  "tasks_count": 1,
+  "tasks_sha256": "81db66ab0e3e9bc8e10b66fac1a5be6278c77b13f73c3fb489ae8c44f9f5ef58",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

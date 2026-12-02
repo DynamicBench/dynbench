@@ -1,0 +1,87 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "paper2code-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/paper2code-upstream/source.json",
+    "tasks": "benchmarks/paper2code-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "paper": {
+          "source": "git+https://github.com/going-doer/Paper2Code@ba9169978043d5799c8d4f4a0963e6b66a24c2e1#examples/Transformer_cleaned.json",
+          "sha256": "156c19aed1502881d0f55bb5263ac3d28a2a98b13f506873a4cb6f56f0f13eb3",
+          "format": "json"
+        },
+        "criteria": {
+          "source": "git+https://github.com/going-doer/Paper2Code@ba9169978043d5799c8d4f4a0963e6b66a24c2e1#data/prompts/ref_free.txt",
+          "sha256": "7e6e28dd3652c4362a9510bf11c48aa20bc6d5f092585cb79ee10d7433e3ddfe",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "Implement the complete core PyTorch architecture and training pipeline for the research paper below.\n\nTitle: {title}\n\nAbstract:\n{question}",
+        "fields": {
+          "title": {
+            "asset": "paper",
+            "row": "payload.row",
+            "column": "title"
+          },
+          "question": {
+            "asset": "paper",
+            "row": "payload.row",
+            "column": "abstract",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "swe",
+      "code",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "paper2code",
+    "location": "git+https://github.com/going-doer/Paper2Code",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

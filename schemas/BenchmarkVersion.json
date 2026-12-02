@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BenchmarkVersion",
+  "type": "object",
+  "properties": {
+    "benchmark_id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string"
+    },
+    "assets": {
+      "type": "object"
+    },
+    "components": {
+      "type": "object"
+    },
+    "source_status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "benchmark_id",
+    "revision",
+    "assets"
+  ],
+  "additionalProperties": false
+}

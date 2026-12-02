@@ -1,0 +1,16 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmlu_pro",
+    "task_kind": "mcq",
+    "provenance": "authored-fixture",
+    "tasks": "benchmarks/mmlu-pro-mini/tasks.jsonl",
+    "revision": "pilot-v1",
+    "tags": [
+      "pilot",
+      "default",
+      "text"
+    ]
+  },
+  "upstream": null
+}

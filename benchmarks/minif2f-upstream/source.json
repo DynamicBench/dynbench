@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "minif2f-upstream",
+  "location": "hf://datasets/cat-searcher/minif2f-lean4",
+  "revision": "70a1249ce240667f6bcdd1ccd62f847f0e065d57",
+  "license": "MIT",
+  "asset_file": "test.jsonl",
+  "asset_sha256": "5eedbd2c3268cd84072f9fa496aa166c69987bf54b0f982d979f3c2ac4331dd4",
+  "probe_mode": "t0-ondemand-hash-pinned",
+  "tasks_count": 1,
+  "tasks_sha256": "8fadc398dc11f7e2beae268358c9cdf507df0bbb3dc4f71d46a6277cbab9c856"
+}

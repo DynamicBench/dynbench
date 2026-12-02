@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "agentif-upstream",
+  "location": "hf://datasets/THU-KEG/AgentIF",
+  "revision": "12b1a83628d5de6947cb1a3ed5877e609e503f3e",
+  "license": "CC-BY-4.0",
+  "asset_file": "eval.json",
+  "asset_sha256": "bab4bb092a338bc27743075c4975c4d4114288319da993a6ba51bec690e47361",
+  "tasks_count": 1,
+  "tasks_sha256": "d70db8f8f72c27f1297cc9bd121df77f9f9c6c8dd7335cb62389c2cc3a5dc661",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

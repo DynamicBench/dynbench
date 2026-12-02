@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "kernelbench-upstream",
+  "location": "hf://datasets/ScalingIntelligence/KernelBench",
+  "revision": "ca1464e5d4723fd14f87b8e68306aaa1fe66b81b",
+  "license": "none-declared",
+  "asset_file": "data/level_1-00000-of-00001.parquet",
+  "asset_sha256": "6e41d7c9ea4035d5b2dcc482a3c557f1b9322075388d26f8cc30d6231f996639",
+  "probe_mode": "t0-kernel-opt-ondemand",
+  "tasks_count": 1,
+  "tasks_sha256": "e5d6a7d8bf3ae3874621b002af7f52144f8fa20f87ec5dd3a97506d0a8fafec4"
+}

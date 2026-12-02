@@ -1,0 +1,536 @@
+{
+  "agent_steps": 18,
+  "final_action": "done",
+  "instruction_sha256": "5d2d7c6edc97ce66e3aaa6168edc00f9f12b5b702c60f01cf501922d2004a5fb",
+  "mode": "agent",
+  "model_config_fingerprint": "f2316c283f49ccfd4d54845fb73142a585877131f00a4b7a76f28fa8ee0b0577",
+  "model_config_id": "openlux-sonnet46",
+  "observation": "screenshot only",
+  "passed": true,
+  "requested_model": "claude-sonnet-4-6",
+  "reset_exit": 0,
+  "schema": "dynbench-qmp-gui-episode/v1",
+  "steps": [
+    {
+      "action_kind": "key",
+      "action_sha256": "999cc862d190c78008451dde94305df390035bed698cd5252106e43fd864602f",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 6.15,
+      "prompt_sha256": "b3d2ce8b433c405a6699fff803d00a42c5d3872b028b190612d1aed245d4db7f",
+      "response_sha256": "8ab8afa742bce89d4141c7837ed09024e97806d7b08dfbd744dfd05ce7a5e253",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "e337bd7d13ed574e5779e73709961c754098928c07ae421918bf162b46608719",
+      "step": 0,
+      "usage": {
+        "completion_tokens": 72,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 496,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 568
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "1471cdeaebb1f63d0ecfae34ec9b2c9f9a5f4e690fb8fd477b3ea4336d0efea7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 4.47,
+      "prompt_sha256": "ebbb1c8a99abf0646057086f758b0fb8cb4ab7832d04d0eaaa9f8b3d6d57a8b7",
+      "response_sha256": "f8379c1a5acebe1b4ec7d510c44d61868a6764f120784fb0ebbede923751d307",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "d0697bcbb84f33e9594a88e3daa2d5a1afdb1dae55762a89edada538b5a2db93",
+      "step": 1,
+      "usage": {
+        "completion_tokens": 60,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 515,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 575
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "7ee403498f1354b5d927a2afbb3819cf29367ccb5bc683b96c8fe21de5da3ff8",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 4.5,
+      "prompt_sha256": "59a1038a66b90f0a098ab4a2237c6ba831e1bd503d29b29ea001939b36aeecd4",
+      "response_sha256": "e610040f0880788c5568747bed5d152917105880a77092ea44f858759ed9c1ae",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "58f73fad7b4cd1ea4348be01c7637e6688a61085cd59cc933418e12dfe1bebff",
+      "step": 2,
+      "usage": {
+        "completion_tokens": 118,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 581,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 699
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "8faf6a3bf2b38c1b6b3b81208c1e5cf3043e61238c2950cad07394fdc68db78b",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 4.92,
+      "prompt_sha256": "96199bc0c6326b9e9990559ee1f1413b88f14b0c10c0b113d8e8eb111b0e10cf",
+      "response_sha256": "4f8707cddc4989155a500ea7949b7d50812d328b8089709b77921bc361058db0",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "cdad19bdb8fdf9c923d242e06b42e771a993b8c33f929ac76254e9995562c14f",
+      "step": 3,
+      "usage": {
+        "completion_tokens": 103,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1215,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1318
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "ad9da27a8272ca664b23a390331c016f4964550e080d52851f3fc133c9aa9cf7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 4.66,
+      "prompt_sha256": "987845be28fa62e3fdb2b5304b2cc48f76914209a361bc952eddbb011240e72e",
+      "response_sha256": "48dbbebc138ac5e62bf3fb4750e35bd9bfccb7c367a727f0ae6b3728c95c5cc3",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "5d9956a8b104fb777680fd9a147bfc053f04db6ff5a66f940af943d9ce201e4b",
+      "step": 4,
+      "usage": {
+        "completion_tokens": 103,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1269,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1372
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "8a0afc8e1d6b0950514758976bcb06147b99448edda191032e2d25ffce318044",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 11.13,
+      "prompt_sha256": "39bdaad41a45f6b7252e6e803f41041f4a838ddc7c4804d7444f12d548f06e6f",
+      "response_sha256": "0fc58d7c5643fd381bb536093b32a9321cb90a9bc2ea2e291d47e958deab673e",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "4e2ee71009743fb6f25f8f580c07975ba489b1d2b1a42960b0366c93cfc029be",
+      "step": 5,
+      "usage": {
+        "completion_tokens": 105,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1327,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1432
+      }
+    },
+    {
+      "action_kind": "key",
+      "action_sha256": "8d685f5789a8660b979dc1cdfdbf32cb437a335e691a06b78d1ce3e2eb4a34b1",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 7.87,
+      "prompt_sha256": "9fc4750d9e22f5dc5cf59aa65b9b9adf6c0596ac383523207d477f28d821bbf9",
+      "response_sha256": "2d899427f7e86c7e49c949e7d9f835d8177a84a7157e7ff70d9d1f620d4173c5",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "24a9e5fda731fae5f7d92cf601ae54c300deaff895a2c37c1d0b499adc5fa4f4",
+      "step": 6,
+      "usage": {
+        "completion_tokens": 93,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 696,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 789
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "36407bdb4fc630d3f9c1558f02ce087e44c3e9d10019fc0816c2c9b7f77699a7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 5.32,
+      "prompt_sha256": "29fc9c1bd58e3e648722f7d05d48a6efa9999be63ad8b36235d4c518af127176",
+      "response_sha256": "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "67c5d5d4eace73301bfaf6a4bb3fed81fd74e00404b04baad25bae200e47240a",
+      "step": 7,
+      "usage": {
+        "completion_tokens": 147,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1443,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1590
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "36407bdb4fc630d3f9c1558f02ce087e44c3e9d10019fc0816c2c9b7f77699a7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 8.3,
+      "prompt_sha256": "6ed8f5d282ed48a66e813631376e6448770f1a63399cf25fc65db2d76250e6ba",
+      "response_sha256": "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "67c5d5d4eace73301bfaf6a4bb3fed81fd74e00404b04baad25bae200e47240a",
+      "step": 8,
+      "usage": {
+        "completion_tokens": 97,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 742,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 839
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "36407bdb4fc630d3f9c1558f02ce087e44c3e9d10019fc0816c2c9b7f77699a7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 5.17,
+      "prompt_sha256": "06a3b69400ec656869ccf36dfebaffb12eeea2343a58abaa18e76dea6c60eeb3",
+      "response_sha256": "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "67c5d5d4eace73301bfaf6a4bb3fed81fd74e00404b04baad25bae200e47240a",
+      "step": 9,
+      "usage": {
+        "completion_tokens": 147,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1476,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1623
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "36407bdb4fc630d3f9c1558f02ce087e44c3e9d10019fc0816c2c9b7f77699a7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 4.69,
+      "prompt_sha256": "38a26e0ff8ede16c2b7d3c4affd1e2546104cf9be40b01604b8f424638ccf8e2",
+      "response_sha256": "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "67c5d5d4eace73301bfaf6a4bb3fed81fd74e00404b04baad25bae200e47240a",
+      "step": 10,
+      "usage": {
+        "completion_tokens": 147,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1463,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1610
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "36407bdb4fc630d3f9c1558f02ce087e44c3e9d10019fc0816c2c9b7f77699a7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 5.2,
+      "prompt_sha256": "ce47d40d67b8dbfd609a047ffebe077f494e88b95d47bd19b18298424c262819",
+      "response_sha256": "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "67c5d5d4eace73301bfaf6a4bb3fed81fd74e00404b04baad25bae200e47240a",
+      "step": 11,
+      "usage": {
+        "completion_tokens": 97,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 727,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 824
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "006bd18842058301c4e38af39c456db988d034f8db1d6d98ffff4848f4febd15",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 6.86,
+      "prompt_sha256": "68b9ca720c2f8d10a52dd62b04edbe37c526caf1c915aa976739501b9ee8423f",
+      "response_sha256": "8fcb14cfec238433746cdb2b4021cd103acdca11528566b58ff3afcd809eef1d",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "67c5d5d4eace73301bfaf6a4bb3fed81fd74e00404b04baad25bae200e47240a",
+      "step": 12,
+      "usage": {
+        "completion_tokens": 149,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1443,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1592
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "89bb983b2244e94a6e5a8e860f8d23834312aa01a762e3c93ce860dae89716af",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 11.26,
+      "prompt_sha256": "7d73b3f5ae9e6dfccd1c39964d5c9e68307216b94dc2af4b0d2e752bb489ac7a",
+      "response_sha256": "2747c9d5237cd1df40f8aa1767eb8ff9b499830acc11e2f962824939fbaf856d",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "67c5d5d4eace73301bfaf6a4bb3fed81fd74e00404b04baad25bae200e47240a",
+      "step": 13,
+      "usage": {
+        "completion_tokens": 93,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 732
+      }
+    },
+    {
+      "action_error": "ValueError",
+      "action_kind": "triple_click",
+      "action_sha256": "36407bdb4fc630d3f9c1558f02ce087e44c3e9d10019fc0816c2c9b7f77699a7",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 7.81,
+      "prompt_sha256": "6cfc2a632d9184bbb0fc881a0d0eaa7c88075b1fdc58230d56842f7efc752da9",
+      "response_sha256": "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "9f03a36ed51cf6c6b258652470d11cf2e1a63784c6f84077efdf3471f7f63697",
+      "step": 14,
+      "usage": {
+        "completion_tokens": 147,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1261,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1408
+      }
+    },
+    {
+      "action_kind": "type",
+      "action_sha256": "84a2092a774edd906d02776e542205a5b63bdaafa5a85a32fd10b2f19fa39323",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 17.82,
+      "prompt_sha256": "f50499905eb8323b8349d72d59a896d0e67c5025dc863a66a4e68daa5793857e",
+      "response_sha256": "6426e289c5dbe6921e54cdbb8dfceefd0612c4bf0a82f9938743ed63d4efea1e",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "9f03a36ed51cf6c6b258652470d11cf2e1a63784c6f84077efdf3471f7f63697",
+      "step": 15,
+      "usage": {
+        "completion_tokens": 35,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1476,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1511
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "1c548bd58e1596f73504877c268916b09cb8659b2123e071c5f66f74a15046d8",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 8.39,
+      "prompt_sha256": "8234daa3b4ee0b624d0ed7e1093ee2c6d6da842caa45b80beba0651882a96bc5",
+      "response_sha256": "d4973debb4d11a5271afffde8c788c145f14c334fdde6725e2d8fc0e041d2af2",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "a06d2edaf4394d395777831a64200db352b1ef68c4b0622202c7a1c0ffe37ddf",
+      "step": 16,
+      "usage": {
+        "completion_tokens": 141,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1265,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1406
+      }
+    },
+    {
+      "action_kind": "done",
+      "action_sha256": "2ad42f67643527807a9f88710158c3feaad6d8cbe7bd58d776f83f53d7582397",
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_s": 4.92,
+      "prompt_sha256": "c200a2e264b76dc3e441854a09ed2855c55c2bd02b7519974215594bf60700ab",
+      "response_sha256": "3000ded6b3d703dabd1c7080467fddfed4c0befd581a41529b3443d78a01b787",
+      "returned_model": "claude-sonnet-4-6",
+      "screenshot_sha256": "40fe81b117108b9fb00f377d81907a9118e5ad0f3acd9088776083971ef694f2",
+      "step": 17,
+      "usage": {
+        "completion_tokens": 99,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 1273,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 1372
+      }
+    }
+  ],
+  "task_id": "macos-textedit-draft-001",
+  "task_sha256": "f836020dc38f2bdc4b7f0e90c0e6fcccabb67621f75f0df31dd0735af81e688c",
+  "verifier": {
+    "check": "exact_match(strip(~/Documents/draft.txt), 'This is a draft.')",
+    "content_matches": true,
+    "duration_s": 0.33,
+    "file_exists": true,
+    "passed": true
+  }
+}

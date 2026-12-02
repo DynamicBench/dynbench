@@ -1,0 +1,11 @@
+{
+  "asset_file": "data/L1.parquet",
+  "asset_sha256": "dbaf8476812194920e405118cc5f4abc65035b79a4307b5ee88fb07666ceed48",
+  "benchmark_id": "sol-execbench-upstream",
+  "license": "other",
+  "location": "hf://datasets/nvidia/SOL-ExecBench",
+  "probe_mode": "t0-kernel-opt-ondemand",
+  "revision": "63699402f003496acc3af4eb534a5304a8ac1ea9",
+  "tasks_count": 1,
+  "tasks_sha256": "fd599261d8c8892fb051f51fbd7e0befc16332546b59c9380a7555bc7e7546cb"
+}

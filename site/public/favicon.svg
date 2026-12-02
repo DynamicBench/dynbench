@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="db-slate" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D5278"/>
+      <stop offset="100%" stop-color="#1D3854"/>
+    </linearGradient>
+    <linearGradient id="db-coral" x1="34" y1="8" x2="56" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D46458"/>
+      <stop offset="100%" stop-color="#B34A4F"/>
+    </linearGradient>
+  </defs>
+  <!-- 2x2 modular benchmark matrix evolved from legacy icon: works cleanly on light & dark at 16px..64px -->
+  <rect x="7" y="7" width="22" height="22" rx="6.5" fill="url(#db-slate)"/>
+  <rect x="35" y="7" width="22" height="22" rx="6.5" fill="url(#db-coral)"/>
+  <rect x="7" y="35" width="22" height="22" rx="6.5" fill="url(#db-slate)"/>
+  <rect x="35" y="35" width="22" height="22" rx="6.5" fill="#1D7274" fill-opacity="0.92"/>
+  <!-- Precision diagonal injection conduit bridging bottom-left node to active coral node -->
+  <path d="M18 46L46 18" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M18 46L46 18" stroke="url(#db-coral)" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Calibrated node ports -->
+  <circle cx="18" cy="18" r="4" fill="#FFFFFF" fill-opacity="0.92"/>
+  <circle cx="18" cy="46" r="4.5" fill="#FFFFFF"/>
+  <circle cx="46" cy="18" r="4.5" fill="#FFFFFF"/>
+  <circle cx="46" cy="46" r="3.6" fill="#FFFFFF" fill-opacity="0.35"/>
+</svg>

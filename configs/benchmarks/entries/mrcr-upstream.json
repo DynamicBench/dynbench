@@ -1,0 +1,57 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mrcr-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mrcr-upstream/source.json",
+    "tasks": "benchmarks/mrcr-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/openai/mrcr@f4c69fae7cf81f7ca26b9fee34b392a50f6b8a1d/2needle/2needle_0.parquet",
+          "sha256": "1c297b254bf64a31856b74918cd7db889a214503e0b67daa834e84f20df6aa93",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "similarity",
+        "threshold": 0.9
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "long-context",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "mrcr",
+    "location": "hf://datasets/openai/mrcr",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

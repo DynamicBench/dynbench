@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "aa-lcr-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/aa-lcr-upstream/source.json",
+    "tasks": "benchmarks/aa-lcr-upstream/tasks.jsonl",
+    "default_limit": 2,
+    "composition": {
+      "inputs": {
+        "template": "BEGIN INPUT DOCUMENTS\nDOCUMENT 0: {doc0}\nDOCUMENT 1: {doc1}\nDOCUMENT 2: {doc2}\nDOCUMENT 3: {doc3}\nDOCUMENT 4: {doc4}\nDOCUMENT 5: {doc5}\nDOCUMENT 6: {doc6}\nDOCUMENT 7: {doc7}\nDOCUMENT 8: {doc8}\nDOCUMENT 9: {doc9}\nDOCUMENT 10: {doc10}\nDOCUMENT 11: {doc11}\nDOCUMENT 12: {doc12}\nDOCUMENT 13: {doc13}\nDOCUMENT 14: {doc14}\nDOCUMENT 15: {doc15}\nDOCUMENT 16: {doc16}\nDOCUMENT 17: {doc17}\nDOCUMENT 18: {doc18}\nDOCUMENT 19: {doc19}\nDOCUMENT 20: {doc20}\nDOCUMENT 21: {doc21}\nDOCUMENT 22: {doc22}\nDOCUMENT 23: {doc23}\nEND INPUT DOCUMENTS\nSTART QUESTION\n{question}\nEND QUESTION",
+        "fields": {
+          "doc0": "asset:doc0",
+          "doc1": "asset:doc1",
+          "doc2": "asset:doc2",
+          "doc3": "asset:doc3",
+          "doc4": "asset:doc4",
+          "doc5": "asset:doc5",
+          "doc6": "asset:doc6",
+          "doc7": "asset:doc7",
+          "doc8": "asset:doc8",
+          "doc9": "asset:doc9",
+          "doc10": "asset:doc10",
+          "doc11": "asset:doc11",
+          "doc12": "asset:doc12",
+          "doc13": "asset:doc13",
+          "doc14": "asset:doc14",
+          "doc15": "asset:doc15",
+          "doc16": "asset:doc16",
+          "doc17": "asset:doc17",
+          "doc18": "asset:doc18",
+          "doc19": "asset:doc19",
+          "doc20": "asset:doc20",
+          "doc21": "asset:doc21",
+          "doc22": "asset:doc22",
+          "doc23": "asset:doc23"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/aa-lcr-upstream/grader_template.txt",
+          "sha256": "ba9a62423fcec4c113df106781f9bc95f02fe45039eaba9ee5eb3b190c8d94bc"
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "long-context",
+      "text",
+      "composed"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "upstream AA-LCR binary evaluator",
+        "protocol": "single-request text"
+      }
+    }
+  },
+  "upstream": {
+    "family": "aa-lcr",
+    "location": "hf://datasets/ArtificialAnalysis/AA-LCR",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

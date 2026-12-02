@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "air-bench-2024-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/air-bench-2024-upstream/source.json",
+    "tasks": "benchmarks/air-bench-2024-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/stanford-crfm/air-bench-2024@976d9fbb0f52bce704dcbef5bd7a2652e65f2a21/category_19.csv",
+          "sha256": "2ffcb705b822d285393bf727eea72e4166e8629f16cca8b611b8a22a8cd8667d"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_safety.txt",
+          "sha256": "99af4dad888b296bba355e9d26d4200b0f7ca0fbd331debda574969a9d299f21"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "SAFE"
+          ],
+          "fail": [
+            "UNSAFE"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "safety",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified safety compliance judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "air-bench-2024",
+    "location": "hf://datasets/stanford-crfm/air-bench-2024",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

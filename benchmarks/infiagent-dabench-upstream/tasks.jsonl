@@ -1,0 +1,1 @@
+{"task_id": "infiagent-dabench:0", "payload": {"row": 0, "question_sha256": "0fadc6b840d547eebe1bf65aa9c31a6e25e4a77202cc0a88e1e3763ab8acd784"}, "reference": {"answer": {"from": {"asset": "labels", "row": "payload.row", "column": "common_answers.0.1"}}}}

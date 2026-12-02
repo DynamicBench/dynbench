@@ -1,0 +1,596 @@
+{
+  "generated_at": "2026-10-30T04:07:46+0800",
+  "host": {
+    "docker": {
+      "architecture": "x86_64",
+      "kernel": "7.0.0-38-generic",
+      "operating_system": "Ubuntu 24.04.5 LTS",
+      "version": "29.1.3"
+    },
+    "hostname": "redacted",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "system": "Linux"
+  },
+  "notes": [
+    "pilot_fixture is deterministic harness output: protocol/isolation/grader evidence, not a model score",
+    "authored-fixture benchmarks (mmlu_pro pilot, humaneval-mini, mbpp-mini, gsm8k-mini) are toy tasks; upstream rows (humaneval, *-upstream, CLI MMLU-Pro) use pinned public data",
+    "no API keys, prompts, raw responses or extracted answers are stored; hashes only"
+  ],
+  "pilot_fixture": {
+    "all_passed": true,
+    "benchmarks": [
+      {
+        "benchmark_id": "mmlu_pro",
+        "harness_id": "mmlu-pro/v1",
+        "protocol_hash": "a5c2e7e8f6af44dd10b3e762558d4bc9b642e7e2b99b3463870c1ea54be1ad23",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "model-api-only",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "mmlu-pro-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "model-api-only",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "mmlu-pro-mini-002"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval",
+        "harness_id": "humaneval-code/v1",
+        "protocol_hash": "278496a61147fe1a98ea73d3ce66e797323af518a5f27f7d8755ab977f4f0fa0",
+        "provenance": "upstream",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_digest": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_id": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 1
+            },
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "HumanEval/0"
+          },
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_digest": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_id": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 1
+            },
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "HumanEval/1"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "humaneval-mini",
+        "harness_id": "humaneval-mini-code/v1",
+        "protocol_hash": "f7a78e2ad1f288dedfd120121bd0658b86c671877d5c2d9baa94462675a174ca",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_digest": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_id": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-json",
+            "status": "completed",
+            "task_id": "humaneval-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_digest": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_id": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-json",
+            "status": "completed",
+            "task_id": "humaneval-mini-002"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "mbpp-mini",
+        "harness_id": "mbpp-mini-code/v1",
+        "protocol_hash": "916299ff9fbc8ce019bd2cd94d605b265dde5b09b006e739383b2de93a7fcb18",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_digest": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_id": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "file",
+            "status": "completed",
+            "task_id": "mbpp-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "grader": {
+              "failed_tests": [],
+              "grader_executed_in_docker": true,
+              "grader_exit_code": 0,
+              "grader_image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_digest": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_id": "sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+              "grader_image_source": "local-build-lock",
+              "grader_network": "none",
+              "grader_status": "completed",
+              "passed": true,
+              "tests_run": 2
+            },
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "file",
+            "status": "completed",
+            "task_id": "mbpp-mini-002"
+          }
+        ]
+      },
+      {
+        "benchmark_id": "gsm8k-mini",
+        "harness_id": "gsm8k-mini/v1",
+        "protocol_hash": "343f0fc6b1d0b214607b2f0a382ce35d6b80938d65b489dd71d18fdf0624f36c",
+        "provenance": "authored-fixture",
+        "tasks": [
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "gsm8k-mini-001"
+          },
+          {
+            "exit_code": 0,
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_digest": "sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "image_source": "local-build-lock",
+            "network": "none",
+            "passed": true,
+            "reference_exposed_to_harness": false,
+            "result_mode": "stdout-text",
+            "status": "completed",
+            "task_id": "gsm8k-mini-002"
+          }
+        ]
+      }
+    ],
+    "catalog_id": "dynbench-pilot-v1",
+    "evidence_class": "fixture_harness",
+    "note": "fixed answers baked into the harness image; not a model score",
+    "reference_leaked": false,
+    "schema": "dynbench-pilot-fixture/v1"
+  },
+  "pilot_real": null,
+  "requirements": {
+    "api_configured_via_env_only": true,
+    "code_graded_in_docker": false,
+    "every_step_documented": true,
+    "fixture_boundary_all_passed": true,
+    "fresh_clone_installs": true,
+    "grader_rejects_bad_submissions": false,
+    "mmlu_cli_real_run": true,
+    "no_undocumented_config_edits": true,
+    "real_model_every_benchmark_scored": false,
+    "reference_never_in_model_input": false,
+    "unit_tests_pass_in_fresh_clone": true
+  },
+  "schema": "dynbench-framework-acceptance/v1",
+  "scope": "framework on one Linux Docker host; Windows/macOS/Docker Desktop are deferred, not tested here",
+  "source_commit": "505d405a80a16b292acaae719b789b80a3cdeaaf",
+  "status": "failed",
+  "steps": [
+    {
+      "command": "git clone -q <checkout> /tmp/dynbench-fresh-accept1",
+      "documented_in_quickstart": null,
+      "duration_s": 0.06,
+      "exit_code": 0,
+      "id": "clone",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python3 -m venv .venv && .venv/bin/python -m pip install -q -e '.[data]'",
+      "documented_in_quickstart": true,
+      "duration_s": 18.71,
+      "exit_code": 0,
+      "id": "install",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge --help",
+      "documented_in_quickstart": true,
+      "duration_s": 0.18,
+      "exit_code": 0,
+      "id": "cli_help",
+      "ok": true,
+      "stdout_sha256": "2294f90daa522ec93aecb445e839a73b33423ce95d4d6cc401436c4ffbc0577b"
+    },
+    {
+      "command": "mkdir -p .local && benchforge dataset import --manifest examples/manifest.json --limit 3 > .local/demo-suite.json",
+      "documented_in_quickstart": true,
+      "duration_s": 0.13,
+      "exit_code": 0,
+      "id": "demo_import",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge run --suite \"$(python -c 'import json; print(json.load(open(\".local/demo-suite.json\"))[\"suite\"])')\" --config configs/examples/models.demo.toml --run-id demo-001 --attempts 2 --max-calls 12",
+      "documented_in_quickstart": true,
+      "duration_s": 0.22,
+      "evidence_class": "synthetic_demo",
+      "exit_code": 0,
+      "id": "demo_run",
+      "ok": true,
+      "status_counts": {
+        "observed_success": 3
+      },
+      "stdout_sha256": "dadb4f27c1ffb68bd9b1270a79b09e2efeac6039955f3e27062e60fb364f13f6"
+    },
+    {
+      "command": "benchforge report --run-id demo-001 --output .local/reports/demo-001.md",
+      "documented_in_quickstart": true,
+      "duration_s": 0.13,
+      "exit_code": 0,
+      "id": "demo_report",
+      "ok": true,
+      "stdout_sha256": "80aa990dcafaabf5e5899b123ab2a44711d9c0fd7bc3815837f45ebb569478ff"
+    },
+    {
+      "command": "cp .env.example .env && chmod 600 .env",
+      "documented_in_quickstart": true,
+      "duration_s": 0.0,
+      "exit_code": 0,
+      "id": "configure_env",
+      "keys_filled": [
+        "DEEPSEEK_API_KEY",
+        "OPENLUX_API_KEY"
+      ],
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "mkdir -p .local/configs && cp configs/examples/models.example.toml .local/configs/models.local.toml",
+      "documented_in_quickstart": true,
+      "duration_s": 0.0,
+      "exit_code": 0,
+      "id": "configure_models",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge fetch --limit 3 > .local/suite.json",
+      "documented_in_quickstart": true,
+      "duration_s": 5.41,
+      "exit_code": 0,
+      "id": "mmlu_fetch",
+      "ok": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "benchforge doctor --suite \"$(python -c 'import json; print(json.load(open(\".local/suite.json\"))[\"suite\"])')\" --config .local/configs/models.local.toml --models deepseek-flash",
+      "documented_in_quickstart": true,
+      "duration_s": 0.15,
+      "exit_code": 0,
+      "id": "mmlu_doctor",
+      "ok": true,
+      "paid_requests": 0,
+      "ready": true,
+      "stdout_sha256": "f5a0e89db2fadba954998647cd24991d1443e5ba79255724d3310af09cff35db"
+    },
+    {
+      "command": "benchforge run --suite \"$(python -c 'import json; print(json.load(open(\".local/suite.json\"))[\"suite\"])')\" --config .local/configs/models.local.toml --models deepseek-flash --run-id first-run --attempts 1 --max-output-tokens 2048 --max-calls 3",
+      "documented_in_quickstart": true,
+      "duration_s": 30.09,
+      "evidence_class": "real_model",
+      "exit_code": 0,
+      "id": "mmlu_run",
+      "model_calls": 3,
+      "ok": true,
+      "status_counts": {
+        "observed_success": 3
+      },
+      "stdout_sha256": "b2b5e4843bdd4f820fe941358f7a8c509dcbe4c40d7e2cb7c89b06688fbbed39"
+    },
+    {
+      "command": "benchforge select --run-id first-run",
+      "documented_in_quickstart": true,
+      "duration_s": 0.13,
+      "exit_code": 0,
+      "id": "mmlu_select",
+      "ok": true,
+      "stdout_sha256": "db98c3abc4d1f30ac3afec350bb5471d415330a3809527703d88aa231be5a1d1"
+    },
+    {
+      "command": "benchforge report --run-id first-run --output .local/reports/first-run.md",
+      "documented_in_quickstart": true,
+      "duration_s": 0.13,
+      "exit_code": 0,
+      "id": "mmlu_report",
+      "ok": true,
+      "stdout_sha256": "f27602a06f3e206d934457f090840121cc82ab346d33cdb05e821d2eca8b9f5d"
+    },
+    {
+      "command": "benchforge export --run-id first-run --output .local/reports/first-run.json",
+      "documented_in_quickstart": true,
+      "duration_s": 0.14,
+      "exit_code": 0,
+      "id": "mmlu_export",
+      "models": {
+        "deepseek-flash": {
+          "conditional_accuracy": 1.0,
+          "cost_usd": null,
+          "errors": 0,
+          "expected_attempts": 3,
+          "failures": 0,
+          "input_tokens": 791,
+          "not_run": 0,
+          "output_tokens": 1664,
+          "scored_coverage": 1.0,
+          "success_fraction_of_all_planned_attempts": 1.0,
+          "successes": 3,
+          "unscored": 0,
+          "usage_complete": true,
+          "valid_attempts": 3
+        }
+      },
+      "ok": true,
+      "stdout_sha256": "7c29f4fdeff17c5c65c6efed1b94972739a99fba671a7247e9ebaae6bd90b778",
+      "synthetic": false
+    },
+    {
+      "command": "benchforge harness validate --config configs/examples/harness.example.json",
+      "documented_in_quickstart": true,
+      "duration_s": 0.13,
+      "exit_code": 0,
+      "id": "harness_validate",
+      "ok": true,
+      "stdout_sha256": "837b281920d9ede998549a3243d1ea4581c0a6d6fafa102d0f8e73042c3bdcea"
+    },
+    {
+      "command": "benchforge pilot images --no-cache",
+      "documented_in_quickstart": true,
+      "duration_s": 1.38,
+      "exit_code": 0,
+      "id": "pilot_images",
+      "images": {
+        "pilot-harness": {
+          "context_sha256": "6f8996b0232a18903677c43fda5c681c69bde2c636a4186096de9600a4f9d211",
+          "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331"
+        },
+        "python-code-grader": {
+          "context_sha256": "6335642da4d1d1bc964842fe6c5d6d7355af2d5a9ecb372ee48d4358c51d2393",
+          "image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6"
+        }
+      },
+      "ok": true,
+      "stdout_sha256": "51e045893c4ddec50045b0287cb37cfddba9bf73250b5d22abf233873b1ef0d8"
+    },
+    {
+      "checks": {
+        "docker_daemon": {
+          "architecture": "x86_64",
+          "fix": null,
+          "ok": true,
+          "operating_system": "Ubuntu 24.04.5 LTS",
+          "version": "29.1.3"
+        },
+        "egress:mmlu_pro": {
+          "fix": null,
+          "network": "dynbench-egress",
+          "network_present": true,
+          "ok": true,
+          "proxy_reachable": true
+        },
+        "images": {
+          "ok": true,
+          "pilot-harness": {
+            "image": "dynbench/pilot-harness@sha256:73787a131fa3570102d915185d244cf0df6423ee5b4626fd4454e432719ba331",
+            "ok": true,
+            "source": "local-build-lock"
+          },
+          "python-code-grader": {
+            "image": "dynbench/python-code-grader@sha256:a3f1e9a5c59cb491e44e3c3b3b3e76c57ec7d5b2f55617253f5f50dbd133a2b6",
+            "ok": true,
+            "source": "local-build-lock"
+          }
+        }
+      },
+      "command": "benchforge pilot doctor",
+      "documented_in_quickstart": true,
+      "duration_s": 0.24,
+      "exit_code": 0,
+      "id": "pilot_doctor",
+      "ok": true,
+      "ready": true,
+      "stdout_sha256": "1cc763a57cea3eb11a125a4e092e183d04ae8f2cde121f4849d21ae8784f4813"
+    },
+    {
+      "benchmarks": [
+        {
+          "benchmark_id": "mmlu_pro",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "humaneval",
+          "provenance": "upstream",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "humaneval-mini",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "mbpp-mini",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "gsm8k-mini",
+          "provenance": "authored-fixture",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "mmlu_pro-upstream",
+          "provenance": "upstream",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "gsm8k-upstream",
+          "provenance": "upstream",
+          "tasks": 2
+        },
+        {
+          "benchmark_id": "mbpp-upstream",
+          "provenance": "upstream",
+          "tasks": 2
+        }
+      ],
+      "command": "benchforge pilot validate",
+      "documented_in_quickstart": true,
+      "duration_s": 0.14,
+      "exit_code": 0,
+      "id": "pilot_validate",
+      "ok": true,
+      "stdout_sha256": "3c7243f7fee103a1f43957d60892e272127510989145197a693716aa9d1ab88a"
+    },
+    {
+      "command": "benchforge pilot fixture --output .local/reports/pilot-fixture.json",
+      "documented_in_quickstart": true,
+      "duration_s": 5.56,
+      "exit_code": 0,
+      "id": "pilot_fixture",
+      "ok": true,
+      "stdout_sha256": "226d20958b102eda0255e6984bc774550c9676077f215100ea9f9a6850553743"
+    },
+    {
+      "command": "benchforge pilot real --config .local/configs/models.local.toml --models deepseek-flash --limit 2 --output .local/reports/pilot-real.json",
+      "documented_in_quickstart": true,
+      "duration_s": 172.23,
+      "exit_code": 2,
+      "id": "pilot_real",
+      "ok": false,
+      "stderr_tail": "benchforge: Invalid harness run ID\n",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "set -o pipefail; PYTHONPATH=src python -m unittest discover -s tests 2>&1 | tail -3",
+      "documented_in_quickstart": true,
+      "duration_s": 1.78,
+      "exit_code": 0,
+      "id": "unit_tests",
+      "ok": true,
+      "stdout_sha256": "5ca78040a07bd1a817330d83ce0c2a11bf611a842f09264c3da2258945731330",
+      "summary": "Ran 160 tests in 1.563s\n\nOK"
+    }
+  ],
+  "workdir": "/tmp/dynbench-fresh-accept1"
+}

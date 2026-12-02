@@ -1,0 +1,53 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "prm800k-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/prm800k-upstream/source.json",
+    "tasks": "benchmarks/prm800k-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/tasksource/PRM800K@547b19506677a59037ee888838834b65e9b1ddd4/phase1_test.jsonl",
+          "sha256": "f4b3bc5b095e45c816453dc4d748b755c680d61d55f9895d929a335b487c727d"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nSolve the problem and put your final answer on the last line in the format:\nFINAL: <answer>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question.problem",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "expr"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "reasoning",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "prm800k",
+    "location": "hf://datasets/tasksource/PRM800K",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

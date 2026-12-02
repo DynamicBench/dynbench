@@ -1,0 +1,19 @@
+{
+  "benchmark_id": "simpleqa-upstream",
+  "dataset": "https://openaipublic.blob.core.windows.net/simple-evals/simple_qa_test_set.csv",
+  "grader_commit": "652c89d0ca9df547706735883097e9537d40dc47",
+  "grader_repo": "https://github.com/openai/simple-evals",
+  "grader_template": "benchmarks/simpleqa-upstream/grader_template.txt",
+  "grader_template_sha256": "063c04ea798f91c4706c050b66a721afc77a458b12d8f0d72286d4b0eee8a3ee",
+  "license": "MIT",
+  "revision": "feee3f7e7db3617e",
+  "rows_total": 4326,
+  "selection": {
+    "rows": 100,
+    "seed": 42,
+    "strategy": "seeded_sample"
+  },
+  "sha256": "feee3f7e7db3617e94e8fcf1977b756ec420ef8568f4e0fcbbe0e92e9d5fc032",
+  "task_count": 100,
+  "tasks_sha256": "886736a325c6696656db7c4a384064bc8d7787e44f5a34d9aed6d51a8fd76ca8"
+}

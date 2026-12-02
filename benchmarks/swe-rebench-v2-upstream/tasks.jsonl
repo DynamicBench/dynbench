@@ -1,0 +1,1 @@
+{"task_id": "swe-rebench-v2:probe-0", "payload": {"row": 0, "question_sha256": "c13ddfb010eb74c73e89a0757096434e92638bcc10a0c2e3d38cb976eb7dc77d"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "patch"}}}}

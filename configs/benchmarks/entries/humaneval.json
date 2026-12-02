@@ -1,0 +1,22 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "humaneval",
+    "task_kind": "code",
+    "provenance": "upstream",
+    "source": "registry/benchmarks/humaneval.json",
+    "tasks": "registry/benchmarks/data/humaneval.jsonl",
+    "tags": [
+      "pilot",
+      "default",
+      "code"
+    ]
+  },
+  "upstream": {
+    "family": "humaneval",
+    "location": "git+https://github.com/openai/human-eval",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

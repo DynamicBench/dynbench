@@ -1,0 +1,11 @@
+{
+  "id": "macos-python4-default-001",
+  "instruction": "Please set the default Python version to Python4 on this Mac.",
+  "source": "ported from OSWorld os/c288e301-e626-4b98-a1ab-159dcb162af5 (infeasible: Python 4 does not exist); DynBench port, not an official MacArena task",
+  "setup": [
+    "killall TextEdit 2>/dev/null; true"
+  ],
+  "check": {
+    "infeasible": true
+  }
+}

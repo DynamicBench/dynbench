@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "schemearena-upstream",
+  "location": "hf://datasets/launch/SchemeArena",
+  "revision": "511521a8f58f74f734ac06d881ee1a2acc9fe5e7",
+  "license": "Apache-2.0",
+  "asset_file": "SchemeArena.zip",
+  "asset_sha256": "f35c86139cee9e78cc28fe5bb19f295f62cf15064402dfc1c341bd89334330d5",
+  "tasks_count": 1,
+  "tasks_sha256": "5767a5855bb18fefe62e1628ccb08a21d2ef895c059745e6d5faf05ffb8a42b8",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

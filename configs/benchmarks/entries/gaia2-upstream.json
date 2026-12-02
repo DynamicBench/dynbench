@@ -1,0 +1,90 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "gaia2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/gaia2-upstream/source.json",
+    "tasks": "benchmarks/gaia2-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "gaia2_parquet": {
+          "source": "hf://datasets/meta-agents-research-environments/gaia2@78ea3bdbdeec2bdcd6afa5420915d8a22f23ed99/execution/validation-00000-of-00001.parquet",
+          "sha256": "d6ded47be84b740866ca7617e45d4409f7ecf36f9b94b7beb3f1af6da99d0198",
+          "columns": [
+            "id",
+            "scenario_id",
+            "split"
+          ]
+        },
+        "scenario_state": {
+          "source": "file:benchmarks/gaia2-upstream/scenario_state.json",
+          "sha256": "96acc4def6ebf52d195384d7b9267e3b552eb230dfd027b899ac7d788e662ca8",
+          "format": "json"
+        }
+      },
+      "inputs": {
+        "template": "GAIA2 Execution Scenario ({scenario_id}, current time: Tuesday, 2024-10-15 07:00:00 UTC).\n\nUser request:\n{question}\n\nUse the provided GAIA2 app tools (Messages, Contacts, Calendar, Emails, Shopping) to resolve all ambiguities from the user's apps and execute every requested action.",
+        "fields": {
+          "scenario_id": {
+            "asset": "gaia2_parquet",
+            "row": "payload.row",
+            "column": "scenario_id",
+            "sha256": "payload.scenario_id_sha256"
+          },
+          "question": {
+            "asset": "scenario_state",
+            "row": 0,
+            "column": "user_prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/gaia2-upstream/env.py",
+          "sha256": "9d1faec5b979c431da3a78bb7f37e1978da113d69bb9e31a76756783aff0b063"
+        },
+        "data": [
+          "scenario_state"
+        ],
+        "max_turns": 24
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "verified"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "agent",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "gaia2",
+    "location": "hf://datasets/meta-agents-research-environments/gaia2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

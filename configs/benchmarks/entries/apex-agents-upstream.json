@@ -1,0 +1,70 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "apex-agents-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/apex-agents-upstream/source.json",
+    "tasks": "benchmarks/apex-agents-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/mercor/apex-agents@92c86856cf1b11f9833a8a076b3a45a63afa3929/tasks_and_rubrics.json",
+          "sha256": "94a85655bb983bb8bfff693182026f05f1df41ff17b2cd4589dd42a071531cb6",
+          "format": "json"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "rubric-judge",
+        "mode": "batch",
+        "text_key": "criteria",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_rubric_batch.txt",
+          "sha256": "e05ec531a2b7de92aef713442d2ae0144661d2fcaf88846f3ef3b49441824af0"
+        },
+        "threshold": 1.0
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "office",
+      "agent",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified rubric judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "apex-agents",
+    "location": "hf://datasets/mercor/apex-agents",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

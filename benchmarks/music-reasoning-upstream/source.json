@@ -1,0 +1,49 @@
+{
+  "benchmark_id": "music-reasoning-upstream",
+  "converted_by": "dynbench intake (declarative mapping)",
+  "dataset": "https://huggingface.co/datasets/dpechenev/music-reasoning-benchmark",
+  "file": "data/n128/hard.jsonl",
+  "license": "mit",
+  "mapping": {
+    "file": "data/n128/hard.jsonl",
+    "filter": [
+      {
+        "equals": "integer",
+        "field": "answer_kind"
+      }
+    ],
+    "id_field": "id",
+    "payload": {
+      "question": {
+        "field": "prompt"
+      }
+    },
+    "reference": {
+      "answer": {
+        "field": "answer",
+        "transform": "int_str"
+      }
+    },
+    "selection": {
+      "rows": 128,
+      "strategy": "first"
+    },
+    "task_kind": "math"
+  },
+  "revision": "f3d353257e7d3b0e6b595cfe31f94a7b150e1f3f",
+  "selection": {
+    "filter": [
+      {
+        "equals": "integer",
+        "field": "answer_kind"
+      }
+    ],
+    "rows": 128,
+    "skipped_rows": [],
+    "strategy": "first"
+  },
+  "sha256": "feaaa4a689dc4017f91aa9814d7846f020413dbc27815b0805b3b3d705dba22f",
+  "staged_as": "dpechenev-music-reasoning-benchmark-intake",
+  "task_count": 128,
+  "tasks_sha256": "f8c142dffde65a66e753cc15b142f0398a752d9960a595459eeca8743844be76"
+}

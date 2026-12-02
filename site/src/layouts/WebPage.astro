@@ -1,0 +1,43 @@
+---
+// The homepage, leaderboard and status pages (React, rendered at build time and hydrated) in either
+// language. The docs under /DynBench/*/ and /DynBench/en/*/ stay Starlight.
+import { HTML_LANG, PREFIX, ui, type Lang } from '../i18n/ui';
+import '../webui/webui.css';
+import '../webui/redesign.css';
+
+interface Props {
+	lang: Lang;
+	/** Page path under the language prefix, e.g. 'leaderboard/'. */
+	path: string;
+	title?: string;
+}
+
+const { lang, path, title } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const description = ui[lang].description;
+const fullTitle = title ? `${title} · DynBench` : 'DynBench';
+const alternates = (['zh', 'en'] as Lang[]).map((l) => ({ lang: HTML_LANG[l], href: `${base}/${PREFIX[l]}${path}` }));
+---
+
+<!doctype html>
+<html lang={HTML_LANG[lang]}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+		{alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={description} />
+		{/* Same key and rule as Starlight's theme picker, applied before paint. */}
+		<script is:inline>
+			const stored = localStorage.getItem('starlight-theme');
+			const theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+		</script>
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>

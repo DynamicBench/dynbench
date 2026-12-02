@@ -1,0 +1,1 @@
+{"task_id": "screenspot-pro:probe-0", "payload": {"row": 0, "image_asset": "screenshot_0", "instruction_sha256": "74a7c256325d71348624908fc412e0a92c777750260986b852a8426520ce6d50"}, "reference": {"answer": {"from": {"asset": "annotations", "row": "payload.row", "column": "bbox"}}}}

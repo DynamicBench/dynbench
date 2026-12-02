@@ -1,0 +1,14 @@
+{
+  "harness_id": "codex/v1",
+  "image": "registry.example/dynbench-codex@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "command": ["codex", "exec", "--json"],
+  "protocol_version": "harness/v1",
+  "environment": "linux-container",
+  "env_passthrough": [],
+  "network": "none",
+  "max_seconds": 300,
+  "cpus": 1.0,
+  "memory_mb": 2048,
+  "pids_limit": 256,
+  "read_only_root": true
+}

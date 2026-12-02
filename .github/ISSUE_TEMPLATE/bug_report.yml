@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a bug in the DynBench CLI, benchmark runner, container grader, or WebUI
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A concise description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction command
+      description: Exact CLI command or minimal steps (never paste API keys!).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS / arch (e.g., Ubuntu 24.04 x86_64, macOS arm64), Python version, Docker version.
+    validations:
+      required: true

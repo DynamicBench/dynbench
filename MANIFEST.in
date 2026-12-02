@@ -1,0 +1,6 @@
+graft configs
+graft benchmarks
+graft registry
+graft schemas
+graft examples
+global-exclude __pycache__ *.pyc .DS_Store

@@ -1,0 +1,9 @@
+{
+  "task_id": "humaneval-mini-001",
+  "benchmark_id": "humaneval-mini",
+  "source_revision": "fixture-v1",
+  "payload": {
+    "reference": {"tests": ["assert add(2, 3) == 5", "assert add(-1, 1) == 0"]},
+    "submission": {"code": "def add(a, b):\n    return a + b\n"}
+  }
+}

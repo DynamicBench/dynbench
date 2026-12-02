@@ -1,0 +1,99 @@
+# Copy to .local/configs/models.local.toml and choose --models explicitly.
+# Resolve request model names and available snapshots with your provider/account.
+schema_version = 1
+# capabilities: the inputs the endpoint accepts, from text, image, audio, video, tools, code (default ["text"]).
+# `bench run` refuses a benchmark that needs an input the model has not declared, before any paid request;
+# declare only what you have checked with your provider. The image entries below were checked by sending a
+# test PNG (results/acceptance/vision-probe-20261030.json); deepseek-v4-pro could not read it.
+
+# DeepSeek official API (https://api-docs.deepseek.com): OpenAI-compatible, base URL https://api.deepseek.com,
+# Bearer key from DEEPSEEK_API_KEY in .env. Thinking mode is ON by default; its reasoning tokens count against
+# max_tokens (use --max-output-tokens 2048 or more, or set thinking = "disabled"). GET /models lists the names
+# your key can call (checked: deepseek-flash, deepseek-v4-pro). Records keep reasoning/cache token counts only.
+[[models]]
+config_id = "deepseek-flash"
+model_name = "deepseek-flash"
+capabilities = ["text", "image"]
+protocol = "openai_compatible"
+url = "https://api.deepseek.com"
+key_env = "DEEPSEEK_API_KEY"
+family = "deepseek"
+revision = "unknown"
+requests_per_minute = 5
+
+[[models]]
+config_id = "deepseek-flash-nothink"
+model_name = "deepseek-flash"
+capabilities = ["text", "image"]
+protocol = "openai_compatible"
+url = "https://api.deepseek.com"
+key_env = "DEEPSEEK_API_KEY"
+family = "deepseek"
+revision = "unknown"
+requests_per_minute = 5
+thinking = "disabled"
+
+[[models]]
+config_id = "deepseek-pro"
+model_name = "deepseek-v4-pro"
+capabilities = ["text"]
+protocol = "openai_compatible"
+url = "https://api.deepseek.com"
+key_env = "DEEPSEEK_API_KEY"
+family = "deepseek"
+revision = "unknown"
+requests_per_minute = 5
+
+# OpenAI-compatible gateway; set CUSTOM_GATEWAY_API_KEY and a model your account can use.
+[[models]]
+config_id = "custom-gateway-model"
+model_name = "replace-with-your-model"
+capabilities = ["text", "image"]
+protocol = "openai_compatible"
+url = "https://api.example.com/v1"
+key_env = "CUSTOM_GATEWAY_API_KEY"
+family = "openai"
+revision = "unknown"
+requests_per_minute = 5
+
+[[models]]
+config_id = "qwen"
+model_name = "replace-with-your-qwen-model"
+protocol = "openai_compatible"
+url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+key_env = "QWEN_API_KEY"
+family = "qwen"
+revision = "unknown"
+
+[[models]]
+config_id = "kimi"
+model_name = "replace-with-your-kimi-model"
+protocol = "openai_compatible"
+url = "https://api.moonshot.cn/v1"
+key_env = "KIMI_API_KEY"
+family = "kimi"
+revision = "unknown"
+
+[[models]]
+config_id = "openai-frontier"
+model_name = "replace-with-your-openai-model"
+protocol = "openai_responses"
+url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+family = "gpt"
+revision = "unknown"
+
+[[models]]
+config_id = "opus"
+model_name = "replace-with-your-opus-model"
+protocol = "anthropic_messages"
+url = "https://api.anthropic.com/v1"
+key_env = "ANTHROPIC_API_KEY"
+family = "claude"
+revision = "unknown"
+
+# A local unauthenticated service can use:
+# protocol = "openai_compatible"
+# url = "http://127.0.0.1:8000/v1"
+# auth = "none"
+

@@ -1,0 +1,78 @@
+{
+  "benchmark_id": "ifeval-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/ifeval-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "instruction-following"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 100,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 144,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/google/IFEval",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "96d10260df7f1af305b815e3982ddb5222b44c3ab09fc46b469e062df1f0f492",
+    "source": "2d2de194721b9fda0aa39d42988fc9e086af9d69304149ae3637239244f7361d",
+    "tasks": "b800e73f8f1f6d657a01d8a7c88a11f552dcaaf57b155edf345acf018dbaccb4"
+  },
+  "run": {
+    "certified_at": "2026-11-30T03:01:38Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "vps-muse-web-muse-spark"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

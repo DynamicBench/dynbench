@@ -1,0 +1,33 @@
+name: Submit an evaluation result
+description: Provide a fixed snapshot and result evidence for maintainer review.
+title: "[Result] "
+labels: ["result-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit only public indices and hashes. Never include API keys, endpoint credentials,
+        private questions or raw outputs without permission. An Issue does not trigger paid evaluation.
+  - type: input
+    id: snapshot
+    attributes:
+      label: Collection snapshot ID and protocol hash
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Model identity, attempt budget and run date
+    validations:
+      required: true
+  - type: textarea
+    id: artifact
+    attributes:
+      label: Public result JSON location and SHA256
+      description: Follow docs/arch/interfaces.md. Maintainers retrieve and validate artifacts locally.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Missing tasks, failures and reproducibility limitations

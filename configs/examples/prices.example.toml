@@ -1,0 +1,10 @@
+# Fictional rates for testing accounting. Replace with your contracted rates.
+schema_version = 1
+
+[prices.router-claude]
+input_per_million = "1.00"
+output_per_million = "2.00"
+
+[prices.router-chat]
+input_per_million = "1.00"
+output_per_million = "2.00"

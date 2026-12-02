@@ -1,0 +1,35 @@
+{
+  "schema": "dynbench-ops-config/v1",
+  "_comment": "Config-driven dimensions for the Status / Operations page. Add a tier, rung, or area here without modifying UI code.",
+  "tiers": [
+    { "id": "T0", "prominent": true, "zh": "T0 核心", "en": "T0 Core", "desc_zh": "前沿旗舰必测基准", "desc_en": "Flagship frontier benchmarks" },
+    { "id": "T1", "prominent": false, "zh": "T1 重点", "en": "T1 Key", "desc_zh": "重要能力补充基准", "desc_en": "Key domain benchmarks" },
+    { "id": "T2", "prominent": false, "zh": "T2 扩展", "en": "T2 Extended", "desc_zh": "长尾与专项评测", "desc_en": "Extended and specialized suites" },
+    { "id": "T3", "prominent": false, "zh": "T3 归档", "en": "T3 Archive", "desc_zh": "低优先级或待观察", "desc_en": "Low-priority or archived benchmarks" }
+  ],
+  "rungs": [
+    { "id": "certified", "tone": "green", "zh": "已认证", "en": "Certified", "desc_zh": "全量接入并通过 certify 认证", "desc_en": "Full slice onboarded and certified" },
+    { "id": "aligned", "tone": "teal", "zh": "已对齐", "en": "Aligned", "desc_zh": "抽样实跑结果与官方分数一致", "desc_en": "Sampled score aligned with official report" },
+    { "id": "runnable", "tone": "blue", "zh": "可运行", "en": "Runnable", "desc_zh": "至少 1 题真实模型出分", "desc_en": "At least 1 task scored by a real model" },
+    { "id": "blocked", "tone": "amber", "zh": "受阻", "en": "Blocked", "desc_zh": "因闭源、硬件或待审批暂未跑通", "desc_en": "Blocked by closed data, hardware, or approval" },
+    { "id": "researched", "tone": "gray", "zh": "已调研", "en": "Researched", "desc_zh": "已完成调研并进入待接入池", "desc_en": "Researched and queued for onboarding" }
+  ],
+  "areas": [
+    { "id": "knowledge", "zh": "知识与科学", "en": "Knowledge & Science" },
+    { "id": "swe", "zh": "软件工程与智能体", "en": "SWE & Agents" },
+    { "id": "code", "zh": "代码生成", "en": "Code Generation" },
+    { "id": "math", "zh": "数学与形式推理", "en": "Math & Formal Reasoning" },
+    { "id": "multimodal", "zh": "多模态与视觉", "en": "Multimodal & Vision" },
+    { "id": "agent", "zh": "工具与开放智能体", "en": "Tools & Open Agents" },
+    { "id": "reasoning", "zh": "综合推理", "en": "General Reasoning" },
+    { "id": "factual", "zh": "事实性与幻觉", "en": "Factuality & Grounding" },
+    { "id": "instruction", "zh": "指令遵循", "en": "Instruction Following" },
+    { "id": "gui", "zh": "桌面与 GUI", "en": "Desktop & GUI" },
+    { "id": "safety", "zh": "安全与红队", "en": "Safety & Red Teaming" },
+    { "id": "long-context", "zh": "长上下文", "en": "Long Context" },
+    { "id": "audio", "zh": "语音与音频", "en": "Audio & Speech" },
+    { "id": "video", "zh": "视频与时序", "en": "Video & Temporal" },
+    { "id": "office", "zh": "办公与文档", "en": "Office & Documents" },
+    { "id": "domain", "zh": "垂直专业领域", "en": "Domain Specialized" }
+  ]
+}

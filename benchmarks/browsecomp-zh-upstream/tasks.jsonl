@@ -1,0 +1,1 @@
+{"task_id": "browsecomp-zh:probe-0", "payload": {"row": 0, "question_sha256": "c408453a6c5c027afc64815a2c136a2db024c9926086954e4e5e4fb2c67cd7bb"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "Answer"}}}}

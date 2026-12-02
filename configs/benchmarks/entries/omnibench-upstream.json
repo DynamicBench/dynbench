@@ -1,0 +1,84 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "omnibench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/omnibench-upstream/source.json",
+    "tasks": "benchmarks/omnibench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/m-a-p/OmniBench@84dc3923e0f64b3c5926b32d2b08066cf67b3d15/data/train-00002-of-00003.parquet",
+          "sha256": "9985095d91e28c7ee99f117e806de92c6b7a440f3523eb91a80454388747e319",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "Use both the image and the audio clip to answer the question.\n\nQuestion: {question}\nOptions:\n- {options}\n\nReply with the exact text of the correct option on the last line in the format:\nFINAL: <option>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "options": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "options",
+            "join": "\n- "
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "image"
+          }
+        ],
+        "audio": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "audio"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "audio"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image",
+        "audio"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "omnibench",
+    "location": "hf://datasets/m-a-p/OmniBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

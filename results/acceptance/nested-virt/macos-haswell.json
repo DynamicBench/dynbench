@@ -1,0 +1,98 @@
+{
+  "schema": "dynbench-nested-virt-probe/v1",
+  "env": "macos",
+  "layer": "mac-desktop",
+  "host": {
+    "kvm_intel_nested": "Y",
+    "kvm_amd_nested": null,
+    "host_vmx": true,
+    "dev_kvm": true
+  },
+  "runtime_env_extra": {},
+  "status": "probed",
+  "probes": {
+    "os": {
+      "returncode": 0,
+      "output": "15.8.2\nx86_64"
+    },
+    "kern_hv_support": {
+      "returncode": 0,
+      "output": "0"
+    },
+    "cpu_vmx_feature": {
+      "returncode": 0,
+      "output": "absent"
+    },
+    "cpu_brand": {
+      "returncode": 0,
+      "output": "Intel Core Processor (Haswell, no TSX)"
+    }
+  },
+  "environment": {
+    "environment": "macos",
+    "os": "macos",
+    "class": "MacOSVM",
+    "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "container_id": "b3327e410b583ed6aac5540d3ef129d56dee56c11af4fe79b9a20397a678d0d1",
+    "docker": {
+      "context": "default",
+      "version": "29.1.3",
+      "os": "linux",
+      "arch": "amd64",
+      "kernel": "7.0.0-38-generic"
+    },
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:53605",
+        "viewer": "127.0.0.1:52915"
+      }
+    },
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 8
+    },
+    "layers": [
+      {
+        "name": "mac-base",
+        "kind": "base",
+        "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511",
+        "bytes": 50504925184,
+        "hash_verified": false
+      },
+      {
+        "name": "mac-desktop",
+        "kind": "adapter",
+        "sha256": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3",
+        "bytes": 74186752,
+        "hash_verified": false
+      }
+    ],
+    "task_overlay": {
+      "backing": "/layers/mac-desktop/disk.qcow2",
+      "virtual_size": 137438953472,
+      "chain": [
+        "mac-base",
+        "mac-desktop"
+      ]
+    },
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "guest_channel": {
+      "kind": "ssh",
+      "endpoint": "dynbench@127.0.0.1:53605"
+    },
+    "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+    "started_at": "2026-10-29T18:22:17.382449+00:00",
+    "boot_to_ready_s": 91.6,
+    "verifier_channel_ready_s": 69.6,
+    "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null"
+  },
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  }
+}

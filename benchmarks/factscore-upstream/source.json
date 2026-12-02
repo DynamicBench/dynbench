@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "factscore-upstream",
+  "location": "hf://datasets/dskar/FActScore",
+  "revision": "991ea43a24a2b6abb73949ba84102494d1e0a58f",
+  "license": "MIT",
+  "asset_file": "factscore_eval_20250729_222645.jsonl",
+  "asset_sha256": "9d6b14d8792d87016622c0ac79dc50e81696b8d804d287e3e03712e99125beb9",
+  "tasks_count": 1,
+  "tasks_sha256": "62125dd13af39759c96b984cf249d4f6a0899eddb9f6f22054bdc0bb2a2e375d",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

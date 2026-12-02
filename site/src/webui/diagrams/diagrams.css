@@ -1,0 +1,113 @@
+/*
+ * Flow diagrams, shared by the homepage and the goal pages. Colours come from
+ * --dg-* variables that webui.css and theme.css each map onto their own
+ * palette. Boxes are neutral and always labelled; rose marks the SOTA-Fail
+ * path and outputs, lavender the active stage, dashes what is planned.
+ */
+
+.dg {
+	margin: 0;
+}
+.dg-heading {
+	margin: 0 0 0.6rem;
+	font-size: 1.05rem;
+	color: var(--dg-ink);
+}
+.dg-canvas {
+	overflow-x: auto;
+}
+.dg svg {
+	display: block;
+	width: 100%;
+	min-width: 720px;
+	height: auto;
+	font-family: inherit;
+}
+.dg figcaption {
+	margin-top: 0.6rem;
+	max-width: 46rem;
+	color: var(--dg-muted);
+	font-size: 0.9rem;
+	line-height: 1.6;
+}
+
+.dg-node rect {
+	fill: var(--dg-surface);
+	stroke: var(--dg-rule);
+	stroke-width: 1.2;
+}
+.dg-node.rose rect {
+	stroke: var(--dg-rose);
+	stroke-width: 1.6;
+}
+.dg-node.lavender rect {
+	fill: var(--dg-lavender-soft);
+	stroke: var(--dg-lavender);
+	stroke-width: 1.4;
+}
+.dg-node.planned rect {
+	fill: none;
+	stroke: var(--dg-muted);
+	stroke-dasharray: 5 4;
+}
+.dg-title {
+	fill: var(--dg-ink);
+	font-size: 14px;
+	font-weight: 600;
+}
+.dg-mono {
+	font-family: var(--dg-mono);
+	font-size: 13px;
+}
+.dg-sub {
+	fill: var(--dg-muted);
+	font-size: 12.5px;
+}
+.dg-node.planned text {
+	fill: var(--dg-muted);
+}
+.dg-col {
+	fill: var(--dg-muted);
+	font-size: 12.5px;
+}
+
+.dg-edge {
+	fill: none;
+	stroke: var(--dg-edge);
+	stroke-width: 1.4;
+}
+.dg-edge.rose {
+	stroke: var(--dg-rose);
+}
+.dg-edge.lavender {
+	stroke: var(--dg-lavender);
+}
+.dg-edge.planned {
+	stroke-dasharray: 4 4;
+}
+.dg-arrow {
+	fill: var(--dg-edge);
+}
+
+/* A short dash travelling along each built connector: the direction of flow. */
+.dg-pulse {
+	fill: none;
+	stroke: var(--dg-lavender);
+	stroke-width: 2.6;
+	stroke-linecap: round;
+	stroke-dasharray: 7 93;
+	animation: dg-flow 3.2s linear infinite;
+}
+@keyframes dg-flow {
+	from {
+		stroke-dashoffset: 100;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.dg-pulse {
+		display: none;
+	}
+}

@@ -1,0 +1,14 @@
+{
+  "benchmark_id": "mmbench-gui-upstream",
+  "location": "hf://datasets/OpenGVLab/MMBench-GUI",
+  "upstream_origin": "https://github.com/open-compass/MMBench-GUI",
+  "revision": "e27757e3910e0d5995b811f916b509b4e34a4690",
+  "license": "Apache-2.0",
+  "asset_file": "L2_annotations.json",
+  "asset_sha256": "49fe9873be87c6eba8a087707a496aa1ddce35885818874cef4b3bdfb91f5999",
+  "media_file": "MMBench-GUI-OfflineImages.zip#offline_images/os_windows/0b08bd98_a0e7b2a5_68e346390d562be39f55c1aa7db4a5068d16842c0cb29bd1c6e3b49292a242d1.png",
+  "media_sha256": "56e087c3b5c2941e2bc51c2f347a3d46f41ca50f1c0370369c284aa02c6458a3",
+  "tasks_count": 1,
+  "tasks_sha256": "f39c0cd2307ee3783dfbb271d313ece514df2cc35110c6202aeb9c97652fff74",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GenericTask",
+  "type": "object",
+  "properties": {
+    "problem_id": {
+      "type": "string"
+    },
+    "benchmark_id": {
+      "type": "string"
+    },
+    "source_revision": {
+      "type": "string"
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asset_id": {
+                "type": "string"
+              },
+              "media_type": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "local_path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "asset_id",
+              "media_type",
+              "sha256",
+              "local_path"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "task_id",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object"
+    },
+    "category": {
+      "type": "string"
+    },
+    "review_status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "benchmark_id",
+    "source_revision",
+    "input",
+    "reference"
+  ],
+  "additionalProperties": false
+}

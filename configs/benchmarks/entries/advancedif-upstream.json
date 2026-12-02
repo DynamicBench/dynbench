@@ -1,0 +1,79 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "advancedif-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/advancedif-upstream/source.json",
+    "tasks": "benchmarks/advancedif-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/facebook/AdvancedIF@e20cba9b94b59c027dfab00b29244e8bc42e4ab4/if_oss_full_data.csv",
+          "sha256": "9a54916200ab4b7baee81268b9ea03f35d5fdb9f829da90d03ec7e8e9a40fec7"
+        }
+      },
+      "inputs": {
+        "template": "Follow the user's request in the conversation below:\n\n{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "conversation_history",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_rubric.txt",
+          "sha256": "0e6c02c53a0962014b521da5400d2949bc2cc36722a914d9c7394ed90fffc721"
+        },
+        "fields": {
+          "question": "payload.question",
+          "rubric": "reference.rubric"
+        },
+        "verdict": {
+          "format": "word",
+          "pass": [
+            "YES"
+          ],
+          "fail": [
+            "NO"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "instruction",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "rubric-based instruction-following judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "advancedif",
+    "location": "hf://datasets/facebook/AdvancedIF",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-4.0"
+  }
+}

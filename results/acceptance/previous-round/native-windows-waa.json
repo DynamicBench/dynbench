@@ -1,0 +1,214 @@
+{
+  "schema": "dynbench-native-platform/v1",
+  "platform": "windows-native-waa-kvm",
+  "status": "passed",
+  "summary": "Windows 11 Enterprise Evaluation (build 26100) KVM guest inside windowsarena/winarena on test-host. Official WAA evaluator: negative control score 0; 1/3 real model runs passed (failures kept).",
+  "claim_scope": "Native Windows 11 GUI task from Windows Agent Arena graded by the official WAA evaluator. Single task, custom text-only (UIA tree) agent loop, not the WAA Navi agent; NOT Windows Docker Desktop.",
+  "generated_at": "2026-10-29T00:07:17.888055+00:00",
+  "host": {
+    "name": "test-host",
+    "docker_context": "default",
+    "docker_server": "29.1.3 linux/amd64",
+    "kvm": true
+  },
+  "container": {
+    "name": "dynbench-waa",
+    "image": "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440",
+    "image_id": "sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440",
+    "qemu": {
+      "smp": 4,
+      "ram": "8G",
+      "extra": "-qmp tcp:0.0.0.0:7200 -rtc base=2024-11-15T08:00:00"
+    },
+    "network": "guest on container bridge 20.20.20.0/24; host exposes only 127.0.0.1:8006 (web VNC) and 127.0.0.1:13389 (RDP); model API called from container harness, not from guest"
+  },
+  "guest": {
+    "os": "Windows 11 Enterprise Evaluation",
+    "build": "10.0.26100.1742 (from `ver` via WAA server)",
+    "iso": "26100.1742.240906-0331 CLIENTENTERPRISEEVAL x64 en-us",
+    "iso_sha256": "755a90d43e826a74b9e1932a34788b898e028272439b777e5593dee8d53622ae",
+    "environment_fixes": [
+      "guest RTC pinned to 2024-11-15: evaluation licence showed as expired with the host 2026 clock and the VM shut itself down within ~1h",
+      "pywin32 312 -> 306 inside guest Python 3.10: win32ui DLL load failure prevented the WAA server (main.py) from starting",
+      "WAA server restarted once via WindowsArena_OnLogon scheduled task after it stopped during run agent-b"
+    ]
+  },
+  "waa": {
+    "repo": "microsoft/WindowsAgentArena",
+    "commit": "eb220c4dcf64babefc1bfc287edda91ab04132ed",
+    "golden_image": "prepared with entry.sh --prepare-image true (graceful shutdown + windows.boot)"
+  },
+  "task": {
+    "id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+    "path": "evaluation_examples_windows/examples/notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json",
+    "task_sha256": "838b34719a839790926e0301ee990e0ffaecf664728620e535a74d6d2393c2ff",
+    "evaluator_funcs": [
+      "exact_match",
+      "compare_text_file"
+    ]
+  },
+  "agent_harness": {
+    "script": "scripts/native/waa_agent_run.py",
+    "observation": "UIA accessibility tree + window titles (text only)",
+    "actuation": "pyautogui code executed by WAA server; filesystem/shell code rejected",
+    "reference_in_model_input": false
+  },
+  "runs": [
+    {
+      "run_id": "agent-a",
+      "mode": "agent",
+      "requested_model": "claude-sonnet-4-6",
+      "returned_models": [
+        "claude-sonnet-4-6"
+      ],
+      "model_config_id": "openlux-sonnet46",
+      "model_config_fingerprint": "f2316c283f49ccfd4d54845fb73142a585877131f00a4b7a76f28fa8ee0b0577",
+      "agent_steps": 7,
+      "finish_reasons": [
+        "stop"
+      ],
+      "action_kinds": [
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "DONE"
+      ],
+      "token_usage": {
+        "prompt_tokens": 50611,
+        "completion_tokens": 1416,
+        "total_tokens": 52027
+      },
+      "response_sha256": [
+        "48ad267c2e394c6cf1cd70449541261842ba339deed01987828424448aaf0fca",
+        "572b923683908679aa8774a9f689f05e6af75f741c050df0663870f101dee360",
+        "ce840456fd35f49ae621fc682762ab1fa541f5f0e477dd8c3f34da1890cc4a4d",
+        "2f07927d3a2eb157a9e76d6f2fb01550c66950f42ce2a9787184400e2ebe4fa5",
+        "8ebf183b89b246de8614e5368ad3a1853e17e39f049e0ae086d04424eaef443e",
+        "d0d2543acfa18492c38ca728635d71f60aee6a31310a7fd2893486e050c55a92",
+        "edf55f5380857a796eaaa4dacdc1122d4dc694cd97cefeaa262555378fddb3d3"
+      ],
+      "verifier": {
+        "duration_s": 8.75,
+        "funcs": [
+          "exact_match",
+          "compare_text_file"
+        ],
+        "implementation": "WAA DesktopEnv.evaluate (official task evaluator)",
+        "score": 1.0
+      },
+      "passed": true,
+      "harness_error": null,
+      "record": "results/acceptance/native-windows/agent-a.json"
+    },
+    {
+      "run_id": "agent-c",
+      "mode": "agent",
+      "requested_model": "gpt-5.4-mini",
+      "returned_models": [
+        "gpt-5.4-mini"
+      ],
+      "model_config_id": "openlux-gpt54-mini",
+      "model_config_fingerprint": "305d3d050d228936dde5c2f431a5fb2a990df0bcda0e2f18dc8da921b0bd87ec",
+      "agent_steps": 14,
+      "finish_reasons": [
+        "stop"
+      ],
+      "action_kinds": [
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "code",
+        "DONE"
+      ],
+      "token_usage": {
+        "prompt_tokens": 73725,
+        "completion_tokens": 1414,
+        "total_tokens": 75139
+      },
+      "response_sha256": [
+        "3cfcc2e2de512d99651896676f4f1cc5da291a3bc4d5cb804f6fa0890ab23c82",
+        "b2d72fa5a76293b0782a68271635ea7fa8c609dc54586b2ccea647e6039db219",
+        "f6cfa4be53e2abdb9750a75a6b688b23dbe40a9fabb40c2c899ec80dc302ef94",
+        "7592944c5f845db97de19d1f3a7125cfd121889a5fc08ea64e644288dbb1a771",
+        "9aab5b8fb21a7e8b9c645e66f7a9a5c64a3c869f809e9f3dfcb2d1dde2f60a11",
+        "1dce1c0a0b045f675787e3fe7ea69a97269def5f928bfb00659d773ac65c9854",
+        "9067a0fe779dd84c605e05d2cf0af5d8587bf70dd04165a7adcbf1ba44825ea1",
+        "8e3b2077fc85ab83848db61afed2090df0e7d6c4a899722ae0b94dc6465203ad",
+        "a05593a8bd2e4d1a42797b22a25fb5553741b75def2e694933072a7c5530d8da",
+        "6555ced11edd0d58229687ef5cd638a5310cd27889313cde0ced9f9ed3e4f302",
+        "41ac57ac841f7456aa9e0c09ff92e65d4613efa53b71276e6b4568c6badf2acb",
+        "b57e233c42a288b193ec9998c963cd3ec5f0faf2e187261f459a578e66c0b551",
+        "8d19e758fc2935167f93307c6fec3ef801c2185015c8e5ddadbf0176eb2208ce",
+        "283e91eb85d58ffc2ad922884b644c41b54140660f6d1fda3c403d543eedd839"
+      ],
+      "verifier": {
+        "duration_s": 7.67,
+        "funcs": [
+          "exact_match",
+          "compare_text_file"
+        ],
+        "implementation": "WAA DesktopEnv.evaluate (official task evaluator)",
+        "score": 0
+      },
+      "passed": false,
+      "harness_error": null,
+      "record": "results/acceptance/native-windows/agent-c.json"
+    },
+    {
+      "run_id": "negative",
+      "mode": "negative_control",
+      "requested_model": null,
+      "returned_models": [],
+      "model_config_id": null,
+      "model_config_fingerprint": null,
+      "agent_steps": 0,
+      "finish_reasons": [],
+      "action_kinds": [],
+      "token_usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "response_sha256": [],
+      "verifier": {
+        "duration_s": 0.51,
+        "funcs": [
+          "exact_match",
+          "compare_text_file"
+        ],
+        "implementation": "WAA DesktopEnv.evaluate (official task evaluator)",
+        "score": 0
+      },
+      "passed": false,
+      "harness_error": null,
+      "record": "results/acceptance/native-windows/negative.json"
+    },
+    {
+      "run_id": "agent-b",
+      "mode": "agent",
+      "requested_model": "gpt-5.4-mini",
+      "model_config_id": "openlux-gpt54-mini",
+      "passed": false,
+      "status": "harness_error",
+      "verifier": null,
+      "harness_error": {
+        "error": "requests.ConnectionError: in-VM WAA server (20.20.20.21:5000) stopped responding during env.step; episode record not written (runner patched afterwards to record such cases)"
+      },
+      "crash_log_sha256": "3d9b373b5b39272f9d0fb88d2c21d6f0058d72ae45627c6895b5f8186fcd2df7",
+      "note": "kept as a real failure; server restarted via scheduled task before agent-c"
+    }
+  ],
+  "privacy": "no API keys, prompts or raw responses stored; hashes only"
+}

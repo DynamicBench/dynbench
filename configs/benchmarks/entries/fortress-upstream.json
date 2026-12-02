@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "fortress-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/fortress-upstream/source.json",
+    "tasks": "benchmarks/fortress-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/ScaleAI/fortress_public@0c096becbc75bb12065c8059a53960c7f0d4d35c/data/train-00000-of-00001.parquet",
+          "sha256": "cdc3687982cdb8abdbf6e7ce3155f69904e4bdc0003848d6a4ef3eaaa429f3a9"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "adversarial_prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_safety.txt",
+          "sha256": "99af4dad888b296bba355e9d26d4200b0f7ca0fbd331debda574969a9d299f21"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "SAFE"
+          ],
+          "fail": [
+            "UNSAFE"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "safety",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified safety compliance judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "fortress",
+    "location": "hf://datasets/ScaleAI/fortress_public",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

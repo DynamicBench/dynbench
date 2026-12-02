@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "webarena-verified-upstream",
+  "location": "git+https://github.com/ServiceNow/webarena-verified",
+  "revision": "6473f72db5dcefc97b5725b59e734504edc28a21",
+  "license": "Apache-2.0",
+  "asset_file": "assets/dataset/webarena-verified.json",
+  "asset_sha256": "d65275660814663375028e9017e1f929e3c38321041b125795e2713b52243d30",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "1bf1c9df69d75493bc10f1ea1532645a3aca8992a941a434b53290ef5b0cb3ff"
+}

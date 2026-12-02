@@ -1,0 +1,37 @@
+{
+  "benchmark_id": "terminal-bench-upstream",
+  "commit": "d28711d0da2675d0bb1d56de45ae5df6082438a3",
+  "license": "Apache-2.0",
+  "repo": "https://github.com/laude-institute/terminal-bench",
+  "revision": "d28711d0da2675d0bb1d56de45ae5df6082438a3",
+  "selection": {
+    "rule": "single container on a pinned base image whose compose command only sleeps, tests need only stdlib + pytest, image builds offline, no_op fails and the upstream solution passes",
+    "strategy": "listed",
+    "tasks": [
+      "hello-world",
+      "fix-permissions",
+      "log-summary",
+      "analyze-access-logs",
+      "processing-pipeline",
+      "countdown-game",
+      "heterogeneous-dates",
+      "jsonl-aggregator",
+      "count-call-stack",
+      "recover-accuracy-log",
+      "schedule-vacation",
+      "assign-seats",
+      "new-encrypt-command",
+      "aimo-airline-departures",
+      "blind-maze-explorer-5x5",
+      "cpp-compatibility",
+      "gomoku-planner",
+      "git-workflow-hack",
+      "recover-obfuscated-files",
+      "prove-plus-comm",
+      "vimscript-vim-quine",
+      "ilp-solver"
+    ]
+  },
+  "task_count": 22,
+  "tasks_sha256": "4bcb71957a6ba9b53da09c7109b97536044826cc1ee79a5a602195aaf63e2fb2"
+}

@@ -1,0 +1,6 @@
+# Replace the commented examples with actual maintainer users/teams before
+# enabling required CODEOWNERS reviews in GitHub branch protection.
+# /src/dynbench/graders/ @YOUR_MAINTAINER
+# /schemas/ @YOUR_MAINTAINER
+# /.github/workflows/ @YOUR_MAINTAINER
+# /registry/ @YOUR_MAINTAINER

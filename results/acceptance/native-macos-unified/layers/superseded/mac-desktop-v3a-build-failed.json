@@ -1,0 +1,71 @@
+{
+  "environment": {
+    "boot_to_ready_s": 68.9,
+    "class": "MacOSVM",
+    "container_id": "658622d575899c0db674ee70cb4aceba16f93c42c0ab38a5617477d4497e1a9f",
+    "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null",
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "macos",
+    "guest_channel": {
+      "endpoint": "dynbench@127.0.0.1:33845",
+      "kind": "ssh"
+    },
+    "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+    "layers": [
+      {
+        "bytes": 50504925184,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "mac-base",
+        "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:33845",
+        "viewer": "127.0.0.1:38441"
+      }
+    },
+    "os": "macos",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 8
+    },
+    "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "started_at": "2026-10-29T08:55:28.676852+00:00",
+    "task_overlay": {
+      "backing": "/layers/mac-base/disk.qcow2",
+      "building": "mac-desktop",
+      "chain": [
+        "mac-base",
+        "mac-desktop"
+      ],
+      "virtual_size": null
+    },
+    "verifier_channel_ready_s": 68.9
+  },
+  "error": "RecipeError: step clean-user-files failed (rc=0)",
+  "layer": "mac-desktop",
+  "parent": "mac-base",
+  "recipe": "MacDesktopRecipe",
+  "recipe_description": "auto-login for the benchmark user, no sleep/screensaver lock, no window restoration, docker-osx BaseSystem stub formatted FAT32 'DYNAUX' and kept unmounted (no unreadable-disk dialog)",
+  "schema": "dynbench-layer-build/v1",
+  "started_at": "2026-10-29T08:55:28.676826+00:00",
+  "status": "error",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  }
+}

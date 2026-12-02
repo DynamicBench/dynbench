@@ -1,0 +1,834 @@
+{
+ "schema": "dynbench-desktop-rerun-summary/v1",
+ "evidence_class": "native_platform_real_model",
+ "host": "test-host (single KVM host, Docker context default; one VM at a time)",
+ "note": "DeepSeek official API (api.deepseek.com) driving screenshot-only desktop tasks on test-host. Models: deepseek-flash with thinking enabled (config deepseek-flash) and disabled (config deepseek-flash-nothink), max_tokens 3000, 15 steps, 1 attempt per task. Windows/Linux ran at commit fb8e828, macOS at 57e130a (adds raw qcode key names such as meta_l, the only harness error seen on macOS). Earlier passes that hit harness bugs (AF_UNIX path too long for the long config id; strict JSON parsing; meta_l key) are kept under results/acceptance/deepseek-desktop-20261030-superseded/ and are not counted. deepseek-v4-pro was not run: it returns 200 but cannot see images (results/acceptance/vision-probe-20261030.json). n=1 per task; not a leaderboard score.",
+ "platforms": {
+  "linux": {
+   "status": "verified_real_execution",
+   "runtime_images": [
+    "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9"
+   ],
+   "evaluator_client_images": [],
+   "layer_chains": [
+    {
+     "linux-base": "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+    }
+   ],
+   "guest_os": [
+    "Linux 6.5.0-15-generic PRETTY_NAME=\"Ubuntu 22.04.3 LTS\" NAME=\"Ubuntu\""
+   ],
+   "docker": [
+    {
+     "arch": "amd64",
+     "context": "default",
+     "kernel": "7.0.0-38-generic",
+     "os": "linux",
+     "version": "29.1.3"
+    }
+   ],
+   "network_policy": [
+    "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only"
+   ],
+   "grader_controls_ok": true,
+   "model_episodes": 6,
+   "model_passed": 1,
+   "model_failed": 5,
+   "per_model": {
+    "deepseek-flash": {
+     "passed": 0,
+     "failed": 3
+    },
+    "deepseek-flash-nothink": {
+     "passed": 1,
+     "failed": 2
+    }
+   },
+   "reference_in_model_input": false,
+   "all_torn_down": true,
+   "tasks": [
+    {
+     "task_id": "28cc3b7e-b194-4bc9-8353-d04c0f4d56d2",
+     "task_source": "os/28cc3b7e-b194-4bc9-8353-d04c0f4d56d2.json",
+     "task_sha256": "980791aae412b9c7a3d8ce9858d1ac5b5f385ff2f15261ae0ee2c0dc9ec39da0",
+     "benchmark": "osworld",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": true,
+       "steps": 7,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 264,
+        "prompt_tokens": 7153,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-28cc3b7e-b19-9fb5b9-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": false,
+       "steps": 3,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 388,
+        "prompt_tokens": 2848,
+        "reasoning_tokens": 294
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-28cc3b7e-b19-9fb5b9-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-28cc3b7e-b19-9fb5b9-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-28cc3b7e-b19-9fb5b9-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "bedcedc4-4d72-425e-ad62-21960b11fe0d",
+     "task_source": "os/bedcedc4-4d72-425e-ad62-21960b11fe0d.json",
+     "task_sha256": "73a3fa1fb13e26f1976f4e8e78803e3c4bb4d9ed369680e503fa734c2c8f37bc",
+     "benchmark": "osworld",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 496,
+        "prompt_tokens": 16960,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-bedcedc4-4d7-b30d15-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 6545,
+        "prompt_tokens": 17246,
+        "reasoning_tokens": 6084
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-bedcedc4-4d7-b30d15-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-bedcedc4-4d7-b30d15-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-bedcedc4-4d7-b30d15-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "e0df059f-28a6-4169-924f-b9623e7184cc",
+     "task_source": "os/e0df059f-28a6-4169-924f-b9623e7184cc.json",
+     "task_sha256": "ca31d4c328762d39d54be11e874732edb86795a046170a8a605f3130ddbd1d78",
+     "benchmark": "osworld",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 6,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 170,
+        "prompt_tokens": 5934,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-e0df059f-28a-652b24-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 3021,
+        "prompt_tokens": 17725,
+        "reasoning_tokens": 2445
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-e0df059f-28a-652b24-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-e0df059f-28a-652b24-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T073646-e0df059f-28a-652b24-oracle.json"
+      }
+     }
+    }
+   ]
+  },
+  "macos": {
+   "status": "verified_real_execution",
+   "runtime_images": [
+    "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c"
+   ],
+   "evaluator_client_images": [],
+   "layer_chains": [
+    {
+     "mac-base": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511",
+     "mac-desktop": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+    }
+   ],
+   "guest_os": [
+    "ProductName:  macOS ProductVersion:  15.8.2 BuildVersion:  24H232 x86_64"
+   ],
+   "docker": [
+    {
+     "arch": "amd64",
+     "context": "default",
+     "kernel": "7.0.0-38-generic",
+     "os": "linux",
+     "version": "29.1.3"
+    }
+   ],
+   "network_policy": [
+    "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only"
+   ],
+   "grader_controls_ok": true,
+   "model_episodes": 6,
+   "model_passed": 1,
+   "model_failed": 5,
+   "per_model": {
+    "deepseek-flash": {
+     "passed": 1,
+     "failed": 2
+    },
+    "deepseek-flash-nothink": {
+     "passed": 0,
+     "failed": 3
+    }
+   },
+   "reference_in_model_input": false,
+   "all_torn_down": true,
+   "tasks": [
+    {
+     "task_id": "macos-finder-new-folder-001",
+     "task_source": "finder-new-folder.json",
+     "task_sha256": "86ebb81e59e8340e678388f129b6bc6f033170f886966a8f880167974fa14346",
+     "benchmark": "dynbench-ported",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 13,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 3541,
+        "prompt_tokens": 13929,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-a3efe3-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": false,
+       "steps": 9,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 1722,
+        "prompt_tokens": 9240,
+        "reasoning_tokens": 1242
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-a3efe3-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-a3efe3-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-a3efe3-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "macos-finder-move-folder-001",
+     "task_source": "finder-move-folder.json",
+     "task_sha256": "3c5db7734daf624494c5fe3bf13a7ff8481cb5ebe2ea303477e168d4e37c0813",
+     "benchmark": "dynbench-ported",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 5,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 254,
+        "prompt_tokens": 4710,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-adb937-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": true,
+       "steps": 15,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 2049,
+        "prompt_tokens": 17273,
+        "reasoning_tokens": 1487
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-adb937-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-adb937-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-finder-adb937-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "macos-textedit-draft-001",
+     "task_source": "textedit-draft.json",
+     "task_sha256": "f80edf880b88a57f5ba9b85ef0117ce5b93d1368f98226459bcb4cfc299baccd",
+     "benchmark": "dynbench-ported",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 11,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 318,
+        "prompt_tokens": 11880,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-texted-2d0be2-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 3324,
+        "prompt_tokens": 17247,
+        "reasoning_tokens": 2893
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-texted-2d0be2-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-texted-2d0be2-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T075014-macos-texted-2d0be2-oracle.json"
+      }
+     }
+    }
+   ]
+  },
+  "windows": {
+   "status": "verified_real_execution",
+   "runtime_images": [
+    "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea"
+   ],
+   "evaluator_client_images": [
+    "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440"
+   ],
+   "layer_chains": [
+    {
+     "win-base": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7",
+     "win-desktop": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+    }
+   ],
+   "guest_os": [
+    "Microsoft Windows [Version 10.0.22631.2715]"
+   ],
+   "docker": [
+    {
+     "arch": "amd64",
+     "context": "default",
+     "kernel": "7.0.0-38-generic",
+     "os": "linux",
+     "version": "29.1.3"
+    }
+   ],
+   "network_policy": [
+    "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only"
+   ],
+   "grader_controls_ok": true,
+   "model_episodes": 6,
+   "model_passed": 1,
+   "model_failed": 5,
+   "per_model": {
+    "deepseek-flash": {
+     "passed": 1,
+     "failed": 2
+    },
+    "deepseek-flash-nothink": {
+     "passed": 0,
+     "failed": 3
+    }
+   },
+   "reference_in_model_input": false,
+   "all_torn_down": true,
+   "tasks": [
+    {
+     "task_id": "1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS",
+     "task_source": "file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS.json",
+     "task_sha256": "7e19c5b35ca1403013bc7c47353aa151deac17d1cd1ee6b84171e1f6e4095fa1",
+     "benchmark": "windows-agent-arena",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 3,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 194,
+        "prompt_tokens": 2933,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-1876fe7f-6fd-2f0e09-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": true,
+       "steps": 8,
+       "final_action": "done",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 796,
+        "prompt_tokens": 8455,
+        "reasoning_tokens": 524
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-1876fe7f-6fd-2f0e09-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-1876fe7f-6fd-2f0e09-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-1876fe7f-6fd-2f0e09-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+     "task_source": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json",
+     "task_sha256": "606eadc4c24b4c14c4d0b377f73763f5998872db43217d531e36d2c95f18425d",
+     "benchmark": "windows-agent-arena",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 440,
+        "prompt_tokens": 17980,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-366de66e-cba-4a657e-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 1895,
+        "prompt_tokens": 18300,
+        "reasoning_tokens": 1259
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-366de66e-cba-4a657e-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-366de66e-cba-4a657e-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-366de66e-cba-4a657e-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "9504989a-0d6e-4017-aefb-d359f6c752aa-wos",
+     "task_source": "settings/9504989a-0d6e-4017-aefb-d359f6c752aa-wos.json",
+     "task_sha256": "0b6b9bd836b686adfdf23a81ed9919a24316c49fb44b8b900ab52a79cb44cfa6",
+     "benchmark": "windows-agent-arena",
+     "runs": {
+      "deepseek-flash-nothink": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 527,
+        "prompt_tokens": 17926,
+        "reasoning_tokens": 0
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-9504989a-0d6-b6f7b6-deepseek-flash-nothink.json"
+      },
+      "deepseek-flash": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "deepseek-flash",
+       "returned_models": [
+        "deepseek-flash"
+       ],
+       "token_usage": {
+        "completion_tokens": 2502,
+        "prompt_tokens": 18866,
+        "reasoning_tokens": 1982
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-9504989a-0d6-b6f7b6-deepseek-flash.json"
+      },
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-9504989a-0d6-b6f7b6-negative.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T065830-9504989a-0d6-b6f7b6-oracle.json"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "totals": {
+  "model_episodes": 18,
+  "model_passed": 3,
+  "model_failed": 15,
+  "per_model": {
+   "deepseek-flash": {
+    "passed": 2,
+    "failed": 7
+   },
+   "deepseek-flash-nothink": {
+    "passed": 1,
+    "failed": 8
+   }
+  },
+  "controls": {
+   "negative_failed": 9,
+   "oracle_passed": 9
+  },
+  "token_usage": {
+   "deepseek-flash": {
+    "prompt_tokens": 127200,
+    "completion_tokens": 22242,
+    "reasoning_tokens": 18210,
+    "truncated_steps": 1,
+    "unparseable_steps": 4,
+    "steps": 110
+   },
+   "deepseek-flash-nothink": {
+    "prompt_tokens": 99405,
+    "completion_tokens": 6204,
+    "reasoning_tokens": 0,
+    "truncated_steps": 1,
+    "unparseable_steps": 0,
+    "steps": 90
+   }
+  },
+  "http_non_200_steps": 0,
+  "reference_in_model_input": false
+ }
+}

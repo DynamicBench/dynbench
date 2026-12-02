@@ -1,0 +1,78 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "bird-critic-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/bird-critic-upstream/source.json",
+    "tasks": "benchmarks/bird-critic-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/birdsql/bird-critic-1.0-sqlite@af2b1c3e2f8b3480e5569212198761c770df06d0/sqlite-00000-of-00001.jsonl",
+          "sha256": "4abb18afbc7c1f8e9c566d04707ebbdc8508247924ced01b927ef716393fd468"
+        }
+      },
+      "inputs": {
+        "template": "Database dialect: {dialect} (database: `{db_id}`)\n\nUser issue:\n{question}\n\nBuggy SQL:\n```sql\n{issue_sql}\n```\n\nTable schema: `comments(Id INTEGER PRIMARY KEY, CreationDate TEXT)` where `CreationDate` stores ISO timestamps like `'2010-07-19 04:00:00'`.\nReturn the fixed SQLite query inside a single ```sql code block.",
+        "fields": {
+          "dialect": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "dialect"
+          },
+          "db_id": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "db_id"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "query",
+            "sha256": "payload.question_sha256"
+          },
+          "issue_sql": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "issue_sql.0"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "sql"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/_shared/sql_grader.py",
+          "sha256": "538af84fa4afb996db6f666b6e03a1dc083ac7bbedfbdc66a59bd7ff6922e3d3"
+        },
+        "timeout": 30
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "sql",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "bird-critic",
+    "location": "hf://datasets/birdsql/bird-critic-1.0-sqlite",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-SA-4.0"
+  }
+}

@@ -1,0 +1,10 @@
+.git/
+.local/
+.env
+.env.*
+*.local.*
+.venv/
+__pycache__/
+build/
+dist/
+

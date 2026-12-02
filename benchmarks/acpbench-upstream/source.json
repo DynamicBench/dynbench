@@ -1,0 +1,53 @@
+{
+  "benchmark_id": "ibm-acpbench-intake",
+  "converted_by": "dynbench intake (declarative mapping)",
+  "dataset": "https://github.com/IBM/ACPBench",
+  "file": "dataset/app/dev.mcq.json",
+  "license": "Community Data License Agreement - Permissive - Version 2.0",
+  "mapping": {
+    "file": "dataset/app/dev.mcq.json",
+    "id_field": "id",
+    "payload": {
+      "options": {
+        "path": [
+          "choices",
+          "text"
+        ]
+      },
+      "question": {
+        "concat": [
+          "Context:",
+          {
+            "field": "context"
+          },
+          "Question:",
+          {
+            "field": "query"
+          }
+        ],
+        "separator": "\n"
+      }
+    },
+    "reference": {
+      "answer": {
+        "field": "answer"
+      }
+    },
+    "selection": {
+      "rows": 40,
+      "strategy": "sha256"
+    },
+    "task_kind": "mcq"
+  },
+  "revision": "c93f61c31efb63fa662bcc24d27c15556d319710",
+  "selection": {
+    "filter": [],
+    "rows": 40,
+    "skipped_rows": [],
+    "strategy": "sha256"
+  },
+  "sha256": "45d676dcf505de50e99ec8315141fc0da408d74fb2abca8228133e4684874ffb",
+  "task_count": 40,
+  "tasks_sha256": "5f3b90aec4f813af8f0ba3080347c2b84eac7a371d5df0211862439de6b71366",
+  "selection_rule": "All 40 rows from pinned dataset/app/dev.mcq.json (SHA-256 45d676dc...); MCQ subset because registered mcq kind grades four-option action applicability questions."
+}

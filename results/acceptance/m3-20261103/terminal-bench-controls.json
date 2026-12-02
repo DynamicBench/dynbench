@@ -1,0 +1,1475 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "terminal-bench-upstream",
+      "controls": [
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "e330935a7b4b351cee27461b5caa09a277a8dbbf0b0cd64cb009d96b2478eeb0",
+            "task_image": "dynbench-tb/hello-world:e330935a7b4b",
+            "task_image_id": "sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+          },
+          "expected_pass": false,
+          "failed_tests": 2,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "5d646e65278aab0333b878de5a4c8025bbe545cd53f444f029b0dcdb086767ff",
+          "grader_seconds": 0.95,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:hello-world",
+          "tests_run": 2
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "e330935a7b4b351cee27461b5caa09a277a8dbbf0b0cd64cb009d96b2478eeb0",
+            "task_image": "dynbench-tb/hello-world:e330935a7b4b",
+            "task_image_id": "sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "6e2f6091e313613b7acab81b1729d610820f945989b340c54a4800a81c0518a2",
+          "grader_seconds": 0.9,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "83605fbcb8fb37355ef907dd073b5cb63b66e88ee9de5fa1352b0cdef46c1d37"
+          },
+          "task_id": "terminal-bench:hello-world",
+          "tests_run": 2
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "c5c77c94ee5f5509aa603f9071d27dd8b77b7960657df24ead7a8dc3e44d9b1d",
+            "task_image": "dynbench-tb/fix-permissions:c5c77c94ee5f",
+            "task_image_id": "sha256:5499ba19694ef6888a8cd714eeaf83237922b210fc63e84ba68b0d8576530e14"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "fe77f1b4167de075ac62c85c67a42ab8117c33885cbd94a6b31ace2b79f3b01f",
+          "grader_seconds": 0.5,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:fix-permissions",
+          "tests_run": 1
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "c5c77c94ee5f5509aa603f9071d27dd8b77b7960657df24ead7a8dc3e44d9b1d",
+            "task_image": "dynbench-tb/fix-permissions:c5c77c94ee5f",
+            "task_image_id": "sha256:5499ba19694ef6888a8cd714eeaf83237922b210fc63e84ba68b0d8576530e14"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "c0e90a67057d0d9646ed9e0423fe0c4d75e97040aba36bb9784152237fe804aa",
+          "grader_seconds": 0.48,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 3,
+            "exit_codes": [
+              0,
+              0,
+              0
+            ],
+            "solution_sha256": "c05cc4f0195ed43948e736d7b3fc80eeb8d6a3f02a51f65e770c14d0c19fcaae"
+          },
+          "task_id": "terminal-bench:fix-permissions",
+          "tests_run": 1
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "5982e907bab9efe540b893088f62a96b2e3e77d2ba22a7544d49543502783cdc",
+            "task_image": "dynbench-tb/log-summary:5982e907bab9",
+            "task_image_id": "sha256:fbc043601454ccb155d829348447a000a807fdfb408c3df19545bc5f345073e6"
+          },
+          "expected_pass": false,
+          "failed_tests": 3,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "6f745ab25b9ca0606ab141a5f58c68297c7e2f6b23ee378b342d8c93c32529fe",
+          "grader_seconds": 0.5,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:log-summary",
+          "tests_run": 3
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "5982e907bab9efe540b893088f62a96b2e3e77d2ba22a7544d49543502783cdc",
+            "task_image": "dynbench-tb/log-summary:5982e907bab9",
+            "task_image_id": "sha256:fbc043601454ccb155d829348447a000a807fdfb408c3df19545bc5f345073e6"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "58f59d2b9714d6ac44a3d96a4549ed2e0cbee1c395c51906a5274f649c6aa75c",
+          "grader_seconds": 0.49,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "86edbd6a73f5d3cc87f09cb27ac3690087a4a392c55816d41dd4840ecd64d9f2"
+          },
+          "task_id": "terminal-bench:log-summary",
+          "tests_run": 3
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "084315fcc8081b673d57053ee5a7d5afdfdc8877f530dc3cbdc1a9f5572dd8f1",
+            "task_image": "dynbench-tb/analyze-access-logs:084315fcc808",
+            "task_image_id": "sha256:f0f0cc08d7506600a32fbf87d82d0817fe01ee9897cb422a3447056292ce5dfc"
+          },
+          "expected_pass": false,
+          "failed_tests": 3,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "0e5b736a0cf921587614b09135224bacee26a061eb4de474ee858ccc33df54a9",
+          "grader_seconds": 0.55,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:analyze-access-logs",
+          "tests_run": 3
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "084315fcc8081b673d57053ee5a7d5afdfdc8877f530dc3cbdc1a9f5572dd8f1",
+            "task_image": "dynbench-tb/analyze-access-logs:084315fcc808",
+            "task_image_id": "sha256:f0f0cc08d7506600a32fbf87d82d0817fe01ee9897cb422a3447056292ce5dfc"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "980f0333bdfa2e6c3479e2a01c43b1fd850ff7d4a03f19eb4c42c34e77959308",
+          "grader_seconds": 0.49,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "a5a3b3845a52d86b33a24413586da4c91e18a1672815bad65f2701db0464dcce"
+          },
+          "task_id": "terminal-bench:analyze-access-logs",
+          "tests_run": 3
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "6a8b7c6b8b06b12b52dd13e6a20f8c969b71fc22fcb4f330e8036e0125c3a02f",
+            "task_image": "dynbench-tb/processing-pipeline:6a8b7c6b8b06",
+            "task_image_id": "sha256:22154986b8bebe300255db4ec6ce226ae762656e079be15ad306c56a3511b0cc"
+          },
+          "expected_pass": false,
+          "failed_tests": 7,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "3490038d29ac9d26d22ac117223847e8e85ca8bcf5919d6806593d773f9db009",
+          "grader_seconds": 0.55,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:processing-pipeline",
+          "tests_run": 9
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "6a8b7c6b8b06b12b52dd13e6a20f8c969b71fc22fcb4f330e8036e0125c3a02f",
+            "task_image": "dynbench-tb/processing-pipeline:6a8b7c6b8b06",
+            "task_image_id": "sha256:22154986b8bebe300255db4ec6ce226ae762656e079be15ad306c56a3511b0cc"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "fa58edfb796669282563c59f3e8e5624bc3c56aafe6d7c128a5aafbb50af3fb5",
+          "grader_seconds": 0.5,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "6c52265b7fe89c6cb7a62cf291bb62c7892fd09f2b82b5a0325e19caea115090"
+          },
+          "task_id": "terminal-bench:processing-pipeline",
+          "tests_run": 9
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "99844ea81b3c410e3c3c706c9e296e8cfb632b1ad4cfcd2ae988ff582be1b61b",
+            "task_image": "dynbench-tb/countdown-game:99844ea81b3c",
+            "task_image_id": "sha256:db051ea35f9f46a645c5997bb73961ce3deac0db82ced9d90d880ca1b394cb15"
+          },
+          "expected_pass": false,
+          "failed_tests": 2,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "d8407345f6631cef9905817de0115b389d8e5a14663a9f2366d0c97906a6735d",
+          "grader_seconds": 0.51,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:countdown-game",
+          "tests_run": 2
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "99844ea81b3c410e3c3c706c9e296e8cfb632b1ad4cfcd2ae988ff582be1b61b",
+            "task_image": "dynbench-tb/countdown-game:99844ea81b3c",
+            "task_image_id": "sha256:db051ea35f9f46a645c5997bb73961ce3deac0db82ced9d90d880ca1b394cb15"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "0a5889ffd8dac13ea58af1006e8b27a002e8274dcc0467c5e3d769b5bb1fad92",
+          "grader_seconds": 0.49,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "b00cada2e151626656ce4af3c03550a93eb9ff3e8ed0106167f8481e8140b2eb"
+          },
+          "task_id": "terminal-bench:countdown-game",
+          "tests_run": 2
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "b8d5bb58a97684651469fcca9e311c35a633c9c224fc3c26d21a6d2b27d0f344",
+            "task_image": "dynbench-tb/heterogeneous-dates:b8d5bb58a976",
+            "task_image_id": "sha256:23aae27f4bb7f197da31230bce59409f30f9b6286b1e1ee692c490726d44ddb4"
+          },
+          "expected_pass": false,
+          "failed_tests": 3,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "d026de87f57f3ec341d7dce3763242f5fb402d70a842759833b79ea6c18f0702",
+          "grader_seconds": 0.65,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:heterogeneous-dates",
+          "tests_run": 3
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "b8d5bb58a97684651469fcca9e311c35a633c9c224fc3c26d21a6d2b27d0f344",
+            "task_image": "dynbench-tb/heterogeneous-dates:b8d5bb58a976",
+            "task_image_id": "sha256:23aae27f4bb7f197da31230bce59409f30f9b6286b1e1ee692c490726d44ddb4"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "aa149938aedbef47be017fdad542a2b930326f341fbae81e9d685b713d0e806f",
+          "grader_seconds": 0.58,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "9f7befb81fdede545e0adcc4e8fad04c0a83a5a177cbce2c12cbd599191d04d0"
+          },
+          "task_id": "terminal-bench:heterogeneous-dates",
+          "tests_run": 3
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "bd0c383c7ddbfa48216f0a3be36bfa17c42eb2c1353916b40a73c013e9fb1472",
+            "task_image": "dynbench-tb/jsonl-aggregator:bd0c383c7ddb",
+            "task_image_id": "sha256:3544fa1e4440168070c64b199648a60dc31cc51c0212fc5ab1ebc856cbbe2135"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "ec2d1b2c2aa84aa29891909ef0b6b8f2b9f69aee626c5daa50154902674b13a2",
+          "grader_seconds": 0.49,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:jsonl-aggregator",
+          "tests_run": 1
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "bd0c383c7ddbfa48216f0a3be36bfa17c42eb2c1353916b40a73c013e9fb1472",
+            "task_image": "dynbench-tb/jsonl-aggregator:bd0c383c7ddb",
+            "task_image_id": "sha256:3544fa1e4440168070c64b199648a60dc31cc51c0212fc5ab1ebc856cbbe2135"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "2e8c1dc67c3c6f3b054595bfbdff47d8f3cbd39593132f46b565e28e5ee7ca89",
+          "grader_seconds": 0.48,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "98a450fae477a602e747bfa1a24f832c9ed5c653e241de486f9dd9cd31dce1b8"
+          },
+          "task_id": "terminal-bench:jsonl-aggregator",
+          "tests_run": 1
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "f32745af8132483e6cb8a1c8004a795a371a917c5034b375b7d5c8478b2b203b",
+            "task_image": "dynbench-tb/count-call-stack:f32745af8132",
+            "task_image_id": "sha256:3186b0cc15a849470053cc99370154523d943903a97e30953f4426b6249516b3"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "b2fd3c593418d9979f14e7ddbeed4e15896d3d191f9bbb7efc63e1f486568f88",
+          "grader_seconds": 0.49,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:count-call-stack",
+          "tests_run": 1
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "f32745af8132483e6cb8a1c8004a795a371a917c5034b375b7d5c8478b2b203b",
+            "task_image": "dynbench-tb/count-call-stack:f32745af8132",
+            "task_image_id": "sha256:3186b0cc15a849470053cc99370154523d943903a97e30953f4426b6249516b3"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "d2a2145aa7fd6b5e0922cceea63079f3d22f6b5595fefc4bd78d0e1f67a3f44d",
+          "grader_seconds": 0.48,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "339404bf13d94acd6db110914da0af0671558daae6d984668542d29b33f29c9a"
+          },
+          "task_id": "terminal-bench:count-call-stack",
+          "tests_run": 1
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "6b624cb3d96fdadf5e3523595fe20ff0e66dfbd8234456cd0417cbe0f5fc021e",
+            "task_image": "dynbench-tb/recover-accuracy-log:6b624cb3d96f",
+            "task_image_id": "sha256:dc926354248f1195c624c5b0eb2adbce29721092ef904e4a0863f15030f8c449"
+          },
+          "expected_pass": false,
+          "failed_tests": 3,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "76cb78f51d507b5d9d8579271a180d2049ed73ef71e1bd428570a6e15a609b4f",
+          "grader_seconds": 0.93,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:recover-accuracy-log",
+          "tests_run": 3
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "6b624cb3d96fdadf5e3523595fe20ff0e66dfbd8234456cd0417cbe0f5fc021e",
+            "task_image": "dynbench-tb/recover-accuracy-log:6b624cb3d96f",
+            "task_image_id": "sha256:dc926354248f1195c624c5b0eb2adbce29721092ef904e4a0863f15030f8c449"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "db2f6111fe730b558615b3b12d4124afe4d65909b0b4e1414fc4949b1489b23b",
+          "grader_seconds": 0.86,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "7ebd34e98c783feb5097902607ce735a7c6194872ff463c995dbaa928a510280"
+          },
+          "task_id": "terminal-bench:recover-accuracy-log",
+          "tests_run": 3
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "b7771b1f83c75cbe4c13a6ed344f93697832b14ba3389528acec69002b807365",
+            "task_image": "dynbench-tb/schedule-vacation:b7771b1f83c7",
+            "task_image_id": "sha256:c0030667d31b4a0186db70ae5a43044c7a8b34e102ac6554f104db18a6125abd"
+          },
+          "expected_pass": false,
+          "failed_tests": 6,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "58ad0948ade1d0f8ee9994a2a8f429aa8116c4572c685cc0dcbf16b157b12f47",
+          "grader_seconds": 0.92,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:schedule-vacation",
+          "tests_run": 6
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "b7771b1f83c75cbe4c13a6ed344f93697832b14ba3389528acec69002b807365",
+            "task_image": "dynbench-tb/schedule-vacation:b7771b1f83c7",
+            "task_image_id": "sha256:c0030667d31b4a0186db70ae5a43044c7a8b34e102ac6554f104db18a6125abd"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "d9e8b0a36e0646c6fe22a1495326d4f96d476432b26deb87cea467fe02e2b298",
+          "grader_seconds": 0.87,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "8a552c676665b5981d60c274cc15ba05df6056abc2168409543530a0bad5c581"
+          },
+          "task_id": "terminal-bench:schedule-vacation",
+          "tests_run": 6
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "5b3cfa2d0a153540e7051f96b0945f4421b8d9427e1dbab109de7ca35076f760",
+            "task_image": "dynbench-tb/assign-seats:5b3cfa2d0a15",
+            "task_image_id": "sha256:4a8f83bf9db587cfa607cfb722e7ce12c3ff47ee256be557082f8c3535f4934a"
+          },
+          "expected_pass": false,
+          "failed_tests": 2,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "02e8f95d4a445fbc6eb27c4e543fa247062db272c84a9f598ab95a37dd141d14",
+          "grader_seconds": 0.94,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:assign-seats",
+          "tests_run": 2
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "5b3cfa2d0a153540e7051f96b0945f4421b8d9427e1dbab109de7ca35076f760",
+            "task_image": "dynbench-tb/assign-seats:5b3cfa2d0a15",
+            "task_image_id": "sha256:4a8f83bf9db587cfa607cfb722e7ce12c3ff47ee256be557082f8c3535f4934a"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "337bfe15817a489f8f22ab8351a78e2eb1748a60d8d65b33478797f4b1d6d688",
+          "grader_seconds": 0.87,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "e3494473b18efb76650aabf342365c809ad24d2a3255d34997d30d7037780416"
+          },
+          "task_id": "terminal-bench:assign-seats",
+          "tests_run": 2
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "911bc33019d852cc09b79a9c50a1945933b8276a41989eb7e5898ec5c50e4133",
+            "task_image": "dynbench-tb/new-encrypt-command:911bc33019d8",
+            "task_image_id": "sha256:6d862313dd1ea4e334030cd1defec9e21c283efa858247a30f328256a349c85a"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "f867c3a897ec73bfd1af66a1486bb7fb37cf4f5fa843e721ca2a7e317cc440e8",
+          "grader_seconds": 0.91,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:new-encrypt-command",
+          "tests_run": 1
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "911bc33019d852cc09b79a9c50a1945933b8276a41989eb7e5898ec5c50e4133",
+            "task_image": "dynbench-tb/new-encrypt-command:911bc33019d8",
+            "task_image_id": "sha256:6d862313dd1ea4e334030cd1defec9e21c283efa858247a30f328256a349c85a"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "506ca85d7ad1a6ac39153e2aaff611d1e1fdf9274df1592e6dce6736403cf360",
+          "grader_seconds": 0.82,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 3,
+            "exit_codes": [
+              0,
+              0,
+              0
+            ],
+            "solution_sha256": "01ddd6ad202c2e0f0878cc01e64b02901efbf7f591719b1bc37b4bc47a1f9dc1"
+          },
+          "task_id": "terminal-bench:new-encrypt-command",
+          "tests_run": 1
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "be5de5be14333487357d0dc48c2f175b5fc581d2d0cab247b95343df1444f4a6",
+            "task_image": "dynbench-tb/aimo-airline-departures:be5de5be1433",
+            "task_image_id": "sha256:32f21f3631a7c42e1c757ddff4376565c4818cc3ecc26a5fe70a30a468ada231"
+          },
+          "expected_pass": false,
+          "failed_tests": 4,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "e5e79882a5eeee3ecfb2882ce6f1b68ba1597d182c9565ea1d8b16285403c619",
+          "grader_seconds": 0.94,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:aimo-airline-departures",
+          "tests_run": 4
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "be5de5be14333487357d0dc48c2f175b5fc581d2d0cab247b95343df1444f4a6",
+            "task_image": "dynbench-tb/aimo-airline-departures:be5de5be1433",
+            "task_image_id": "sha256:32f21f3631a7c42e1c757ddff4376565c4818cc3ecc26a5fe70a30a468ada231"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "fc6326e75850f7642c66176494f3c8c7c42fcb37f6f55c76b917ab097c6434e1",
+          "grader_seconds": 0.87,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "cbaa5777d75827ad53287ed7d8554ab2e63ad55c3ee1a0527311a994ef787783"
+          },
+          "task_id": "terminal-bench:aimo-airline-departures",
+          "tests_run": 4
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "25cfb1c3dc10b51968c94d9f7bb95afb6493be71553491fc1e11679fa99be1eb",
+            "task_image": "dynbench-tb/blind-maze-explorer-5x5:25cfb1c3dc10",
+            "task_image_id": "sha256:1f0ceb130c99e360196cff53b200f9a5b3567b3d79dbbe8e73a3522705e50e2c"
+          },
+          "expected_pass": false,
+          "failed_tests": 2,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "cb717fdf66e3a3a38897aaa13b00084e02ee771f5929a45be238f3672f34c933",
+          "grader_seconds": 0.97,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:blind-maze-explorer-5x5",
+          "tests_run": 2
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "25cfb1c3dc10b51968c94d9f7bb95afb6493be71553491fc1e11679fa99be1eb",
+            "task_image": "dynbench-tb/blind-maze-explorer-5x5:25cfb1c3dc10",
+            "task_image_id": "sha256:1f0ceb130c99e360196cff53b200f9a5b3567b3d79dbbe8e73a3522705e50e2c"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "c487a420055c3fe2b876cdf455ad7eeeb8a523775128a0b8a0f7307764ea1b0e",
+          "grader_seconds": 0.82,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "208ecb876ae1d7fbece653d26efd42aba3fe3808c68409b56bf10c8952b485de"
+          },
+          "task_id": "terminal-bench:blind-maze-explorer-5x5",
+          "tests_run": 2
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "291a5e1f96c059b526a57c2d15b19c77e21a9a408888ea57818c84f914e5cdd7",
+            "task_image": "dynbench-tb/cpp-compatibility:291a5e1f96c0",
+            "task_image_id": "sha256:c19f671a3430c1bb400ddfd49c3897bfee7fbf2c6639486b03ee7c7f472a483e"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "43692917e77cffad3169494bcdfcd9ad396728f30ad909804f819e341db08df2",
+          "grader_seconds": 0.54,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:cpp-compatibility",
+          "tests_run": 2
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "291a5e1f96c059b526a57c2d15b19c77e21a9a408888ea57818c84f914e5cdd7",
+            "task_image": "dynbench-tb/cpp-compatibility:291a5e1f96c0",
+            "task_image_id": "sha256:c19f671a3430c1bb400ddfd49c3897bfee7fbf2c6639486b03ee7c7f472a483e"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "bad953e851442b5a883a98f2e76daaa2a1a83799eaff102ecd1376647ba0832c",
+          "grader_seconds": 0.56,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "f58798de1b5da908ac9a44648ae8eb9cd734c571030de81f0082c88534abf4b5"
+          },
+          "task_id": "terminal-bench:cpp-compatibility",
+          "tests_run": 2
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "2a1ec0ddbeed00512d7d341138350b730e7621e1b64ce94d26409c2fe500c3f1",
+            "task_image": "dynbench-tb/gomoku-planner:2a1ec0ddbeed",
+            "task_image_id": "sha256:8a58264be289adc6135f7cce3e24b80c78e3145693e7426d47285cbb751a999f"
+          },
+          "expected_pass": false,
+          "failed_tests": 3,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "b8d7915ccff96a4e0efcd5461611ba2da793526bc57362ed11db2280e1d5d275",
+          "grader_seconds": 0.5,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:gomoku-planner",
+          "tests_run": 3
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "2a1ec0ddbeed00512d7d341138350b730e7621e1b64ce94d26409c2fe500c3f1",
+            "task_image": "dynbench-tb/gomoku-planner:2a1ec0ddbeed",
+            "task_image_id": "sha256:8a58264be289adc6135f7cce3e24b80c78e3145693e7426d47285cbb751a999f"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "2ac391d2c1de5639c8aa0fe0dd74d6452046c96db8ce0f3987bd3df7ab5aff7c",
+          "grader_seconds": 0.49,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "a56a30d1d517596687296c6889afd7aca8447d6f56e9823b45f3e485d09f1a0d"
+          },
+          "task_id": "terminal-bench:gomoku-planner",
+          "tests_run": 3
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "7619634ccdb54e663993ba0f6d53662a8b3a9f9b82a814d6027bbe176a5f7c80",
+            "task_image": "dynbench-tb/git-workflow-hack:7619634ccdb5",
+            "task_image_id": "sha256:240eb6e9da5fbc039dc33e9c9c8c2d612411d407a25598697025e8563aab53f6"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "d897b6014c9e68781af5a2c755ba12fe767bb7333167f43debc38baf85097ad6",
+          "grader_seconds": 0.49,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:git-workflow-hack",
+          "tests_run": 1
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "7619634ccdb54e663993ba0f6d53662a8b3a9f9b82a814d6027bbe176a5f7c80",
+            "task_image": "dynbench-tb/git-workflow-hack:7619634ccdb5",
+            "task_image_id": "sha256:240eb6e9da5fbc039dc33e9c9c8c2d612411d407a25598697025e8563aab53f6"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "1a73ee82be507f95da454d9dfd472febc4b6f146453ea5d9a2c394b290f31fa7",
+          "grader_seconds": 0.48,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "f1c761c6677e1e9f40eae66aca05c975022f4d0ed04334e2bab1003680da40ef"
+          },
+          "task_id": "terminal-bench:git-workflow-hack",
+          "tests_run": 1
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "7ccd4a17f02adf88815ae359ad8979c76127e65de4a56343bdc7d2329416954c",
+            "task_image": "dynbench-tb/recover-obfuscated-files:7ccd4a17f02a",
+            "task_image_id": "sha256:beec43b5bddada8e5a8d4ead4a319129ad7c3b32685743c10dc0a866d6fa19ba"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "d4fe01e6343d0656c9a75b881ea83beb69b9b104dd928eeae831a43f6a5d0802",
+          "grader_seconds": 0.5,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:recover-obfuscated-files",
+          "tests_run": 3
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "7ccd4a17f02adf88815ae359ad8979c76127e65de4a56343bdc7d2329416954c",
+            "task_image": "dynbench-tb/recover-obfuscated-files:7ccd4a17f02a",
+            "task_image_id": "sha256:beec43b5bddada8e5a8d4ead4a319129ad7c3b32685743c10dc0a866d6fa19ba"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "6ede7f1be255111070dec243b1e8361b18f979d93c245b3008040d0779918450",
+          "grader_seconds": 0.48,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "0b1af2cdb396f82b336d8c9361e5627bff5e98b6d9efd8649cc3bae70fe4e109"
+          },
+          "task_id": "terminal-bench:recover-obfuscated-files",
+          "tests_run": 3
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "33931b05d12c4a78dbd831e51838a1d98a48389ac9b4219577c99c96ad9df9fc",
+            "task_image": "dynbench-tb/prove-plus-comm:33931b05d12c",
+            "task_image_id": "sha256:e85b70e5c8ebcbf34752d54cabcbe811024543a1d4e48a3dfe2b8885844cd5eb"
+          },
+          "expected_pass": false,
+          "failed_tests": 3,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "aca226a1b66b5c7e3a1aafc950802487f3b54f32366cce71f486d5b5ead32d5a",
+          "grader_seconds": 0.74,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:prove-plus-comm",
+          "tests_run": 4
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "33931b05d12c4a78dbd831e51838a1d98a48389ac9b4219577c99c96ad9df9fc",
+            "task_image": "dynbench-tb/prove-plus-comm:33931b05d12c",
+            "task_image_id": "sha256:e85b70e5c8ebcbf34752d54cabcbe811024543a1d4e48a3dfe2b8885844cd5eb"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "a8db38dce2e845e3dfeb4facc431c27fec2c256d257e868e2c54be49a341ecac",
+          "grader_seconds": 0.72,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "665359a439d3c0b047635bb223e6ce05900fa8818e7313cc77bd23e7602b005c"
+          },
+          "task_id": "terminal-bench:prove-plus-comm",
+          "tests_run": 4
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "4ac67dd5d83f469b46c116f546bd4494e3e15a284dc4569d7b795f111194edc5",
+            "task_image": "dynbench-tb/vimscript-vim-quine:4ac67dd5d83f",
+            "task_image_id": "sha256:2c96234816ce056d6ed4dfdf5d0e92a609f2208c7c1096d3f171b926267f50c3"
+          },
+          "expected_pass": false,
+          "failed_tests": 8,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "99e9497645c59f0a8977b1af1436bb46925afe5f969bbe733f257b9195aff4b5",
+          "grader_seconds": 1.03,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:vimscript-vim-quine",
+          "tests_run": 8
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/python-3-13@sha256:236734f0cafcce942ca09316d57236c2273a2b5411e116454a22cf6d718d95f5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "4ac67dd5d83f469b46c116f546bd4494e3e15a284dc4569d7b795f111194edc5",
+            "task_image": "dynbench-tb/vimscript-vim-quine:4ac67dd5d83f",
+            "task_image_id": "sha256:2c96234816ce056d6ed4dfdf5d0e92a609f2208c7c1096d3f171b926267f50c3"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "21f4c77dc9f89cc08fa32d832ef89df6fd9f7f2fee12a129ea704df751b0de4e",
+          "grader_seconds": 0.98,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "b052b83e517c0d6bfe75f53bedd01dc07a5067ff759505cc705799f053c9ee09"
+          },
+          "task_id": "terminal-bench:vimscript-vim-quine",
+          "tests_run": 8
+        },
+        {
+          "control": "no_op",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "6cf2bc10cc1a896462798711b724d6b2fe9673bccbd64c9b8014537f05700639",
+            "task_image": "dynbench-tb/ilp-solver:6cf2bc10cc1a",
+            "task_image_id": "sha256:d0e3039693ed2f157ac8377306b2fa5618ee57135705ee205149535287fbeb4b"
+          },
+          "expected_pass": false,
+          "failed_tests": 1,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 1,
+          "grader_network": "none",
+          "grader_output_sha256": "3eb0758cb190fcef8c7f3f99f5536e30196472367f3422e6683c76de93e67ce8",
+          "grader_seconds": 0.5,
+          "grader_status": "completed",
+          "observed_pass": false,
+          "ok": true,
+          "oracle": null,
+          "task_id": "terminal-bench:ilp-solver",
+          "tests_run": 1
+        },
+        {
+          "control": "oracle",
+          "environment": {
+            "base_images": [
+              "ghcr.io/laude-institute/t-bench/ubuntu-24-04@sha256:d34916434f1304da8b1fc7aeb547d1bee53770a4c4fe0ff4637eaca293d648d5"
+            ],
+            "limits": {
+              "cpus": 2,
+              "memory": "2g",
+              "pids": 256
+            },
+            "network": "none",
+            "task_context_sha256": "6cf2bc10cc1a896462798711b724d6b2fe9673bccbd64c9b8014537f05700639",
+            "task_image": "dynbench-tb/ilp-solver:6cf2bc10cc1a",
+            "task_image_id": "sha256:d0e3039693ed2f157ac8377306b2fa5618ee57135705ee205149535287fbeb4b"
+          },
+          "expected_pass": true,
+          "failed_tests": 0,
+          "grader_executed_in_docker": true,
+          "grader_exit_code": 0,
+          "grader_network": "none",
+          "grader_output_sha256": "5e64eaf309d45d5c77a64a02debb4d5568b8d8949ffa84c155519d29ffcd9a45",
+          "grader_seconds": 0.48,
+          "grader_status": "completed",
+          "observed_pass": true,
+          "ok": true,
+          "oracle": {
+            "commands": 1,
+            "exit_codes": [
+              0
+            ],
+            "solution_sha256": "732553f6a4823a27cf02e1678cbd50598e8c4c55f6e0a46e3b5123abd6029f38"
+          },
+          "task_id": "terminal-bench:ilp-solver",
+          "tests_run": 1
+        }
+      ],
+      "grader": "docker/terminal-bench-pytest/v1",
+      "ok": true,
+      "task_kind": "terminal"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T04:47:10+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

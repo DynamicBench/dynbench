@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "realworldqa-upstream",
+  "location": "hf://datasets/xai-org/RealworldQA",
+  "revision": "17e7f75e092e47169732462ea3cdfebe911105dd",
+  "license": "CC-BY-ND-4.0",
+  "asset_file": "data/test-00000-of-00002.parquet",
+  "asset_sha256": "2cf29e308a34e0255f23520796fc04445a01b8baab18686f1a4b3c3943f695b2",
+  "tasks_count": 1,
+  "tasks_sha256": "ad1c71317883867b1c74f1dba3201614001e69e7154283ab468de97e18a82589",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

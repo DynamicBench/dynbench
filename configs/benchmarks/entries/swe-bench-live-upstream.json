@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "swe-bench-live-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/swe-bench-live-upstream/source.json",
+    "tasks": "benchmarks/swe-bench-live-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/SWE-bench-Live/SWE-bench-Live@babb27e45e072219195db7a744bbf0d3c1a36e56/data/202502-00000-of-00001.parquet",
+          "sha256": "5a182ab6f646e533e12704b58b8df2bb0d51f665f63e2e11e7dff6e68f761051"
+        }
+      },
+      "inputs": {
+        "template": "Propose a minimal unified diff git patch fixing the live repository issue below:\n\n{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "problem_statement",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "swe",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "swe-bench-live",
+    "location": "hf://datasets/SWE-bench-Live/SWE-bench-Live",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

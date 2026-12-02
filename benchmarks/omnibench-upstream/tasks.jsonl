@@ -1,0 +1,1 @@
+{"task_id": "omnibench:probe-0", "payload": {"row": 0, "question_sha256": "730dcfddbe679585b54b197c06bc1698f77ee5f010d0791593aab4c9df6f9a07"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

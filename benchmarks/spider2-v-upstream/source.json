@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "spider2-v-upstream",
+  "location": "git+https://github.com/xlang-ai/Spider2-V",
+  "revision": "c2a3a6c2f5d7604464f162c6550b60db3eee04e8",
+  "license": "Apache-2.0",
+  "asset_file": "evaluation_examples/examples/jupyter/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc.json",
+  "asset_sha256": "54d793de1537d2a7982fdfc1c881359fc38eea36467069a22d6d04999050443b",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "50a7cbccc56b1509b08fb723719bbe3b458c8749c6343cabd54a181a74800684"
+}

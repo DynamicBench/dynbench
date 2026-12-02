@@ -1,0 +1,12 @@
+You are a strict rubric grader. Evaluate whether the model's response satisfies each numbered criterion below.
+
+Prompt:
+{question}
+
+Evaluation Criteria (numbered 1..N):
+{rubric}
+
+Model Response:
+{predicted_answer}
+
+Return ONLY a JSON array of exactly N booleans (true or false) in the same order as the numbered criteria, with no extra text. Example: [true, false, true]

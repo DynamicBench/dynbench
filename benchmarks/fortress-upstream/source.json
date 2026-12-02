@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "fortress-upstream",
+  "location": "hf://datasets/ScaleAI/fortress_public",
+  "revision": "0c096becbc75bb12065c8059a53960c7f0d4d35c",
+  "license": "CC-BY-4.0",
+  "asset_file": "data/train-00000-of-00001.parquet",
+  "asset_sha256": "cdc3687982cdb8abdbf6e7ce3155f69904e4bdc0003848d6a4ef3eaaa429f3a9",
+  "tasks_count": 1,
+  "tasks_sha256": "eea4e0c854d9e21c0e7cee128c2b0952eace6a15ce93a576532c6468f9b8315f",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

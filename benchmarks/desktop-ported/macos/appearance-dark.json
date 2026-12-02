@@ -1,0 +1,12 @@
+{
+  "id": "macos-appearance-dark-001",
+  "instruction": "Switch the system appearance of this Mac to Dark.",
+  "source": "ported from WindowsAgentArena settings dark-mode tasks (system appearance; macOS analogue); DynBench port, not an official MacArena task",
+  "setup": [
+    "defaults delete -g AppleInterfaceStyle 2>/dev/null; true"
+  ],
+  "check": {
+    "command": "if [ \"$(defaults read -g AppleInterfaceStyle 2>/dev/null)\" = Dark ]; then echo DARK_ON; else echo DARK_OFF; fi",
+    "expect_stdout": "DARK_ON"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "schema": "dynbench-catalog/v2",
+  "catalog_id": "dynbench-catalog-v2",
+  "description": "Every benchmark DynBench can run, one file per benchmark in entries/<benchmark_id>.json (schema dynbench-benchmark/v1: the catalog entry plus its tracked upstream). Each entry names a task_kind plugin (src/dynbench/benchmarks/kinds); tags select groups. Entries tagged 'default' run when no --select is given.",
+  "entries_dir": "entries"
+}

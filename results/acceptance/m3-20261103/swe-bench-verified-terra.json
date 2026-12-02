@@ -1,0 +1,599 @@
+{
+  "benchmarks": [
+    {
+      "benchmark_id": "swe-bench-verified-upstream",
+      "grader": "docker/swe-bench-resolved/v1",
+      "provenance": "upstream",
+      "task_kind": "swe-patch"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "real_model",
+  "generated_at": "2026-11-03T04:54:03+0800",
+  "judge": null,
+  "limit_per_benchmark": null,
+  "max_output_tokens": 8192,
+  "models": [
+    {
+      "calls": 3,
+      "failed": 0,
+      "failed_truncated": 0,
+      "judge_usage_totals": {},
+      "model": {
+        "capabilities": [
+          "text",
+          "image"
+        ],
+        "config_id": "terra",
+        "declared_revision": "unknown",
+        "family": "gpt",
+        "identity_status": "unverified",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+      "model_config_id": "terra",
+      "passed": 3,
+      "per_benchmark": {
+        "swe-bench-verified-upstream": {
+          "calls": 3,
+          "failed": 0,
+          "failed_truncated": 0,
+          "judge_usage_totals": {},
+          "passed": 3,
+          "provenance": "upstream",
+          "returned_models": [
+            "gpt-6.1-terra"
+          ],
+          "scored": 3,
+          "served_models": [
+            "gpt-6.1-terra"
+          ],
+          "task_kind": "swe-patch",
+          "truncated": 0,
+          "unscored": 0,
+          "usage_totals": {
+            "input_tokens": 68980,
+            "output_tokens": 16679,
+            "reasoning_tokens": 10811
+          }
+        }
+      },
+      "reference_in_model_input": false,
+      "requested_model": "gpt-6.1-terra",
+      "results": [
+        {
+          "agent_protocol": "bash-block-per-turn/v1",
+          "agent_steps": 8,
+          "benchmark_id": "swe-bench-verified-upstream",
+          "commands_run": 7,
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5631@sha256:c76510e12a1765211e064f6e8de09e51ac0f7839f60d72305b374e004308b6a1",
+            "task_image_id": "sha256:c76510e12a1765211e064f6e8de09e51ac0f7839f60d72305b374e004308b6a1"
+          },
+          "finish_reason": "done",
+          "grader": "docker/swe-bench-resolved/v1",
+          "grading": {
+            "eval_script_changes": [
+              "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+            ],
+            "eval_script_sha256": "e4defa116a80d295904e49635299777a6bcb54d06733b150c254a0efa2d14a21",
+            "fail_to_pass": [
+              1,
+              1
+            ],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_network": "none",
+            "grader_output_sha256": "ac0fd4510c8f7399620e03221a48159e0b6e392e42dbf6605d6216f0979e64ba",
+            "grader_seconds": 2.49,
+            "grader_status": "completed",
+            "pass_to_pass": [
+              15,
+              15
+            ],
+            "passed": true,
+            "patch_applied_with": "git apply --verbose",
+            "patch_bytes": 642,
+            "patch_files": 1,
+            "patch_sha256": "b5f38c8ebd12afdeae59fa02f15fdaf3f5d1f883b29c53d6949ed2e948ec990c",
+            "tests_run": 17
+          },
+          "latency_s": 210.3,
+          "max_output_tokens": 8192,
+          "max_steps": 30,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "633fd3d74d578f3bbb1cb341c2049324cf09ec57c8702481ddd83a79fd438f27",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "d70b5978a1aa378d2670fe145d9fdb212fa2828972ed09666ebb35e38ddcf9ef",
+          "resumed": true,
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "78f471bf655a3137b2e8a75af1501690ec009ec3",
+          "status": "agent_episode",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-5631",
+          "task_kind": "swe-patch",
+          "task_protocol_hash": "be7f700460817600e7ed7322e2ae5b144cc32485ad92ada2f797de3fd91bcbba",
+          "tasks_file_sha256": "664c29f80b49856031768140dfff9be5ed23c83d0cd0089ca07e4ba873cdf48e",
+          "trace": [
+            {
+              "action": "command",
+              "command_sha256": "b3395e2a51efc44c70b6dcf0a82bcd91e030f785fc6512a9a01e8cef5c4babe9",
+              "exit_code": 1,
+              "finish_reason": "stop",
+              "output_chars": 25,
+              "response_sha256": "8e86c33d91390706ec83ad42edc41b7b91d645e346f927c32581127b394cac5d",
+              "seconds": 0.47,
+              "step": 0,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "13cc048b90180748e86bae058172416a128dfa801b8f705e00eda252f738a706",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 1873,
+              "response_sha256": "982a93cb942cc7b1294a92352abcea0fa7ce763821191b0e28e6b963f6726f55",
+              "seconds": 0.27,
+              "step": 1,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "844ca21ccba1204b710f4d84359569876969afe4ba5009432e34a49f2b22fd64",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 305,
+              "response_sha256": "7c5bceb22444ad307cec968b77a4e8cb17abdc8d8ddf4bc8f067c36c674027a3",
+              "seconds": 0.27,
+              "step": 2,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "b4ee266ddc286bf4662a4007e91a68b0448f15ea336ae5e142886541507f0261",
+              "exit_code": 1,
+              "finish_reason": "stop",
+              "output_chars": 0,
+              "response_sha256": "1ce696b413f66cf82ec625714cbc78d1ebb74eb1c6d8bd9a0cbc1607b5d02508",
+              "seconds": 0.26,
+              "step": 3,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "60aec8d9aeb72d79afcfac45c8c34375356c8aee87e8aeaad80c944815df0b43",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 558,
+              "response_sha256": "b185c0ba28d7fa964f0b8509deb14f2ef8abab83acf57f3cac94df44aec0f02f",
+              "seconds": 0.3,
+              "step": 4,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "3797ab7eb1f8a544b55039cb945940071764894ca4ba76c0336d0d6ffdd6ea9b",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 642,
+              "response_sha256": "67af88f1f21fcc3bfa14b1172e8101841e58853ba1cfcf9cb3a1452dcc1768a6",
+              "seconds": 0.33,
+              "step": 5,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "60bde3ced53d7c7e0cd5782e69480e5c88b8e6f434d359fbd5892adcf6256fc1",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 105,
+              "response_sha256": "fc18a76b082a7c7fec42a932f0eac2233a38ff5ddbc42b0f4be2f927f1da46c7",
+              "seconds": 0.82,
+              "step": 6,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "done",
+              "finish_reason": "stop",
+              "response_sha256": "283e91eb85d58ffc2ad922884b644c41b54140660f6d1fda3c403d543eedd839",
+              "step": 7,
+              "truncated": false
+            }
+          ],
+          "truncated_turns": 0,
+          "usage": {
+            "input_tokens": 24744,
+            "output_tokens": 5654,
+            "reasoning_tokens": 3015
+          }
+        },
+        {
+          "agent_protocol": "bash-block-per-turn/v1",
+          "agent_steps": 8,
+          "benchmark_id": "swe-bench-verified-upstream",
+          "commands_run": 7,
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7982@sha256:1b6cd660102de29c36d28954eb2f6158b93d11b855a9bbfc577a55eb67a8f375",
+            "task_image_id": "sha256:1b6cd660102de29c36d28954eb2f6158b93d11b855a9bbfc577a55eb67a8f375"
+          },
+          "finish_reason": "done",
+          "grader": "docker/swe-bench-resolved/v1",
+          "grading": {
+            "eval_script_changes": [
+              "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+            ],
+            "eval_script_sha256": "ea23bc251f932837af34e132386997c8c91485ec90e5042f6c80c5a44aa53285",
+            "fail_to_pass": [
+              1,
+              1
+            ],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_network": "none",
+            "grader_output_sha256": "9e85191ce10249122777932070d523fe42bd074893cb834cf00e73340ea0deec",
+            "grader_seconds": 5.25,
+            "grader_status": "completed",
+            "pass_to_pass": [
+              78,
+              78
+            ],
+            "passed": true,
+            "patch_applied_with": "git apply --verbose",
+            "patch_bytes": 475,
+            "patch_files": 1,
+            "patch_sha256": "bf1ad2eef30dea5e2fe4a567783948e3c25e67d8e8f220c3e6ddaedfe9c3d25b",
+            "tests_run": 90
+          },
+          "latency_s": 133.19,
+          "max_output_tokens": 8192,
+          "max_steps": 30,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "42c2f19cbf79407fa287c63d287e9c5bba3099addeb3eb211521f704b6e9931e",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "3f70b063a9df44f6570d645987f74de843ea559ec74ad13553fac4674fbb13fc",
+          "resumed": true,
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "78f471bf655a3137b2e8a75af1501690ec009ec3",
+          "status": "agent_episode",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7982",
+          "task_kind": "swe-patch",
+          "task_protocol_hash": "be7f700460817600e7ed7322e2ae5b144cc32485ad92ada2f797de3fd91bcbba",
+          "tasks_file_sha256": "664c29f80b49856031768140dfff9be5ed23c83d0cd0089ca07e4ba873cdf48e",
+          "trace": [
+            {
+              "action": "command",
+              "command_sha256": "031aa5c08c6240c91acffbc2f32f6aebc4fe583672e415772593cb6e060941bb",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 99,
+              "response_sha256": "6c208a6bd8fe2a0b55c8a8f3f0c9d4b4baefd7cc4f7c335f922f7fdcd0d89e4e",
+              "seconds": 0.88,
+              "step": 0,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "f1884716d5bb1e689978748da5c0efd6f6092ba54f7ac17c2a85512df3b3351d",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 0,
+              "response_sha256": "94dfd2b2fc2487a8a8ccd89762927f23ec83aa620fcf44b98dc9c9e1f504888a",
+              "seconds": 0.27,
+              "step": 1,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "036cc0d8ca122ddd65ce67fce2e2c427ecdd83211b52da8f5617c205690f010b",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 114,
+              "response_sha256": "8c9746b0fc4788de704df116370268694be00c75a145820f0febbb9d8fc8c037",
+              "seconds": 0.27,
+              "step": 2,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "38977c4abbdcf2f0372e8ff1939e1dfa22f48b9c2a3695d8e3464e44d1daf3b5",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 1443,
+              "response_sha256": "7f3d3c1e590abc636267d7c63addee50b269b33323a520a6a89d95791f2e3e3a",
+              "seconds": 0.26,
+              "step": 3,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "834393bf0c2f9509e31c2df7b1fdbd01e72a9ca2d05fcdad3001f053c39ac0bb",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 475,
+              "response_sha256": "8a1c16817999fb27a7951f018bdd8178470c99602826485b9c25e50f49cf1803",
+              "seconds": 0.28,
+              "step": 4,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "a443298990c3ea1f920980c3df608be0d66812b6ba8b45a6681be4bbf48100b0",
+              "exit_code": 2,
+              "finish_reason": "stop",
+              "output_chars": 1338,
+              "response_sha256": "1631ba919b7f2c2c137b602cb99572277adf9dadf51fba6d113f9e2b5c1f5544",
+              "seconds": 3.97,
+              "step": 5,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "c3d9509a788f5f34f6246ad2a536fc779fec3e7d962ca9dd33b3c31ffe201b3a",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 125,
+              "response_sha256": "f905ef5cd8f25da342d888a722d15089066d996825a912f93b48d8e9d19f02ed",
+              "seconds": 0.55,
+              "step": 6,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "done",
+              "finish_reason": "stop",
+              "response_sha256": "283e91eb85d58ffc2ad922884b644c41b54140660f6d1fda3c403d543eedd839",
+              "step": 7,
+              "truncated": false
+            }
+          ],
+          "truncated_turns": 0,
+          "usage": {
+            "input_tokens": 9941,
+            "output_tokens": 2881,
+            "reasoning_tokens": 1993
+          }
+        },
+        {
+          "agent_protocol": "bash-block-per-turn/v1",
+          "agent_steps": 10,
+          "benchmark_id": "swe-bench-verified-upstream",
+          "commands_run": 9,
+          "environment": {
+            "limits": {
+              "cpus": 2,
+              "memory": "4g",
+              "pids": 512
+            },
+            "network": "none",
+            "task_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7432@sha256:5ec7065f9477542610ea5137247539d8f1c9762112803b0690d5ccb2e64d2f07",
+            "task_image_id": "sha256:5ec7065f9477542610ea5137247539d8f1c9762112803b0690d5ccb2e64d2f07"
+          },
+          "finish_reason": "done",
+          "grader": "docker/swe-bench-resolved/v1",
+          "grading": {
+            "eval_script_changes": [
+              "pip install -e . runs with --no-index --no-deps --no-build-isolation"
+            ],
+            "eval_script_sha256": "61c218bbd690a0709d38cda924840d1157ad956b9e60409abcb04318edcb37e1",
+            "fail_to_pass": [
+              1,
+              1
+            ],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_network": "none",
+            "grader_output_sha256": "4061323ed45c45d08aa09aa02be3a6d19f64e8af2499e74aa057465731c4c2b3",
+            "grader_seconds": 4.51,
+            "grader_status": "completed",
+            "pass_to_pass": [
+              77,
+              77
+            ],
+            "passed": true,
+            "patch_applied_with": "git apply --verbose",
+            "patch_bytes": 1891,
+            "patch_files": 1,
+            "patch_sha256": "59851af6050216e69f140b9a752dfaf916cdeef5e0486d47b18e961a5d4e6ef7",
+            "tests_run": 101
+          },
+          "latency_s": 292.17,
+          "max_output_tokens": 8192,
+          "max_steps": 30,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "090c54ff3086237264556abeb33b12d11f4ead1a51cf6830b040a55f40603d9a",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "e37595d3ea8f0b82e56997ddb2e5c2dc58e938b6a1fb7b35edf7493e7a8b3766",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "78f471bf655a3137b2e8a75af1501690ec009ec3",
+          "status": "agent_episode",
+          "task_id": "swe-bench-verified:pytest-dev__pytest-7432",
+          "task_kind": "swe-patch",
+          "task_protocol_hash": "be7f700460817600e7ed7322e2ae5b144cc32485ad92ada2f797de3fd91bcbba",
+          "tasks_file_sha256": "664c29f80b49856031768140dfff9be5ed23c83d0cd0089ca07e4ba873cdf48e",
+          "trace": [
+            {
+              "action": "command",
+              "command_sha256": "e456732eff896f03e08c4e87b8a4426b6d26393765e8dce6fec16324085d86b6",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 0,
+              "response_sha256": "39fd3dce0265428d5623dc990b0858657df84a37adbdd1207125a834015a11f0",
+              "seconds": 0.32,
+              "step": 0,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "074e0d51aac0019a43e79dc9bc2d358a8de625d8f8ea8035fd65bea083966b4c",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 2462,
+              "response_sha256": "4b7f12bdbb225bfb017e35bbff3590e3eec1738c6e0d35bd84c1700e9c9730ee",
+              "seconds": 0.26,
+              "step": 1,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "cc2c7c210e7212b17f95a369047fb8ed8f4a1030b41d994dfddf11e4254ffa1f",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 1773,
+              "response_sha256": "4105c744b681ba5316d189a7e7f52b8dfc5313fd18a691ebd87eaf5a46ebae70",
+              "seconds": 0.26,
+              "step": 2,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "d8c970ab4fb849a173d7a56348cec47f36becfe0a6ef492fcf6dd5ede4f7af32",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 2070,
+              "response_sha256": "e50372deeca22a02e949dd4a5c4325d4bdf65ad60463d8d681a159771c04afd2",
+              "seconds": 2.89,
+              "step": 3,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "7bd90b3f85fb760957cc5eed6377330751be793d5740278dcdab16c6e48aac40",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 249,
+              "response_sha256": "0eda7984b14c7e2eae9eaa32d27fe45773a8d55e285f58613c25551cc4335a4f",
+              "seconds": 0.42,
+              "step": 4,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "fb472746b43aaa0bdfb55931314bbd4d6b43c0f9458882f5c24ccc28ef7bcdb5",
+              "exit_code": 2,
+              "finish_reason": "stop",
+              "output_chars": 1446,
+              "response_sha256": "1c326ae942d0f562ff22af9c53920370121f3c07e0bc48447eef886e66dfd67e",
+              "seconds": 3.89,
+              "step": 5,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "835e20b5b06d122ea45943977070fdbe24c6a57413cd8289f8f949780fe42a58",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 8500,
+              "response_sha256": "16f80edc41b6218bb6a37cfa86485e30961f6234a4eea65b24a7fd64a8f8d268",
+              "seconds": 3.79,
+              "step": 6,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "9ad32cc2f1a1da0d4d1c74eb04ded4ef0ac14c6d00dbbb60dfe685ccd3ae79bd",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 2274,
+              "response_sha256": "d35554cf12c3518428d87f6f8c73a7505c43e4af83422100371cac3e3d18155d",
+              "seconds": 2.75,
+              "step": 7,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "command",
+              "command_sha256": "6cad681af54c0e9e80754030ff29b9bb3eedff0c19ce0dd99b8605292c52e4f8",
+              "exit_code": 0,
+              "finish_reason": "stop",
+              "output_chars": 428,
+              "response_sha256": "4b2fae610a32b77d8c4df5ef2812e9ef793329962706b59f06baf86e819c843f",
+              "seconds": 2.95,
+              "step": 8,
+              "timed_out": false,
+              "truncated": false
+            },
+            {
+              "action": "done",
+              "finish_reason": "stop",
+              "response_sha256": "283e91eb85d58ffc2ad922884b644c41b54140660f6d1fda3c403d543eedd839",
+              "step": 9,
+              "truncated": false
+            }
+          ],
+          "truncated_turns": 0,
+          "usage": {
+            "input_tokens": 34295,
+            "output_tokens": 8144,
+            "reasoning_tokens": 5803
+          }
+        }
+      ],
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 3,
+      "served_models": [
+        "gpt-6.1-terra"
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 68980,
+        "output_tokens": 16679,
+        "reasoning_tokens": 10811
+      }
+    }
+  ],
+  "note": "prompts, raw responses, extracted answers and credentials are not stored; hashes only",
+  "run_stamp": "20261103T044911",
+  "schema": "dynbench-run/v1"
+}

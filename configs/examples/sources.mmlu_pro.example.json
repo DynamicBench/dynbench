@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "benchmark_id": "mmlu_pro",
+      "family": "mmlu",
+      "location": "../../examples/mmlu-pro-manifest.json",
+      "observer": "manifest",
+      "adapter": "mmlu_pro",
+      "license": "MIT",
+      "tracking_status": "active",
+      "check_interval_seconds": 86400
+    }
+  ]
+}

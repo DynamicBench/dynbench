@@ -1,0 +1,53 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "polymath-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/polymath-upstream/source.json",
+    "tasks": "benchmarks/polymath-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/Qwen/PolyMath@71e0db902e0ece05e208dfd8b1695bd3d95cf130/en/low.parquet",
+          "sha256": "58f7c2e9b46eeb34e0e8630ac1f081b480fabb06f6e3e6ea8961691655aeaeff"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nGive your exact final answer on the last line in the format:\nFINAL: <answer>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "expr"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "math",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "polymath",
+    "location": "hf://datasets/Qwen/PolyMath",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "none-declared"
+  }
+}

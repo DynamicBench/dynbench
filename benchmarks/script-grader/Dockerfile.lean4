@@ -1,0 +1,27 @@
+# Universal Toolchain Overlay: Lean 4 formal proof verifier extending DynBench's pinned Linux script-grader base.
+# Reused by Lean 4 benchmarks (MiniF2F, PutnamBench, ProofNet, FormalMATH, StochBench, etc.) via:
+#   "task_kind": "composed",
+#   "composition": {
+#     "grader": {
+#       "type": "script",
+#       "image": {"build": "benchmarks/script-grader", "dockerfile": "Dockerfile.lean4"},
+#       "script": {"source": "benchmarks/overlays/lean4/lean_grader.py", "sha256": "<pinned>"}
+#     }
+#   }
+# No bespoke Python TaskKind needed.
+FROM python@sha256:12316debbfb86890f6b2d825820612741ba527ad5a44e3902759141d572bfe8f
+
+ARG LEAN_TOOLCHAIN=leanprover/lean4:v4.16.0
+ENV ELAN_HOME=/opt/elan
+ENV PATH="/opt/elan/bin:${PATH}"
+# Lean 4 maps >1 GiB virtual address space; raise RLIMIT_AS used by script_grader.py.
+ENV GRADER_MEMORY=8589934592
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+       | sh -s -- -y --default-toolchain "${LEAN_TOOLCHAIN}" --no-modify-path \
+    && lean --version
+
+COPY script_grader.py program_grader.py tool_server.py office_render.py /opt/
+ENTRYPOINT ["python", "/opt/script_grader.py"]

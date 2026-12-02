@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "charxiv-upstream",
+  "location": "hf://datasets/princeton-nlp/CharXiv",
+  "revision": "f441eb632fc62f6f777830a0f47619e6e86459b0",
+  "license": "CC-BY-SA-4.0",
+  "asset_file": "val.parquet",
+  "asset_sha256": "ed0613ac7d5c045ac30a63d78529217bf267218948170a2b26ec37eaeea1605d",
+  "tasks_count": 1,
+  "tasks_sha256": "86e522eb30d584a406b7a5ac807f070fd3b1b99c169d5ab8909eccffda636e5e",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

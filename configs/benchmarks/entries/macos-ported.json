@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "macos-ported",
+    "task_kind": "desktop",
+    "provenance": "ported",
+    "desktop_config": "configs/platforms/desktop.json",
+    "adapter": "macos-ported",
+    "default_limit": 1,
+    "environment": "macos",
+    "tags": [
+      "desktop",
+      "macos"
+    ]
+  },
+  "upstream": {
+    "family": "dynbench-ported",
+    "location": "benchmarks/desktop-ported/macos",
+    "observer": "directory",
+    "adapter": "pinned-slice",
+    "license": "dynbench-port"
+  }
+}

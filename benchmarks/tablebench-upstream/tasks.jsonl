@@ -1,0 +1,1 @@
+{"task_id": "tablebench:probe-0", "payload": {"row": 0, "question_sha256": "bb3198160096d34bffda92dca5104bc07c9a93644a1727366e6961a7ab9b6708"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

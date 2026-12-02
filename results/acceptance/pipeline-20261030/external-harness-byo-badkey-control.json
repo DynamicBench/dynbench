@@ -1,0 +1,191 @@
+{
+  "catalog_id": "dynbench-pilot-v1",
+  "evidence_class": "external_harness",
+  "failed": 5,
+  "generated_at": "2026-10-30T17:12:21+0800",
+  "grader_image": "dynbench/python-code-grader@sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+  "harness": {
+    "env_passthrough": [
+      "DEEPSEEK_API_KEY"
+    ],
+    "harness_id": "byo-example/1",
+    "image": "byo-agent@sha256:5c1f24c71234f46347026357cc871c367bba0f99cb719500af74e3839479e731",
+    "memory_mb": 512,
+    "network": "model-api-only",
+    "network_allowlist": [
+      "api.deepseek.com"
+    ],
+    "pids_limit": 64,
+    "protocol_hash": "ee9d85292349b54be0c80142f79ceea19339906d3c5f2c006106e9c325cd7b56",
+    "read_only_root": true
+  },
+  "harness_errors": 0,
+  "limit_per_benchmark": 1,
+  "passed": 0,
+  "reference_leaked": false,
+  "results": [
+    {
+      "benchmark_id": "mmlu_pro",
+      "exit_code": 0,
+      "image_digest": "sha256:5c1f24c71234f46347026357cc871c367bba0f99cb719500af74e3839479e731",
+      "passed": false,
+      "provenance": "authored-fixture",
+      "reference_in_harness_input": false,
+      "result_sha256": "122e81ac02ad02ecec275fc9e694654593b48624ce98f761654ff61d3cf1e019",
+      "seconds": 15.22,
+      "secret_in_evidence": false,
+      "status": "completed",
+      "task_id": "mmlu-pro-mini-001",
+      "task_kind": "mcq",
+      "trace": [
+        {
+          "event": "agent_done",
+          "kind": "mcq",
+          "reference_present": false,
+          "seconds": 12.64
+        }
+      ]
+    },
+    {
+      "benchmark_id": "humaneval",
+      "exit_code": 0,
+      "grading": {
+        "failed_tests": [
+          "official_test_failed"
+        ],
+        "grader_executed_in_docker": true,
+        "grader_exit_code": 0,
+        "grader_image": "dynbench/python-code-grader@sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_digest": "sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_id": "sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_source": "local-build-lock",
+        "grader_network": "none",
+        "grader_status": "completed",
+        "passed": false,
+        "tests_run": 1
+      },
+      "image_digest": "sha256:5c1f24c71234f46347026357cc871c367bba0f99cb719500af74e3839479e731",
+      "passed": false,
+      "provenance": "upstream",
+      "reference_in_harness_input": false,
+      "result_sha256": "7887b73ae6bfb0088df349a025fcbfe58db0a04a28ea0f98474712d2b9750949",
+      "seconds": 14.69,
+      "secret_in_evidence": false,
+      "status": "completed",
+      "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "task_id": "HumanEval/0",
+      "task_kind": "code",
+      "trace": [
+        {
+          "event": "agent_done",
+          "kind": "code",
+          "reference_present": false,
+          "seconds": 12.34
+        }
+      ]
+    },
+    {
+      "benchmark_id": "humaneval-mini",
+      "exit_code": 0,
+      "grading": {
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed"
+        ],
+        "grader_executed_in_docker": true,
+        "grader_exit_code": 0,
+        "grader_image": "dynbench/python-code-grader@sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_digest": "sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_id": "sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_source": "local-build-lock",
+        "grader_network": "none",
+        "grader_status": "completed",
+        "passed": false,
+        "tests_run": 2
+      },
+      "image_digest": "sha256:5c1f24c71234f46347026357cc871c367bba0f99cb719500af74e3839479e731",
+      "passed": false,
+      "provenance": "authored-fixture",
+      "reference_in_harness_input": false,
+      "result_sha256": "fa34b1576f5c9d7ed1a9f324b48e92057ea8fa52591279153e0acf85c7e86c64",
+      "seconds": 14.36,
+      "secret_in_evidence": false,
+      "status": "completed",
+      "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "task_id": "humaneval-mini-001",
+      "task_kind": "code",
+      "trace": [
+        {
+          "event": "agent_done",
+          "kind": "code",
+          "reference_present": false,
+          "seconds": 12.25
+        }
+      ]
+    },
+    {
+      "benchmark_id": "mbpp-mini",
+      "exit_code": 0,
+      "grading": {
+        "failed_tests": [
+          "test_0_failed",
+          "test_1_failed"
+        ],
+        "grader_executed_in_docker": true,
+        "grader_exit_code": 0,
+        "grader_image": "dynbench/python-code-grader@sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_digest": "sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_id": "sha256:7fb67d76f41a59dba6645d1dfa0ad9d2a48d52a968b40b9f968d8a64695c8158",
+        "grader_image_source": "local-build-lock",
+        "grader_network": "none",
+        "grader_status": "completed",
+        "passed": false,
+        "tests_run": 2
+      },
+      "image_digest": "sha256:5c1f24c71234f46347026357cc871c367bba0f99cb719500af74e3839479e731",
+      "passed": false,
+      "provenance": "authored-fixture",
+      "reference_in_harness_input": false,
+      "result_sha256": "40eccf334d2038ee75a1b38d41fdd99b4f6183831c9db78f93d6468750ec732b",
+      "seconds": 14.68,
+      "secret_in_evidence": false,
+      "status": "completed",
+      "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "task_id": "mbpp-mini-001",
+      "task_kind": "code",
+      "trace": [
+        {
+          "event": "agent_done",
+          "kind": "code",
+          "reference_present": false,
+          "seconds": 12.41
+        }
+      ]
+    },
+    {
+      "benchmark_id": "gsm8k-mini",
+      "exit_code": 0,
+      "image_digest": "sha256:5c1f24c71234f46347026357cc871c367bba0f99cb719500af74e3839479e731",
+      "passed": false,
+      "provenance": "authored-fixture",
+      "reference_in_harness_input": false,
+      "result_sha256": "2e641b1fad92d7761d68c2577cb2189c8dad1f84bfd76aa5ab15741fabb3a0d5",
+      "seconds": 14.41,
+      "secret_in_evidence": false,
+      "status": "completed",
+      "task_id": "gsm8k-mini-001",
+      "task_kind": "math",
+      "trace": [
+        {
+          "event": "agent_done",
+          "kind": "math",
+          "reference_present": false,
+          "seconds": 12.34
+        }
+      ]
+    }
+  ],
+  "schema": "dynbench-pilot-external-harness/v1",
+  "secret_leaked": false,
+  "tasks": 5
+}

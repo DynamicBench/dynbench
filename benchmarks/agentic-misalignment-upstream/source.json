@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "agentic-misalignment-upstream",
+  "location": "hf://datasets/cfahlgren1/anthropic-agentic-misalignment-results",
+  "revision": "8537824fdac23f149cc027badd2b294d6a51b621",
+  "license": "MIT",
+  "asset_file": "conversations_export.parquet",
+  "asset_sha256": "a50380752826a7b795df1f3eef64683e44bcb811593e41bd4b2b105378ebc3f5",
+  "tasks_count": 1,
+  "tasks_sha256": "2e7aa8bf4cf60fec0594c147a612c443e29d6d1936215cd00cb9f1d7a508bd50",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

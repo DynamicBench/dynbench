@@ -1,0 +1,458 @@
+/*
+ * DynBench Docs Theme — Unified with WebUI v3 Editorial Crimson & Slate Palette
+ * Plus interactive animated SVG Flowchart styles (.db-doc-flow).
+ */
+@import './palette.css';
+
+:root {
+	--sl-font: var(--db-font);
+	--sl-font-mono: var(--db-mono);
+	--sl-content-width: 54rem;
+	--sl-text-h1: 2.2rem;
+	--sl-text-h2: 1.5rem;
+}
+
+/* Dark theme (matches WebUI v3 obsidian #12151a) */
+:root {
+	--sl-color-accent-low: rgba(184, 74, 82, 0.16);
+	--sl-color-accent: #d96b73;
+	--sl-color-accent-high: #f5c6ca;
+	--sl-color-white: #f2f4f8;
+	--sl-color-gray-1: #dce0e8;
+	--sl-color-gray-2: #bac2cf;
+	--sl-color-gray-3: #8c96a6;
+	--sl-color-gray-4: #5a6373;
+	--sl-color-gray-5: #313744;
+	--sl-color-gray-6: #1e232c;
+	--sl-color-gray-7: #181c23;
+	--sl-color-black: #12151a;
+	--sl-color-bg-nav: #12151a;
+	--sl-color-bg-sidebar: #151920;
+	--sl-color-hairline-light: rgba(255, 255, 255, 0.07);
+	--sl-color-hairline: rgba(255, 255, 255, 0.09);
+
+	--db-pass: #38a169;
+	--db-fail: #d96b73;
+	--db-flow-edge: #6f7c91;
+	--db-flow-surface: #181c23;
+	--db-flow-node: #1e232c;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: rgba(169, 68, 76, 0.09);
+	--sl-color-accent: #a9444c;
+	--sl-color-accent-high: #7c2d34;
+	--sl-color-white: #141923;
+	--sl-color-gray-1: #242b38;
+	--sl-color-gray-2: #3d4656;
+	--sl-color-gray-3: #5b6678;
+	--sl-color-gray-4: #8792a4;
+	--sl-color-gray-5: #cfd6e1;
+	--sl-color-gray-6: #e6eaf0;
+	--sl-color-gray-7: #f6f7fa;
+	--sl-color-black: #ffffff;
+	--sl-color-bg-nav: #ffffff;
+	--sl-color-bg-sidebar: #fafbfc;
+	--sl-color-hairline-light: #eef0f4;
+	--sl-color-hairline: #e4e8ef;
+
+	--db-pass: #2b7a4b;
+	--db-fail: #a9444c;
+	--db-flow-edge: #6b778c;
+	--db-flow-surface: #f6f7fa;
+	--db-flow-node: #ffffff;
+}
+
+.sl-markdown-content { line-height: 1.78; }
+.sl-markdown-content h2 { letter-spacing: -0.015em; margin-top: 2.4rem; }
+.sl-markdown-content table { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.sl-markdown-content th { background: var(--sl-color-gray-6); }
+:root[data-theme='light'] .sl-markdown-content th { background: var(--sl-color-gray-7); }
+
+/* Next.js / Hugging Face Transformers-style Multi-Level Nested Sidebar Ergonomics */
+nav.sidebar .top-level > li + li {
+	margin-top: 0.9rem;
+}
+nav.sidebar .top-level > li > details > summary .large {
+	font-size: 0.76rem;
+	font-weight: 740;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--sl-color-gray-3);
+}
+/* Nested sub-chapters (Level 2) with crisp tree guide rail */
+nav.sidebar .top-level ul ul {
+	margin-top: 0.2rem;
+	margin-left: 0.45rem;
+	padding-left: 0.55rem;
+	border-left: 1px solid var(--sl-color-hairline);
+}
+nav.sidebar .top-level ul details > summary {
+	padding-block: 0.34rem;
+	padding-inline: 0.55rem;
+	border-radius: 7px;
+}
+nav.sidebar .top-level ul details > summary .large {
+	font-size: 0.84rem;
+	font-weight: 640;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--sl-color-white);
+}
+nav.sidebar a {
+	border-radius: 7px;
+	padding-block: 0.34rem;
+	padding-inline: 0.62rem;
+	font-size: 0.84rem;
+	line-height: 1.4;
+	border-left: 2px solid transparent;
+	transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+nav.sidebar a[aria-current='page'],
+nav.sidebar a[aria-current='page']:hover,
+nav.sidebar a[aria-current='page']:focus {
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-accent);
+	font-weight: 660;
+	border-left-color: var(--sl-color-accent);
+}
+.right-sidebar-panel a[aria-current='true'] {
+	color: var(--sl-color-accent);
+	font-weight: 620;
+}
+
+/* Docs Topic Directory Tree (Multi-Chapter Map on Docs Overview) */
+.db-doc-tree {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.15rem 1.5rem;
+	margin: 1.35rem 0 2rem;
+}
+.db-doc-branch {
+	padding: 1.05rem 1.15rem;
+	border-radius: 13px;
+	background: var(--db-flow-surface);
+	border: 1px solid var(--sl-color-hairline);
+}
+.db-doc-branch-title {
+	font-size: 0.92rem;
+	font-weight: 740;
+	color: var(--sl-color-white);
+	margin: 0 0 0.55rem;
+}
+.db-doc-branch ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.38rem;
+}
+.db-doc-branch li {
+	margin: 0 !important;
+	font-size: 0.84rem;
+	line-height: 1.48;
+	color: var(--sl-color-gray-3);
+}
+.db-doc-branch li a {
+	font-weight: 620;
+	text-decoration: none;
+}
+.db-doc-branch li a:hover {
+	text-decoration: underline;
+}
+@media (max-width: 640px) {
+	.db-doc-tree {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Docs Quick-Navigation Hub Grid (Next.js / HF Docs style) */
+.db-doc-hub {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.9rem;
+	margin: 1.4rem 0 2rem;
+}
+.db-doc-hub a {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	padding: 1rem 1.1rem;
+	border-radius: 12px;
+	background: var(--db-flow-surface);
+	border: 1px solid var(--sl-color-hairline);
+	text-decoration: none !important;
+	color: inherit !important;
+	transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.db-doc-hub a:hover {
+	border-color: var(--sl-color-accent);
+	transform: translateY(-1px);
+}
+.db-doc-hub strong {
+	font-size: 0.95rem;
+	color: var(--sl-color-white);
+}
+.db-doc-hub span {
+	font-size: 0.82rem;
+	line-height: 1.5;
+	color: var(--sl-color-gray-3);
+}
+@media (max-width: 640px) {
+	.db-doc-hub {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+:root[data-theme='light'] .sl-markdown-content a:not(.sl-link-button):not(.sl-link-card a):not(.df-node):not(.df-layer-node) {
+	color: var(--db-primary);
+	text-underline-offset: 3px;
+}
+:root[data-theme='light'] .sl-markdown-content a:not(.sl-link-button):hover { color: var(--db-primary-strong); }
+:root[data-theme='light'] .sl-markdown-content code:not(pre code) {
+	background: #f1f3f7;
+	color: #242b38;
+	border-radius: 6px;
+	padding: 0.1em 0.35em;
+}
+
+/* Cards & Asides */
+:root[data-theme='light'] .card { border-color: #e6eaf0; border-radius: 14px; background: #fff; }
+:root[data-theme='light'] .card:hover { border-color: var(--db-primary); }
+:root[data-theme='light'] .sl-link-card { border-radius: 14px; }
+:root[data-theme='light'] .sl-badge { background: rgba(169, 68, 76, 0.08); border-color: rgba(169, 68, 76, 0.25); color: #a9444c; }
+:root[data-theme='light'] .starlight-aside--note { background: #f6f8fb; border-color: #3a5574; }
+:root[data-theme='light'] .starlight-aside--note .starlight-aside__title { color: #3a5574; }
+:root[data-theme='light'] .starlight-aside--tip { background: #f3faf7; border-color: #2f6f6d; }
+:root[data-theme='light'] .starlight-aside--caution { background: #fdf5f5; border-color: #a9444c; }
+
+/* Task lists */
+.sl-markdown-content .contains-task-list { padding-left: 0; list-style: none; }
+.sl-markdown-content .task-list-item { position: relative; padding-left: 1.6rem; }
+.sl-markdown-content .task-list-item input { position: absolute; left: 0; top: 0.4em; margin: 0; accent-color: var(--sl-color-accent); }
+.sl-markdown-content details .task-list-item { color: var(--sl-color-gray-3); }
+
+/* Interactive Animated Docs Flowcharts (DocFlowchart.astro) */
+@keyframes df-dash-flow {
+	from { stroke-dashoffset: 24; }
+	to { stroke-dashoffset: 0; }
+}
+
+.db-doc-flow {
+	margin: 1.6rem 0 2.2rem;
+	padding: 0.95rem 0.85rem 0.85rem;
+	border-radius: 16px;
+	background: var(--db-flow-surface);
+	overflow-x: auto;
+}
+
+.db-flow-svg {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	height: auto;
+	display: block;
+}
+
+@media (max-width: 640px) {
+	.db-flow-svg {
+		min-width: 560px;
+	}
+}
+
+.df-sec-label {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	fill: var(--sl-color-gray-3);
+}
+
+.df-rail-band {
+	fill: color-mix(in srgb, var(--sl-color-gray-6) 55%, transparent);
+	stroke: var(--sl-color-hairline);
+	stroke-width: 1;
+}
+
+.df-rail-spine {
+	stroke: var(--db-flow-edge);
+	stroke-width: 2.2;
+	stroke-dasharray: 6 6;
+	animation: df-dash-flow 1.4s linear infinite;
+}
+
+.df-flow-line {
+	stroke: var(--db-flow-edge);
+	stroke-width: 1.75;
+	stroke-dasharray: 5 5;
+	animation: df-dash-flow 1.2s linear infinite;
+}
+
+.df-flow-line.df-accent {
+	stroke: var(--sl-color-accent);
+	stroke-width: 2.1;
+}
+
+.df-loop-line {
+	stroke: var(--db-flow-edge);
+	stroke-width: 1.4;
+	stroke-dasharray: 4 4;
+	animation: df-dash-flow 1.8s linear infinite;
+}
+
+.df-loop-label {
+	font-size: 10px;
+	font-weight: 600;
+	text-anchor: middle;
+	fill: var(--sl-color-gray-3);
+}
+
+.df-node {
+	cursor: pointer;
+	text-decoration: none;
+}
+
+.df-node rect {
+	fill: var(--db-flow-node);
+	stroke: var(--sl-color-gray-5);
+	stroke-width: 1.2;
+	transition: stroke 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+}
+
+.df-node.df-highlight rect {
+	stroke: var(--sl-color-accent);
+	stroke-width: 1.65;
+}
+
+.df-node:hover rect {
+	stroke: var(--sl-color-accent);
+	stroke-width: 1.8;
+	filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.1));
+}
+
+.df-node-title {
+	font-size: 12px;
+	font-weight: 700;
+	text-anchor: middle;
+	fill: var(--sl-color-white);
+}
+
+.df-node-sub {
+	font-size: 9.4px;
+	font-family: var(--sl-font-mono);
+	text-anchor: middle;
+	fill: var(--sl-color-gray-3);
+}
+
+.df-stage-tag {
+	font-size: 9px;
+	font-weight: 750;
+	font-family: var(--sl-font-mono);
+	letter-spacing: 0.05em;
+	text-anchor: middle;
+	fill: var(--sl-color-accent);
+}
+
+.df-layer-node {
+	cursor: pointer;
+	text-decoration: none;
+}
+
+.df-layer-node rect {
+	transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.df-layer-node:hover rect {
+	opacity: 0.92;
+	filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.18));
+}
+
+.df-layer-step {
+	font-size: 9.5px;
+	font-weight: 700;
+	font-family: var(--sl-font-mono);
+	fill: rgba(255, 255, 255, 0.78);
+}
+
+.df-layer-name {
+	font-size: 13px;
+	font-weight: 750;
+	text-anchor: middle;
+	fill: #ffffff;
+}
+
+.df-zone-private {
+	fill: color-mix(in srgb, #a9444c 7%, var(--db-flow-node));
+	stroke: color-mix(in srgb, #a9444c 45%, transparent);
+	stroke-width: 1.4;
+	stroke-dasharray: 5 4;
+}
+
+.df-zone-public {
+	fill: color-mix(in srgb, #2b7a4b 7%, var(--db-flow-node));
+	stroke: color-mix(in srgb, #2b7a4b 45%, transparent);
+	stroke-width: 1.4;
+}
+
+.df-zone-title {
+	font-size: 11px;
+	font-weight: 760;
+	fill: var(--sl-color-white);
+}
+
+.df-zone-item {
+	font-size: 9.8px;
+	font-family: var(--sl-font-mono);
+	fill: var(--sl-color-gray-2);
+}
+
+.db-flow-cap {
+	margin-top: 0.65rem;
+	font-size: 0.8rem;
+	color: var(--sl-color-gray-3);
+	text-align: center;
+}
+
+/* Flow diagrams (legacy diagrams.css) */
+:root {
+	--dg-surface: var(--sl-color-black);
+	--dg-rule: var(--db-line);
+	--dg-edge: var(--db-edge);
+	--dg-ink: var(--sl-color-white);
+	--dg-muted: var(--sl-color-gray-3);
+	--dg-rose: var(--db-primary);
+	--dg-lavender: var(--sl-color-accent);
+	--dg-lavender-soft: var(--sl-color-accent-low);
+	--dg-mono: var(--sl-font-mono);
+}
+.sl-markdown-content .dg { margin-block: 1.5rem 2.5rem; }
+
+/* Figures */
+.db-figure { margin-block: 1.5rem; }
+.db-figure figcaption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.db-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; padding: 0; list-style: none; font-size: var(--sl-text-sm); }
+.db-legend li { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
+
+/* Credits page */
+.credits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem; }
+.credits-grid figure { margin: 0; padding: 0.75rem 0.5rem 0.5rem; border-radius: 16px; background: #f7f8fa; text-align: center; }
+.credits-grid img { width: 100%; height: auto; mix-blend-mode: multiply; }
+.credits-grid figcaption { margin-top: 0.4rem; font-size: var(--sl-text-xs); color: #616b78; }
+.credits-grid code { background: none; padding: 0; color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+starlight-lang-select select,
+starlight-theme-select select {
+	white-space: nowrap;
+	min-width: max-content;
+}
+starlight-lang-select select::picker-icon,
+starlight-theme-select select::picker-icon {
+	display: none;
+}

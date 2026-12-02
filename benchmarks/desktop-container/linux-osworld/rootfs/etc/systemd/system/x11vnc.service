@@ -1,0 +1,8 @@
+[Unit]
+Description=X11 VNC Server (README "VNC Configuration")
+After=xorg-dummy.service
+[Service]
+ExecStart=/usr/bin/x11vnc -display :0 -rfbport 5900 -forever -nopw -shared
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

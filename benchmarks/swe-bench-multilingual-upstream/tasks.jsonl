@@ -1,0 +1,1 @@
+{"task_id": "swe-bench-multilingual:probe-0", "payload": {"row": 0, "question_sha256": "355dc4b282aa454a80ce4996dffe2831fcb3216fabf6cbc4c24f967c5c6cc081"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "patch"}}}}

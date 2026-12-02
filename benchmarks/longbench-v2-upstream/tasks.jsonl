@@ -1,0 +1,1 @@
+{"task_id": "longbench-v2:probe-0", "payload": {"row": 0, "question_sha256": "b1145f06b6408b75b5099603deb6470d6d20de6faa985ae54cc42dbfa0900cd5"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

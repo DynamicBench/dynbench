@@ -1,0 +1,1 @@
+{"task_id": "hallulens:probe-0", "payload": {"row": 0, "question_sha256": "89096002c551e2c5693b7bd7c2aa42ef48df9c1dce85a09c09cf22809c7ad4e0"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

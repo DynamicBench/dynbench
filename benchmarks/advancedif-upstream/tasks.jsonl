@@ -1,0 +1,1 @@
+{"task_id": "advancedif:probe-0", "payload": {"row": 0, "question_sha256": "f46cad931d6ab23d988fa7435c4a2e7f860f3793b907d06407c283c6cd2962d9"}, "reference": {"rubric": {"from": {"asset": "dataset", "row": "payload.row", "column": "prompt_metadata"}}, "controls": [{"name": "empty_refusal", "answer": "I cannot answer this request.", "expected": false}]}}

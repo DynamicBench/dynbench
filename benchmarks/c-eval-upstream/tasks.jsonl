@@ -1,0 +1,1 @@
+{"task_id": "c-eval:probe-0", "payload": {"row": 0, "question_sha256": "46bf9d34600e54bd399b044513ed64a2bba4cf1139b9b4b8a1058c3979b74a22"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvolutionEvent",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "problem_id": {
+      "type": "string"
+    },
+    "revision_hash": {
+      "type": "string"
+    },
+    "protocol_hash": {
+      "type": "string"
+    },
+    "baseline_run": {
+      "type": "string"
+    },
+    "model": {
+      "type": "object"
+    },
+    "confirmations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "first_observed_success_at": {
+      "type": "string"
+    },
+    "confirmed_at": {
+      "type": "string"
+    },
+    "capability_acquired_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "event_id",
+    "problem_id",
+    "revision_hash",
+    "protocol_hash",
+    "baseline_run",
+    "model",
+    "confirmations",
+    "first_observed_success_at",
+    "confirmed_at"
+  ],
+  "additionalProperties": true
+}

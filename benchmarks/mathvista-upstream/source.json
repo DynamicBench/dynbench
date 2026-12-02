@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "mathvista-upstream",
+  "location": "hf://datasets/AI4Math/MathVista",
+  "revision": "2b6ad69445fbb5695c9b165475e8decdbeb97747",
+  "license": "CC-BY-SA-4.0",
+  "asset_file": "data/testmini-00000-of-00001-725687bf7a18d64b.parquet",
+  "asset_sha256": "373f6c0b412a9be2cec36711cee724e03f4c5db6908f3c13db903aa9694d4f2d",
+  "tasks_count": 1,
+  "tasks_sha256": "315f475707f93162000d3e0c19254c7182e09c880a40119bb322db66029e78ad",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

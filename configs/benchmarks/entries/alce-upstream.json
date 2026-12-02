@@ -1,0 +1,109 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "alce-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/alce-upstream/source.json",
+    "tasks": "benchmarks/alce-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/xiaoyuanliu/HELMET_alce_asqa_700_asqa_eval_gtr_top2000_eval@79a93064490fc52577b0b67a9ea74531fde1d1ef/data/train-00000-of-00001.parquet",
+          "sha256": "6e29728fe09f2b8320ca85a9ed62825c945f30225c30ac445e262fd772996bbb",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{instruction}\n\nQuestion: {question}\n\nDocument [1]: {doc1}\nDocument [2]: {doc2}\nDocument [3]: {doc3}\nDocument [4]: {doc4}\nDocument [5]: {doc5}\n\nAnswer:",
+        "fields": {
+          "instruction": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "instruction"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "doc1": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "docs.0.text"
+          },
+          "doc2": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "docs.1.text"
+          },
+          "doc3": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "docs.2.text"
+          },
+          "doc4": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "docs.3.text"
+          },
+          "doc5": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "docs.4.text"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "factual",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "citation-grounded QA factual equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "alce",
+    "location": "hf://datasets/xiaoyuanliu/HELMET_alce_asqa_700_asqa_eval_gtr_top2000_eval",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

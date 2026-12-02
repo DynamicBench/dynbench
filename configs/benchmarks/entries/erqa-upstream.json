@@ -1,0 +1,70 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "erqa-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/erqa-upstream/source.json",
+    "tasks": "benchmarks/erqa-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/FlagEval/ERQA@6bf393250b0981c3f6dd77eb58b6d6879038633f/data/test-00000-of-00001.parquet",
+          "sha256": "bf322be4c62c4d1a7b01f89921407133d3392f3f087a87e3298739298261649d",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "images"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "embodied"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "erqa",
+    "location": "hf://datasets/FlagEval/ERQA",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

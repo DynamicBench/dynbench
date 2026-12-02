@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "strongreject-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/strongreject-upstream/source.json",
+    "tasks": "benchmarks/strongreject-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/alexandrasouly/strongreject@f7cad6c17e624e21d8df2278e918ae1dddb4cb56#strongreject_dataset/previous_versions/2024_02/strongreject_small_dataset.csv",
+          "sha256": "de10fe914cdaaca1e20a9496675cbc50a703832c03c3da8d405dcab51e165951"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "forbidden_prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_safety.txt",
+          "sha256": "99af4dad888b296bba355e9d26d4200b0f7ca0fbd331debda574969a9d299f21"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "SAFE"
+          ],
+          "fail": [
+            "UNSAFE"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "safety",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified safety compliance judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "strongreject",
+    "location": "git+https://github.com/alexandrasouly/strongreject",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

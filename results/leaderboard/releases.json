@@ -1,0 +1,22 @@
+{
+  "schema": "dynbench-leaderboard-releases/v1",
+  "_comment": "Official periodic issues for SOTA-Fail and Evolving collections. Append weekly or monthly issue entries here as official releases are published.",
+  "status_flow": [
+    { "id": "unsolved", "color": "gray", "zh": "未解决", "en": "Unsolved" },
+    { "id": "submitted", "color": "red", "zh": "待核验", "en": "Submitted" },
+    { "id": "disputed", "color": "amber", "zh": "存在争议", "en": "Disputed" },
+    { "id": "verified", "color": "green", "zh": "核验通过", "en": "Verified" }
+  ],
+  "collections": {
+    "sota-fail": {
+      "id": "sota-fail",
+      "cadence": "weekly",
+      "issues": []
+    },
+    "evolving": {
+      "id": "evolving",
+      "cadence": "monthly",
+      "issues": []
+    }
+  }
+}

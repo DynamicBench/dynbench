@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "deep-research-bench-upstream",
+  "location": "git+https://github.com/Ayanami0730/deep_research_bench",
+  "revision": "f2735b5c3636759c22f9e936c0232de8bf545b67",
+  "license": "Apache-2.0",
+  "asset_file": "data/prompt_data/query.jsonl",
+  "asset_sha256": "62b197a264a027fd4e2e795ff322a82dd6d566f5e350596ccc7572539ec987d1",
+  "tasks_count": 1,
+  "tasks_sha256": "b9462032a927ee4943e2f75af37020b11b52edbbe271e425ca46d09e4d65cc27",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

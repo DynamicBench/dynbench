@@ -1,0 +1,1 @@
+{"task_id": "multichallenge:probe-0", "payload": {"row": 0, "question_sha256": "3003b969761af150a45281fc9d6eabe3b781066fa63b5baa029534a64482813f"}, "reference": {"rubric": {"from": {"asset": "dataset", "row": "payload.row", "column": "TARGET_QUESTION"}}, "controls": [{"name": "empty_refusal", "answer": "I have no suggestions.", "expected": false}]}}

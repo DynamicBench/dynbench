@@ -1,0 +1,1 @@
+{"task_id": "lawbench:probe-0", "payload": {"row": 0, "question_sha256": "34b7c25d1b0e25873c209530b4c2eaae8ac5e937fe6320e3d43717a9d28b275e"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "halumem-upstream",
+  "location": "hf://datasets/IAAR-Shanghai/HaluMem",
+  "revision": "cb04336aa1b732d4b24f5186c552456b4099806e",
+  "license": "CC-BY-NC-ND-4.0",
+  "asset_file": "HaluMem-Medium.jsonl",
+  "asset_sha256": "486fbc130a5c8781a2af27ffa508a1d7855245137aa449c193ac4d29c45634e7",
+  "tasks_count": 1,
+  "tasks_sha256": "3df6bbbb25b7e5615b513465666b2553da42353b7b303800c5e6828aa1dca083",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

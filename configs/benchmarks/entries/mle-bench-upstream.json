@@ -1,0 +1,69 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mle-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mle-bench-upstream/source.json",
+    "tasks": "benchmarks/mle-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "description": {
+          "source": "https://raw.githubusercontent.com/openai/mle-bench/507f92e1138bb6e40dac5c6ee7a6758e6424bf97/mlebench/competitions/nomad2018-predict-transparent-conductors/description.md",
+          "sha256": "d70aa4ad5bd3c2d460b750ae26b7f3572271dcab50499f4c8de66f7d6c45e1ad",
+          "format": "text"
+        },
+        "train_csv": {
+          "source": "kaggle://competitions/nomad2018-predict-transparent-conductors/train.csv.zip",
+          "sha256": "1add1a44149bd9f841c9ff2d323c8f31cd23ee5afd5e5591d41be8fdea056bf6",
+          "member": "train.csv",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "MLE-bench Task: Nomad2018 Predicting Transparent Conductors (`{competition}`)\n\n## Upstream Competition Description\n{description}\n\n## Execution Contract\nWrite a self-contained Python 3 script (using only the Python standard library and `numpy`) that:\n1. Reads `train.csv` from the current working directory (columns: `id`, `spacegroup`, `number_of_total_atoms`, `percent_atom_al`, `percent_atom_ga`, `percent_atom_in`, `lattice_vector_1_ang`, `lattice_vector_2_ang`, `lattice_vector_3_ang`, `lattice_angle_alpha_degree`, `lattice_angle_beta_degree`, `lattice_angle_gamma_degree`, `formation_energy_ev_natom`, `bandgap_energy_ev`).\n2. Reads `val_features.csv` from the current working directory (same feature columns, without target columns).\n3. Trains a predictive model on `train.csv` and writes `submission.csv` to the current working directory with header `id,formation_energy_ev_natom,bandgap_energy_ev` and non-negative finite predictions for every `id` in `val_features.csv`.\n4. Achieves mean column-wise RMSLE <= {max_rmsle} on the held-out validation set within 30 seconds.\n\nReturn the complete Python script inside a single ```python code block.",
+        "fields": {
+          "description": "asset:description"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/mle-bench-upstream/scorer.py",
+          "sha256": "a68dff51267790464bb90b1218411a3f9e1d58c1a099fa1b21bc95f91c84c52b"
+        },
+        "image": {
+          "build": "benchmarks/script-grader",
+          "dockerfile": "Dockerfile.numpy"
+        },
+        "timeout": 45
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "ml",
+      "code",
+      "numpy",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "mle-bench",
+    "location": "git+https://github.com/openai/mle-bench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

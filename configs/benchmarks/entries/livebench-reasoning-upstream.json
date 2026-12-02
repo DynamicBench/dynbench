@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "livebench-reasoning-upstream",
+    "task_kind": "livebench-reasoning",
+    "provenance": "upstream",
+    "source": "benchmarks/livebench-reasoning-upstream/source.json",
+    "tasks": "benchmarks/livebench-reasoning-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "reasoning",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "livebench",
+    "location": "hf://datasets/livebench/reasoning",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "none declared (ids and hashes only)"
+  }
+}

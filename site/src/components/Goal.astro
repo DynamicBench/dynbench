@@ -1,0 +1,64 @@
+---
+// One contribution goal from configs/inventory.json: its diagrams, what is
+// done, what is left and where the details are documented. The diagrams are
+// the homepage's React components, rendered here at build time only.
+import { Diagram } from '../webui/diagrams/Diagram';
+import { diagramData } from '../webui/diagrams/data';
+import { link } from '../webui/data';
+import { GoalLists } from '../webui/GoalLists';
+import { publicData } from '../webui/publicData';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+	id: string;
+	lang?: Lang;
+}
+
+// English goal pages (src/content/docs/en/goals/) pass lang="en" and get the translated inventory.
+const { id, lang = 'zh' } = Astro.props;
+const data = publicData(lang);
+const t = {
+	zh: { step: '目标', flow: '流程', docs: '相关文档', others: '其他目标' },
+	en: { step: 'Goal', flow: 'Diagrams', docs: 'Related docs', others: 'Other goals' },
+}[lang];
+const goals = data.inventory.goals;
+const index = goals.findIndex((g) => g.id === id);
+if (index < 0) throw new Error(`unknown goal ${id}`);
+const goal = goals[index];
+const d = diagramData(data.inventory, lang);
+---
+
+<p class="goal-step">{t.step} {index + 1} / {goals.length}</p>
+
+<h2 id="diagrams">{t.flow}</h2>
+{goal.diagrams.map((diagram) => <Diagram id={diagram} d={d} />)}
+
+<GoalLists done={goal.done} todo={goal.todo} heading="h2" lang={lang} />
+
+<h2 id="docs">{t.docs}</h2>
+<ul>
+	{goal.docs.map((doc) => <li><a href={link(`${doc.slug}/`, lang)}>{doc.title}</a></li>)}
+</ul>
+
+<nav class="goal-nav" aria-label={t.others}>
+	{goals.map((g, i) => (i === index ? <span aria-current="page">{g.title}</span> : <a href={link(`${g.page.slug}/`, lang)}>{g.title}</a>))}
+</nav>
+
+<style>
+	.goal-step {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+	.goal-nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		margin-top: 2.5rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--sl-color-hairline);
+		font-size: var(--sl-text-sm);
+	}
+	.goal-nav [aria-current] {
+		color: var(--sl-color-gray-3);
+	}
+</style>

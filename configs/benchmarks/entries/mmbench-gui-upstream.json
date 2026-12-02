@@ -1,0 +1,69 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmbench-gui-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mmbench-gui-upstream/source.json",
+    "tasks": "benchmarks/mmbench-gui-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "annotations": {
+          "source": "hf://datasets/OpenGVLab/MMBench-GUI@e27757e3910e0d5995b811f916b509b4e34a4690/L2_annotations.json",
+          "sha256": "49fe9873be87c6eba8a087707a496aa1ddce35885818874cef4b3bdfb91f5999"
+        },
+        "screenshot_0": {
+          "source": "hf://datasets/OpenGVLab/MMBench-GUI@e27757e3910e0d5995b811f916b509b4e34a4690/MMBench-GUI-OfflineImages.zip",
+          "sha256": "56e087c3b5c2941e2bc51c2f347a3d46f41ca50f1c0370369c284aa02c6458a3",
+          "member": "offline_images/os_windows/0b08bd98_a0e7b2a5_68e346390d562be39f55c1aa7db4a5068d16842c0cb29bd1c6e3b49292a242d1.png"
+        }
+      },
+      "inputs": {
+        "template": "You are given a GUI screenshot. Locate the UI element described below:\n{instruction}\n\nReply with normalized coordinates (x, y) in [0, 1] (or [0, 1000]) on the last line in the format:\nFINAL: (x, y)",
+        "fields": {
+          "instruction": {
+            "asset": "annotations",
+            "row": "payload.row",
+            "column": "instruction",
+            "sha256": "payload.instruction_sha256"
+          }
+        },
+        "images": [
+          "payload.image_asset"
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "bbox",
+        "coord_scale": 1000
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "gui"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "mmbench-gui",
+    "location": "hf://datasets/OpenGVLab/MMBench-GUI",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "schema": "dynbench-capabilities/v1",
+  "model": [
+    "audio",
+    "code",
+    "image",
+    "text",
+    "tools",
+    "video"
+  ],
+  "actions": [
+    "browser",
+    "gui",
+    "mcp",
+    "shell"
+  ],
+  "harnesses": {
+    "direct-api": {
+      "protocol": "single-request",
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": [],
+      "kinds": [
+        "code",
+        "code-numpy",
+        "composed",
+        "instruction-following",
+        "judge-qa",
+        "livebench-reasoning",
+        "math",
+        "math-expr",
+        "mcq",
+        "mcq-image"
+      ]
+    },
+    "composed-agent": {
+      "protocol": "composed-loop/v1, harness/v2",
+      "model": [
+        "text",
+        "image",
+        "audio",
+        "tools"
+      ],
+      "actions": [
+        "shell",
+        "mcp",
+        "browser"
+      ],
+      "kinds": []
+    },
+    "terminal-loop": {
+      "protocol": "bash-block-per-turn/v1",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ],
+      "kinds": [
+        "harbor",
+        "swe-patch",
+        "terminal"
+      ]
+    },
+    "desktop-loop": {
+      "protocol": "screenshot-action/v3",
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": [
+        "gui"
+      ],
+      "kinds": [
+        "desktop"
+      ]
+    },
+    "container-agent": {
+      "protocol": "harness/v1",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ],
+      "kinds": []
+    },
+    "coding-cli": {
+      "protocol": "codex/v1, claude-code/v1",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ],
+      "kinds": []
+    }
+  },
+  "kinds": {
+    "code": {
+      "grader": "docker/python-code-grader/v1",
+      "environment": "docker-grader",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "code-numpy": {
+      "grader": "docker/python-code-grader-numpy/v1",
+      "environment": "docker-grader",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "composed": {
+      "grader": "composed/v1",
+      "environment": "none",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "desktop": {
+      "grader": "desktop/benchmark-verifier/v1",
+      "environment": "desktop-vm",
+      "interactive": true,
+      "harness": "desktop-loop",
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": [
+        "gui"
+      ]
+    },
+    "harbor": {
+      "grader": "docker/harbor-verifier/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ]
+    },
+    "instruction-following": {
+      "grader": "rule/ifeval-strict/v1",
+      "environment": "none",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "judge-qa": {
+      "grader": "model-judge/simpleqa-grader-template/v2",
+      "environment": "model-judge",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "livebench-reasoning": {
+      "grader": "rule/livebench-reasoning/1d1006a0d10e",
+      "environment": "none",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "math": {
+      "grader": "rule/final-integer/v2",
+      "environment": "none",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "math-expr": {
+      "grader": "rule/math-equivalence/v5",
+      "environment": "none",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "mcq": {
+      "grader": "rule/final-letter/v2",
+      "environment": "none",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text"
+      ],
+      "actions": []
+    },
+    "mcq-image": {
+      "grader": "rule/final-letter/v2",
+      "environment": "none",
+      "interactive": false,
+      "harness": "direct-api",
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": []
+    },
+    "swe-patch": {
+      "grader": "docker/swe-bench-resolved/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ]
+    },
+    "terminal": {
+      "grader": "docker/terminal-bench-pytest/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ]
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "streamingbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/streamingbench-upstream/source.json",
+    "tasks": "benchmarks/streamingbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/mjuicem/StreamingBench@48872fa707124474ce4c5172ddc58efb8bc88058/StreamingBench/Real_Time_Visual_Understanding.csv",
+          "sha256": "0121417a71e1dcf367222ae97e9512e3e99725d72e60d50760a050816ccd58da"
+        },
+        "video_0": {
+          "source": "hf://datasets/mjuicem/StreamingBench@48872fa707124474ce4c5172ddc58efb8bc88058/Real-Time Visual Understanding_201-250.zip",
+          "sha256": "b7946e8b678fbf704b9816fa708e6febb77f5c37a7ad884084adf858f5d20dbf",
+          "member": "sample_201/video.mp4"
+        }
+      },
+      "inputs": {
+        "template": "Watch the frames sampled from this streaming video (query timestamp: {time_stamp}) and answer the multiple-choice question.\n\nQuestion: {question}\n\nOptions: {options}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "options": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "options",
+            "sha256": "payload.options_sha256"
+          },
+          "time_stamp": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "time_stamp"
+          }
+        },
+        "video": [
+          {
+            "asset": "payload.video_asset",
+            "num_frames": 8,
+            "max_dim": 768
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "video"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "streamingbench",
+    "location": "hf://datasets/mjuicem/StreamingBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

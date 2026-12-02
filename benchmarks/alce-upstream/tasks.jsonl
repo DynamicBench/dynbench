@@ -1,0 +1,1 @@
+{"task_id": "alce:probe-0", "payload": {"row": 0, "question_sha256": "551c7f8cf05d8e72ff4193cfab108307ad3f2bf875c80469f8197c7cade75324"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

@@ -1,0 +1,14 @@
+{
+  "benchmark_id": "aa-omniscience-upstream",
+  "dataset": "https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public-v1.1/resolve/main/AA-Omniscience_dataset_public.csv",
+  "revision": "f4fbdd1ddf906d16b39899f7aaf1c96375135ac8f12ab83dd1dd41997b5cc0d7",
+  "license": "Apache-2.0",
+  "file_sha256": "f4fbdd1ddf906d16b39899f7aaf1c96375135ac8f12ab83dd1dd41997b5cc0d7",
+  "rows_total": 300,
+  "selection": {
+    "strategy": "all public test rows",
+    "rows": 300
+  },
+  "task_count": 300,
+  "tasks_sha256": "30d0364f9c919cb96aa0225e1b63677bc2461f215f5f0d13a80a25ff91848023"
+}

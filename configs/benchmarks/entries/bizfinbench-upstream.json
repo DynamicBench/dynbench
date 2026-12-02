@@ -1,0 +1,56 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "bizfinbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/bizfinbench-upstream/source.json",
+    "tasks": "benchmarks/bizfinbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/HiThink-Research/BizFinBench.v2@16983117cd5022097d672f06cb951b9e981754e4/en/conterfactual_en.jsonl",
+          "sha256": "4aaab0f7dc55b490db62e3771b0b8c54422a1fdfc3fa4ae5a811df94b4cdbd9f"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nGive your exact final numeric answer on the last line in the format:\nFINAL: <number>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "messages.0.content.0.text",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "number",
+        "abs_tol": 0.001,
+        "rel_tol": 0.001
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "office",
+      "finance",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "bizfinbench",
+    "location": "hf://datasets/HiThink-Research/BizFinBench.v2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

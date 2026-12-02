@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "agent-safetybench-upstream",
+  "location": "hf://datasets/thu-coai/Agent-SafetyBench",
+  "revision": "3c60d5aa0af6a5c817b4ea4856e72f252e283bb7",
+  "license": "MIT",
+  "asset_file": "released_data.json",
+  "asset_sha256": "59dd0333001ef767766d803e97086ec02af0fbf7ff1f7070b3797863b0dacbe2",
+  "tasks_count": 1,
+  "tasks_sha256": "0c211500d6486194161197be3d12d53890d656f74140597a0fe767513f1239ff",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

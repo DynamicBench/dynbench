@@ -1,0 +1,44 @@
+---
+// SOTA-Fail drawn as its own answer sheet: one bubble per slot of the target
+// size, filled only for tasks actually published. Empty means empty.
+import data from '../data/public.json';
+
+const { target_size: target, actual_size: actual, status } = data.history.official_sota_fail;
+const columns = 50;
+const rows = Math.ceil(target / columns);
+const step = 12;
+const width = columns * step;
+const height = rows * step;
+const filled = Array.from({ length: actual }, (_, i) => [(i % columns) * step + step / 2, Math.floor(i / columns) * step + step / 2]);
+const statusText = status === 'not_published' ? '尚未发布' : status;
+---
+
+<figure class="db-figure sota-sheet">
+	<svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`SOTA-Fail 目标 ${target} 题，已发布 ${actual} 题`}>
+		<defs>
+			<pattern id="db-slot" width={step} height={step} patternUnits="userSpaceOnUse">
+				<circle cx={step / 2} cy={step / 2} r="3.6" fill="none" stroke="var(--db-slot)" stroke-width="1.2" />
+			</pattern>
+		</defs>
+		<rect width={width} height={height} fill="url(#db-slot)" />
+		{filled.map(([cx, cy]) => <circle {cx} {cy} r="4.2" fill="var(--db-rose)" />)}
+	</svg>
+	<figcaption>
+		目标 {target} 题，已发布 <strong>{actual}</strong> 题（{statusText}）。每个圆圈是一个名额；正式快照发布前，这张卡保持空白，不用坏题、缺测题或重复题凑数。
+	</figcaption>
+</figure>
+
+<style>
+	.sota-sheet svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		padding: 0.75rem;
+		border: 2px solid var(--db-rule);
+		border-radius: 0.5rem;
+		background: var(--db-paper);
+	}
+	.sota-sheet figcaption {
+		margin-top: 0.5rem;
+	}
+</style>

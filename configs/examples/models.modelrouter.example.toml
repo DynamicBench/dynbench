@@ -1,0 +1,28 @@
+# Copy to .local/configs/models.modelrouter.local.toml and replace the host/model.
+# Choose the official router domain allowed by your offline-evaluation credential.
+schema_version = 1
+
+[[models]]
+config_id = "router-claude"
+model_name = "replace-with-available-claude-model"
+protocol = "anthropic_messages"
+url = "https://router.example.org/protocol/anthropic/v1"
+key_env = "MODELROUTER_API_KEY"
+gateway = "modelrouter"
+requests_per_minute = 5
+family = "claude"
+revision = "unknown"
+
+[[models]]
+config_id = "router-chat"
+model_name = "replace-with-available-model"
+protocol = "openai_compatible"
+url = "https://router.example.org/protocol/openai/v1"
+key_env = "MODELROUTER_API_KEY"
+gateway = "modelrouter"
+requests_per_minute = 5
+family = "unknown"
+revision = "unknown"
+
+[bindings.judges]
+general = ["router-claude"]

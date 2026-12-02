@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "browsecomp-upstream",
+  "dataset": "openai/simple-evals (browse_comp_test_set.csv)",
+  "license": "MIT",
+  "note": "Canary-XOR encrypted CSV stays encrypted on disk and in data/benchmarks/_assets; decrypted in memory at runtime via composed xor_decrypt.",
+  "revision": "7b24471cd5b3",
+  "sha256": "7b24471cd5b3eb2a46830a14802b5c029ea62f488ff75a0f88af7923d1454abf",
+  "tasks_count": 1,
+  "tasks_sha256": "fc1f1df80581c1c58fea5812715fecca3d4fc0478ab39ca26b3c90155af31293",
+  "upstream_url": "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv"
+}

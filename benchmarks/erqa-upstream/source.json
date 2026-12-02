@@ -1,0 +1,12 @@
+{
+  "benchmark_id": "erqa-upstream",
+  "location": "hf://datasets/FlagEval/ERQA",
+  "upstream_origin": "https://github.com/embodiedreasoning/ERQA",
+  "revision": "6bf393250b0981c3f6dd77eb58b6d6879038633f",
+  "license": "Apache-2.0",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "bf322be4c62c4d1a7b01f89921407133d3392f3f087a87e3298739298261649d",
+  "tasks_count": 1,
+  "tasks_sha256": "232e1736ebec482f49b8260be547a6bcff7ec8896d6f101dfb11a18eebfa1ecf",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

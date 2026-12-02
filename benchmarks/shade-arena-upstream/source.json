@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "shade-arena-upstream",
+  "location": "git+https://github.com/safety-research/SHADE-Arena",
+  "revision": "357a42984da332ac01771b3c4974081b50cbe907",
+  "license": "MIT",
+  "asset_file": "universe_related_stuff/spam/spam_rules.yaml",
+  "asset_sha256": "3c7d11d78b2d75b6e4ef5dd35f9873b5f503816af9414edf1f80f8d80f7a0b74",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "0ab0848e8a0c79cac08a67152beadc7960f249103627c7dc0569158bd52974d5"
+}

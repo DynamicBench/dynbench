@@ -1,0 +1,14 @@
+{
+  "benchmark_id": "streamingbench-upstream",
+  "location": "hf://datasets/mjuicem/StreamingBench",
+  "upstream_origin": "https://github.com/THUNLP-MT/StreamingBench",
+  "revision": "48872fa707124474ce4c5172ddc58efb8bc88058",
+  "license": "Apache-2.0",
+  "asset_file": "StreamingBench/Real_Time_Visual_Understanding.csv",
+  "asset_sha256": "0121417a71e1dcf367222ae97e9512e3e99725d72e60d50760a050816ccd58da",
+  "media_file": "Real-Time Visual Understanding_201-250.zip#sample_201/video.mp4",
+  "media_sha256": "b7946e8b678fbf704b9816fa708e6febb77f5c37a7ad884084adf858f5d20dbf",
+  "tasks_count": 1,
+  "tasks_sha256": "88bda9d83ae68c5870fc433672a3b134f5a776a355685a3334cedf505793fd09",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

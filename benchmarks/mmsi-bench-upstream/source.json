@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "mmsi-bench-upstream",
+  "location": "hf://datasets/RunsenXu/MMSI-Bench",
+  "revision": "ec7c92bfaf7728fcca1d61e3e224e190af309436",
+  "license": "CC-BY-4.0",
+  "asset_file": "MMSI_Bench.parquet",
+  "asset_sha256": "72a9c94699ca88f3eba79f330ab28965ee537bccd7cbf563265982a6ff8b74b4",
+  "tasks_count": 1,
+  "tasks_sha256": "b58c889d72e3157cd0b4194418fcb4c63447ec33bb74650af17e451c66790f0e",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

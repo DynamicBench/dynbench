@@ -1,0 +1,22 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "aime-2024-upstream",
+    "task_kind": "math",
+    "provenance": "upstream",
+    "tasks": "benchmarks/aime-2024-upstream/tasks.jsonl",
+    "source": "benchmarks/aime-2024-upstream/source.json",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "math"
+    ]
+  },
+  "upstream": {
+    "family": "aime-2024",
+    "location": "hf://datasets/Maxwell-Jia/AIME_2024",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

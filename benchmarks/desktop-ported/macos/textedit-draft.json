@@ -1,0 +1,10 @@
+{
+  "id": "macos-textedit-draft-001",
+  "instruction": "Using TextEdit, create a new plain text file named draft.txt in the Documents folder with the content 'This is a draft.' and save it.",
+  "source": "ported from WindowsAgentArena notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS (TextEdit analogue); DynBench port, not an official MacArena task",
+  "setup": ["killall TextEdit Finder 2>/dev/null; rm -f ~/Documents/draft.txt ~/Documents/draft.rtf; true"],
+  "check": {
+    "command": "f=~/Documents/draft.txt; if [ -f \"$f\" ]; then tr -d '\\r' < \"$f\" | sed -e 's/[[:space:]]*$//' | awk 'NF' | head -c 200; else echo MISSING; fi",
+    "expect_stdout": "This is a draft."
+  }
+}

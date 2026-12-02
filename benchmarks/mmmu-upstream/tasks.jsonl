@@ -1,0 +1,1 @@
+{"task_id": "mmmu:probe-0", "payload": {"row": 0, "question_sha256": "6036e5aefd0a8ecd5f5da16c651e66021bdd87626236c54edbdea6bba0319086"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

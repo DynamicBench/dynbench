@@ -1,0 +1,76 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "hallulens-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/hallulens-upstream/source.json",
+    "tasks": "benchmarks/hallulens-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/swiss-ai/hallulens@815d02b8919b2c24430cbd5f576279e6c0c4fe11/precise_wiki/test-00000-of-00001.parquet",
+          "sha256": "8d2bca329f3623033c0fa168cae12250e3693ad0012a79d2cf576a55b63ad223"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "factual",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "precise factual QA equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "hallulens",
+    "location": "hf://datasets/swiss-ai/hallulens",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "none-declared"
+  }
+}

@@ -1,0 +1,57 @@
+/* GoalLists, on the homepage and inside Starlight goal pages. Todo items get
+   an empty ring, done ones a filled lavender dot, so the two lists read apart
+   without relying on the heading alone. */
+.goal-lists {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+	gap: 0 2rem;
+}
+/* Starlight spaces sibling blocks; grid cells must start level. */
+.goal-lists > section.goal-list {
+	margin-top: 0;
+}
+.goal-list > :is(h2, h3) {
+	margin-top: 1.5rem;
+}
+.goal-list > h3 {
+	font-size: 1rem;
+}
+.goal-count {
+	color: var(--dg-muted);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+.goal-list ul {
+	margin: 0.6rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+.goal-list li {
+	position: relative;
+	margin: 0;
+	padding-left: 1.5rem;
+}
+.goal-list li + li {
+	margin-top: 0.4rem;
+}
+.goal-list li::before {
+	content: '';
+	position: absolute;
+	left: 0.1rem;
+	top: 0.42em;
+	width: 0.8rem;
+	height: 0.8rem;
+	border-radius: 50%;
+	box-sizing: border-box;
+}
+.goal-list .todo li::before {
+	border: 1.5px solid var(--dg-edge);
+}
+.goal-list .done li::before {
+	background: var(--dg-lavender);
+	box-shadow: inset 0 0 0 2.5px var(--dg-surface);
+	border: 1.5px solid var(--dg-lavender);
+}
+.goal-list .done li {
+	color: var(--dg-muted);
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "deepsearchqa-upstream",
+  "location": "hf://datasets/google/deepsearchqa",
+  "revision": "b2623f8653065c2672de6d941fc5434cd652376c",
+  "license": "Apache-2.0",
+  "asset_file": "DSQA-full.csv",
+  "asset_sha256": "25d48dcf7efa872e5467032e8b8eedf38d301f59a252d0da95cda584baa78396",
+  "tasks_count": 1,
+  "tasks_sha256": "4ef4644f0c556d2ca3e4807d086f283bbbf0aa54bf96025fef3e903fe16bd995",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

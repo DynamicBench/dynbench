@@ -1,0 +1,112 @@
+{
+  "schema": "dynbench-nested-virt-probe/v1",
+  "env": "windows",
+  "layer": "win-desktop",
+  "host": {
+    "kvm_intel_nested": "Y",
+    "kvm_amd_nested": null,
+    "host_vmx": true,
+    "dev_kvm": true
+  },
+  "runtime_env_extra": {
+    "VMX": "Y"
+  },
+  "status": "probed",
+  "probes": {
+    "os": {
+      "returncode": 0,
+      "output": "Microsoft Windows 11 Pro 22631"
+    },
+    "cpu_virtualization_firmware_enabled": {
+      "returncode": 0,
+      "output": "True"
+    },
+    "cpu_vm_monitor_mode_extensions": {
+      "returncode": 0,
+      "output": "True"
+    },
+    "hypervisor_present": {
+      "returncode": 0,
+      "output": "True"
+    },
+    "optional_features": {
+      "returncode": 0,
+      "output": "VirtualMachinePlatform=Disabled\nMicrosoft-Windows-Subsystem-Linux=Disabled\nMicrosoft-Hyper-V-All=Disabled\nMicrosoft-Hyper-V=Disabled\nMicrosoft-Hyper-V-Tools-All=Disabled\nMicrosoft-Hyper-V-Management-PowerShell=Disabled\nMicrosoft-Hyper-V-Hypervisor=Disabled\nMicrosoft-Hyper-V-Services=Disabled\nMicrosoft-Hyper-V-Management-Clients=Disabled"
+    },
+    "wsl": {
+      "returncode": 50,
+      "output": ""
+    },
+    "systeminfo_hyperv": {
+      "returncode": 0,
+      "output": "Hyper-V Requirements:      A hypervisor has been detected. Features required for Hyper-V will not be displayed."
+    }
+  },
+  "environment": {
+    "environment": "windows",
+    "os": "windows",
+    "class": "WindowsVM",
+    "runtime_image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "runtime_image_id": "sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+    "container_id": "4420123c2561e782ebbfa50e9439b7a3e83c982f4ac703f48d45e281b20648da",
+    "docker": {
+      "context": "default",
+      "version": "29.1.3",
+      "os": "linux",
+      "arch": "amd64",
+      "kernel": "7.0.0-38-generic"
+    },
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:42865",
+        "viewer": "127.0.0.1:57577"
+      }
+    },
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 6
+    },
+    "layers": [
+      {
+        "name": "win-base",
+        "kind": "base",
+        "sha256": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7",
+        "bytes": 9904848896,
+        "hash_verified": false
+      },
+      {
+        "name": "win-desktop",
+        "kind": "adapter",
+        "sha256": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8",
+        "bytes": 127664128,
+        "hash_verified": false
+      }
+    ],
+    "task_overlay": {
+      "backing": "/layers/win-desktop/disk.qcow2",
+      "virtual_size": 51539607552,
+      "chain": [
+        "win-base",
+        "win-desktop"
+      ]
+    },
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "guest_channel": {
+      "kind": "http-guest-server",
+      "endpoint": "http://127.0.0.1:42865"
+    },
+    "guest_probe": "Microsoft Windows [Version 10.0.22631.2715]",
+    "started_at": "2026-10-29T18:21:17.830929+00:00",
+    "boot_to_ready_s": 21.7,
+    "verifier_channel_ready_s": 21.7,
+    "desktop_ready_check": null
+  },
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  }
+}

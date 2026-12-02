@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "llm-aggrefact-upstream",
+  "location": "hf://datasets/lytang/LLM-AggreFact",
+  "revision": "981dfd0bd8e58e7238a9ab92b2e6ea44bce918e4",
+  "license": "CC-BY-ND-4.0",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "ba6976c3da990a9d7b11670efaf4e3c93c1bd0530061ec742afd6b2d5bce698c",
+  "tasks_count": 1,
+  "tasks_sha256": "bff2ea791c4a33ab080fe9ff9d7427550db19baf674aaf7f4fff7e9c647bd33e",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

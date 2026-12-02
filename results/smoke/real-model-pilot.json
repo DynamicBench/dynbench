@@ -1,0 +1,121 @@
+{
+  "all_scored": true,
+  "model": {
+    "config_id": "deepseek-flash",
+    "declared_revision": "unknown",
+    "family": "deepseek",
+    "identity_status": "unverified",
+    "requested_model": "deepseek-flash"
+  },
+  "paid_model_calls": 5,
+  "results": [
+    {
+      "answer_extracted": "A",
+      "benchmark_id": "mmlu_pro",
+      "finish_reason": "stop",
+      "model_config_id": "deepseek-flash",
+      "model_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+      "passed": true,
+      "requested_model": "deepseek-flash",
+      "response_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "returned_model": "deepseek-flash",
+      "status": "model_response",
+      "task_id": "mmlu-pro-mini-001",
+      "usage": {
+        "input_tokens": 64,
+        "output_tokens": 30
+      }
+    },
+    {
+      "benchmark_id": "humaneval",
+      "finish_reason": "length",
+      "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_result": {
+        "failed_tests": [
+          "submission_error"
+        ],
+        "passed": false,
+        "task_id": "HumanEval/0",
+        "tests_run": 0
+      },
+      "grader_status": "completed",
+      "model_config_id": "deepseek-flash",
+      "model_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+      "passed": false,
+      "requested_model": "deepseek-flash",
+      "response_sha256": "b9989c50c2ae37ff261e0c540a5e53c25bcc04e3f30bc2ffb52cfa1dd7b44e46",
+      "returned_model": "deepseek-flash",
+      "status": "model_response",
+      "task_id": "HumanEval/0",
+      "usage": {
+        "input_tokens": 163,
+        "output_tokens": 512
+      }
+    },
+    {
+      "benchmark_id": "humaneval-mini",
+      "finish_reason": "stop",
+      "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_result": {
+        "failed_tests": [],
+        "passed": true,
+        "task_id": "humaneval-mini-001",
+        "tests_run": 2
+      },
+      "grader_status": "completed",
+      "model_config_id": "deepseek-flash",
+      "model_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+      "passed": true,
+      "requested_model": "deepseek-flash",
+      "response_sha256": "52ef41715ccdb6865f41ee553803832e5b74566ac31c4587f31ca0995f504f35",
+      "returned_model": "deepseek-flash",
+      "status": "model_response",
+      "task_id": "humaneval-mini-001",
+      "usage": {
+        "input_tokens": 53,
+        "output_tokens": 47
+      }
+    },
+    {
+      "benchmark_id": "mbpp-mini",
+      "finish_reason": "stop",
+      "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_result": {
+        "failed_tests": [],
+        "passed": true,
+        "task_id": "mbpp-mini-001",
+        "tests_run": 2
+      },
+      "grader_status": "completed",
+      "model_config_id": "deepseek-flash",
+      "model_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+      "passed": true,
+      "requested_model": "deepseek-flash",
+      "response_sha256": "83f430003f92c220b4a9066605970a89b81a079da35b31b24839cfbb6f74fb6d",
+      "returned_model": "deepseek-flash",
+      "status": "model_response",
+      "task_id": "mbpp-mini-001",
+      "usage": {
+        "input_tokens": 51,
+        "output_tokens": 58
+      }
+    },
+    {
+      "answer_extracted": "12",
+      "benchmark_id": "gsm8k-mini",
+      "finish_reason": "stop",
+      "model_config_id": "deepseek-flash",
+      "model_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+      "passed": true,
+      "requested_model": "deepseek-flash",
+      "response_sha256": "974f5ae8518b25b4693e943fe8656d51a08b5bf0eb52b49a84848da1eae18a0d",
+      "returned_model": "deepseek-flash",
+      "status": "model_response",
+      "task_id": "gsm8k-mini-001",
+      "usage": {
+        "input_tokens": 67,
+        "output_tokens": 99
+      }
+    }
+  ]
+}

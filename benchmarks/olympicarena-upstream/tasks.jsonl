@@ -1,0 +1,1 @@
+{"task_id": "olympicarena:probe-0", "payload": {"row": 0, "question_sha256": "8f950b6ddc17faf7209ecc64c0d8cc9a5eb9ef4b5c0b639ee0ebf33448c3c9c0"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

@@ -1,0 +1,1 @@
+{"task_id": "llm-aggrefact:probe-0", "payload": {"row": 0, "doc_sha256": "798ddebec3a785ec2828d5df1b6bcac1e3c8d53fea8c5b580aa826868f1d1dc5", "claim_sha256": "ddec5d50f83a08f01e9e0a5531234bfb0f6a2e8214bbc1610999150ac0b48018"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "label"}}}}

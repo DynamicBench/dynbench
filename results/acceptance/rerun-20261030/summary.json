@@ -1,0 +1,839 @@
+{
+ "schema": "dynbench-desktop-rerun-summary/v1",
+ "evidence_class": "native_platform_real_model",
+ "host": "test-host (single KVM host, Docker context default; one VM at a time)",
+ "note": "Small n per task; acceptance of the platform, not a leaderboard. Records hold hashes only.",
+ "platforms": {
+  "linux": {
+   "status": "verified_real_execution",
+   "runtime_images": [
+    "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9"
+   ],
+   "evaluator_client_images": [],
+   "layer_chains": [
+    {
+     "linux-base": "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+    }
+   ],
+   "guest_os": [
+    "Linux 6.5.0-15-generic PRETTY_NAME=\"Ubuntu 22.04.3 LTS\" NAME=\"Ubuntu\""
+   ],
+   "docker": [
+    {
+     "arch": "amd64",
+     "context": "default",
+     "kernel": "7.0.0-38-generic",
+     "os": "linux",
+     "version": "29.1.3"
+    }
+   ],
+   "network_policy": [
+    "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only"
+   ],
+   "grader_controls_ok": true,
+   "model_episodes": 6,
+   "model_passed": 2,
+   "model_failed": 4,
+   "per_model": {
+    "openlux-gpt54-mini": {
+     "passed": 1,
+     "failed": 2
+    },
+    "openlux-sonnet46": {
+     "passed": 1,
+     "failed": 2
+    }
+   },
+   "reference_in_model_input": false,
+   "all_torn_down": true,
+   "tasks": [
+    {
+     "task_id": "28cc3b7e-b194-4bc9-8353-d04c0f4d56d2",
+     "task_source": "os/28cc3b7e-b194-4bc9-8353-d04c0f4d56d2.json",
+     "task_sha256": "980791aae412b9c7a3d8ce9858d1ac5b5f385ff2f15261ae0ee2c0dc9ec39da0",
+     "benchmark": "osworld",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-28cc3b7e-b19-9fb5b9-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 355,
+        "prompt_tokens": 23138
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-28cc3b7e-b19-9fb5b9-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 3150,
+        "prompt_tokens": 30195
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-28cc3b7e-b19-9fb5b9-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-28cc3b7e-b19-9fb5b9-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "bedcedc4-4d72-425e-ad62-21960b11fe0d",
+     "task_source": "os/bedcedc4-4d72-425e-ad62-21960b11fe0d.json",
+     "task_sha256": "73a3fa1fb13e26f1976f4e8e78803e3c4bb4d9ed369680e503fa734c2c8f37bc",
+     "benchmark": "osworld",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-bedcedc4-4d7-b30d15-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 370,
+        "prompt_tokens": 23327
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-bedcedc4-4d7-b30d15-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 2192,
+        "prompt_tokens": 29585
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-bedcedc4-4d7-b30d15-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-bedcedc4-4d7-b30d15-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "e0df059f-28a6-4169-924f-b9623e7184cc",
+     "task_source": "os/e0df059f-28a6-4169-924f-b9623e7184cc.json",
+     "task_sha256": "ca31d4c328762d39d54be11e874732edb86795a046170a8a605f3130ddbd1d78",
+     "benchmark": "osworld",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-e0df059f-28a-652b24-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": true,
+       "steps": 5,
+       "final_action": "done",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 107,
+        "prompt_tokens": 7281
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-e0df059f-28a-652b24-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": true,
+       "steps": 7,
+       "final_action": "done",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 852,
+        "prompt_tokens": 11817
+       },
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-e0df059f-28a-652b24-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "osworld official evaluator (osworld getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "linux/20261030T060454-e0df059f-28a-652b24-oracle.json"
+      }
+     }
+    }
+   ]
+  },
+  "macos": {
+   "status": "verified_real_execution",
+   "runtime_images": [
+    "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c"
+   ],
+   "evaluator_client_images": [],
+   "layer_chains": [
+    {
+     "mac-base": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511",
+     "mac-desktop": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3"
+    }
+   ],
+   "guest_os": [
+    "ProductName:  macOS ProductVersion:  15.8.2 BuildVersion:  24H232 x86_64"
+   ],
+   "docker": [
+    {
+     "arch": "amd64",
+     "context": "default",
+     "kernel": "7.0.0-38-generic",
+     "os": "linux",
+     "version": "29.1.3"
+    }
+   ],
+   "network_policy": [
+    "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only"
+   ],
+   "grader_controls_ok": true,
+   "model_episodes": 6,
+   "model_passed": 2,
+   "model_failed": 4,
+   "per_model": {
+    "openlux-gpt54-mini": {
+     "passed": 0,
+     "failed": 3
+    },
+    "openlux-sonnet46": {
+     "passed": 2,
+     "failed": 1
+    }
+   },
+   "reference_in_model_input": false,
+   "all_torn_down": true,
+   "tasks": [
+    {
+     "task_id": "macos-finder-new-folder-001",
+     "task_source": "finder-new-folder.json",
+     "task_sha256": "86ebb81e59e8340e678388f129b6bc6f033170f886966a8f880167974fa14346",
+     "benchmark": "dynbench-ported",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-a3efe3-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": false,
+       "steps": 6,
+       "final_action": "done",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 120,
+        "prompt_tokens": 8702
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-a3efe3-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": true,
+       "steps": 6,
+       "final_action": "done",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 756,
+        "prompt_tokens": 10152
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-a3efe3-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-a3efe3-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "macos-finder-move-folder-001",
+     "task_source": "finder-move-folder.json",
+     "task_sha256": "3c5db7734daf624494c5fe3bf13a7ff8481cb5ebe2ea303477e168d4e37c0813",
+     "benchmark": "dynbench-ported",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-adb937-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 343,
+        "prompt_tokens": 22804
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-adb937-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": true,
+       "steps": 15,
+       "final_action": "done",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 3130,
+        "prompt_tokens": 29457
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-adb937-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-finder-adb937-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "macos-textedit-draft-001",
+     "task_source": "textedit-draft.json",
+     "task_sha256": "f80edf880b88a57f5ba9b85ef0117ce5b93d1368f98226459bcb4cfc299baccd",
+     "benchmark": "dynbench-ported",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-texted-2d0be2-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 298,
+        "prompt_tokens": 23044
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-texted-2d0be2-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 1418,
+        "prompt_tokens": 34830
+       },
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-texted-2d0be2-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "DynBench ported-task verifier (guest shell check over verifier channel)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "macos/20261030T053603-macos-texted-2d0be2-oracle.json"
+      }
+     }
+    }
+   ]
+  },
+  "windows": {
+   "status": "verified_real_execution",
+   "runtime_images": [
+    "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea"
+   ],
+   "evaluator_client_images": [
+    "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440"
+   ],
+   "layer_chains": [
+    {
+     "win-base": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7",
+     "win-desktop": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8"
+    }
+   ],
+   "guest_os": [
+    "Microsoft Windows [Version 10.0.22631.2715]"
+   ],
+   "docker": [
+    {
+     "arch": "amd64",
+     "context": "default",
+     "kernel": "7.0.0-38-generic",
+     "os": "linux",
+     "version": "29.1.3"
+    }
+   ],
+   "network_policy": [
+    "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only"
+   ],
+   "grader_controls_ok": true,
+   "model_episodes": 6,
+   "model_passed": 4,
+   "model_failed": 2,
+   "per_model": {
+    "openlux-gpt54-mini": {
+     "passed": 1,
+     "failed": 2
+    },
+    "openlux-sonnet46": {
+     "passed": 3,
+     "failed": 0
+    }
+   },
+   "reference_in_model_input": false,
+   "all_torn_down": true,
+   "tasks": [
+    {
+     "task_id": "1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS",
+     "task_source": "file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS.json",
+     "task_sha256": "7e19c5b35ca1403013bc7c47353aa151deac17d1cd1ee6b84171e1f6e4095fa1",
+     "benchmark": "windows-agent-arena",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-1876fe7f-6fd-2f0e09-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 403,
+        "prompt_tokens": 23233
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-1876fe7f-6fd-2f0e09-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": true,
+       "steps": 9,
+       "final_action": "done",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 1042,
+        "prompt_tokens": 24315
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-1876fe7f-6fd-2f0e09-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-1876fe7f-6fd-2f0e09-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+     "task_source": "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json",
+     "task_sha256": "606eadc4c24b4c14c4d0b377f73763f5998872db43217d531e36d2c95f18425d",
+     "benchmark": "windows-agent-arena",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-366de66e-cba-4a657e-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": true,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 323,
+        "prompt_tokens": 23651
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-366de66e-cba-4a657e-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": true,
+       "steps": 8,
+       "final_action": "done",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 402,
+        "prompt_tokens": 15602
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-366de66e-cba-4a657e-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-366de66e-cba-4a657e-oracle.json"
+      }
+     }
+    },
+    {
+     "task_id": "9504989a-0d6e-4017-aefb-d359f6c752aa-wos",
+     "task_source": "settings/9504989a-0d6e-4017-aefb-d359f6c752aa-wos.json",
+     "task_sha256": "0b6b9bd836b686adfdf23a81ed9919a24316c49fb44b8b900ab52a79cb44cfa6",
+     "benchmark": "windows-agent-arena",
+     "runs": {
+      "negative_control": {
+       "passed": false,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-9504989a-0d6-b6f7b6-negative.json"
+      },
+      "openlux-gpt54-mini": {
+       "passed": false,
+       "steps": 15,
+       "final_action": "max_steps",
+       "requested_model": "gpt-5.4-mini",
+       "returned_models": [
+        "gpt-5.4-mini"
+       ],
+       "token_usage": {
+        "completion_tokens": 356,
+        "prompt_tokens": 23813
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-9504989a-0d6-b6f7b6-openlux-gpt54-mini.json"
+      },
+      "openlux-sonnet46": {
+       "passed": true,
+       "steps": 13,
+       "final_action": "done",
+       "requested_model": "claude-sonnet-4-6",
+       "returned_models": [
+        "claude-sonnet-4-6"
+       ],
+       "token_usage": {
+        "completion_tokens": 1543,
+        "prompt_tokens": 27270
+       },
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-9504989a-0d6-b6f7b6-openlux-sonnet46.json"
+      },
+      "oracle_control": {
+       "passed": true,
+       "steps": 0,
+       "final_action": null,
+       "requested_model": null,
+       "returned_models": null,
+       "token_usage": null,
+       "reference_in_model_input": false,
+       "verifier": "windows-agent-arena official evaluator (waa getters+metrics via bridge)",
+       "verifier_error": null,
+       "teardown_ok": true,
+       "record": "windows/20261030T050906-9504989a-0d6-b6f7b6-oracle.json"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "vision_model_probe": {
+  "generated_at": "2026-10-30T13:08+08:00",
+  "request": "1x1 PNG as image_url content part, /chat/completions",
+  "results": {
+   "deepseek-flash (api.deepseek.com)": "WRONG (malformed probe image) - see correction",
+   "openlux-sonnet46 (claude-sonnet-4-6)": "ok, returned claude-sonnet-4-6",
+   "openlux-gpt54-mini (gpt-5.4-mini)": "HTTP 400 on this probe, yet the desktop agent loop gets 200s with its own screenshot format; see per-step http_status in records"
+  },
+  "desktop_models_used": [
+   "openlux-sonnet46",
+   "openlux-gpt54-mini"
+  ],
+  "correction": "2026-10-30 later: this probe used a malformed hand-written 1x1 PNG. Re-probed with a real image (results/acceptance/vision-probe-20261030.json): deepseek-flash DOES accept and read images; deepseek-v4-pro returns 200 but cannot see the image. DeepSeek desktop results: results/acceptance/deepseek-desktop-20261030/summary.json"
+ },
+ "run_order": [
+  "windows 13:09-13:36",
+  "macos 13:36-14:04",
+  "linux 14:04-14:29 (2026-10-30, +08:00)"
+ ],
+ "layer_full_hash_check": {
+  "win-desktop": [
+   {
+    "name": "win-base",
+    "kind": "base",
+    "sha256": "57b12d72c3692ad4581f0daf611c26baead01b669223a07ffde7e5ce2e9e1fc7",
+    "bytes": 9904848896,
+    "hash_verified": true
+   },
+   {
+    "name": "win-desktop",
+    "kind": "adapter",
+    "sha256": "b7a32ff6050f93153654b60fdaa21ce18a0161dcb9166e0875c33875ca0d60c8",
+    "bytes": 127664128,
+    "hash_verified": true
+   }
+  ],
+  "mac-desktop": [
+   {
+    "name": "mac-base",
+    "kind": "base",
+    "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511",
+    "bytes": 50504925184,
+    "hash_verified": true
+   },
+   {
+    "name": "mac-desktop",
+    "kind": "adapter",
+    "sha256": "2b188c91f89b788c9a426e7d31ec27c34b2abe58bfd5195aa90b2f64cba164b3",
+    "bytes": 74186752,
+    "hash_verified": true
+   }
+  ],
+  "linux-base": [
+   {
+    "name": "linux-base",
+    "kind": "base",
+    "sha256": "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313",
+    "bytes": 24460197888,
+    "hash_verified": true
+   }
+  ]
+ }
+}

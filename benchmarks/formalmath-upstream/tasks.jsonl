@@ -1,0 +1,1 @@
+{"task_id": "formalmath:probe-0", "payload": {"row": 0, "question_sha256": "92da0c37bdcb10bb252228827905b32abd9de4cd474933a6f313c2b252c2f58d"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "autoformalization"}}}}

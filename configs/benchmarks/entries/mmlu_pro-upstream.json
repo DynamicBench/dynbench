@@ -1,0 +1,22 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmlu_pro-upstream",
+    "task_kind": "mcq",
+    "provenance": "upstream",
+    "source": "benchmarks/mmlu-pro-upstream/source.json",
+    "tasks": "benchmarks/mmlu-pro-upstream/tasks.jsonl",
+    "tags": [
+      "upstream",
+      "default",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "mmlu",
+    "location": "hf://datasets/TIGER-Lab/MMLU-Pro",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

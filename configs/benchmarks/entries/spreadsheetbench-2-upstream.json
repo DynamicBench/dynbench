@@ -1,0 +1,109 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "spreadsheetbench-2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/spreadsheetbench-2-upstream/source.json",
+    "tasks": "benchmarks/spreadsheetbench-2-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/KAKA22/SpreadsheetBench-v2@5a2215ed4121945ab09d8723df2995602090b042/data_example_05_11.zip",
+          "sha256": "f0e0b89741bb5dea7fa42a3e2150f06d85c4af6b4b1c17202409ae52dc4ba915",
+          "member": "data_example_05_11/Debugging/dataset.json",
+          "format": "json"
+        },
+        "input_xlsx": {
+          "source": "hf://datasets/KAKA22/SpreadsheetBench-v2@5a2215ed4121945ab09d8723df2995602090b042/data_example_05_11.zip",
+          "sha256": "f0e0b89741bb5dea7fa42a3e2150f06d85c4af6b4b1c17202409ae52dc4ba915",
+          "member": "data_example_05_11/Debugging/spreadsheet/01_Debugging/input_files/Double Counting_input.xlsx"
+        }
+      },
+      "inputs": {
+        "template": "SpreadsheetBench-2 Task `{task_code}`\n\nThe input workbook is located at `/workspace/input.xlsx`.\nTarget answer ranges: {answer_position}\n\nInstruction:\n{question}\n\nAudit and fix `/workspace/input.xlsx`, save the corrected workbook to `/workspace/output.xlsx`, and reply DONE.",
+        "fields": {
+          "task_code": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "id"
+          },
+          "answer_position": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "answer_position"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "instruction",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "agent",
+        "image": {
+          "build": "benchmarks/script-grader"
+        },
+        "workdir": "/workspace",
+        "files": {
+          "/workspace/input.xlsx": "input_xlsx"
+        },
+        "deliverables": [
+          "/workspace/output.xlsx"
+        ],
+        "max_steps": 25,
+        "command_timeout": 120
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "office",
+      "spreadsheet",
+      "docker",
+      "agent",
+      "composed"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "spreadsheet formula & audit equivalence judge on rendered xlsx deliverables"
+      }
+    }
+  },
+  "upstream": {
+    "family": "spreadsheetbench-2",
+    "location": "hf://datasets/KAKA22/SpreadsheetBench-v2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

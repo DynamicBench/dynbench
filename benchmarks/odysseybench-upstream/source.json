@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "odysseybench-upstream",
+  "location": "git+https://github.com/microsoft/OdysseyBench",
+  "revision": "3389881fa9e1dbc6e13c5b0706da8007e88d09d4",
+  "license": "MIT",
+  "asset_file": "tasks/1-1/subtasks_plus/0.json",
+  "asset_sha256": "7ed28c00c4a9cf29ed473db3230f5b0788535787ab2a20e50e6b5b46bb1c1963",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "d8943cc6821f312407797ea647b4cb1e3ac4c57e7cdde8e5640b5c32a1944636"
+}

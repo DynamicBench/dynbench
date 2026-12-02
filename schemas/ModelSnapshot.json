@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelSnapshot",
+  "type": "object",
+  "properties": {
+    "config_id": {
+      "type": "string"
+    },
+    "requested_model": {
+      "type": "string"
+    },
+    "family": {
+      "type": "string"
+    },
+    "declared_revision": {
+      "type": "string"
+    },
+    "identity_status": {
+      "type": "string"
+    },
+    "returned_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "released_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "first_available_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "config_id",
+    "requested_model"
+  ],
+  "additionalProperties": false
+}

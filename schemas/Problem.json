@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Problem",
+  "type": "object",
+  "properties": {
+    "problem_id": {
+      "type": "string"
+    },
+    "benchmark_id": {
+      "type": "string"
+    },
+    "upstream_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "problem_id",
+    "benchmark_id",
+    "upstream_id"
+  ],
+  "additionalProperties": false
+}

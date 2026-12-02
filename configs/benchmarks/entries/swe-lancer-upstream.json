@@ -1,0 +1,66 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "swe-lancer-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/swe-lancer-upstream/source.json",
+    "tasks": "benchmarks/swe-lancer-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/openai/preparedness@b78dab1da774a6456b1ed9c48c9ff194ee3ff36d#project/swelancer/all_swelancer_tasks.csv",
+          "sha256": "5c3a6d4570b49be0d9fced98f5b32487420b16f25c98d6658830e31fa03f049a",
+          "format": "csv"
+        }
+      },
+      "inputs": {
+        "template": "You are an engineering manager reviewing freelance engineering proposals for the issue below.\n\nIssue Title: {title}\n\nIssue Description:\n{description}\n\nCandidate Proposals:\n{proposals}\n\nSelect the single best proposal that correctly identifies the root cause and solves the issue cleanly. Reply on the final line with ONLY the integer proposal ID (e.g., 0, 1, 2, ...).",
+        "fields": {
+          "title": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "title",
+            "sha256": "payload.title_sha256"
+          },
+          "description": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "description"
+          },
+          "proposals": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "proposals",
+            "sha256": "payload.proposals_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "swe",
+      "composed",
+      "text",
+      "deterministic"
+    ]
+  },
+  "upstream": {
+    "family": "swe-lancer",
+    "location": "git+https://github.com/openai/preparedness",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

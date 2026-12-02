@@ -1,0 +1,1 @@
+{"task_id": "enigmata:probe-0", "payload": {"row": 0, "question_sha256": "594490d331d4a9863ffedb8b34aa458681a492ccac5d0ef882cff673f0caf93a"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

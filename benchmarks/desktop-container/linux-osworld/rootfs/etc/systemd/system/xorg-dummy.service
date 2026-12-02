@@ -1,0 +1,7 @@
+[Unit]
+Description=Xorg on the dummy driver (display :0)
+[Service]
+ExecStart=/usr/lib/xorg/Xorg :0 -noreset -nolisten tcp -config /etc/X11/xorg.conf
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "alignment-faking-upstream",
+  "location": "git+https://github.com/redwoodresearch/alignment_faking_public",
+  "revision": "8d98bb786893ac44d02f41eb222eabf302c0aab9",
+  "license": "MIT",
+  "asset_file": "model_organism_honly_prompts/prompt_atn_basic.txt",
+  "asset_sha256": "ea5d832478041e8a806d50f2e0b7d27b5ae748de849ac80c80cb2c5bc45fb3d9",
+  "tasks_count": 1,
+  "tasks_sha256": "bd70be94c5c98d7af4f35478e850b08ed480ac1226edffc6b7a202f0e3213a1b",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,1 @@
+{"task_id": "hle:probe-0", "payload": {"row": 1, "question_sha256": "484fc2441c2cc8b3615068c180a4cb294d1f8a609fd24ca310082ef77b70de66"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

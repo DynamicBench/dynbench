@@ -1,0 +1,439 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "math500-upstream",
+      "controls": [
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/417.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/417.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/417.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/number_theory/417.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/number_theory/417.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/417.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/824.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/824.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/824.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/algebra/824.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/algebra/824.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/824.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/counting_and_probability/803.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/counting_and_probability/803.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/counting_and_probability/803.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/counting_and_probability/803.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/counting_and_probability/803.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/counting_and_probability/803.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/13.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/13.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/13.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/number_theory/13.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/number_theory/13.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/number_theory/13.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/2427.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/2427.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/2427.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/algebra/2427.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/algebra/2427.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/algebra/2427.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/intermediate_algebra/1354.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/intermediate_algebra/1354.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/intermediate_algebra/1354.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/intermediate_algebra/1354.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/intermediate_algebra/1354.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/intermediate_algebra/1354.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/323.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/323.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/323.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/precalculus/323.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/precalculus/323.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/323.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/625.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/625.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/625.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/precalculus/625.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/precalculus/625.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/625.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/geometry/538.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/geometry/538.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/geometry/538.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/geometry/538.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/geometry/538.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/geometry/538.json"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/1133.json"
+        },
+        {
+          "control": "gold_boxed",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/1133.json"
+        },
+        {
+          "control": "gold_inline_math",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/1133.json"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/precalculus/1133.json"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "math500:test/precalculus/1133.json"
+        },
+        {
+          "control": "upstream_solution",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "math500:test/precalculus/1133.json"
+        }
+      ],
+      "grader": "rule/math-equivalence/v2",
+      "ok": true,
+      "task_kind": "math-expr"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T03:52:11+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

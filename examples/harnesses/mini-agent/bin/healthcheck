@@ -1,0 +1,5 @@
+#!/bin/sh
+# Prints the bundle identity; fails when the task image lacks what bin/run needs.
+command -v python3 >/dev/null 2>&1 || { echo '{"error":"python3 missing"}'; exit 1; }
+python3 -c 'import json, urllib.request, subprocess' || exit 1
+echo '{"name": "dynbench-mini-agent", "version": "0.1.0"}'

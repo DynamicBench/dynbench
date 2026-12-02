@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentResult",
+  "type": "object",
+  "properties": {
+    "response": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "returned_model": {
+              "type": "string"
+            },
+            "usage": {
+              "type": "object"
+            },
+            "finish_reason": {
+              "type": "string"
+            },
+            "routed_model": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "http_requests": {
+              "type": "integer"
+            },
+            "served_model": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cache_hit": {
+              "type": "boolean"
+            },
+            "tool_calls": {}
+          },
+          "required": [
+            "text",
+            "returned_model",
+            "usage"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "trace": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string"
+          },
+          "media_type": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "local_path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "media_type",
+          "sha256",
+          "local_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "protocol_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "response",
+    "status"
+  ],
+  "additionalProperties": false
+}

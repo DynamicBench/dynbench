@@ -1,0 +1,79 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "game-arena-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/game-arena-upstream/source.json",
+    "tasks": "benchmarks/game-arena-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "connect_four_game": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/connect_four/game.py",
+          "sha256": "7cc58dba4494a683cc2842543e0a58796045afe6eaff3d0896d3b0f0bc567bfc",
+          "format": "text"
+        },
+        "connect_four_parsers": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/connect_four/parsers.py",
+          "sha256": "d24afc59a2db4b6f7e0874a4df1cdc49e55358f4a16f486e5aef23fd073e8680",
+          "format": "text"
+        },
+        "connect_four_prompts": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/connect_four/prompt_templates.py",
+          "sha256": "d773aacf7a49099e450a05ed33cdc5f5cf72bb07cdb948ad51bd36f1796f096f",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/game-arena-upstream/env.py",
+          "sha256": "bb601271ffc857c16582d36e4e2cc58a8cf583536483179c88be96c15d828e68"
+        },
+        "data": [
+          "connect_four_game",
+          "connect_four_parsers"
+        ],
+        "max_turns": 25
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "won"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "reasoning",
+      "game",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "game-arena",
+    "location": "git+https://github.com/google-deepmind/game_arena",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

@@ -1,0 +1,2 @@
+{"task_id":"gsm8k-mini-001","benchmark_id":"gsm8k-mini","source_revision":"fixture-v1","payload":{"question":"A box has 3 rows of 4 apples. How many apples are there? Answer with an integer."},"reference":{"answer":"12"}}
+{"task_id":"gsm8k-mini-002","benchmark_id":"gsm8k-mini","source_revision":"fixture-v1","payload":{"question":"A $20 item is discounted by $5. What is the final price? Answer with an integer."},"reference":{"answer":"15"}}

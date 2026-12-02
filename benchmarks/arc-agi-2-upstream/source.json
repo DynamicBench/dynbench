@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "arc-agi-2-upstream",
+  "repository": "https://github.com/arcprize/ARC-AGI-2",
+  "revision": "f3283f727488ad98fe575ea6a5ac981e4a188e49",
+  "path": "data/evaluation",
+  "license": "Apache-2.0",
+  "license_sha256": "8360699be7ffadd4b460e4287c1f7d0ada282518ee8e375fff603b1b3ecbb43f",
+  "selection": {
+    "rule": "every test input of every public evaluation task, one DynBench task each",
+    "upstream_tasks": 120,
+    "rows": 167,
+    "dropped": 0
+  },
+  "built_by": "scripts/data/build_arc_agi_2.py",
+  "tasks_sha256": "be63bcb8dae9b253a87089c9fecebfdda4321903a8f5b603ed3190f2d3cd8b9e"
+}

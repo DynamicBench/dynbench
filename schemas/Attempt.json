@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Attempt",
+  "type": "object",
+  "properties": {
+    "attempt_id": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "model_id": {
+      "type": "string"
+    },
+    "task_revision": {
+      "type": "string"
+    },
+    "protocol_hash": {
+      "type": "string"
+    },
+    "slot": {
+      "type": "integer"
+    },
+    "sequence": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "response": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "attempt_id",
+    "run_id",
+    "task_id",
+    "model_id",
+    "task_revision",
+    "protocol_hash",
+    "slot",
+    "sequence",
+    "status",
+    "started_at",
+    "response"
+  ],
+  "additionalProperties": true
+}

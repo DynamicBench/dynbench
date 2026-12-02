@@ -1,0 +1,2 @@
+{"task_id":"humaneval-mini-001","benchmark_id":"humaneval-mini","source_revision":"fixture-v1","payload":{"prompt":"Write a function add(a, b) that returns the sum.","entry_point":"add"},"reference":{"tests":["assert add(2, 3) == 5","assert add(-1, 1) == 0"]}}
+{"task_id":"humaneval-mini-002","benchmark_id":"humaneval-mini","source_revision":"fixture-v1","payload":{"prompt":"Write a function is_even(n) that returns true for even integers.","entry_point":"is_even"},"reference":{"tests":["assert is_even(4) is True","assert is_even(5) is False"]}}

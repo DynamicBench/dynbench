@@ -1,0 +1,1 @@
+{"task_id": "sec-bench:libxml2.ossfuzz-417247563", "payload": {"row": 0, "question_sha256": "5b53901a6dd1a71f9e5bd2b01c2a46de5d4b49423d7cfaf0b2b248b5c25e8130"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "patch"}}}}

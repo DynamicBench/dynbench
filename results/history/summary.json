@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "import_id": "history-bfc1e87fd22010cee32c",
+  "synthetic": false,
+  "evidence_kind": "published_model_outputs_rescored_locally",
+  "imported_at": "2026-10-23T05:42:35.574004+00:00",
+  "reference_snapshot_id": "mmlu_pro-afa92c8009092240",
+  "reference_source": {
+    "benchmark_id": "mmlu_pro",
+    "dataset": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
+    "revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+    "sha256": "0e24a191921c2f453518a537a8b2117bd137e7714d4ef1565e9ba06c1ecb9ad8",
+    "split": "test"
+  },
+  "source_repository": "https://github.com/TIGER-AI-Lab/MMLU-Pro",
+  "source_commit": "f418b116db00b065c2aea046518d8fcf74d39872",
+  "available_result_packages": 48,
+  "model_identities": [
+    {
+      "artifact_id": "qwen15_72b_chat",
+      "declared_model": "Qwen1.5-72B-Chat",
+      "family": "qwen",
+      "identity_status": "upstream_declared_unverified",
+      "shot_count_claim": 5,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null,
+      "inference_executed_at": null,
+      "sha256": "a87935dfe3c349c06115a3b82e299dea30929a3b25ababc879394b58cc93c0b9"
+    },
+    {
+      "artifact_id": "gpt4o_20240806",
+      "declared_model": "gpt-4o-2024-08-06",
+      "family": "gpt",
+      "identity_status": "upstream_declared_unverified",
+      "shot_count_claim": 5,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null,
+      "inference_executed_at": null,
+      "sha256": "dd48813a4bc40286a2d1c7aa42d288dac9a2b576bbb7b98bd8901f2556b1e9cf"
+    },
+    {
+      "artifact_id": "claude35_sonnet_20241022",
+      "declared_model": "claude-3-5-sonnet-20241022",
+      "family": "claude",
+      "identity_status": "upstream_declared_unverified",
+      "shot_count_claim": 5,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null,
+      "inference_executed_at": null,
+      "sha256": "22c6e8b47fe76212bec6c1e96c52d9a447e90a15874d76f1e3e20c4404a39867"
+    },
+    {
+      "artifact_id": "gemini31_pro",
+      "declared_model": "gemini-3.1-pro",
+      "family": "gemini",
+      "identity_status": "upstream_declared_unverified",
+      "shot_count_claim": 5,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null,
+      "inference_executed_at": null,
+      "sha256": "e396a355dbff60c2dce377d2f7f6b6c21421ce5abe88ea4b5286a7c712517ed5"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifact_id": "qwen15_72b_chat",
+      "declared_model": "Qwen1.5-72B-Chat",
+      "rows": 12032,
+      "unique_question_ids": 12032,
+      "missing_reference_tasks": 0,
+      "alignment_counts": {
+        "aligned": 11329,
+        "invalid_options": 5,
+        "options_changed": 488,
+        "question_changed": 168,
+        "reference_changed": 42
+      },
+      "alignment_modes": {
+        "exact": 11329
+      },
+      "verdict_counts": {
+        "failed": 3366,
+        "passed": 4426,
+        "unscored": 4240
+      },
+      "reason_counts": {
+        "ambiguous_explicit_answers": 1702,
+        "explicit_answer": 7792,
+        "invalid_options": 5,
+        "no_explicit_answer": 1831,
+        "options_changed": 488,
+        "out_of_range_answer": 4,
+        "question_changed": 168,
+        "reference_changed": 42
+      }
+    },
+    {
+      "artifact_id": "gpt4o_20240806",
+      "declared_model": "gpt-4o-2024-08-06",
+      "rows": 12032,
+      "unique_question_ids": 12032,
+      "missing_reference_tasks": 0,
+      "alignment_counts": {
+        "aligned": 11373,
+        "options_changed": 484,
+        "question_changed": 161,
+        "reference_changed": 14
+      },
+      "alignment_modes": {
+        "exact": 11373
+      },
+      "verdict_counts": {
+        "failed": 2707,
+        "passed": 8526,
+        "unscored": 799
+      },
+      "reason_counts": {
+        "ambiguous_explicit_answers": 3,
+        "explicit_answer": 11233,
+        "no_explicit_answer": 137,
+        "options_changed": 484,
+        "question_changed": 161,
+        "reference_changed": 14
+      }
+    },
+    {
+      "artifact_id": "claude35_sonnet_20241022",
+      "declared_model": "claude-3-5-sonnet-20241022",
+      "rows": 12032,
+      "unique_question_ids": 12032,
+      "missing_reference_tasks": 0,
+      "alignment_counts": {
+        "aligned": 11373,
+        "options_changed": 484,
+        "question_changed": 161,
+        "reference_changed": 14
+      },
+      "alignment_modes": {
+        "exact": 11373
+      },
+      "verdict_counts": {
+        "failed": 2485,
+        "passed": 8852,
+        "unscored": 695
+      },
+      "reason_counts": {
+        "ambiguous_explicit_answers": 24,
+        "explicit_answer": 11337,
+        "no_explicit_answer": 12,
+        "options_changed": 484,
+        "question_changed": 161,
+        "reference_changed": 14
+      }
+    },
+    {
+      "artifact_id": "gemini31_pro",
+      "declared_model": "gemini-3.1-pro",
+      "rows": 12020,
+      "unique_question_ids": 12020,
+      "missing_reference_tasks": 12,
+      "alignment_counts": {
+        "aligned": 12020
+      },
+      "alignment_modes": {
+        "exact": 12020
+      },
+      "verdict_counts": {
+        "failed": 1021,
+        "passed": 10955,
+        "unscored": 44
+      },
+      "reason_counts": {
+        "ambiguous_explicit_answers": 1,
+        "explicit_answer": 11976,
+        "no_explicit_answer": 42,
+        "upstream_prediction_disagrees": 1
+      }
+    }
+  ],
+  "reference_task_count": 12032,
+  "evaluator_id": "rule/imported_explicit_choice/v2",
+  "task_status_counts": {
+    "historical_success_observed": 11321,
+    "incomplete_failure_evidence": 290,
+    "historical_common_failure_requires_retest": 415,
+    "insufficient_evidence": 6
+  },
+  "common_failure_count": 415,
+  "incomplete_failure_count": 290,
+  "candidate_category_counts": {
+    "biology": 12,
+    "business": 11,
+    "chemistry": 19,
+    "computer science": 17,
+    "economics": 32,
+    "engineering": 37,
+    "health": 45,
+    "history": 36,
+    "law": 78,
+    "math": 15,
+    "other": 48,
+    "philosophy": 31,
+    "physics": 25,
+    "psychology": 9
+  },
+  "paid_model_calls": 0,
+  "generation_protocols_comparable": false,
+  "official_leaderboard_eligible": false,
+  "official_sota_fail": {
+    "target_size": 1000,
+    "actual_size": 0,
+    "status": "not_published"
+  },
+  "evolution_events": [],
+  "limitations": [
+    "Published output provenance is pinned; model identities and run dates are unverified",
+    "Filename shot counts do not establish a complete or shared execution protocol",
+    "Only exactly aligned or explicitly mapped options with unchanged references can be scored",
+    "Cross-protocol common failures are retrieval leads requiring fresh controlled evaluation",
+    "No capability breakthrough, current-SOTA failure, or official score is inferred"
+  ],
+  "candidates_hash": "463fc5fbb12dbd3d4831c8cdeb08eb026274b5e9f371f6b989605a3d51ee6a59",
+  "export_hash": "09c2ba66536c7d69b37e1297123ef5039af6b0a8ab94c754e797bd94c08a1d67"
+}

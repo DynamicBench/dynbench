@@ -1,0 +1,44 @@
+{
+  "benchmark_id": "livebench-reasoning-upstream",
+  "dataset": "https://huggingface.co/datasets/livebench/reasoning",
+  "file": "data/test-00000-of-00001.parquet",
+  "license": "none declared on the dataset card; only question ids and sha256 hashes are committed, upstream text is read from the pinned parquet at run time (scorers ported from LiveBench code, Apache-2.0)",
+  "revision": "6fc6498a5dfba553f69f4413feabade1f1a2d384",
+  "scorer_reference": "LiveBench/LiveBench@1d1006a0d10ece52c2e706f8a208a659b5bbb96f livebench/process_results/reasoning/{zebra_puzzle,web_of_lies_v2,spatial}/utils.py, livebench/process_results/util.py, livebench/gen_ground_truth_judgment.py",
+  "selection": {
+    "dropped": [
+      {
+        "evaluator": "zebra_puzzle_old",
+        "question_id": "86d1093b884d5bccd41c4533da8be6bf00e88c775aa5defd275b2a84c15b8f9b",
+        "reason": "the upstream scorer rejects the gold answer in the requested format (the old zebra scorer reads ***\\w+***, so hyphenated or '&' answers never score)"
+      },
+      {
+        "evaluator": "zebra_puzzle_old",
+        "question_id": "149f73699e33568a4dfc828954d69f62d65b1fed98c3fb9298946cf99ead835d",
+        "reason": "the upstream scorer rejects the gold answer in the requested format (the old zebra scorer reads ***\\w+***, so hyphenated or '&' answers never score)"
+      },
+      {
+        "evaluator": "zebra_puzzle_old",
+        "question_id": "b586145899a38241ca8bc12eb4a8babac5e31d10ec50fae4b1cc0d085c2d9f90",
+        "reason": "the upstream scorer rejects the gold answer in the requested format (the old zebra scorer reads ***\\w+***, so hyphenated or '&' answers never score)"
+      }
+    ],
+    "note": "rows past livebench_removal_date are kept; the date is in each payload",
+    "per_evaluator": {
+      "spatial": 50,
+      "web_of_lies_v2": 50,
+      "zebra_puzzle": 50,
+      "zebra_puzzle_old": 47
+    },
+    "strategy": "every row of the pinned file, sha256(question_id) order",
+    "tasks": [
+      "zebra_puzzle",
+      "web_of_lies_v2",
+      "spatial"
+    ]
+  },
+  "sha256": "4204bb94c812690ef8ba5f4c1f10b5b1082ca0b7bc532166834f798aa56e2a3c",
+  "split": "test",
+  "task_count": 197,
+  "tasks_sha256": "fcdc22c67c8e37aa70e275d5c7a5eab21ca1b53697489155b98b30400141837f"
+}

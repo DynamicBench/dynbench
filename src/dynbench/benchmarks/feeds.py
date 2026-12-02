@@ -1,0 +1,2268 @@
+"""Split, scale-ready JSON feed builders shared by ``scripts/site/site_sync.py`` and ``dynbench console``.
+
+Standard library only and loadable by file path (``site_sync.py`` runs before the package is installed).
+Every feed carries an explicit ``schema`` tag so static files under ``site/public/data/`` and live endpoints
+served by ``dynbench console`` stay identical in shape.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+
+def _clean_prose(text: str) -> str:
+    """Enforce site prose punctuation: only commas, periods, colons, and middle dots · (no semicolons or parentheses)."""
+    if not text:
+        return text
+    s = text.replace("；", "，").replace(";", ",")
+    s = re.sub(r"（([^）]+)）", r" · \1", s)
+    s = re.sub(r"\(([^)]+)\)", r" · \1", s)
+    s = re.sub(r"\s*·\s*([，。,.：:])", r"\1", s)
+    s = re.sub(r"\s{2,}", " ", s).strip()
+    return s
+
+
+_PUBLIC_MODEL_PREFIX = re.compile(
+    r"^(?:vps-[a-z0-9]+-(?:web|cli|api)-|vps-[a-z0-9]+-|auto-(?=(?:gpt|claude|gemini|deepseek|o[134]|qwen|kimi|muse)\b)|gateway-|proxy-|openlux-)",
+    re.I,
+)
+
+
+def _public_model_label(name: str | None) -> str:
+    """Strip internal gateway/routing prefixes (e.g. ``vps-*-``, ``auto-``) from public model labels."""
+    if not name:
+        return ""
+    val = str(name).strip()
+    while True:
+        cleaned = _PUBLIC_MODEL_PREFIX.sub("", val)
+        if cleaned == val or not cleaned:
+            return val
+        val = cleaned
+
+try:  # package import
+    from . import board
+except ImportError:  # loaded by file path from scripts/site/site_sync.py
+    import importlib.util as _util
+    from pathlib import Path as _Path
+
+    _spec = _util.spec_from_file_location("dynbench_board", _Path(__file__).with_name("board.py"))
+    _module = _util.module_from_spec(_spec)
+    _spec.loader.exec_module(_module)
+    board = _module
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+MANIFEST_SCHEMA = "dynbench-site-manifest/v1"
+OVERVIEW_SCHEMA = "dynbench-site-overview/v1"
+INDEX_SCHEMA = "dynbench-benchmarks-index/v1"
+DETAIL_SCHEMA = "dynbench-benchmark-detail/v1"
+MATRIX_SCHEMA = "dynbench-matrix/v1"
+LEADERBOARD_SCHEMA = "dynbench-leaderboard/v1"
+PLAN_SCHEMA = "dynbench-plan/v1"
+
+STAGE_ORDER = ("onboarded", "onboarding", "released", "paper", "found", "rejected")
+TIER_ORDER = ("T0", "T1", "T2", "T3")
+RUNG_ORDER = ("certified", "aligned", "runnable", "blocked", "researched")
+RECIPE_SLOT_ORDER = ("data", "model", "harness", "container", "environment", "judge")
+
+RUNG_LABELS: dict[str, dict[str, str]] = {
+    "zh": {
+        "certified": "已认证",
+        "aligned": "已对齐",
+        "runnable": "可运行",
+        "blocked": "受阻",
+        "researched": "已调研",
+    },
+    "en": {
+        "certified": "Certified",
+        "aligned": "Aligned",
+        "runnable": "Runnable",
+        "blocked": "Blocked",
+        "researched": "Researched",
+    },
+}
+
+BLOCKER_LABELS: dict[str, dict[str, str]] = {
+    "zh": {"private": "闭源", "hardware": "硬件", "approval": "待审批"},
+    "en": {"private": "Private", "hardware": "Hardware", "approval": "Pending"},
+}
+
+RECIPE_SLOT_LABELS: dict[str, dict[str, str]] = {
+    "zh": {
+        "data": "数据",
+        "model": "模型",
+        "harness": "Harness",
+        "container": "容器底座",
+        "environment": "任务环境",
+        "judge": "评分器",
+    },
+    "en": {
+        "data": "Data",
+        "model": "Model",
+        "harness": "Harness",
+        "container": "Container Base",
+        "environment": "Task Env",
+        "judge": "Judge",
+    },
+}
+
+SHOWCASE_RECIPE_IDS = ("supergpqa", "webarena-pro", "kernelbench")
+
+
+def _blocker_obj(category: str, detail_zh: str, detail_en: str, lang: str) -> dict[str, str]:
+    labels = BLOCKER_LABELS.get(lang, BLOCKER_LABELS["zh"])
+    return {
+        "category": category,
+        "label": labels.get(category, category),
+        "detail": detail_zh if lang == "zh" else detail_en,
+    }
+
+
+def _derive_onboarded_rung(
+    bid: str,
+    own_status: list[dict],
+    raw_entries: list[dict],
+    lang: str,
+) -> tuple[str, dict[str, str] | None]:
+    """Single-axis status ladder for onboarded benchmarks: certified -> aligned -> runnable -> blocked."""
+    if any(e.get("state") == "certified" for e in own_status):
+        return "certified", None
+    if any(bool(e.get("aligned")) for e in own_status):
+        return "aligned", None
+    tested_total = sum(int(e.get("tasks_tested") or e.get("tested") or 0) for e in own_status)
+    ms = _models_summary(own_status)
+    if tested_total >= 1 or (ms and int(ms.get("tasks") or 0) >= 1):
+        return "runnable", None
+
+    # Onboarded in config & controls, but 0 live scored model rows -> honestly report hardware/modality block
+    needs_audio = any("audio" in ((e.get("requires") or {}).get("model") or []) for e in raw_entries)
+    needs_gpu = any(
+        (((e.get("composition") or {}).get("grader") or {}).get("type") == "kernel-opt")
+        or ("gpu" in (e.get("host_needs") or []))
+        for e in raw_entries
+    )
+    is_desktop = any(e.get("task_kind") == "desktop" for e in raw_entries)
+    if needs_audio:
+        return "blocked", _blocker_obj(
+            "hardware",
+            "已接入并通过无模型对照，待配置支持音频输入的模型端点后实跑出分。",
+            "Onboarded with controls passing, awaiting an audio-input model endpoint for live scoring.",
+            lang,
+        )
+    if needs_gpu:
+        return "blocked", _blocker_obj(
+            "hardware",
+            "已接入并通过无模型对照，需要 NVIDIA CUDA GPU 宿主机实测核函数加速比。",
+            "Onboarded with controls passing, requires an NVIDIA CUDA GPU host for live kernel speedup scoring.",
+            lang,
+        )
+    if is_desktop:
+        return "blocked", _blocker_obj(
+            "hardware",
+            "已接入配置，需要对应桌面虚拟机或宿主机环境实跑出分。",
+            "Onboarded in config, requires a matching desktop VM or host backend for live scoring.",
+            lang,
+        )
+    return "blocked", _blocker_obj(
+        "hardware",
+        "已接入配置，尚无真实模型出分记录。",
+        "Onboarded in config, no live scored model run recorded yet.",
+        lang,
+    )
+
+
+def _derive_tracked_rung(raw: dict, lang: str) -> tuple[str, dict[str, str] | None]:
+    """Single-axis status ladder for tracked (not yet onboarded) benchmarks: blocked vs researched."""
+    stage = str(raw.get("stage") or "")
+    access = str(raw.get("access") or "")
+    kind = str(raw.get("kind") or "")
+    blocker = str(raw.get("blocker") or "")
+    note = _clip(raw.get("note") or "", 110)
+
+    if stage == "rejected":
+        return "blocked", _blocker_obj(
+            "private",
+            note or "已标记为不接入。",
+            note or "Marked as out of scope / not onboarding.",
+            lang,
+        )
+    if access == "private" or stage == "paper":
+        return "blocked", _blocker_obj(
+            "private",
+            note or "闭源或真值未公开，仅作记录。",
+            note or "Closed/private benchmark or withheld ground truth; tracked for reference only.",
+            lang,
+        )
+    if blocker == "hardware" or kind in ("new:browsing", "new:agent-workspace"):
+        return "blocked", _blocker_obj(
+            "hardware",
+            note or "受宿主机硬件、磁盘或沙箱隔离策略阻塞。",
+            note or "Blocked by host hardware, disk footprint, or sandbox policy constraints.",
+            lang,
+        )
+    if blocker == "approval" or (access == "gated" and _tier_of(raw, "T2") == "T0"):
+        return "blocked", _blocker_obj(
+            "approval",
+            note or "已提交访问申请，等待作者人工审批。",
+            note or "Access requested; awaiting manual author approval.",
+            lang,
+        )
+    return "researched", None
+
+
+def _build_run_cmd(entry_ids: list[str], raw_entries: list[dict]) -> str | None:
+    if not entry_ids:
+        return None
+    primary_id = entry_ids[0]
+    needs_judge = any(bool(e.get("roles") and "judge" in e["roles"]) or e.get("task_kind") == "judge-qa" for e in raw_entries)
+    needs_harness = any(
+        e.get("task_kind") in ("swe-patch", "harbor", "terminal")
+        or (((e.get("composition") or {}).get("interaction") or {}).get("type") == "agent")
+        for e in raw_entries
+    )
+    cmd = f"dynbench bench run --select {primary_id} --config models.toml --models <model>"
+    if needs_judge:
+        cmd += " --judge <judge>"
+    if needs_harness:
+        cmd += " --harness bundle.json"
+    return cmd
+
+
+def _build_recipe_slots(
+    bid: str,
+    hooks: list[dict],
+    lang: str,
+) -> list[dict]:
+    """Fixed 6-slot execution recipe for one benchmark; unused slots stay explicitly empty."""
+    slot_labels = RECIPE_SLOT_LABELS.get(lang, RECIPE_SLOT_LABELS["zh"])
+    hooks_by_id = {h["id"]: h for h in hooks}
+    slots: list[dict] = []
+    for idx, slot_id in enumerate(RECIPE_SLOT_ORDER, start=1):
+        layer = hooks_by_id.get(slot_id)
+        matched: list[dict] = []
+        injectable = False
+        if layer:
+            for a in layer.get("adapters") or []:
+                if bid not in (a.get("benchmarks") or []):
+                    continue
+                aid = a["id"]
+                if slot_id == "model" and aid != "model-protocols":
+                    continue
+                if slot_id == "harness" and aid == "external-harness-inject":
+                    injectable = True
+                    continue
+                matched.append(
+                    {
+                        "id": aid,
+                        "name": a["name"],
+                        "contract": a["contract"],
+                        "summary": a.get("summary") or "",
+                    }
+                )
+            if slot_id == "harness" and not matched and injectable:
+                ext = next((a for a in layer.get("adapters") or [] if a["id"] == "external-harness-inject"), None)
+                if ext:
+                    matched.append(
+                        {
+                            "id": ext["id"],
+                            "name": ext["name"],
+                            "contract": ext["contract"],
+                            "summary": ext.get("summary") or "",
+                        }
+                    )
+        lbl = slot_labels.get(slot_id, slot_id)
+        slot: dict[str, Any] = {
+            "id": slot_id,
+            "slot": slot_id,
+            "step": f"{idx:02d}",
+            "title": lbl,
+            "label": lbl,
+            "hook_point": (layer or {}).get("hook_point") or "",
+            "doc_slug": (layer or {}).get("doc_slug") or "arch/interfaces/",
+            "active": len(matched) > 0,
+            "adapters": matched,
+        }
+        if slot_id == "harness" and injectable:
+            slot["injectable"] = True
+        slots.append(slot)
+    return slots
+
+
+def _wilson_ci95(passed: int, total: int) -> list[float]:
+    if total <= 0:
+        return [0.0, 0.0]
+    z = 1.959963984540054
+    p = passed / total
+    denom = 1.0 + (z * z) / total
+    center = (p + (z * z) / (2.0 * total)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + (z * z) / (4.0 * total)) / total)) / denom
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
+def _load_ops_config(root: Path | None, lang: str) -> dict:
+    """Config-driven tier, rung, and area metadata from configs/benchmarks/ops_config.json."""
+    base = root if root is not None else REPO_ROOT
+    cfg_path = base / "configs/benchmarks/ops_config.json"
+    raw = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
+    k = "zh" if lang == "zh" else "en"
+    dk = "desc_zh" if lang == "zh" else "desc_en"
+    tiers = [
+        {"id": t["id"], "prominent": bool(t.get("prominent")), "label": t.get(k, t["id"]), "desc": t.get(dk, "")}
+        for t in (raw.get("tiers") or [])
+    ]
+    rungs = [
+        {"id": r["id"], "tone": r.get("tone", "gray"), "label": r.get(k, r["id"]), "desc": r.get(dk, "")}
+        for r in (raw.get("rungs") or [])
+    ]
+    areas = [
+        {"id": a["id"], "label": a.get(k, a["id"])}
+        for a in (raw.get("areas") or [])
+    ]
+    return {"tiers": tiers, "rungs": rungs, "areas": areas}
+
+
+def _summarize_collection_issues(issues: list[dict], lang: str) -> dict:
+    """Compute per-issue status counts, user/org solved registries, and source selection distribution."""
+    org_totals: dict[str, dict[str, Any]] = {}
+    user_totals: dict[str, dict[str, Any]] = {}
+    by_area: dict[str, int] = {}
+    by_benchmark: dict[str, dict[str, Any]] = {}
+    status_totals = {"unsolved": 0, "submitted": 0, "disputed": 0, "verified": 0}
+    enriched_issues: list[dict] = []
+
+    for issue in issues:
+        tasks = issue.get("tasks") or []
+        icounts = {"unsolved": 0, "submitted": 0, "disputed": 0, "verified": 0}
+        i_org: dict[str, int] = {}
+        i_user: dict[str, int] = {}
+        i_bench: dict[str, int] = {}
+        i_area: dict[str, int] = {}
+        for t in tasks:
+            st = str(t.get("status") or "unsolved")
+            if st not in icounts:
+                st = "unsolved"
+            icounts[st] += 1
+            status_totals[st] += 1
+            area = str(t.get("area") or "knowledge")
+            src = str(t.get("source_benchmark") or "unknown")
+            by_area[area] = by_area.get(area, 0) + 1
+            i_area[area] = i_area.get(area, 0) + 1
+            i_bench[src] = i_bench.get(src, 0) + 1
+            b_rec = by_benchmark.setdefault(src, {"benchmark": src, "area": area, "tasks": 0, "verified": 0})
+            b_rec["tasks"] += 1
+            if st == "verified":
+                b_rec["verified"] += 1
+                subs = t.get("submissions") or []
+                winner = next((s for s in reversed(subs) if s.get("status") == "verified"), subs[-1] if subs else None)
+                if winner:
+                    org = str(winner.get("org") or "Community")
+                    usr = str(winner.get("submitter") or "anonymous")
+                    model = str(winner.get("model") or "")
+                    i_org[org] = i_org.get(org, 0) + 1
+                    i_user[usr] = i_user.get(usr, 0) + 1
+                    o = org_totals.setdefault(org, {"org": org, "solved": 0, "issues": {}, "models": set()})
+                    o["solved"] += 1
+                    o["issues"][issue["issue_id"]] = o["issues"].get(issue["issue_id"], 0) + 1
+                    if model:
+                        o["models"].add(model)
+                    u = user_totals.setdefault(usr, {"submitter": usr, "org": org, "solved": 0, "issues": {}})
+                    u["solved"] += 1
+                    u["issues"][issue["issue_id"]] = u["issues"].get(issue["issue_id"], 0) + 1
+        enriched_issues.append(
+            {
+                "issue_id": issue["issue_id"],
+                "label": issue.get("label_zh" if lang == "zh" else "label_en") or issue["issue_id"],
+                "cadence": issue.get("cadence", "weekly"),
+                "published_at": issue.get("published_at"),
+                "protocol_version": issue.get("protocol_version", "frozen-panel/v1"),
+                "total_tasks": len(tasks),
+                "status_counts": icounts,
+                "by_area": i_area,
+                "by_benchmark": i_bench,
+                "tasks": [
+                    {
+                        "task_id": t["task_id"],
+                        "source_benchmark": t.get("source_benchmark"),
+                        "area": t.get("area"),
+                        "title": t.get("title_zh" if lang == "zh" else "title_en") or t["task_id"],
+                        "status": t.get("status", "unsolved"),
+                        "submissions": t.get("submissions") or [],
+                        "verifications": t.get("verifications") or [],
+                    }
+                    for t in tasks
+                ],
+            }
+        )
+
+    by_org_list = sorted(
+        [
+            {"org": v["org"], "solved": v["solved"], "issues": v["issues"], "models": sorted(v["models"])}
+            for v in org_totals.values()
+        ],
+        key=lambda x: (-x["solved"], x["org"]),
+    )
+    by_user_list = sorted(user_totals.values(), key=lambda x: (-x["solved"], x["submitter"]))
+    bench_list = sorted(by_benchmark.values(), key=lambda x: (-x["tasks"], x["benchmark"]))
+    area_list = sorted([{"area": k, "tasks": v} for k, v in by_area.items()], key=lambda x: (-x["tasks"], x["area"]))
+
+    return {
+        "issues": enriched_issues,
+        "status_counts": status_totals,
+        "registry": {"by_org": by_org_list, "by_submitter": by_user_list},
+        "selection_stats": {"by_area": area_list, "by_benchmark": bench_list},
+    }
+
+
+def _demo_leaderboard_collections(lang: str, repo_url: str = "https://github.com/DynamicBench/dynbench") -> dict:
+    """Explicit opt-in schematic demonstration dataset illustrating all 4 tile states and verification flow. Uses clearly schematic lab/model placeholders and never mixes into official results."""
+    evidence_url = repo_url
+    lab_a = "Example Lab A" if lang == "en" else "示例团队 A"
+    lab_b = "Example Lab B" if lang == "en" else "示例团队 B"
+    lab_c = "Example Lab C" if lang == "en" else "示例团队 C"
+    lab_d = "Example Lab D" if lang == "en" else "示例团队 D"
+    lab_comm = "Community Demo" if lang == "en" else "示例社区贡献者"
+    sota_issues = [
+        {
+            "issue_id": "2026-W48",
+            "cadence": "weekly",
+            "label_zh": "第 2026-W48 期 · 结构演示",
+            "label_en": "Issue 2026-W48 · Schema Demo",
+            "published_at": "2026-11-30",
+            "protocol_version": "frozen-panel/v1",
+            "tasks": [
+                {
+                    "task_id": "SF-48-01", "source_benchmark": "webarena-pro", "area": "gui",
+                    "title_zh": "跨航班与预算约束的多容器订票任务", "title_en": "Multi-container flight booking under budget constraints",
+                    "status": "verified",
+                    "submissions": [{"id": "sub-101", "submitter": "demo_user_1", "org": lab_a, "model": "demo-model-alpha", "submitted_at": "2026-11-30T09:12Z", "evidence_url": evidence_url, "summary": "Completed state assertion inside isolated sidecar container and passed replay" if lang == "en" else "在隔离内网 Sidecar 容器内完成终态断言并通过复测", "status": "verified"}],
+                    "verifications": [{"id": "ver-101", "submission_id": "sub-101", "verifier": "dynbench-ci-auditor", "verdict": "verified", "verified_at": "2026-11-30T11:40Z", "note": "Offline replay and container state verification passed 3 of 3 runs" if lang == "en" else "离线重放与容器终态校验 3 次全过"}],
+                },
+                {
+                    "task_id": "SF-48-02", "source_benchmark": "swe-bench-verified", "area": "swe",
+                    "title_zh": "异步连接池死锁定位与补丁修复", "title_en": "Async connection pool deadlock diagnosis and patch",
+                    "status": "verified",
+                    "submissions": [{"id": "sub-102", "submitter": "demo_user_2", "org": lab_b, "model": "demo-model-beta", "submitted_at": "2026-11-30T10:05Z", "evidence_url": evidence_url, "summary": "Patch passed all regression unit tests without extra dependencies" if lang == "en" else "补丁通过全部回归单测且无额外依赖", "status": "verified"}],
+                    "verifications": [{"id": "ver-102", "submission_id": "sub-102", "verifier": "dynbench-ci-auditor", "verdict": "verified", "verified_at": "2026-11-30T12:15Z", "note": "Networkless container unit tests passed 100%" if lang == "en" else "断网容器单测 100% 通过"}],
+                },
+                {
+                    "task_id": "SF-48-03", "source_benchmark": "kernelbench", "area": "code",
+                    "title_zh": "融合 FlashAttention 变长掩码核优化", "title_en": "Fused variable-length masked attention kernel optimization",
+                    "status": "submitted",
+                    "submissions": [{"id": "sub-103", "submitter": "demo_user_3", "org": lab_c, "model": "demo-model-gamma", "submitted_at": "2026-12-01T02:20Z", "evidence_url": evidence_url, "summary": "Submitted CUDA kernel candidate, awaiting independent replay verification" if lang == "en" else "已提交候选算子实现，等待独立节点复跑核验", "status": "submitted"}],
+                    "verifications": [],
+                },
+                {
+                    "task_id": "SF-48-04", "source_benchmark": "putnambench", "area": "math",
+                    "title_zh": "泛函不等式构造与完备证明", "title_en": "Functional inequality construction and complete proof",
+                    "status": "disputed",
+                    "submissions": [{"id": "sub-104", "submitter": "demo_user_4", "org": lab_d, "model": "demo-model-delta", "submitted_at": "2026-11-30T16:45Z", "evidence_url": evidence_url, "summary": "Submitted complete natural language proof and formal draft" if lang == "en" else "提交完整自然语言证明与形式化草稿", "status": "disputed"}],
+                    "verifications": [{"id": "ver-104", "submission_id": "sub-104", "verifier": "panel-review", "verdict": "disputed", "verified_at": "2026-12-01T01:10Z", "note": "Two reviewers disagreed on Lemma 2 boundary conditions, awaiting arbitration" if lang == "en" else "引理 2 边界条件存在两位评审意见分歧，等待仲裁"}],
+                },
+                {
+                    "task_id": "SF-48-05", "source_benchmark": "mle-bench", "area": "knowledge",
+                    "title_zh": "时序表格竞赛特征工程与模型集成", "title_en": "Time-series tabular competition feature engineering and ensemble",
+                    "status": "unsolved",
+                    "submissions": [{"id": "sub-105", "submitter": "demo_user_5", "org": lab_comm, "model": "demo-model-open", "submitted_at": "2026-11-30T08:00Z", "evidence_url": evidence_url, "summary": "Submitted initial baseline script" if lang == "en" else "提交初始基线脚本", "status": "rejected"}],
+                    "verifications": [{"id": "ver-105", "submission_id": "sub-105", "verifier": "dynbench-ci-auditor", "verdict": "rejected", "verified_at": "2026-11-30T09:05Z", "note": "Verification failed: RMSLE missed medal threshold, task returned to unsolved gray" if lang == "en" else "核验未通过：RMSLE 未达奖牌阈值，题目退回灰色未解决状态"}],
+                },
+                {
+                    "task_id": "SF-48-06", "source_benchmark": "pathmmu", "area": "multimodal",
+                    "title_zh": "高倍病理切片细粒度组织学鉴别", "title_en": "High-magnification histopathology fine-grained diagnosis",
+                    "status": "verified",
+                    "submissions": [{"id": "sub-106", "submitter": "demo_user_6", "org": lab_a, "model": "demo-model-alpha", "submitted_at": "2026-11-30T14:22Z", "evidence_url": evidence_url, "summary": "Passed high-resolution pathology slide directly and matched histologic feature" if lang == "en" else "多模态直传高分辨率原图并准确匹配病理特征", "status": "verified"}],
+                    "verifications": [{"id": "ver-106", "submission_id": "sub-106", "verifier": "dynbench-ci-auditor", "verdict": "verified", "verified_at": "2026-11-30T15:10Z", "note": "Deterministic option grading and multi-run replay passed" if lang == "en" else "确定性选项判分与多轮复测通过"}],
+                },
+                {
+                    "task_id": "SF-48-07", "source_benchmark": "gaia2", "area": "swe",
+                    "title_zh": "多工具协同日程冲突消解与邮件确认", "title_en": "Multi-tool calendar conflict resolution and email confirmation",
+                    "status": "submitted",
+                    "submissions": [{"id": "sub-107", "submitter": "demo_user_7", "org": lab_c, "model": "demo-model-gamma", "submitted_at": "2026-12-01T04:15Z", "evidence_url": evidence_url, "summary": "Completed all 4 tool state checks, awaiting verification" if lang == "en" else "完成全部 4 步工具终态检查，待核验", "status": "submitted"}],
+                    "verifications": [],
+                },
+                {
+                    "task_id": "SF-48-08", "source_benchmark": "browsecomp", "area": "factual",
+                    "title_zh": "多跳冷门历史文献交叉核证", "title_en": "Multi-hop archival fact cross-verification",
+                    "status": "unsolved", "submissions": [], "verifications": [],
+                },
+                {
+                    "task_id": "SF-48-09", "source_benchmark": "ovo-bench", "area": "multimodal",
+                    "title_zh": "长视频实时时间戳记忆检索", "title_en": "Long-video online timestamp memory retrieval",
+                    "status": "unsolved", "submissions": [], "verifications": [],
+                },
+                {
+                    "task_id": "SF-48-10", "source_benchmark": "osworld", "area": "gui",
+                    "title_zh": "跨电子表格与文档的桌面多步操作", "title_en": "Cross-app desktop spreadsheet and document workflow",
+                    "status": "disputed",
+                    "submissions": [{"id": "sub-110", "submitter": "demo_user_2", "org": lab_b, "model": "demo-model-beta", "submitted_at": "2026-11-30T20:10Z", "evidence_url": evidence_url, "summary": "Completed desktop workflow with minor screenshot timing variance" if lang == "en" else "完成桌面操作但截图时序存在延迟差异", "status": "disputed"}],
+                    "verifications": [{"id": "ver-110", "submission_id": "sub-110", "verifier": "panel-review", "verdict": "disputed", "verified_at": "2026-12-01T03:00Z", "note": "Need to check desktop container clock skew impact on assertions" if lang == "en" else "需复核桌面容器时钟偏移对断言的影响"}],
+                },
+                {
+                    "task_id": "SF-48-11", "source_benchmark": "frontierscience", "area": "knowledge",
+                    "title_zh": "统计物理极化能微商推导", "title_en": "Statistical mechanics polarization energy derivation",
+                    "status": "verified",
+                    "submissions": [{"id": "sub-111", "submitter": "demo_user_1", "org": lab_a, "model": "demo-model-alpha", "submitted_at": "2026-11-30T18:30Z", "evidence_url": evidence_url, "summary": "Rigorous derivation verified by dual independent judges" if lang == "en" else "推导严谨并通过独立双裁判核验", "status": "verified"}],
+                    "verifications": [{"id": "ver-111", "submission_id": "sub-111", "verifier": "dynbench-ci-auditor", "verdict": "verified", "verified_at": "2026-11-30T19:15Z", "note": "Both independent judges agreed on pass" if lang == "en" else "双裁判一致通过"}],
+                },
+                {
+                    "task_id": "SF-48-12", "source_benchmark": "terminal-bench-2-0", "area": "swe",
+                    "title_zh": "分布式数据分片重组与校验", "title_en": "Distributed data resharding and integrity check",
+                    "status": "unsolved", "submissions": [], "verifications": [],
+                },
+            ],
+        },
+        {
+            "issue_id": "2026-W47",
+            "cadence": "weekly",
+            "label_zh": "第 2026-W47 期 · 结构演示",
+            "label_en": "Issue 2026-W47 · Schema Demo",
+            "published_at": "2026-11-23",
+            "protocol_version": "frozen-panel/v1",
+            "tasks": [
+                {
+                    "task_id": "SF-47-01", "source_benchmark": "aethercode", "area": "code",
+                    "title_zh": "竞赛级图论动态规划边界构造", "title_en": "Competitive graph DP boundary construction",
+                    "status": "verified",
+                    "submissions": [{"id": "sub-091", "submitter": "demo_user_2", "org": lab_b, "model": "demo-model-beta", "submitted_at": "2026-11-24T08:00Z", "evidence_url": evidence_url, "summary": "All hidden test cases accepted" if lang == "en" else "全部隐藏测试点 AC", "status": "verified"}],
+                    "verifications": [{"id": "ver-091", "submission_id": "sub-091", "verifier": "dynbench-ci-auditor", "verdict": "verified", "verified_at": "2026-11-24T09:10Z", "note": "Deterministic container tests passed" if lang == "en" else "确定性容器测试全过"}],
+                },
+                {
+                    "task_id": "SF-47-02", "source_benchmark": "arc-agi-2", "area": "math",
+                    "title_zh": "多步抽象网格对称变换归纳", "title_en": "Multi-step abstract grid symmetry induction",
+                    "status": "verified",
+                    "submissions": [{"id": "sub-092", "submitter": "demo_user_4", "org": lab_d, "model": "demo-model-delta", "submitted_at": "2026-11-25T11:20Z", "evidence_url": evidence_url, "summary": "Exact match on target 2D grid" if lang == "en" else "精确匹配目标二维网格", "status": "verified"}],
+                    "verifications": [{"id": "ver-092", "submission_id": "sub-092", "verifier": "dynbench-ci-auditor", "verdict": "verified", "verified_at": "2026-11-25T12:00Z", "note": "Grid comparison passed exactly" if lang == "en" else "网格比对精确通过"}],
+                },
+                {
+                    "task_id": "SF-47-03", "source_benchmark": "wildbench", "area": "instruction",
+                    "title_zh": "严格多约束长清单零遗漏生成", "title_en": "Strict multi-constraint complete list generation",
+                    "status": "unsolved", "submissions": [], "verifications": [],
+                },
+                {
+                    "task_id": "SF-47-04", "source_benchmark": "rexrank", "area": "multimodal",
+                    "title_zh": "胸片多病灶结构化报告生成", "title_en": "Chest X-ray structured multi-finding report",
+                    "status": "unsolved", "submissions": [], "verifications": [],
+                },
+            ],
+        },
+    ]
+    evolving_issues = [
+        {
+            "issue_id": "2026-11",
+            "cadence": "monthly",
+            "label_zh": "2026 年 11 月期 · 结构演示",
+            "label_en": "Nov 2026 Issue · Schema Demo",
+            "published_at": "2026-11-28",
+            "protocol_version": "evolving/v1",
+            "tasks": [
+                {
+                    "task_id": "EV-2611-01", "source_benchmark": "aime-2026", "area": "math",
+                    "title_zh": "2026 年新发竞赛组合计数变体", "title_en": "2026 fresh competition combinatorics variant",
+                    "status": "verified",
+                    "submissions": [{"id": "sub-201", "submitter": "demo_user_1", "org": lab_a, "model": "demo-model-alpha", "submitted_at": "2026-11-29T07:00Z", "evidence_url": evidence_url, "summary": "Symbolic equivalence verification passed" if lang == "en" else "符号等价验证通过", "status": "verified"}],
+                    "verifications": [{"id": "ver-201", "submission_id": "sub-201", "verifier": "dynbench-ci-auditor", "verdict": "verified", "verified_at": "2026-11-29T08:00Z", "note": "Deterministic numeric check passed" if lang == "en" else "确定性数值校验通过"}],
+                },
+                {
+                    "task_id": "EV-2611-02", "source_benchmark": "swe-bench-live", "area": "swe",
+                    "title_zh": "当月开源仓库真实回归缺陷修复", "title_en": "Fresh monthly open-source regression bug fix",
+                    "status": "submitted",
+                    "submissions": [{"id": "sub-202", "submitter": "demo_user_3", "org": lab_c, "model": "demo-model-gamma", "submitted_at": "2026-11-30T15:00Z", "evidence_url": evidence_url, "summary": "Submitted patch with local repro, awaiting container verification" if lang == "en" else "提交补丁并通过本地复现，等待容器核验", "status": "submitted"}],
+                    "verifications": [],
+                },
+                {
+                    "task_id": "EV-2611-03", "source_benchmark": "livecodebench", "area": "code",
+                    "title_zh": "月度新增算法题实时沙箱评测", "title_en": "Monthly fresh algorithm problem sandbox evaluation",
+                    "status": "unsolved", "submissions": [], "verifications": [],
+                },
+                {
+                    "task_id": "EV-2611-04", "source_benchmark": "deepsearchqa", "area": "factual",
+                    "title_zh": "时效性公开事实追踪问答", "title_en": "Time-sensitive public fact verification QA",
+                    "status": "disputed",
+                    "submissions": [{"id": "sub-204", "submitter": "demo_user_4", "org": lab_d, "model": "demo-model-delta", "submitted_at": "2026-11-29T19:00Z", "evidence_url": evidence_url, "summary": "Cited source date differs by 1 day from reference snapshot" if lang == "en" else "引用来源日期与参考快照差 1 天", "status": "disputed"}],
+                    "verifications": [{"id": "ver-204", "submission_id": "sub-204", "verifier": "panel-review", "verdict": "disputed", "verified_at": "2026-11-30T06:00Z", "note": "Pending check of prompt temporal anchor definition" if lang == "en" else "待核对题面时间锚点定义"}],
+                },
+            ],
+        }
+    ]
+    # Schematic scalable 10-entry model x harness ranking preview (strictly isolated under demo)
+    scalable_ranking = [
+        {"rank": 1, "model": "demo-model-alpha", "harness": "claude-code", "org": lab_a, "passed": 742, "tasks": 1000, "rate": 0.742, "ci95": _wilson_ci95(742, 1000), "benchmarks_count": 156, "total_benchmarks": 162},
+        {"rank": 2, "model": "demo-model-beta", "harness": "codex", "org": lab_b, "passed": 718, "tasks": 1000, "rate": 0.718, "ci95": _wilson_ci95(718, 1000), "benchmarks_count": 154, "total_benchmarks": 162},
+        {"rank": 3, "model": "demo-model-alpha", "harness": "native", "org": lab_a, "passed": 689, "tasks": 1000, "rate": 0.689, "ci95": _wilson_ci95(689, 1000), "benchmarks_count": 156, "total_benchmarks": 162},
+        {"rank": 4, "model": "demo-model-gamma", "harness": "claude-code", "org": lab_c, "passed": 664, "tasks": 1000, "rate": 0.664, "ci95": _wilson_ci95(664, 1000), "benchmarks_count": 148, "total_benchmarks": 162},
+        {"rank": 5, "model": "demo-model-delta", "harness": "codex", "org": lab_d, "passed": 635, "tasks": 1000, "rate": 0.635, "ci95": _wilson_ci95(635, 1000), "benchmarks_count": 142, "total_benchmarks": 162},
+        {"rank": 6, "model": "demo-model-beta", "harness": "native", "org": lab_b, "passed": 612, "tasks": 1000, "rate": 0.612, "ci95": _wilson_ci95(612, 1000), "benchmarks_count": 150, "total_benchmarks": 162},
+        {"rank": 7, "model": "demo-model-open", "harness": "mini-agent", "org": lab_comm, "passed": 584, "tasks": 1000, "rate": 0.584, "ci95": _wilson_ci95(584, 1000), "benchmarks_count": 138, "total_benchmarks": 162},
+        {"rank": 8, "model": "demo-model-gamma", "harness": "byo", "org": lab_c, "passed": 556, "tasks": 1000, "rate": 0.556, "ci95": _wilson_ci95(556, 1000), "benchmarks_count": 134, "total_benchmarks": 162},
+        {"rank": 9, "model": "demo-model-delta", "harness": "native", "org": lab_d, "passed": 521, "tasks": 1000, "rate": 0.521, "ci95": _wilson_ci95(521, 1000), "benchmarks_count": 129, "total_benchmarks": 162},
+        {"rank": 10, "model": "demo-model-open", "harness": "native", "org": lab_comm, "passed": 488, "tasks": 1000, "rate": 0.488, "ci95": _wilson_ci95(488, 1000), "benchmarks_count": 124, "total_benchmarks": 162},
+    ]
+    return {
+        "is_demo": True,
+        "sota-fail": _summarize_collection_issues(sota_issues, lang),
+        "evolving": _summarize_collection_issues(evolving_issues, lang),
+        "scalable_ranking": scalable_ranking,
+    }
+
+
+def _build_cross_benchmark_radar(status: list[dict], inv_groups: list[dict], ops_cfg: dict) -> dict:
+    """Aggregate real scored benchmark runs across models and capability areas for unified cross-benchmark visualization."""
+    # Map entry_id -> authentic area & human name from inventory.json groups
+    entry_area: dict[str, str] = {}
+    entry_label: dict[str, str] = {}
+    for g in inv_groups:
+        gid = str(g.get("id") or "knowledge")
+        for b in g.get("items") or []:
+            if b.get("status") != "integrated":
+                continue
+            for eid in b.get("catalog") or []:
+                entry_area[eid] = gid
+                entry_label[eid] = str(b.get("name") or eid)
+
+    area_label_map = {a["id"]: a["label"] for a in ops_cfg.get("areas") or []}
+    per_model: dict[str, dict[str, dict[str, int]]] = {}
+    per_model_bench: dict[str, dict[str, dict[str, int]]] = {}
+    bench_models_seen: dict[str, set[str]] = {}
+    bench_meta: dict[str, dict[str, str]] = {}
+    model_benches: dict[str, set[str]] = {}
+    used_areas: set[str] = set()
+
+    for r in status:
+        bid = r["benchmark_id"]
+        area = entry_area.get(bid) or r.get("area") or "knowledge"
+        label = entry_label.get(bid) or bid.removesuffix("-upstream")
+        for m in r.get("tested_models") or []:
+            mname = _public_model_label(m.get("model"))
+            tasks = int(m.get("tasks") or 0)
+            passed = int(m.get("passed") or 0)
+            if not mname or tasks <= 0:
+                continue
+            used_areas.add(area)
+            model_benches.setdefault(mname, set()).add(bid)
+            slot = per_model.setdefault(mname, {}).setdefault(area, {"passed": 0, "tasks": 0})
+            slot["passed"] += passed
+            slot["tasks"] += tasks
+            bslot = per_model_bench.setdefault(mname, {}).setdefault(bid, {"passed": 0, "tasks": 0})
+            bslot["passed"] += passed
+            bslot["tasks"] += tasks
+            bench_models_seen.setdefault(bid, set()).add(mname)
+            bench_meta[bid] = {"id": bid, "label": label, "area": area}
+
+    # Order dimensions consistently by ops_config areas
+    ordered_areas = [a["id"] for a in (ops_cfg.get("areas") or []) if a["id"] in used_areas]
+    for a in sorted(used_areas):
+        if a not in ordered_areas:
+            ordered_areas.append(a)
+
+    # Fine-grained per-benchmark radar spokes (up to 24 real tested benchmarks prioritized by multi-model overlap & area spread)
+    scored_benches = sorted(
+        bench_meta.values(),
+        key=lambda b: (-len(bench_models_seen.get(b["id"], set())), b["area"], b["label"]),
+    )
+    selected_benches = scored_benches[:24]
+    selected_benches.sort(key=lambda b: (ordered_areas.index(b["area"]) if b["area"] in ordered_areas else 99, b["label"]))
+
+    dimensions = [{"id": a, "label": area_label_map.get(a, a)} for a in ordered_areas]
+    models_out = []
+    for mname, areas_map in per_model.items():
+        tot_p = sum(v["passed"] for v in areas_map.values())
+        tot_t = sum(v["tasks"] for v in areas_map.values())
+        if tot_t <= 0:
+            continue
+        scores: dict[str, dict] = {}
+        for a in ordered_areas:
+            v = areas_map.get(a)
+            if v and v["tasks"] > 0:
+                scores[a] = {
+                    "passed": v["passed"],
+                    "tasks": v["tasks"],
+                    "rate": round(v["passed"] / v["tasks"], 4),
+                    "ci95": _wilson_ci95(v["passed"], v["tasks"]),
+                }
+        bench_scores: dict[str, dict] = {}
+        bm = per_model_bench.get(mname) or {}
+        for b in selected_benches:
+            bv = bm.get(b["id"])
+            if bv and bv["tasks"] > 0:
+                bench_scores[b["id"]] = {
+                    "passed": bv["passed"],
+                    "tasks": bv["tasks"],
+                    "rate": round(bv["passed"] / bv["tasks"], 4),
+                }
+        models_out.append(
+            {
+                "model": mname,
+                "harness": "native",
+                "benchmarks_count": len(model_benches.get(mname, set())),
+                "areas_covered": len(scores),
+                "passed": tot_p,
+                "tasks": tot_t,
+                "overall_rate": round(tot_p / tot_t, 4),
+                "ci95": _wilson_ci95(tot_p, tot_t),
+                "scores": scores,
+                "benchmark_scores": bench_scores,
+            }
+        )
+    models_out = [m for m in models_out if m["areas_covered"] >= 3]
+    models_out.sort(key=lambda x: (-x["benchmarks_count"], -x["tasks"], x["model"]))
+    return {"dimensions": dimensions, "benchmark_dimensions": selected_benches, "models": models_out}
+
+
+def _build_ops_health(
+    status: list[dict],
+    items: list[dict],
+    root: Path | None,
+) -> dict:
+    """Real operational telemetry for the maintenance-oriented Status page."""
+    base = root if root is not None else REPO_ROOT
+    cov_path = base / "results/coverage/summary.json"
+    last_coverage_at = None
+    if cov_path.is_file():
+        try:
+            last_coverage_at = json.loads(cov_path.read_text(encoding="utf-8")).get("generated_at")
+        except Exception:
+            last_coverage_at = None
+
+    cert_dates = sorted([str(r["certified_at"]) for r in status if r.get("certified_at")], reverse=True)
+    last_certified_at = cert_dates[0] if cert_dates else None
+
+    never_scored = [
+        {
+            "id": it["id"],
+            "name": it["name"],
+            "tier": it["tier"],
+            "area": it["area"],
+            "reason": (it.get("blocker_reason") or {}).get("detail", ""),
+        }
+        for it in items
+        if it.get("stage") == "onboarded" and it.get("rung") == "blocked"
+    ]
+    stale_entries = [
+        {
+            "entry_id": r["benchmark_id"],
+            "state": r["state"],
+            "reasons": r.get("reasons") or [],
+        }
+        for r in status
+        if r.get("state") in ("stale", "failed", "incomplete")
+    ]
+    untracked_entries = [r["benchmark_id"] for r in status if not r.get("tracked")]
+    return {
+        "last_coverage_at": last_coverage_at,
+        "last_certified_at": last_certified_at,
+        "never_scored_count": len(never_scored),
+        "never_scored": never_scored,
+        "stale_count": len(stale_entries),
+        "stale_entries": stale_entries,
+        "untracked_count": len(untracked_entries),
+    }
+
+
+def _rung_counts(items: list[dict], *, tier: str | None = None) -> dict[str, int]:
+    subset = [it for it in items if tier is None or it.get("tier") == tier]
+    counts = {r: sum(1 for it in subset if it.get("rung") == r) for r in RUNG_ORDER}
+    counts["total"] = len(subset)
+    return counts
+
+
+def _tier_of(item: dict, default: str = "T2") -> str:
+    t = item.get("tier")
+    if t in TIER_ORDER:
+        return t
+    p = item.get("priority")
+    return {1: "T1", 2: "T2", 3: "T3"}.get(p, default)
+
+
+def _clip(text: str | None, limit: int = 140) -> str:
+    value = (text or "").strip()
+    if len(value) <= limit:
+        return value
+    return value[: limit - 1].rstrip() + "…"
+
+
+def _canonical_bytes(payload: Any) -> bytes:
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def content_sha256(payload: Any) -> str:
+    return hashlib.sha256(_canonical_bytes(payload)).hexdigest()
+
+
+def _primary_license_class(entries: list[dict]) -> str:
+    if not entries:
+        return "unknown"
+    classes = [e.get("license_class") or "unknown" for e in entries]
+    for pref in ("permissive", "project", "non-commercial", "none-declared", "unknown"):
+        if pref in classes:
+            return pref
+    return classes[0]
+
+
+def _models_summary(entries: list[dict]) -> dict | None:
+    """Compact summary of tested models across a benchmark's entries: {count, passed, tasks} or None."""
+    models: set[str] = set()
+    passed = 0
+    tasks = 0
+    for entry in entries:
+        for m in entry.get("tested_models") or []:
+            name = m.get("model")
+            if name:
+                models.add(str(name))
+            passed += int(m.get("passed") or 0)
+            tasks += int(m.get("tasks") or 0)
+    if not models:
+        return None
+    return {"count": len(models), "passed": passed, "tasks": tasks}
+
+
+def _slug(page: Any) -> str:
+    if isinstance(page, dict):
+        return str(page.get("slug") or "")
+    return str(page or "")
+
+
+STAGE_E_TITLES: dict[str, dict[str, str]] = {
+    "E1": {
+        "zh": "快速筛题 dynbench sota screen",
+        "en": "Fast screening with dynbench sota screen",
+    },
+    "E2": {
+        "zh": "新旧流水线打通：bench run 接入 evaluate_panel、审核与归档",
+        "en": "Unified pipeline: bench run wired into evaluate_panel, review, and collection build",
+    },
+    "E3": {
+        "zh": "冻结强模型面板，每题多次独立尝试",
+        "en": "Freeze frontier model panel with multiple independent attempts per task",
+    },
+    "E4": {
+        "zh": "人工审核后发布首个 SOTA-Fail 快照",
+        "en": "Publish first SOTA-Fail snapshot after maintainer review",
+    },
+    "E5": {
+        "zh": "Evolving 机制：失败基线后出现两次独立成功即记为事件，协议修订不计入",
+        "en": "Evolving track: record an event after two independent passes past a failed baseline, excluding protocol edits",
+    },
+}
+
+
+def _stage_e_title(item_id: str, raw: str, lang: str) -> str:
+    row = STAGE_E_TITLES.get(item_id)
+    if row:
+        return row["zh"] if lang == "zh" else row["en"]
+    cleaned = raw.replace("；", "，").replace(";", ",").replace("（", " · ").replace("）", "")
+    return cleaned
+
+
+def build_board_summary(
+    status: list[dict],
+    lifecycle: dict,
+    inv_groups: list[dict],
+    funnel: list[dict],
+    plan_stages: list[dict],
+    lang: str = "zh",
+) -> dict:
+    """Headline numbers shared by the homepage, status and leaderboard pages."""
+    plan_items = [item for stage in plan_stages for item in stage.get("items", [])]
+    plan_count = lambda s: sum(1 for i in plan_items if i.get("status") == s)  # noqa: E731
+    dispatch: dict[str, int] = {}
+    for item in lifecycle.get("items") or []:
+        key = str(item.get("dispatch") or "research").split(":")[0]
+        dispatch[key] = dispatch.get(key, 0) + 1
+    families = sum(
+        1
+        for group in inv_groups
+        for item in group.get("items") or []
+        if item.get("status") == "integrated"
+    )
+    dispatch["done"] = families
+    stage_e = next((st for st in plan_stages if st.get("id") == "E"), None)
+    release_steps = [
+        {"id": i["id"], "title": _stage_e_title(i["id"], i["title"], lang), "status": i["status"]}
+        for i in (stage_e.get("items") if stage_e else [])
+    ]
+    tier_counts = {t: 0 for t in TIER_ORDER}
+    for group in inv_groups:
+        for item in group.get("items") or []:
+            if item.get("status") == "integrated":
+                tier_counts[_tier_of(item, "T1")] += 1
+    for item in lifecycle.get("items") or []:
+        tier_counts[_tier_of(item, "T2")] += 1
+    return {
+        "funnel": funnel,
+        "tracked": len(lifecycle.get("items") or []) + families,
+        "families": families,
+        "entries": len(status),
+        "certified": sum(1 for r in status if r.get("state") == "certified"),
+        "levels": [sum(1 for r in status if r.get("level") == lvl) for lvl in range(5)],
+        "coverage": [sum(1 for r in status if r.get("coverage") == c) for c in ("none", "partial", "full")],
+        "dispatch": dispatch,
+        "tiers": tier_counts,
+        "plan": {
+            "done": plan_count("done"),
+            "partial": plan_count("partial") + plan_count("usable"),
+            "todo": plan_count("todo"),
+            "total": len(plan_items),
+        },
+        "release": release_steps,
+    }
+
+
+def build_diagram_data(inv: dict, lang: str = "zh") -> dict:
+    """Compact slice of inventory used by the homepage and goal flow diagrams."""
+    caps = inv.get("capabilities") or {}
+    labels = inv.get("labels") or {}
+    envs = inv.get("environments") or {}
+    return {
+        "lang": lang,
+        "diagrams": inv.get("diagrams") or {},
+        "labels": {
+            "kinds": labels.get("kinds") or {},
+            "capabilities": labels.get("capabilities") or {},
+            "environments": labels.get("environments") or {},
+            "layers": labels.get("layers") or {},
+        },
+        "kinds": [
+            {
+                "id": kid,
+                "environment": kind.get("environment"),
+                "interactive": kind.get("interactive"),
+                "harness": kind.get("harness"),
+            }
+            for kid, kind in (caps.get("kinds") or {}).items()
+        ],
+        "modelCapabilities": caps.get("model") or [],
+        "actions": caps.get("actions") or [],
+        "controls": inv.get("controls") or {},
+        "harnessGroups": [
+            {
+                "id": group.get("id"),
+                "title": group.get("title"),
+                "items": [
+                    {
+                        "id": h.get("id"),
+                        "status": h.get("status"),
+                        "protocol": h.get("protocol"),
+                        "model": h.get("model") or [],
+                        "actions": h.get("actions") or [],
+                    }
+                    for h in group.get("items") or []
+                ],
+            }
+            for group in inv.get("harnesses") or []
+        ],
+        "benchmarks": [
+            {
+                "id": b.get("id"),
+                "name": b.get("name"),
+                "status": b.get("status"),
+                "harnesses": b.get("harnesses") or [],
+                "needs": b.get("needs") or {"model": [], "actions": []},
+                "gaps": b.get("gaps") or [],
+            }
+            for group in inv.get("benchmarks") or []
+            for b in group.get("items") or []
+        ],
+        "backbones": [
+            {
+                "os": b.get("os"),
+                "title": b.get("title"),
+                "runtime": b.get("runtime"),
+                "resources": b.get("resources") or {},
+                "layers": b.get("layers") or [],
+                "adapters": [{"id": a.get("id"), "tasks": a.get("tasks")} for a in b.get("adapters") or []],
+            }
+            for b in envs.get("backbones") or []
+        ],
+        "plannedEnvironments": [
+            i.get("name")
+            for g in envs.get("images") or []
+            if g.get("planned")
+            for i in g.get("items") or []
+        ],
+        "pipeline": {
+            **(inv.get("pipeline") or {}),
+            **(
+                {
+                    "internal_suites": [
+                        {
+                            **s,
+                            "page": (
+                                {**(s["page"]), "title": "Internal Calibration Suite · Control"}
+                                if isinstance(s.get("page"), dict)
+                                else s.get("page")
+                            ),
+                        }
+                        for s in ((inv.get("pipeline") or {}).get("internal_suites") or [])
+                    ]
+                }
+                if lang == "en" and (inv.get("pipeline") or {}).get("internal_suites")
+                else {}
+            ),
+        },
+    }
+
+
+def _entry_family_id(entry: dict, entry_to_family: dict[str, str] | None = None) -> str:
+    bid = str(entry.get("benchmark_id") or "")
+    if entry_to_family and bid in entry_to_family:
+        return entry_to_family[bid]
+    return bid[:-len("-upstream")] if bid.endswith("-upstream") else bid
+
+
+def build_hooks_catalog(
+    entries: list[dict] | None,
+    capabilities: dict | None = None,
+    lang: str = "zh",
+    *,
+    inv_groups: list[dict] | None = None,
+) -> list[dict]:
+    """Live catalog-driven summary of DynBench's generic extension hooks & injection interfaces.
+
+    Every adapter count and benchmark list is derived directly from the loaded catalog entries
+    and ``configs/capabilities.json`` (zero hardcoded benchmark rosters).
+    """
+    entries = entries or []
+    capabilities = capabilities or {}
+    zh = lang != "en"
+
+    entry_to_family: dict[str, str] = {}
+    for group in inv_groups or []:
+        for item in group.get("items") or []:
+            fid = item.get("id")
+            if not fid:
+                continue
+            for cid in item.get("catalog") or []:
+                entry_to_family[str(cid)] = str(fid)
+
+    def _collect(pred) -> list[str]:
+        found: list[str] = []
+        seen: set[str] = set()
+        for e in entries:
+            if pred(e):
+                fid = _entry_family_id(e, entry_to_family)
+                if fid not in seen:
+                    seen.add(fid)
+                    found.append(fid)
+        return sorted(found)
+
+    def _comp(e: dict) -> dict:
+        return e.get("composition") or {}
+
+    def _assets(e: dict) -> dict:
+        return _comp(e).get("assets") or {}
+
+    def _grader(e: dict) -> dict:
+        return _comp(e).get("grader") or {}
+
+    def _grader_types(e: dict) -> set[str]:
+        g = _grader(e)
+        if g.get("type") == "all":
+            return {"all", *(str(p.get("type") or "") for p in g.get("of") or [])}
+        t = g.get("type")
+        return {str(t)} if t else set()
+
+    def _has_asset(e: dict, fn) -> bool:
+        for spec in _assets(e).values():
+            if isinstance(spec, dict) and fn(spec):
+                return True
+        return False
+
+    def _has_xor(obj: Any) -> bool:
+        if isinstance(obj, dict):
+            if "xor_decrypt" in obj:
+                return True
+            return any(_has_xor(v) for v in obj.values())
+        if isinstance(obj, list):
+            return any(_has_xor(v) for v in obj)
+        return False
+
+    def _item(
+        aid: str,
+        name_zh: str,
+        name_en: str,
+        contract: str,
+        summary_zh: str,
+        summary_en: str,
+        benchmarks: list[str],
+        *,
+        extra_note: str | None = None,
+    ) -> dict:
+        out: dict[str, Any] = {
+            "id": aid,
+            "name": _clean_prose(name_zh if zh else name_en),
+            "contract": contract,
+            "summary": _clean_prose(summary_zh if zh else summary_en),
+            "count": len(benchmarks),
+            "benchmarks": benchmarks,
+        }
+        if extra_note:
+            out["note"] = extra_note
+        return out
+
+    # 1. Data / Asset & Modality Ingestion Hooks
+    data_adapters = [
+        _item(
+            "hf-pinned",
+            "Hugging Face 固定提交按需源",
+            "Commit-Pinned HF Assets",
+            "hf://datasets/<repo>@<sha>/<path> + sha256",
+            "仅在仓库存哈希与拉取配方，按需下载至 data/benchmarks/_assets/（支持 Parquet row_groups 稀疏读取）。",
+            "Zero raw datasets in git; pulls commit- and SHA-256-pinned Parquet/CSV/JSON/media on demand.",
+            _collect(lambda e: _has_asset(e, lambda s: str(s.get("source", "")).startswith("hf://"))),
+        ),
+        _item(
+            "git-sparse",
+            "Git 稀疏单文件拉取",
+            "Blobless Git Sparse Fetch",
+            "git+https://<repo>@<commit>#<path>",
+            "通过 --filter=blob:none 只拉目标文件，自动拦截 Git LFS 指针并校验 SHA-256。",
+            "Uses --filter=blob:none partial fetch with Git LFS pointer rejection and SHA-256 pins.",
+            _collect(lambda e: _has_asset(e, lambda s: str(s.get("source", "")).startswith("git+"))),
+        ),
+        _item(
+            "https-pinned",
+            "HTTPS 固定提交直链按需源",
+            "Commit-Pinned HTTPS Assets",
+            "https://.../<commit>/<file> + sha256",
+            "面向 GitHub raw / Zenodo / 官方直链，按完整 commit 与 SHA-256 流式拉取并防 HTTPS 降级。",
+            "Streams commit- and SHA-256-pinned HTTPS assets (GitHub raw, Zenodo, official files) with no-downgrade redirects.",
+            _collect(
+                lambda e: _has_asset(
+                    e,
+                    lambda s: str(s.get("source", "")).startswith("https://")
+                    and not s.get("zip_member")
+                    and not s.get("tar_member"),
+                )
+            ),
+        ),
+        _item(
+            "range-archive",
+            "HTTP Range 超大归档单文件提取",
+            "HTTP Range ZIP64 / USTAR Tar",
+            "zip_member / tar_member (HTTP 206)",
+            "纯标准库按字节段随机抽单文件，免整包下载 44–150 GB 归档（严禁 HTTPS 降级与负长度头）。",
+            "Pure-stdlib HTTP 206 single-member extraction from 44–150 GB archives without full downloads.",
+            _collect(lambda e: _has_asset(e, lambda s: bool(s.get("zip_member") or s.get("tar_member")))),
+        ),
+        _item(
+            "kaggle-ondemand",
+            "Kaggle 按需竞赛/数据集源",
+            "Kaggle On-Demand Source",
+            "kaggle://competitions/<slug>/<file>",
+            "自动读取本地 ~/.kaggle/kaggle.json 或 .env 凭证，跨域名重定向自动剥离 Authorization。",
+            "Authenticates via local env or ~/.kaggle/kaggle.json; strips Authorization on cross-host GCS redirects.",
+            _collect(lambda e: _has_asset(e, lambda s: str(s.get("source", "")).startswith("kaggle://"))),
+        ),
+        _item(
+            "xor-canary",
+            "内存金丝雀解密（防污染）",
+            "In-Memory Canary XOR Decrypt",
+            "xor_decrypt + sha256",
+            "加密题库在磁盘与缓存中保持密文，仅在运行时于内存解密并核验哈希。",
+            "Keeps canary-encrypted benchmarks encrypted on disk and decrypts strictly in memory.",
+            _collect(lambda e: _has_xor(_comp(e))),
+        ),
+        _item(
+            "multimodal-io",
+            "多模态输入管线（图 / 音频 / 视频抽帧）",
+            "Image / Audio / Video Frame Inputs",
+            "inputs.{images,audio,video} (ffmpeg)",
+            "原生图像、音频字节流及 ffmpeg 8 帧视频抽帧，统一拼装到多模态模型消息格式。",
+            "Passes native images, audio clips, and 8-frame ffmpeg video extracts across model protocols.",
+            _collect(
+                lambda e: e.get("task_kind") == "mcq-image"
+                or bool((_comp(e).get("inputs") or {}).get("images"))
+                or bool((_comp(e).get("inputs") or {}).get("audio"))
+                or bool((_comp(e).get("inputs") or {}).get("video"))
+            ),
+        ),
+    ]
+
+    # 2. Harness & Interaction Loop Injection Hooks
+    harness_adapters = [
+        _item(
+            "direct-api",
+            "单轮 / 多轮对话循环",
+            "Single & Multi-Turn API Loop",
+            "interaction.type: single | chat | multi-turn",
+            "覆盖标准单轮 QA、结构化对话及多轮上下文交互，零容器开销。",
+            "Direct model API interaction for single-turn, chat, and scripted multi-turn protocols.",
+            _collect(
+                lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "judge-qa", "mcq-image")
+                or (e.get("task_kind") == "composed" and (_comp(e).get("interaction") or {}).get("type", "single") in ("single", "chat", "multi-turn"))
+            ),
+        ),
+        _item(
+            "tools-loop",
+            "Docker 工具调用循环（MCP / 沙箱工具）",
+            "Docker Tool-Server Loop",
+            "interaction.type: tools + env.py",
+            "将隔离容器内的自定义工具暴露为标准 Function Calling，记录全轨迹并按终态判分。",
+            "Exposes containerized tool environments over standard function calling with full trace logging.",
+            _collect(lambda e: e.get("task_kind") == "composed" and (_comp(e).get("interaction") or {}).get("type") == "tools"),
+        ),
+        _item(
+            "agent-container-loop",
+            "容器内自主 Agent 循环（Shell / Sidecar）",
+            "Container Shell & Sidecar Agent Loop",
+            "interaction.type: agent / harbor / terminal / swe",
+            "在隔离容器内运行终端/SWE/Harbor/Sidecar 任务循环，支持容器内多步命令执行。",
+            "Runs multi-step shell episodes inside isolated task containers (agent, harbor, terminal, swe-patch).",
+            _collect(
+                lambda e: e.get("task_kind") in ("terminal", "swe-patch", "harbor")
+                or (e.get("task_kind") == "composed" and (_comp(e).get("interaction") or {}).get("type") == "agent")
+            ),
+        ),
+        _item(
+            "external-harness-inject",
+            "外部 Harness 注入协议（harness/v1 & v2）",
+            "External Harness Injection (v1 / v2)",
+            "--harness bundle.json (mini-agent / codex / claude-code / byo)",
+            "通过 CLI 参数向任务容器或工具循环注入任意第三方 Agent（默认网关临时 Key、健康检查后计时）。",
+            "Injects arbitrary third-party agents (mini-agent, Codex, Claude Code, BYO) with scoped gateway credentials.",
+            _collect(lambda e: e.get("task_kind") in ("terminal", "swe-patch", "harbor", "composed")),
+            extra_note="bundle: examples/harnesses/{mini-agent,codex} · examples/byo-agent",
+        ),
+        _item(
+            "desktop-loop",
+            "桌面 GUI 截图-动作闭环",
+            "Desktop GUI Screenshot-Action Loop",
+            "task_kind: desktop (screenshot-action/v3)",
+            "统一三平台截图观测与键鼠动作闭环，驱动 Linux OSWorld / macOS / Windows 桌面评测。",
+            "Unified screenshot-to-GUI-action loop across Linux OSWorld, macOS, and Windows WAA.",
+            _collect(lambda e: e.get("task_kind") == "desktop"),
+        ),
+    ]
+
+    # 3. Container Base & Runtime Isolation Hooks (static, read-only, shared across tasks)
+    container_adapters = [
+        _item(
+            "script-grader",
+            "断网脚本与科学计算底座（script-grader / Dockerfile.numpy）",
+            "Offline Script & SciPy Base",
+            "grader.image · --network none · --cap-drop=ALL",
+            "只读根文件系统、断网与哈希锁定 Python/NumPy/SQL 依赖，承载代码、单测与 ML 评分的无状态执行。",
+            "Read-only, network-isolated base images with pinned Python/NumPy/SQL dependencies for stateless code and ML grading.",
+            _collect(
+                lambda e: e.get("task_kind") in ("code", "code-numpy")
+                or bool(_grader_types(e) & {"script", "program"})
+            ),
+        ),
+        _item(
+            "layered-runtime-base",
+            "分层运行时底座与系统组件（LayeredImageSpec）",
+            "Layered Runtime Base & System Components",
+            "LayeredImageSpec · base@sha256 + apt/pip (ffmpeg · git · node)",
+            "在按 digest 固定的官方底座上非侵入叠加必要系统组件（如 ffmpeg、git、语言工具链），跨题只读复用。",
+            "Non-intrusively layers required system packages (such as ffmpeg, git, toolchains) onto digest-pinned base images, shared read-only across tasks.",
+            _collect(
+                lambda e: e.get("task_kind") in ("terminal", "swe-patch", "harbor")
+                or bool((_comp(e).get("interaction") or {}).get("environment"))
+                or bool((_comp(e).get("interaction") or {}).get("services"))
+            ),
+        ),
+        _item(
+            "kernel-opt-container",
+            "GPU 算子与硬件抽象底座（kernel-opt）",
+            "Hardware-Abstracted Kernel-Opt GPU Base",
+            "grader.type: kernel-opt · --gpus all · JSON IPC",
+            "CUDA/Triton 算子隔离编译与测速底座；有 GPU 时实测加速比，无卡主机诚实标记 passed: null。",
+            "Isolated CUDA/Triton runtime for kernel compilation and speedup timing; honestly reports passed: null without GPU.",
+            _collect(lambda e: "kernel-opt" in _grader_types(e)),
+        ),
+        _item(
+            "desktop-os-base",
+            "三平台只读 OS 底座（Linux / macOS / Windows）",
+            "Read-Only Desktop OS Bases",
+            "linux-base · win-base · mac-base (read-only)",
+            "只读操作系统基础镜像（OSWorld Ubuntu / tiny11 / macOS Tart）与跨架构适配策略，跨题共享、绝不直接写入。",
+            "Read-only OS base images (OSWorld Ubuntu, tiny11, macOS Tart) shared across tasks with cross-arch host adaptation.",
+            _collect(lambda e: e.get("task_kind") == "desktop"),
+        ),
+    ]
+
+    # 4. Task Environment & Per-Task State Injection Hooks (dynamic, writable, per-episode)
+    env_adapters = [
+        _item(
+            "workspace-state-env",
+            "单题代码库与工作区文件注入（SWE / Harbor）",
+            "Per-Task Repo & Workspace Injection",
+            "swe-patch commit · harbor task dir · per-task files",
+            "按题检出目标代码库 commit 或挂载单题文件与配置，执行期允许 Agent 读写修改，结束后即毁。",
+            "Injects per-task repository commits, fixtures, and working directories inside the container base, discarded after each episode.",
+            _collect(lambda e: e.get("task_kind") in ("swe-patch", "harbor", "terminal")),
+        ),
+        _item(
+            "docker-tool-env",
+            "可编程工具状态机注入（env.py）",
+            "Programmable Tool State Machine (env.py)",
+            "interaction.environment: file:benchmarks/<id>/env.py",
+            "在断网底座内按题实例化 Python 状态机，模拟 MCP、办公应用、OS 权限与博弈状态，终态直交评分器断言。",
+            "Instantiates per-task Python state machines inside offline containers for MCP, office apps, OS safety, and games.",
+            _collect(lambda e: bool((_comp(e).get("interaction") or {}).get("environment"))),
+        ),
+        _item(
+            "sidecar-services",
+            "隔离内网 Sidecar 业务服务注入",
+            "Isolated Sidecar App Services",
+            "interaction.services + --internal Docker network",
+            "按题在隔离内网拉起 Web/DB 业务服务与初始状态（如订票/电商站），并通过服务端 API 校验任务终态。",
+            "Spawns per-task stateful Web/DB sidecar services on an --internal Docker network and grades final server state.",
+            _collect(lambda e: bool((_comp(e).get("interaction") or {}).get("services"))),
+        ),
+        _item(
+            "desktop-task-overlay",
+            "桌面单题临时 Overlay 状态注入",
+            "Per-Task Desktop Ephemeral Overlay",
+            "ephemeral overlay · per-task files & app state",
+            "在只读 OS 底座之上按题叠加可写 Overlay，注入该题文档、应用与桌面初始状态，每轮结束自动回收。",
+            "Mounts a throw-away writable overlay on the OS base with per-task files and GUI state, torn down after each episode.",
+            _collect(lambda e: e.get("task_kind") == "desktop"),
+        ),
+    ]
+
+    # 5. Judge & Grader Injection Hooks
+    judge_adapters = [
+        _item(
+            "rule-graders",
+            "确定性规则与状态判分器",
+            "Deterministic Rule & State Graders",
+            "exact | choice | number | expr | bbox | set-f1 | similarity | env-state | all",
+            "零 API 成本、可完全复现；含 math-verify 符号等价、GUI 点/框定位及工具终态断言。",
+            "Zero-cost reproducible grading including symbolic math equivalence, GUI bbox grounding, and env-state assertions.",
+            _collect(
+                lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "mcq-image")
+                or bool(_grader_types(e) & {"exact", "choice", "number", "expr", "bbox", "set-f1", "similarity", "env-state", "grid", "abstain"})
+            ),
+        ),
+        _item(
+            "container-exec-graders",
+            "容器代码 / 单元测试 / ML 指标评分器",
+            "Container Code, Unittest & ML Scorers",
+            "program | script | kernel-opt (isolated subprocess + sentinel)",
+            "内置可复用 python_module_unittest_grader、sql_grader、ifeval_grader 及 ML RMSLE/Spearman 隔离评分。",
+            "Reusable containerized graders (unittest sentinel, SQL multiset, IFEval, ML RMSLE/Spearman, kernel-opt).",
+            _collect(
+                lambda e: e.get("task_kind") in ("code", "code-numpy", "terminal", "swe-patch", "harbor")
+                or bool(_grader_types(e) & {"program", "script", "kernel-opt"})
+            ),
+        ),
+        _item(
+            "llm-judge-inject",
+            "统一 LLM 裁判注入（角色绑定 + 批量 Rubric）",
+            "Unified LLM Judge Injection (--role judge=...)",
+            "roles.judge + judge | rubric-judge | pairwise-judge",
+            "付费请求前强校验裁判绑定；支持批量 rubric-judge 降低裁判调用成本（最高 87×）。",
+            "Role-bound judge validated before any paid request; supports single, pairwise, and batch rubric-judge.",
+            _collect(
+                lambda e: (e.get("task_kind") == "judge-qa" or bool(_grader_types(e) & {"judge", "rubric-judge", "pairwise-judge"}))
+                and not bool(_grader(e).get("include_images"))
+            ),
+        ),
+        _item(
+            "mllm-vision-judge",
+            "多模态 MLLM 视觉裁判（含 code2image/video 透传）",
+            "Multimodal MLLM Vision Judge (include_images / eval_images)",
+            "grader.include_images: true (+ eval_images passthrough)",
+            "将原图、视频抽帧或代码渲染图像直接传入多模态裁判模型，支撑视觉问答、医学影像与代码转视觉评测。",
+            "Passes input images, video frames, or code-rendered visuals directly to an MLLM judge.",
+            _collect(lambda e: bool(_grader(e).get("include_images"))),
+        ),
+    ]
+
+    # 6. Model Protocol, Gateway & Acceleration Hooks
+    model_adapters = [
+        _item(
+            "model-protocols",
+            "统一多协议模型适配层",
+            "Multi-Protocol Model Adapters",
+            "openai_compatible | openai_responses | anthropic_messages | mock",
+            "一套评测配置无缝切换 OpenAI Chat/Responses、Anthropic Messages 与离线确定性 Mock，统一工具调用格式。",
+            "Single task spec drives OpenAI Chat/Responses, Anthropic Messages, and deterministic offline mocks.",
+            _collect(lambda e: True),
+            extra_note="src/dynbench/adapters/models/api.py",
+        ),
+        _item(
+            "gateway-no-fallback",
+            "网关无静默回退约束（Magpie / ModelRouter）",
+            "No-Fallback Gateway Enforcement",
+            "gateway: direct | magpie | modelrouter",
+            "按单 provider/model 严格锁定服务来源，校验响应头并拒绝静默回退，凭据仅留 .env 绝不落日志。",
+            "Enforces single provider/model routing with response-header verification and secret redaction.",
+            _collect(lambda e: True),
+            extra_note="configs/models.toml (key_env only)",
+        ),
+        _item(
+            "accel-pareto",
+            "并发加速、响应缓存与帕累托低成本筛题",
+            "Caching, Parallel RPM & AA Pareto Screening",
+            "--cache SALT · --jobs N · dynbench sota pareto",
+            "热缓存回放提速 739.5×、线程安全共享 RPM 并发、以及 5 阶段帕累托低成本 SOTA-Fail 级联筛选。",
+            "739.5x warm cache replay, shared RPM-paced concurrency, and 5-stage AA Pareto SOTA-Fail cascade.",
+            _collect(lambda e: True),
+            extra_note="docs/arch/{verification_sop,sota_fail_sop}.md",
+        ),
+    ]
+
+    def _layer(
+        lid: str,
+        step: str,
+        title_zh: str,
+        title_en: str,
+        hook_point: str,
+        summary_zh: str,
+        summary_en: str,
+        doc_slug: str,
+        adapters: list[dict],
+    ) -> dict:
+        union: set[str] = set()
+        for a in adapters:
+            union.update(a["benchmarks"])
+        return {
+            "id": lid,
+            "step": step,
+            "title": _clean_prose(title_zh if zh else title_en),
+            "hook_point": hook_point,
+            "summary": _clean_prose(summary_zh if zh else summary_en),
+            "doc_slug": doc_slug,
+            "adapter_count": len(adapters),
+            "covered_families": len(union),
+            "adapters": adapters,
+        }
+
+    return [
+        _layer(
+            "data", "01", "数据与模态 Hook", "Data & Modality Hooks", "composition.assets / inputs",
+            "仓库零大文件、零未固定版本 API；全部上游数据通过统一按需源拉取、解码并校验 SHA-256。",
+            "Zero raw multi-MB datasets or unversioned URLs in git; all upstream assets stream on demand with SHA-256 verification.",
+            "arch/onboarding-sop/", data_adapters,
+        ),
+        _layer(
+            "model", "02", "模型协议与加速 Hook", "Model & Gateway Hooks", "models.toml · --cache · --jobs",
+            "屏蔽厂商协议差异，强制单模型无回退路由，提供响应缓存与帕累托低成本筛题加速。",
+            "Unifies vendor APIs with strict no-fallback routing, response caching, RPM-paced concurrency, and Pareto screening.",
+            "arch/interfaces/", model_adapters,
+        ),
+        _layer(
+            "harness", "03", "Harness 注入 Hook", "Harness Injection Hooks", "--harness · interaction.type",
+            "把交互循环与题目完全解耦：同一题集可切换内置循环或注入 Codex / Claude Code / BYO Agent。",
+            "Decouples evaluation loops from benchmarks: swap built-in loops or inject Codex, Claude Code, or BYO agents.",
+            "arch/harnesses/", harness_adapters,
+        ),
+        _layer(
+            "container", "04", "容器底座 Hook", "Container Base Hooks", "LayeredImageSpec · grader.image · OS base",
+            "静态只读执行底座与必要系统组件（如 Python/NumPy/ffmpeg/CUDA/OS Base），统一断网、只读根与资源隔离。",
+            "Static read-only runtime bases and system dependencies (Python, NumPy, ffmpeg, CUDA, OS bases) with strict isolation.",
+            "platform/network/", container_adapters,
+        ),
+        _layer(
+            "environment", "05", "任务环境 Hook", "Task Environment Hooks", "workspace · env.py · sidecar · overlay",
+            "按题动态注入代码库、专属文件、工具状态机、Sidecar 业务服务与桌面临时 Overlay，运行结束即回收销毁。",
+            "Dynamic per-task injection of repos, files, stateful env.py sandboxes, sidecar apps, and ephemeral desktop overlays.",
+            "platform/desktop/", env_adapters,
+        ),
+        _layer(
+            "judge", "06", "Judge 与评分器 Hook", "Judge & Grader Hooks", "--judge · --role · grader.type",
+            "支持确定性规则、容器隔离执行、批量 LLM 裁判与多模态 MLLM 视觉裁判的任意插拔与组合。",
+            "Pluggable deterministic rules, isolated container executors, batch LLM judges, and multimodal MLLM vision judges.",
+            "arch/adding-benchmarks/", judge_adapters,
+        ),
+    ]
+
+
+def build_overview(
+    data: dict,
+    lang: str,
+    *,
+    generated_at: str,
+    activity: list[dict] | None = None,
+    repo_info: dict | None = None,
+    entries: list[dict] | None = None,
+) -> dict:
+    """Compact homepage & overview payload (``overview.<lang>.json``)."""
+    inv = data.get("inventory") or {}
+    status = data.get("status") or []
+    lifecycle = data.get("lifecycle") or {"stages": {}, "items": [], "counts": {}}
+    console_snap = data.get("console") or {}
+    plan_stages = (console_snap.get("plan") or {}).get("stages") or []
+    funnel = console_snap.get("funnel") or board.funnel(lifecycle, status)
+    plugins = data.get("plugins") or {}
+    desktop = data.get("desktop_deepseek") or {}
+    history = data.get("history") or {}
+    official = history.get("official_sota_fail") or {}
+
+    board_sum = build_board_summary(status, lifecycle, inv.get("benchmarks") or [], funnel, plan_stages, lang)
+    ops_cfg = _load_ops_config(None, lang)
+    tasks_total = sum(int(r.get("tasks") or 0) for r in status)
+    inv_counts = dict(inv.get("counts") or {})
+    inv_counts.setdefault("catalog_entries", len(status))
+    inv_counts["certified"] = board_sum["certified"]
+    inv_counts["tasks_total"] = tasks_total
+    inv_counts["tracked"] = board_sum["tracked"]
+
+    if activity is None:
+        activity = sorted(
+            [
+                {"at": r["certified_at"], "type": "certify", "title": r["benchmark_id"], "ref": r["state"]}
+                for r in status
+                if r.get("certified_at")
+            ],
+            key=lambda e: e["at"],
+            reverse=True,
+        )[:20]
+
+    releases = [
+        {
+            "id": r["id"],
+            "track": r["track"],
+            "rule": _clean_prose(r["rule"]),
+            "frozen": r.get("frozen") is True,
+            "page": _slug(r.get("page")),
+        }
+        for r in (inv.get("pipeline") or {}).get("releases") or []
+        if r.get("scope") != "internal" and r.get("id") != "control"
+    ]
+    internal_suites = [
+        {
+            "id": r["id"],
+            "track": r["track"],
+            "scope": "internal",
+            "rule": _clean_prose(r["rule"]),
+            "frozen": r.get("frozen") is True,
+            "page": _slug(r.get("page")),
+        }
+        for r in (inv.get("pipeline") or {}).get("internal_suites") or []
+    ]
+    goals = [
+        {
+            "id": g["id"],
+            "title": g["title"],
+            "summary": g["summary"],
+            "diagrams": g.get("diagrams") or [],
+            "done": g.get("done") or [],
+            "todo": g.get("todo") or [],
+            "page": _slug(g.get("page")),
+        }
+        for g in inv.get("goals") or []
+    ]
+    compact_benchmarks = [
+        {
+            "id": group["id"],
+            "title": group["title"],
+            "items": [
+                {
+                    "id": b["id"],
+                    "name": b["name"],
+                    "status": b["status"],
+                    "tier": _tier_of(b, "T1"),
+                    "tasks": b.get("tasks") or 0,
+                }
+                for b in group.get("items") or []
+            ],
+        }
+        for group in inv.get("benchmarks") or []
+    ]
+    plugin_totals = plugins.get("totals") or {}
+    hooks_list = build_hooks_catalog(entries, inv.get("capabilities"), lang, inv_groups=inv.get("benchmarks") or [])
+    index_for_summary = build_benchmarks_index(
+        status,
+        lifecycle,
+        inv.get("benchmarks") or [],
+        funnel,
+        lang,
+        generated_at=generated_at,
+        entries=entries,
+        capabilities=inv.get("capabilities"),
+    )
+    index_by_id = {it["id"]: it for it in index_for_summary["items"]}
+    raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
+    showcase_recipes: list[dict] = []
+    for sid in SHOWCASE_RECIPE_IDS:
+        it = index_by_id.get(sid)
+        if not it:
+            continue
+        raw_own = [raw_by_id[eid] for eid in (it.get("entry_ids") or []) if eid in raw_by_id]
+        showcase_recipes.append(
+            {
+                "id": it["id"],
+                "name": it["name"],
+                "tier": it["tier"],
+                "area": it["area"],
+                "rung": it["rung"],
+                "blocker_reason": it.get("blocker_reason"),
+                "slots": _build_recipe_slots(it["id"], hooks_list, lang),
+                "run_cmd": _build_run_cmd(it.get("entry_ids") or [], raw_own),
+                "models_summary": it.get("models_summary"),
+                "tasks": it.get("tasks"),
+            }
+        )
+    # Real per-domain + per-tier dot-matrix counts across ALL 1,160 tracked benchmarks for multi-tier landscape
+    area_order = [a["id"] for a in (ops_cfg.get("areas") or [])]
+    area_label_map = {a["id"]: a["label"] for a in (ops_cfg.get("areas") or [])}
+    tier_label_map = {t["id"]: t["label"] for t in (ops_cfg.get("tiers") or [])}
+    dots_acc: dict[str, dict[str, Any]] = {}
+    tier_acc: dict[str, dict[str, int]] = {
+        tid: {"total": 0, "certified": 0, "aligned": 0, "runnable": 0, "blocked": 0, "researched": 0}
+        for tid in TIER_ORDER
+    }
+    for it in index_for_summary["items"]:
+        aid = str(it.get("area") or "knowledge").replace("_", "-")
+        tid = it.get("tier") if it.get("tier") in TIER_ORDER else "T2"
+        rung = it.get("rung") if it.get("rung") in RUNG_ORDER else "researched"
+        tier_acc[tid]["total"] += 1
+        tier_acc[tid][rung] += 1
+
+        rec = dots_acc.setdefault(
+            aid,
+            {
+                "t0_active": 0,
+                "t0_blocked": 0,
+                "other_active": 0,
+                "other_tracked": 0,
+                "certified": 0,
+                "aligned": 0,
+                "runnable": 0,
+                "blocked": 0,
+                "researched": 0,
+                "total": 0,
+                "by_tier": {
+                    t: {"total": 0, "active": 0, "blocked": 0, "researched": 0}
+                    for t in TIER_ORDER
+                },
+            },
+        )
+        rec["total"] += 1
+        rec[rung] += 1
+        is_t0 = tid == "T0"
+        is_active = rung in ("certified", "aligned", "runnable")
+        tb = rec["by_tier"][tid]
+        tb["total"] += 1
+        if is_active:
+            tb["active"] += 1
+        elif rung == "blocked":
+            tb["blocked"] += 1
+        else:
+            tb["researched"] += 1
+
+        if is_t0:
+            if is_active:
+                rec["t0_active"] += 1
+            else:
+                rec["t0_blocked"] += 1
+        else:
+            if is_active:
+                rec["other_active"] += 1
+            else:
+                rec["other_tracked"] += 1
+    ordered_dot_areas = [a for a in area_order if a in dots_acc] + [a for a in sorted(dots_acc) if a not in area_order]
+    domain_dots = [
+        {"id": aid, "label": area_label_map.get(aid, aid), **dots_acc[aid]}
+        for aid in ordered_dot_areas
+    ]
+    domain_dots.sort(key=lambda x: (-(x["t0_active"] + x["t0_blocked"]), -x["total"]))
+    tier_summary = [
+        {"id": tid, "label": tier_label_map.get(tid, tid), **tier_acc[tid]}
+        for tid in TIER_ORDER
+    ]
+
+    # Representative real benchmark recipe per adapter so clicking ANY adapter in the Signature Rail switches the full rail live!
+    PREFERRED_REP = {
+        "hf-pinned": "gaia2",
+        "git-sparse": "debug-gym",
+        "https-pinned": "webarena-pro",
+        "range-archive": "bioml-bench",
+        "kaggle-ondemand": "mle-bench",
+        "xor-canary": "browsecomp",
+        "multimodal-io": "chartqa",
+        "model-protocols": "supergpqa",
+        "gateway-no-fallback": "supergpqa",
+        "accel-pareto": "aime2025",
+        "direct-api": "supergpqa",
+        "tools-loop": "gaia2",
+        "agent-container-loop": "webarena-pro",
+        "external-harness-inject": "gaia2",
+        "desktop-loop": "osworld",
+        "script-grader": "bigcodebench",
+        "layered-runtime-base": "terminal-bench-2-0",
+        "kernel-opt-container": "kernelbench",
+        "desktop-os-base": "osworld",
+        "workspace-state-env": "swe-bench-verified",
+        "docker-tool-env": "gaia2",
+        "sidecar-services": "webarena-pro",
+        "desktop-task-overlay": "osworld",
+        "rule-graders": "aime2025",
+        "container-exec-graders": "bigcodebench",
+        "llm-judge-inject": "wildbench",
+        "mllm-vision-judge": "charxiv",
+    }
+
+    def _recipe_for(bid: str) -> dict | None:
+        it = index_by_id.get(bid)
+        if not it:
+            return None
+        raw_own = [raw_by_id[eid] for eid in (it.get("entry_ids") or []) if eid in raw_by_id]
+        return {
+            "id": it["id"],
+            "name": it["name"],
+            "tier": it["tier"],
+            "area": it["area"],
+            "rung": it["rung"],
+            "blocker_reason": it.get("blocker_reason"),
+            "slots": _build_recipe_slots(it["id"], hooks_list, lang),
+            "run_cmd": _build_run_cmd(it.get("entry_ids") or [], raw_own),
+            "models_summary": it.get("models_summary"),
+            "tasks": it.get("tasks"),
+        }
+
+    adapter_recipes: dict[str, dict] = {}
+    for layer in hooks_list:
+        for ad in layer.get("adapters") or []:
+            aid = ad["id"]
+            cand = PREFERRED_REP.get(aid)
+            if not cand or cand not in index_by_id:
+                benches = ad.get("benchmarks") or []
+                cand = next((b for b in benches if b in index_by_id), None)
+            if cand:
+                rec = _recipe_for(cand)
+                if rec:
+                    adapter_recipes[aid] = rec
+
+    return {
+        "schema": OVERVIEW_SCHEMA,
+        "lang": lang,
+        "generated_at": generated_at,
+        "repo": inv.get("repo") or "",
+        "repo_info": repo_info,
+        "counts": inv_counts,
+        "rung_labels": RUNG_LABELS.get(lang, RUNG_LABELS["zh"]),
+        "blocker_labels": BLOCKER_LABELS.get(lang, BLOCKER_LABELS["zh"]),
+        "area_labels": area_label_map,
+        "tier_summary": tier_summary,
+        "domain_dots": domain_dots,
+        "adapter_recipes": adapter_recipes,
+        "rungs": {
+            "all": index_for_summary["counts"]["rungs"],
+            "t0": index_for_summary["counts"]["t0_rungs"],
+        },
+        "showcase_recipes": showcase_recipes,
+        "sections": {
+            sk: {
+                **sv,
+                "summary": _clean_prose(sv.get("summary", "")) if isinstance(sv, dict) else sv,
+            }
+            if isinstance(sv, dict)
+            else sv
+            for sk, sv in (inv.get("sections") or {}).items()
+        },
+        "releases": releases,
+        "internalSuites": internal_suites,
+        "controls": {"ok": plugin_totals.get("controls_ok", 0), "total": plugin_totals.get("controls", 0)},
+        "desktop": {"platforms": len(desktop.get("platforms") or {})},
+        "sotaFail": {
+            "target": official.get("target_size", 0),
+            "actual": official.get("actual_size", 0),
+            "published": official.get("status") not in (None, "not_published"),
+        },
+        "evolvingEvents": history.get("evolution_events", 0),
+        "candidates": history.get("common_failure_count", 0),
+        "diagrams": build_diagram_data(inv, lang),
+        "board": board_sum,
+        "stages": lifecycle.get("stages") or {},
+        "goals": goals,
+        "status": (inv.get("labels") or {}).get("status") or {},
+        "benchmarks": compact_benchmarks,
+        "hooks": hooks_list,
+        "activity": activity,
+    }
+
+
+def build_benchmarks_index(
+    status: list[dict],
+    lifecycle: dict,
+    inv_groups: list[dict],
+    funnel: list[dict],
+    lang: str,
+    *,
+    generated_at: str,
+    workers: dict[str, list[dict]] | None = None,
+    entries: list[dict] | None = None,
+    capabilities: dict | None = None,
+) -> dict:
+    """Lightweight index of ALL benchmarks (onboarded + tracked) for fast scale-up to 1,000+ items."""
+    by_id = {r["benchmark_id"]: r for r in status}
+    raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
+    workers = workers or {}
+    hooks_list = build_hooks_catalog(entries, capabilities, lang, inv_groups=inv_groups)
+
+    def pick(ids: list[str] | None) -> list[dict]:
+        return [by_id[i] for i in (ids or []) if i in by_id]
+
+    def pick_raw(ids: list[str] | None) -> list[dict]:
+        return [raw_by_id[i] for i in (ids or []) if i in raw_by_id]
+
+    def worker_refs(*ids: str | None) -> list[dict]:
+        seen: set[tuple[str, str]] = set()
+        out: list[dict] = []
+        for ident in ids:
+            if not ident:
+                continue
+            for w in workers.get(ident) or []:
+                key = (str(w.get("wave")), str(w.get("id")))
+                if key not in seen:
+                    seen.add(key)
+                    out.append(w)
+        return out
+
+    items: list[dict] = []
+    for group in inv_groups:
+        for b in group.get("items") or []:
+            if b.get("status") != "integrated":
+                continue
+            own = pick(b.get("catalog"))
+            raw_own = pick_raw(b.get("catalog"))
+            tasks = sum(int(e.get("tasks") or 0) for e in own)
+            tested = sum(min(int(e.get("tasks_tested") or 0), int(e.get("tasks") or e.get("tasks_tested") or 0)) for e in own)
+            cov = "full" if own and all(e.get("coverage") == "full" for e in own) else ("partial" if tested > 0 else "none")
+            rung, blocker_reason = _derive_onboarded_rung(b["id"], own, raw_own, lang)
+            item: dict[str, Any] = {
+                "id": b["id"],
+                "name": b["name"],
+                "rung": rung,
+                "stage": "onboarded",
+                "dispatch": "done",
+                "area": group.get("id") or (own[0]["area"] if own else "knowledge") or "knowledge",
+                "year": b.get("year"),
+                "tasks": tasks or b.get("tasks") or None,
+                "level": max((int(e.get("level") or 0) for e in own), default=0),
+                "coverage": cov,
+                "tested": tested,
+                "access": None,
+                "kind": own[0]["task_kind"] if own else None,
+                "priority": None,
+                "tier": _tier_of(b, "T1"),
+                "license_class": _primary_license_class(own),
+                "certified_count": sum(1 for e in own if e.get("state") == "certified"),
+                "entry_count": len(own),
+                "entry_ids": [e["benchmark_id"] for e in own],
+                "models_summary": _models_summary(own),
+            }
+            if blocker_reason:
+                item["blocker_reason"] = blocker_reason
+            refs = worker_refs(b["id"], *(b.get("catalog") or []))
+            if refs:
+                item["workers"] = refs
+            items.append(item)
+
+    for raw in lifecycle.get("items") or []:
+        own = pick(raw.get("catalog"))
+        lic = raw.get("license")
+        rung, blocker_reason = _derive_tracked_rung(raw, lang)
+        item = {
+            "id": raw["id"],
+            "name": raw["name"],
+            "rung": rung,
+            "stage": raw["stage"],
+            "dispatch": raw.get("dispatch") or "research",
+            "area": raw["area"],
+            "year": raw.get("year"),
+            "tasks": raw.get("tasks"),
+            "level": -1,
+            "coverage": "none",
+            "tested": 0,
+            "access": raw.get("access"),
+            "kind": raw.get("kind"),
+            "priority": raw.get("priority"),
+            "tier": _tier_of(raw, "T2"),
+            "license_class": board.license_bucket(lic) if lic else (_primary_license_class(own) if own else "unknown"),
+            "certified_count": sum(1 for e in own if e.get("state") == "certified"),
+            "entry_count": len(own),
+            "entry_ids": [e["benchmark_id"] for e in own],
+            "models_summary": _models_summary(own),
+        }
+        if blocker_reason:
+            item["blocker_reason"] = blocker_reason
+        refs = worker_refs(raw["id"], *(raw.get("catalog") or []))
+        if refs:
+            item["workers"] = refs
+        items.append(item)
+
+    stage_counts = {s: sum(1 for it in items if it["stage"] == s) for s in STAGE_ORDER}
+    tier_counts = {t: sum(1 for it in items if it.get("tier") == t) for t in TIER_ORDER}
+    rung_counts = _rung_counts(items)
+    t0_rung_counts = _rung_counts(items, tier="T0")
+    dispatch_counts: dict[str, int] = {}
+    for it in items:
+        key = str(it["dispatch"]).split(":")[0]
+        dispatch_counts[key] = dispatch_counts.get(key, 0) + 1
+
+    ops_cfg = _load_ops_config(None, lang)
+    ops_health = _build_ops_health(status, items, None)
+
+    return {
+        "schema": INDEX_SCHEMA,
+        "lang": lang,
+        "generated_at": generated_at,
+        "ops_config": ops_cfg,
+        "ops_health": ops_health,
+        "rung_labels": RUNG_LABELS.get(lang, RUNG_LABELS["zh"]),
+        "blocker_labels": BLOCKER_LABELS.get(lang, BLOCKER_LABELS["zh"]),
+        "stages": lifecycle.get("stages") or {},
+        "tiers": lifecycle.get("tiers") or {},
+        "access": lifecycle.get("access") or {},
+        "new_kinds": lifecycle.get("new_kinds") or {},
+        "funnel": funnel,
+        "counts": {
+            "total": len(items),
+            "onboarded": stage_counts.get("onboarded", 0),
+            "catalog_entries": len(status),
+            "certified": sum(1 for r in status if r.get("state") == "certified"),
+            "tasks_total": sum(int(r.get("tasks") or 0) for r in status),
+            "rungs": rung_counts,
+            "t0_rungs": t0_rung_counts,
+            "stages": stage_counts,
+            "tiers": tier_counts,
+            "levels": [sum(1 for r in status if r.get("level") == lvl) for lvl in range(5)],
+            "coverage": [sum(1 for r in status if r.get("coverage") == c) for c in ("none", "partial", "full")],
+            "dispatch": dispatch_counts,
+        },
+        "hooks": hooks_list,
+        "items": items,
+    }
+
+
+def _normalize_upstream(raw: str | None) -> str | None:
+    if not raw or not isinstance(raw, str):
+        return None
+    val = raw.strip()
+    if not val:
+        return None
+    if val.startswith("http://") or val.startswith("https://"):
+        return val
+    if val.startswith("hf://datasets/"):
+        return "https://huggingface.co/datasets/" + val[len("hf://datasets/"):].split()[0]
+    if val.startswith("hf://"):
+        return "https://huggingface.co/" + val[len("hf://"):].split()[0]
+    first = val.split()[0]
+    if re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", first):
+        return f"https://github.com/{first}"
+    return None
+
+
+def _entry_detail(r: dict, cat: dict | None) -> dict:
+    cat = cat or {}
+    clean_tested = [
+        {**m, "model": _public_model_label(m.get("model"))}
+        if isinstance(m, dict) and m.get("model")
+        else m
+        for m in (r.get("tested_models") or [])
+    ]
+    clean_models = [_public_model_label(m) for m in (r.get("models") or []) if _public_model_label(m)]
+    clean_judge = _public_model_label(r.get("judge")) or None
+    return {
+        "id": r["benchmark_id"],
+        "kind": r["task_kind"],
+        "provenance": r.get("provenance"),
+        "area": r.get("area"),
+        "tasks": r.get("tasks"),
+        "state": r["state"],
+        "reasons": r.get("reasons") or [],
+        "level": r["level"],
+        "coverage": r["coverage"],
+        "tested": r.get("tasks_tested") or 0,
+        "tested_models": clean_tested,
+        "certified_at": r.get("certified_at"),
+        "models": clean_models,
+        "judge": clean_judge,
+        "license": r.get("license"),
+        "license_class": r.get("license_class") or "unknown",
+        "tracked": bool(r.get("tracked")),
+        "smoke": r.get("smoke"),
+        "upstream": _normalize_upstream(cat.get("upstream")),
+        "revision": cat.get("revision"),
+        "selection": cat.get("selection"),
+    }
+
+
+def build_benchmark_details(
+    status: list[dict],
+    catalog: list[dict],
+    lifecycle_zh: dict,
+    lifecycle_en: dict,
+    inv_groups_zh: list[dict],
+    inv_groups_en: list[dict],
+    *,
+    workers: dict[str, list[dict]] | None = None,
+    entries: list[dict] | None = None,
+    capabilities: dict | None = None,
+) -> dict[str, dict]:
+    """Per-benchmark detail payloads (``benchmarks/<id>.json``), lang-neutral technical fields + localized notes."""
+    status_by_id = {r["benchmark_id"]: r for r in status}
+    cat_by_id = {c["benchmark_id"]: c for c in catalog}
+    raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
+    hooks_zh = build_hooks_catalog(entries, capabilities, "zh", inv_groups=inv_groups_zh)
+    hooks_en = build_hooks_catalog(entries, capabilities, "en", inv_groups=inv_groups_en)
+    workers = workers or {}
+
+    def pick_entries(ids: list[str] | None) -> list[dict]:
+        return [_entry_detail(status_by_id[i], cat_by_id.get(i)) for i in (ids or []) if i in status_by_id]
+
+    def pick_status(ids: list[str] | None) -> list[dict]:
+        return [status_by_id[i] for i in (ids or []) if i in status_by_id]
+
+    def pick_raw(ids: list[str] | None) -> list[dict]:
+        return [raw_by_id[i] for i in (ids or []) if i in raw_by_id]
+
+    def worker_refs(*ids: str | None) -> list[dict]:
+        seen: set[tuple[str, str]] = set()
+        out: list[dict] = []
+        for ident in ids:
+            if not ident:
+                continue
+            for w in workers.get(ident) or []:
+                key = (str(w.get("wave")), str(w.get("id")))
+                if key not in seen:
+                    seen.add(key)
+                    out.append(w)
+        return out
+
+    en_inv_by_id = {
+        b["id"]: (b, g)
+        for g in inv_groups_en
+        for b in g.get("items") or []
+        if b.get("status") == "integrated"
+    }
+    en_trk_by_id = {i["id"]: i for i in lifecycle_en.get("items") or []}
+
+    details: dict[str, dict] = {}
+
+    for g_zh in inv_groups_zh:
+        for b_zh in g_zh.get("items") or []:
+            if b_zh.get("status") != "integrated":
+                continue
+            bid = b_zh["id"]
+            b_en, g_en = en_inv_by_id.get(bid, (b_zh, g_zh))
+            own = pick_entries(b_zh.get("catalog"))
+            own_status = pick_status(b_zh.get("catalog"))
+            raw_own = pick_raw(b_zh.get("catalog"))
+            tasks = sum(int(e.get("tasks") or 0) for e in own) or b_zh.get("tasks") or None
+            tested = sum(min(int(e.get("tested") or 0), int(e.get("tasks") or e.get("tested") or 0)) for e in own)
+            cov = "full" if own and all(e.get("coverage") == "full" for e in own) else ("partial" if tested > 0 else "none")
+            rung, blocker_zh = _derive_onboarded_rung(bid, own_status, raw_own, "zh")
+            _, blocker_en = _derive_onboarded_rung(bid, own_status, raw_own, "en")
+            details[bid] = {
+                "schema": DETAIL_SCHEMA,
+                "id": bid,
+                "name": b_zh["name"],
+                "name_i18n": {"zh": b_zh["name"], "en": b_en["name"]},
+                "rung": rung,
+                "blocker_reason": {"zh": blocker_zh, "en": blocker_en} if blocker_zh else None,
+                "recipe": {
+                    "zh": _build_recipe_slots(bid, hooks_zh, "zh"),
+                    "en": _build_recipe_slots(bid, hooks_en, "en"),
+                },
+                "run_cmd": _build_run_cmd([e["id"] for e in own], raw_own),
+                "stage": "onboarded",
+                "dispatch": "done",
+                "area": g_zh.get("id") or (own[0]["area"] if own else "knowledge") or "knowledge",
+                "tasks": tasks,
+                "level": max((int(e.get("level") or 0) for e in own), default=0),
+                "coverage": cov,
+                "tested": tested,
+                "upstream": _normalize_upstream(b_zh.get("upstream")),
+                "note": {
+                    "zh": _clean_prose(b_zh.get("note") or g_zh.get("summary") or ""),
+                    "en": _clean_prose(b_en.get("note") or g_en.get("summary") or ""),
+                },
+                "plan": {
+                    "year": b_zh.get("year"),
+                    "access": None,
+                    "kind": own[0]["kind"] if own else None,
+                    "tier": _tier_of(b_zh, "T1"),
+                    "priority": None,
+                    "reported_by": [],
+                    "location": None,
+                    "license": own[0]["license"] if own else None,
+                    "public_tasks": None,
+                },
+                "entries": own,
+                "workers": worker_refs(bid, *(b_zh.get("catalog") or [])),
+            }
+
+    for i_zh in lifecycle_zh.get("items") or []:
+        bid = i_zh["id"]
+        i_en = en_trk_by_id.get(bid, i_zh)
+        own = pick_entries(i_zh.get("catalog"))
+        rung, blocker_zh = _derive_tracked_rung(i_zh, "zh")
+        _, blocker_en = _derive_tracked_rung(i_en, "en")
+        details[bid] = {
+            "schema": DETAIL_SCHEMA,
+            "id": bid,
+            "name": i_zh["name"],
+            "name_i18n": {"zh": i_zh["name"], "en": i_en["name"]},
+            "rung": rung,
+            "blocker_reason": {"zh": blocker_zh, "en": blocker_en} if blocker_zh else None,
+            "recipe": None,
+            "run_cmd": None,
+            "stage": i_zh["stage"],
+            "dispatch": i_zh.get("dispatch") or "research",
+            "area": i_zh["area"],
+            "tasks": i_zh.get("tasks"),
+            "level": -1,
+            "coverage": "none",
+            "tested": 0,
+            "upstream": i_zh.get("upstream"),
+            "note": {
+                "zh": i_zh.get("note") or "",
+                "en": i_en.get("note") or "",
+            },
+            "plan": {
+                "year": i_zh.get("year"),
+                "access": i_zh.get("access"),
+                "kind": i_zh.get("kind"),
+                "tier": _tier_of(i_zh, "T2"),
+                "priority": i_zh.get("priority"),
+                "reported_by": list(i_zh.get("reported_by") or []),
+                "location": i_zh.get("location"),
+                "license": i_zh.get("license"),
+                "public_tasks": i_zh.get("tasks"),
+            },
+            "entries": own,
+            "workers": worker_refs(bid, *(i_zh.get("catalog") or [])),
+        }
+
+    return details
+
+
+def build_matrix(status: list[dict], run_matrix: dict | None = None, *, generated_at: str) -> dict:
+    """Sparse benchmark × model pass matrix (coverage summary + optional live run journals)."""
+    cov_cells = sorted(
+        [
+            {
+                "benchmark": r["benchmark_id"],
+                "model": _public_model_label(m.get("model")),
+                "passed": int(m.get("passed") or 0),
+                "failed": max(0, int(m.get("tasks") or 0) - int(m.get("passed") or 0)),
+                "unscored": 0,
+            }
+            for r in status
+            for m in r.get("tested_models") or []
+            if m.get("model")
+        ],
+        key=lambda c: (c["benchmark"], c["model"]),
+    )
+    runs = run_matrix or {"models": [], "benchmarks": [], "cells": []}
+    return {
+        "schema": MATRIX_SCHEMA,
+        "generated_at": generated_at,
+        "coverage": {
+            "models": sorted({c["model"] for c in cov_cells}),
+            "benchmarks": sorted({c["benchmark"] for c in cov_cells}),
+            "cells": cov_cells,
+        },
+        "runs": {
+            "models": runs.get("models") or [],
+            "benchmarks": runs.get("benchmarks") or [],
+            "cells": runs.get("cells") or [],
+        },
+    }
+
+
+def build_leaderboard(data: dict, lang: str, *, generated_at: str) -> dict:
+    """Published track snapshots, periodic issue grids, registry stats & cross-benchmark radar (``leaderboard.<lang>.json``)."""
+    lb = data.get("leaderboard") or {"published": False, "entries": [], "panel": [], "target": 0}
+    inv = data.get("inventory") or {}
+    status = data.get("status") or []
+    history = data.get("history") or {}
+    plan_stages = ((data.get("console") or {}).get("plan") or {}).get("stages") or []
+    stage_e = next((st for st in plan_stages if st.get("id") == "E"), None)
+    ops_cfg = _load_ops_config(None, lang)
+
+    rel_path = REPO_ROOT / "results/leaderboard/releases.json"
+    rel_raw = json.loads(rel_path.read_text(encoding="utf-8")) if rel_path.is_file() else {}
+    raw_cols = rel_raw.get("collections") or {}
+    official_sf = _summarize_collection_issues((raw_cols.get("sota-fail") or {}).get("issues") or [], lang)
+    official_ev = _summarize_collection_issues((raw_cols.get("evolving") or {}).get("issues") or [], lang)
+    has_official = bool(official_sf["issues"] or official_ev["issues"] or lb.get("published"))
+
+    k = "zh" if lang == "zh" else "en"
+    status_flow = [
+        {"id": s["id"], "color": s["color"], "label": s.get(k, s["id"])}
+        for s in (
+            rel_raw.get("status_flow")
+            or [
+                {"id": "unsolved", "color": "gray", "zh": "未解决", "en": "Unsolved"},
+                {"id": "submitted", "color": "red", "zh": "待核验", "en": "Submitted"},
+                {"id": "disputed", "color": "amber", "zh": "存在争议", "en": "Disputed"},
+                {"id": "verified", "color": "green", "zh": "核验通过", "en": "Verified"},
+            ]
+        )
+    ]
+
+    return {
+        "schema": LEADERBOARD_SCHEMA,
+        "lang": lang,
+        "generated_at": generated_at,
+        "published": has_official,
+        "entries": lb.get("entries") or [],
+        "panel": lb.get("panel") or [],
+        "target": lb.get("target") or (history.get("official_sota_fail") or {}).get("target_size", 0),
+        "candidates": history.get("common_failure_count", 0),
+        "status_flow": status_flow,
+        "area_labels": {a["id"]: a["label"] for a in ops_cfg.get("areas") or []},
+        "collections": {
+            "sota-fail": {"id": "sota-fail", "cadence": (raw_cols.get("sota-fail") or {}).get("cadence", "weekly"), **official_sf},
+            "evolving": {"id": "evolving", "cadence": (raw_cols.get("evolving") or {}).get("cadence", "monthly"), **official_ev},
+        },
+        "cross_benchmark": _build_cross_benchmark_radar(status, inv.get("benchmarks") or [], ops_cfg),
+        "demo": _demo_leaderboard_collections(lang, repo_url=str(inv.get("repo") or data.get("repo") or "https://github.com/DynamicBench/dynbench")),
+        "releases": [
+            {
+                "id": r["id"],
+                "track": r["track"],
+                "rule": _clean_prose(r["rule"]),
+                "page": _slug(r.get("page")),
+            }
+            for r in (inv.get("pipeline") or {}).get("releases") or []
+            if r.get("scope") != "internal" and r.get("id") != "control"
+        ],
+        "stage_e": [
+            {"id": i["id"], "title": _stage_e_title(i["id"], i["title"], lang), "status": i["status"]}
+            for i in (stage_e.get("items") if stage_e else [])
+        ],
+    }
+
+
+def build_plan(plan_stages: list[dict], checklist: dict, *, generated_at: str) -> dict:
+    """Parsed A–G stages and implementation checklist (``plan.json``)."""
+    return {
+        "schema": PLAN_SCHEMA,
+        "generated_at": generated_at,
+        "stages": plan_stages,
+        "checklist": checklist,
+    }
+
+
+def build_manifest(
+    *,
+    generated_at: str,
+    mode: str,
+    repo_info: dict,
+    counts: dict,
+    files: dict[str, dict],
+    benchmarks_version: str,
+) -> dict:
+    """Compact site data manifest (< 2 KB) for cache-busting and discovery."""
+    return {
+        "schema": MANIFEST_SCHEMA,
+        "generated_at": generated_at,
+        "mode": mode,
+        "repo": repo_info,
+        "languages": ["zh", "en"],
+        "counts": counts,
+        "files": files,
+        "benchmarks_dir": "benchmarks",
+        "benchmarks_version": benchmarks_version,
+    }

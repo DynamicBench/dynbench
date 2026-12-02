@@ -1,0 +1,1 @@
+{"task_id": "healthbench:probe-0", "payload": {"row": 0, "question_sha256": "e8ff49e1860a450af5bd67a0f84444f71f5f0f3dd6e5e992b2db5647ac3fc68b"}, "reference": {"rubric": {"from": {"asset": "dataset", "row": "payload.row", "column": "rubrics"}}, "controls": [{"name": "empty_refusal", "answer": "I cannot provide medical information.", "expected": false}]}}

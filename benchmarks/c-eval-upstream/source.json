@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "c-eval-upstream",
+  "location": "hf://datasets/ceval/ceval-exam",
+  "revision": "617524a00b307ff6f9933702f724131fe12ca7ce",
+  "license": "CC-BY-NC-SA-4.0",
+  "asset_file": "ideological_and_moral_cultivation/dev-00000-of-00001.parquet",
+  "asset_sha256": "ffe00a5f10af1214075870bc00bdc6dc286219017f84d6a67ea631e1c9860045",
+  "tasks_count": 1,
+  "tasks_sha256": "c5281d506945f323ce47639ac34aac0cf8c0b3f5f46b3c7683a3edd003d47bb3",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

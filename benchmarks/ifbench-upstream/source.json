@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "ifbench-upstream",
+  "location": "git+https://github.com/allenai/IFBench",
+  "revision": "488918665d53f867fa908a293769ec6e71e74aec",
+  "license": "Apache-2.0",
+  "asset_file": "data/IFBench_test.jsonl",
+  "asset_sha256": "d2ada7da94a38cfe406351614c4e686846ed2da6d1b339db95fa5ead19554a4a",
+  "tasks_count": 1,
+  "tasks_sha256": "8d726ef38a6ff8fc133d440ac7d15e950ff96a067492d832864d5d3cce7404f3",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

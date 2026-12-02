@@ -1,0 +1,18 @@
+{
+  "harness_id": "model-api-only/v1",
+  "image": "registry.example/agent@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "command": ["agent", "--input", "/input/task.json"],
+  "protocol_version": "harness/v1",
+  "environment": "linux-container",
+  "network": "model-api-only",
+  "network_proxy": "http://host.docker.internal:18080",
+  "network_name": "dynbench-egress",
+  "network_allowlist": ["api.deepseek.com", "api.openai.com", "registry-1.docker.io", "auth.docker.io", "production.cloudflare.docker.com"],
+  "env_passthrough": ["DEEPSEEK_API_KEY", "OPENAI_API_KEY"],
+  "max_seconds": 300,
+  "cpus": 1.0,
+  "memory_mb": 2048,
+  "pids_limit": 256,
+  "read_only_root": true,
+  "result_mode": "stdout-text"
+}

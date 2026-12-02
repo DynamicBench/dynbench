@@ -1,0 +1,31 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "simpleqa-upstream",
+    "task_kind": "judge-qa",
+    "provenance": "upstream",
+    "source": "benchmarks/simpleqa-upstream/source.json",
+    "tasks": "benchmarks/simpleqa-upstream/tasks.jsonl",
+    "judge_template": "benchmarks/simpleqa-upstream/grader_template.txt",
+    "judge_template_sha256": "063c04ea798f91c4706c050b66a721afc77a458b12d8f0d72286d4b0eee8a3ee",
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "note": "grades with the upstream grader template; use a strong text model that is not the model under test"
+      }
+    },
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "judge",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "simpleqa",
+    "location": "https://openaipublic.blob.core.windows.net/simple-evals/simple_qa_test_set.csv",
+    "observer": "https-file",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

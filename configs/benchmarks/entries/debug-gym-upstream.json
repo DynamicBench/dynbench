@@ -1,0 +1,65 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "debug-gym-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/debug-gym-upstream/source.json",
+    "tasks": "benchmarks/debug-gym-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "buggy_code": {
+          "source": "git+https://github.com/microsoft/debug-gym@6a10dee1601ed63144b9136c74708998841ec85e#data/mini_nightmare/counter/counter_code.py",
+          "sha256": "bd3bfc7b89a24250cd34410bd6dde41fb3c932a88c88105441d00f55e31b0b29",
+          "format": "text"
+        },
+        "unit_tests": {
+          "source": "git+https://github.com/microsoft/debug-gym@6a10dee1601ed63144b9136c74708998841ec85e#data/mini_nightmare/counter/test.py",
+          "sha256": "81c4516bfca723cc7900ff6f97effddf6bfba9aaea664511421e5c5aebf2acca",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "Debug and fix all concurrency bugs in the Python module below so that multi-threaded increments are strictly atomic, never lose updates, and leave zero active threads upon completion. Return the complete fixed Python implementation inside a single ```python code block.\n\n```python\n{question}\n```",
+        "fields": {
+          "question": "asset:buggy_code"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/_shared/python_module_unittest_grader.py",
+          "sha256": "578c3102409149653416d1903cd6a4277d5ea9f1e357bbe8b3e4fa85c356c39d"
+        },
+        "timeout": 45
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "swe",
+      "debugging",
+      "code",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "debug-gym",
+    "location": "git+https://github.com/microsoft/debug-gym",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

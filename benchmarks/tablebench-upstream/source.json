@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "tablebench-upstream",
+  "location": "hf://datasets/Multilingual-Multimodal-NLP/TableBench",
+  "revision": "a23c244f9ccae1ea238d614fe7620984707e411a",
+  "license": "Apache-2.0",
+  "asset_file": "TableBench.jsonl",
+  "asset_sha256": "ebcc6fcea565c9c0a51ecf1c72be58b3b7db7e9466a6a9581d0dc882cc72279e",
+  "tasks_count": 1,
+  "tasks_sha256": "2c483ce5056da569d29b18835bb3facbf732ac4f2ac5e618184ccd750ca9a5e8",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

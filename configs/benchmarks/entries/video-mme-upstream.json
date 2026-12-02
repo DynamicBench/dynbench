@@ -1,0 +1,81 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "video-mme-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/video-mme-upstream/source.json",
+    "tasks": "benchmarks/video-mme-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/lmms-lab/Video-MME@ead1408f75b618502df9a1d8e0950166bf0a2a0b/videomme/test-00000-of-00001.parquet",
+          "sha256": "7fffab8ed38ecc2f9f0eca4c44d8a11636f0ee96116ede83580c8b9ae0faf986",
+          "row_groups": [
+            0
+          ]
+        },
+        "video_0": {
+          "source": "hf://datasets/lmms-lab/Video-MME@ead1408f75b618502df9a1d8e0950166bf0a2a0b/videos_chunked_20.zip",
+          "sha256": "45ffc49a8600b856aa02ea05b35da970c250a5790f7d7da123e5795ff0e27171",
+          "member": "data/zKyWRRJQbkM.mp4"
+        }
+      },
+      "inputs": {
+        "template": "Watch the frames sampled from this video and answer the multiple-choice question.\n\nQuestion: {question}\n\nOptions:\n{options}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "options": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "options",
+            "join": "\n"
+          }
+        },
+        "video": [
+          {
+            "asset": "payload.video_asset",
+            "num_frames": 8,
+            "max_dim": 768
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "video"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "video-mme",
+    "location": "hf://datasets/lmms-lab/Video-MME",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

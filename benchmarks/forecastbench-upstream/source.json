@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "forecastbench-upstream",
+  "location": "hf://datasets/forecastingresearch/forecastbench-datasets",
+  "revision": "58fc550debdd3870b0d0813fcefa7b8d650972fe",
+  "license": "CC-BY-SA-4.0",
+  "asset_file": "datasets/question_sets/2024-07-21-llm.json",
+  "asset_sha256": "c90a2ccc13343f2717b50959d20b5171131ef048261289ec131684e42fb12381",
+  "tasks_count": 1,
+  "tasks_sha256": "2971c862a5e8eaad6023b8cc4691f40603dbeb60e07d59701450dc4fc4f69a2d",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

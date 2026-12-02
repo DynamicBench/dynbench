@@ -1,0 +1,1 @@
+{"task_id": "polymath:probe-0", "payload": {"row": 0, "question_sha256": "2b2e3f9639f6fa282a0b0c1d622e0c75cc03797b43268945f32b134da4fee344"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

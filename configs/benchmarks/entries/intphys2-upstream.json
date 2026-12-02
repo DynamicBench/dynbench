@@ -1,0 +1,97 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "intphys2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/intphys2-upstream/source.json",
+    "tasks": "benchmarks/intphys2-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "metadata": {
+          "source": "hf://datasets/facebook/IntPhys2@a077a2f94e25889016fc6e5983cf21e2ddc25fb2/Debug/metadata.csv",
+          "sha256": "2831c3e9ce34cb0944dcf2de34bd89f8e7cf456528af7cc229815c85221d2d5b"
+        },
+        "video_0": {
+          "source": "hf://datasets/facebook/IntPhys2@a077a2f94e25889016fc6e5983cf21e2ddc25fb2/Debug/Videos/083861b17a8b3f4bef7e3aaad0b960318a5ea19ca98258fe2bfd700d11343e3d.mp4",
+          "sha256": "a6b0b020086c7b0e91e33066c1b3254718c3664c8a8c2ca0ba82a0ac33bd44e9"
+        }
+      },
+      "inputs": {
+        "template": "{question} (Testing intuitive physics principle: {condition}.) State clearly whether the event is physically Possible or physically Impossible, and explain briefly.",
+        "fields": {
+          "condition": {
+            "asset": "metadata",
+            "row": "payload.row",
+            "column": "condition",
+            "sha256": "payload.condition_sha256"
+          }
+        },
+        "video": [
+          {
+            "asset": "payload.video_asset",
+            "num_frames": 8,
+            "max_dim": 768
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "include_images": true,
+        "template": {
+          "source": "file:benchmarks/_shared/judge_multimodal.txt",
+          "sha256": "bd19bfe50a82c066dee5aaa7bf36ead8ef57d26055cbb0fd9db2fd2b709671cc"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "video",
+      "physics"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    },
+    "roles": {
+      "judge": {
+        "protocol": "single-request vision",
+        "needs": [
+          "text",
+          "image"
+        ],
+        "note": "unified MLLM visual judge over sampled video frames"
+      }
+    }
+  },
+  "upstream": {
+    "family": "intphys2",
+    "location": "hf://datasets/facebook/IntPhys2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-4.0"
+  }
+}

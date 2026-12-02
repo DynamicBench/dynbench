@@ -1,0 +1,1 @@
+{"task_id": "androidcontrol:probe-0", "payload": {"row": 0, "goal_sha256": "854ca6de9770320ad42695a99985dce9a038bdac966ee00c397dcc5337b7f7f1", "instruction_sha256": "faf062970093e0d3c88eaa43800032fb4a56cae810d7fa22c258b2899b99915a"}, "reference": {"answer": [0.5111, 0.1537, 0.6111, 0.2537]}}

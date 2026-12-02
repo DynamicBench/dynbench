@@ -1,0 +1,64 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "bigcodebench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/bigcodebench-upstream/source.json",
+    "tasks": "benchmarks/bigcodebench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/bigcode/bigcodebench@b74c0d0bf70d2c0bc459be537895cca163007f1a/data/v0.1.1-00000-of-00001.parquet",
+          "sha256": "5ac99814c06388246f210005a735ca3c5ca4622cd868a74f2e15e6543c4abcc9"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nReturn a complete Python 3 implementation inside a single ```python code block.",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "instruct_prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/_shared/python_unittest_grader.py",
+          "sha256": "0478cc20254ea380e39dfc2b67e6f7bc43df5d2fff97bc908e2f004d79c753f5"
+        },
+        "image": {
+          "alias": "python-code-grader-numpy"
+        },
+        "timeout": 45
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "bigcodebench",
+    "location": "hf://datasets/bigcode/bigcodebench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

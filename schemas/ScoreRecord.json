@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScoreRecord",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string"
+    },
+    "passed": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "native_metrics": {
+      "type": "object"
+    },
+    "evaluator_id": {
+      "type": "string"
+    },
+    "pass_rule": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "status",
+    "passed",
+    "native_metrics",
+    "evaluator_id",
+    "pass_rule",
+    "evidence"
+  ],
+  "additionalProperties": false
+}

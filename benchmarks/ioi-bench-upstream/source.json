@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "ioi-bench-upstream",
+  "location": "hf://datasets/open-r1/ioi",
+  "revision": "fe5744503b858a1c3befa4f114b8495bb934a927",
+  "license": "CC-BY-4.0",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "1245f85c1c55b7874d1ec25fd19c2498ce67185f1149f54b456f93b596fce06a",
+  "probe_mode": "t0-ondemand-hash-pinned",
+  "tasks_count": 1,
+  "tasks_sha256": "73b38921e5750311ff79d7f3140757bb86f6ad722be902f8dd7cdb34a4dc486d"
+}

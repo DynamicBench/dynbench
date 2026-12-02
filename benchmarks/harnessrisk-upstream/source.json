@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "harnessrisk-upstream",
+  "location": "hf://datasets/YajingB/HarnessRisk",
+  "revision": "54589cd6dca0da004b603ce15cdb4fb5358ff52e",
+  "license": "none-declared",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "facb242de2f39cec66956aff1ae361263c6dee8dcd26240d71d74a024ed81669",
+  "tasks_count": 1,
+  "tasks_sha256": "7eb86d75a9b4947f7ef8d31e246c33a54bea3f4ee15fa134c28d6753784ec34c",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,42 @@
+{
+  "all_rejected": true,
+  "generated_at": "2026-10-29T17:43:06+0800",
+  "results": [
+    {
+      "control": "wrong_logic",
+      "docker_context": "default",
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_duration_s": 0.408,
+      "grader_executed_in_docker": true,
+      "grader_exit_code": 0,
+      "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_image_id": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_status": "completed",
+      "passed": false,
+      "submission_sha256": "00e00c730915a85524241e7ccfa87480220d3c97a953f5179f839c11aa407390",
+      "tests_run": 1
+    },
+    {
+      "control": "empty",
+      "docker_context": "default",
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_duration_s": 0.392,
+      "grader_executed_in_docker": true,
+      "grader_exit_code": 0,
+      "grader_image": "dynbench/python-code-grader@sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_image_digest": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_image_id": "sha256:99b03d144a4d40a9832479570fbaa997c2b6d015847afb89a90890bdf79c9b54",
+      "grader_status": "completed",
+      "passed": false,
+      "submission_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests_run": 1
+    }
+  ],
+  "schema": "dynbench-grader-negative-control/v2",
+  "task_id": "HumanEval/0"
+}

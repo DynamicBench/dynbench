@@ -1,0 +1,274 @@
+"""The ``tools`` interaction of composed tasks: a model calls functions served from a pinned environment script.
+
+Composition::
+
+    "interaction": {"type": "tools", "max_turns": 30, "environment": {"source": ..., "sha256": ...},
+                    "image": <grader image spec, optional>, "user_simulator": {"template": <asset>, "stop": "###STOP###"}}
+
+Each episode starts a fresh sandbox container (no network, read-only root, all capabilities dropped except
+changing to the unprivileged tool uid) running ``tool_server.py`` with the environment script. The model is offered
+the environment's tools; every call it makes is executed there and the result returned as a tool turn. When the
+model answers in text, a ``user_simulator`` model role (if configured) plays the user's next turn from its hidden
+instruction (``reference.user_instruction``) until it says the stop word; otherwise the text is the final answer.
+The episode keeps a trace (call names, argument hashes, ok / error), the final environment state and the final text.
+
+Graders that use it: ``calls`` (the calls made against ``reference.expected_calls``) and ``env-state`` (the final
+state against ``reference.expected_state``); any text grader can grade the final answer as well.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import time
+
+from ..benchmarks.base import TRUNCATED, sha
+from ..core.models import TaskSpec
+
+DEFAULT_STOP = "###STOP###"
+
+
+class Sandbox:
+    """One episode's tool server: a container plus a long-lived ``docker exec -i`` process speaking JSON lines."""
+
+    def __init__(self, image: str, script: str, task: dict, name: str, docker: str = "docker", timeout: int = 120):
+        self.name, self.docker, self.timeout = name, docker, timeout
+        self.proc = None
+        self._buf = bytearray()
+        subprocess.run([docker, "run", "-d", "--name", name, "--network", "none", "--read-only",
+                        "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--cap-drop=ALL", "--cap-add=SETUID",
+                        "--cap-add=SETGID", "--security-opt=no-new-privileges", "--pids-limit", "128",
+                        "--memory", "1g", "--cpus", "1", "--entrypoint", "sleep", image, "infinity"],
+                       check=True, capture_output=True, timeout=120)
+        try:
+            self.proc = subprocess.Popen([docker, "exec", "-i", name, "python", "/opt/tool_server.py"],
+                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+            self._send({"script": script, "task": task})
+            if not self._read().get("ready"):
+                raise RuntimeError("tool server did not start")
+        except BaseException:
+            self.close()
+            raise
+
+    def _send(self, message: dict) -> None:
+        payload = json.dumps(message) + "\n"
+        try:
+            self.proc.stdin.write(payload.encode("utf-8"))
+        except TypeError:
+            self.proc.stdin.write(payload)
+        self.proc.stdin.flush()
+
+    def _read(self) -> dict:
+        import os
+        import select
+        import time as _time
+        stdout = self.proc.stdout
+        line = ""
+        use_fd = False
+        if hasattr(stdout, "fileno"):
+            try:
+                fd = stdout.fileno()
+                use_fd = True
+            except (OSError, ValueError):
+                use_fd = False
+        if not use_fd:
+            raw = stdout.readline()
+            line = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else (raw or "")
+        else:
+            deadline = _time.monotonic() + self.timeout
+            while True:
+                nl = self._buf.find(b"\n")
+                if nl != -1:
+                    raw = bytes(self._buf[:nl + 1])
+                    del self._buf[:nl + 1]
+                    line = raw.decode("utf-8", "replace")
+                    break
+                rem = deadline - _time.monotonic()
+                if rem <= 0:
+                    raise TimeoutError(f"tool server {self.name} timed out after {self.timeout}s")
+                ready, _, _ = select.select([fd], [], [], rem)
+                if not ready:
+                    raise TimeoutError(f"tool server {self.name} timed out after {self.timeout}s")
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    if self._buf:
+                        raw = bytes(self._buf)
+                        self._buf.clear()
+                        line = raw.decode("utf-8", "replace")
+                    break
+                self._buf.extend(chunk)
+        if not line:
+            err_raw = self.proc.stderr.read() if self.proc.stderr else b""
+            err_txt = err_raw.decode("utf-8", "replace") if isinstance(err_raw, (bytes, bytearray)) else (err_raw or "")
+            raise RuntimeError("tool server stopped: " + err_txt[-300:])
+        return json.loads(line)
+
+    def request(self, message: dict) -> dict:
+        self._send(message)
+        return self._read()
+
+    def close(self) -> None:
+        if self.proc is not None:
+            try:
+                if self.proc.stdin:
+                    self.proc.stdin.close()
+                self.proc.wait(timeout=10)
+            except (OSError, subprocess.TimeoutExpired):
+                self.proc.kill()
+                self.proc.wait(timeout=5)
+            finally:
+                for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
+                    if stream and not stream.closed:
+                        try:
+                            stream.close()
+                        except OSError:
+                            pass
+        subprocess.run([self.docker, "rm", "-f", self.name], capture_output=True, timeout=60)
+
+
+def simulate_user(ctx, instruction: str, template: str, messages: list[dict], max_tokens: int):
+    """The next user turn from the ``user_simulator`` role, or None when it has no model configured."""
+    handle = ctx.role("user_simulator")
+    flipped = [{"role": "system", "content": template.format(instruction=instruction)}]
+    for m in messages:
+        if m["role"] == "user":
+            flipped.append({"role": "assistant", "content": m["content"]})
+        elif m["role"] == "assistant" and m.get("content"):
+            flipped.append({"role": "user", "content": m["content"]})
+    return handle.adapter.chat(flipped, TaskSpec(prompt_template="{question}", max_output_tokens=max_tokens))
+
+
+def episode(ctx, model, spec, sandbox: Sandbox, messages: list[dict], interaction: dict, reference: dict,
+            user_template: str | None) -> dict:
+    """Run the conversation; returns trace, final text, transcript hash, usage and status."""
+    from ..adapters.models.api import ModelError
+    tools = sandbox.request({"op": "tools"})["tools"]
+    max_turns, stop = int(interaction.get("max_turns", 30)), interaction.get("user_simulator", {}).get("stop", DEFAULT_STOP)
+    trace, usage, final, status, finish = [], {}, "", "max_turns", None
+    for turn in range(max_turns):
+        try:
+            response = model.adapter.chat(messages, spec, tools)
+        except ModelError as error:
+            status = "model_error" if not trace else "model_error_mid_episode"
+            trace.append({"turn": turn, "status": error.status})
+            break
+        for key, value in (response.usage or {}).items():
+            if isinstance(value, int):
+                usage[key] = usage.get(key, 0) + value
+        finish = response.finish_reason
+        if response.tool_calls:
+            messages.append({"role": "assistant", "content": response.text,
+                             "tool_calls": [{"id": c["id"], "name": c["name"], "arguments": c["raw_arguments"]}
+                                            for c in response.tool_calls]})
+            for call in response.tool_calls:
+                if call["arguments"] is None:
+                    result = {"ok": False, "error": "arguments are not a JSON object"}
+                else:
+                    result = sandbox.request({"op": "call", "name": call["name"], "arguments": call["arguments"]})
+                trace.append({"turn": turn, "name": call["name"], "arguments": call["arguments"],
+                              "arguments_sha256": sha(call["raw_arguments"]), "ok": result.get("ok", False)})
+                messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"],
+                                 "content": result.get("result") if result.get("ok") else "ERROR: " + result.get("error", "")})
+            continue
+        messages.append({"role": "assistant", "content": response.text})
+        final = response.text
+        if response.finish_reason in TRUNCATED:
+            status = "truncated"
+            break
+        if user_template is None:
+            status = "answered"
+            break
+        try:
+            user = simulate_user(ctx, reference["user_instruction"], user_template, messages, spec.max_output_tokens)
+        except ModelError as error:
+            status = "model_error_mid_episode"
+            trace.append({"turn": turn, "role": "user_simulator", "status": error.status})
+            break
+        if stop in user.text:
+            status = "user_stopped"
+            break
+        messages.append({"role": "user", "content": user.text})
+    state = sandbox.request({"op": "state"})["state"]
+    return {"trace": trace, "final_text": final, "state": state, "status": status, "finish_reason": finish,
+            "usage": usage, "turns": len([m for m in messages if m["role"] == "assistant"]),
+            "transcript_sha256": sha(json.dumps(messages, sort_keys=True, default=str))}
+
+
+def replay(sandbox: Sandbox, calls: list[dict]) -> dict:
+    """Controls: run a fixed call sequence (a reference solution, or nothing) with no model."""
+    trace = []
+    for call in calls:
+        result = sandbox.request({"op": "call", "name": call["name"], "arguments": call["arguments"]})
+        trace.append({"name": call["name"], "arguments": call["arguments"], "ok": result.get("ok", False)})
+    return {"trace": trace, "final_text": calls[-1].get("final_text", "") if calls else "",
+            "state": sandbox.request({"op": "state"})["state"], "status": "replayed"}
+
+
+def _value_ok(value, allowed) -> bool:
+    options = allowed if isinstance(allowed, list) else [allowed]
+    return any(value == option or (isinstance(option, str) and isinstance(value, str)
+                                   and value.strip().lower() == option.strip().lower()) for option in options)
+
+
+def grade_calls(trace: list[dict], reference: dict, options: dict) -> dict:
+    """Calls against ``reference.expected_calls`` ([{"name", "arguments": {arg: value | [allowed values]}}]).
+
+    Every expected call must be matched by a distinct call with the same name whose arguments take an allowed value
+    (an argument whose allowed list contains ``null`` may be omitted); extra arguments fail unless
+    ``allow_extra_arguments``. ``order``: ``any`` (default) or ``strict``. Extra calls fail unless ``allow_extra_calls``.
+    """
+    made = [c for c in trace if "name" in c and c.get("arguments") is not None]
+    expected = reference["expected_calls"]
+
+    def matches(call, want):
+        if call["name"] != want["name"]:
+            return False
+        args, spec = call["arguments"], want.get("arguments", {})
+        for key, allowed in spec.items():
+            if key not in args:
+                if not (isinstance(allowed, list) and None in allowed):
+                    return False
+            elif not _value_ok(args[key], allowed):
+                return False
+        return options.get("allow_extra_arguments") or set(args) <= set(spec)
+
+    used, matched = set(), 0
+    for i, want in enumerate(expected):
+        pool = range(len(made)) if options.get("order", "any") == "any" else range(max(used, default=-1) + 1, len(made))
+        hit = next((j for j in pool if j not in used and matches(made[j], want)), None)
+        if hit is None:
+            return {"passed": False, "calls_matched": matched, "calls_expected": len(expected), "calls_made": len(made)}
+        used.add(hit)
+        matched += 1
+    extra = len(made) - len(used)
+    return {"passed": extra == 0 or bool(options.get("allow_extra_calls")), "calls_matched": matched,
+            "calls_expected": len(expected), "calls_made": len(made)}
+
+
+def _at(value, path: str):
+    for part in path.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    return value
+
+
+def grade_state(state, reference: dict, options: dict) -> dict:
+    """The final environment state against ``reference.expected_state`` (or its ``expected_state_sha256``), or, with
+    ``score_key`` (a dotted path into the state, e.g. ``game.score`` for an environment that scores itself), the
+    number there as ``score``, passed when it reaches ``pass_score``."""
+    blob = json.dumps(state, sort_keys=True, default=str)
+    if options.get("score_key"):
+        value = state
+        for part in options["score_key"].split("."):
+            value = value[part]
+        score = float(value)
+        return {"passed": score >= float(options["pass_score"]), "score": score, "state_sha256": sha(blob)}
+    if "expected_state_sha256" in reference:
+        return {"passed": sha(blob) == reference["expected_state_sha256"], "state_sha256": sha(blob)}
+    want = reference["expected_state"]
+    keys = options.get("keys")
+    if keys:
+        # Dotted paths (``tickets.closed``); a path the expected state lacks would compare None with None.
+        missing = [k for k in keys if _at(want, k) is None]
+        if missing:
+            raise ValueError(f"env-state keys {missing} are not in reference.expected_state")
+        return {"passed": all(_at(state, k) == _at(want, k) for k in keys), "state_sha256": sha(blob)}
+    return {"passed": state == want, "state_sha256": sha(blob)}

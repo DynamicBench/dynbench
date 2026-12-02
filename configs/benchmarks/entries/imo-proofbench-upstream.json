@@ -1,0 +1,92 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "imo-proofbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/imo-proofbench-upstream/source.json",
+    "tasks": "benchmarks/imo-proofbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/superhuman/9b620a92886b3a7655b30ddcfe36e725e9596509/imobench/proofbench_v2.csv",
+          "sha256": "aa8b813dbd4068137e3d165e5da228f6e0e1cc85a91c37883e1791b954e43af0"
+        }
+      },
+      "inputs": {
+        "template": "IMO-ProofBench Problem `{problem_id}` ({category}, {level})\n\n{question}\n\nWrite a complete, rigorous mathematical proof.",
+        "fields": {
+          "problem_id": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "Problem ID"
+          },
+          "category": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "Category"
+          },
+          "level": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "Level"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "Problem",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "math",
+      "proof",
+      "olympiad",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "IMO proof grading judge against official solution"
+      }
+    }
+  },
+  "upstream": {
+    "family": "imo-proofbench",
+    "location": "git+https://github.com/google-deepmind/superhuman",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

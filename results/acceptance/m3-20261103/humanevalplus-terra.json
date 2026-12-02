@@ -1,0 +1,314 @@
+{
+  "benchmarks": [
+    {
+      "benchmark_id": "humanevalplus-upstream",
+      "grader": "docker/python-code-grader-numpy/v1",
+      "provenance": "upstream",
+      "task_kind": "code-numpy"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "real_model",
+  "generated_at": "2026-11-03T03:12:45+0800",
+  "judge": {
+    "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+    "model_config_id": "terra",
+    "requested_model": "gpt-6.1-terra"
+  },
+  "limit_per_benchmark": null,
+  "max_output_tokens": 8192,
+  "models": [
+    {
+      "calls": 5,
+      "failed": 1,
+      "failed_truncated": 0,
+      "judge_usage_totals": {},
+      "model": {
+        "capabilities": [
+          "text",
+          "image"
+        ],
+        "config_id": "terra",
+        "declared_revision": "unknown",
+        "family": "gpt",
+        "identity_status": "unverified",
+        "requested_model": "gpt-6.1-terra"
+      },
+      "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+      "model_config_id": "terra",
+      "passed": 4,
+      "per_benchmark": {
+        "humanevalplus-upstream": {
+          "calls": 5,
+          "failed": 1,
+          "failed_truncated": 0,
+          "judge_usage_totals": {},
+          "passed": 4,
+          "provenance": "upstream",
+          "returned_models": [
+            "gpt-6.1-terra"
+          ],
+          "scored": 5,
+          "served_models": [
+            "gpt-6.1-terra"
+          ],
+          "task_kind": "code-numpy",
+          "truncated": 0,
+          "unscored": 0,
+          "usage_totals": {
+            "input_tokens": 510,
+            "output_tokens": 1035,
+            "reasoning_tokens": 450
+          }
+        }
+      },
+      "reference_in_model_input": false,
+      "requested_model": "gpt-6.1-terra",
+      "results": [
+        {
+          "benchmark_id": "humanevalplus-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "docker/python-code-grader-numpy/v1",
+          "grading": {
+            "failed_tests": [
+              "official_test_failed"
+            ],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader-numpy@sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_digest": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_id": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_source": "local-build-lock",
+            "grader_network": "none",
+            "grader_status": "completed",
+            "passed": false,
+            "tests_run": 1
+          },
+          "http_requests": 1,
+          "latency_s": 6.27,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": false,
+          "prompt_sha256": "71841e414f0c2571128f414bcd7f29e7a41440a4d28a8280787da3dae95e2971",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "3996609b2009f823f01761ca9deb59460223c34afc1eac1b29211b5a8b7e6ef2",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "d32357cf319e50e9c8d8dab5ea876c72b0fd321b",
+          "status": "model_response",
+          "submission_sha256": "f58cb70c9e6f9040b16a4f03386a1510de5b49143561a987065b83733b16cec7",
+          "task_id": "humanevalplus:HumanEval/5",
+          "task_kind": "code-numpy",
+          "task_protocol_hash": "98bca3ba2066849c1a457edbc57679d5358e009fdca8fddc2a96627d6305f0f4",
+          "tasks_file_sha256": "2e5991906bae8d30e511ec6573117d515d41360b340773f985cfb0e07b556f3a",
+          "usage": {
+            "input_tokens": 113,
+            "output_tokens": 130,
+            "reasoning_tokens": 41
+          }
+        },
+        {
+          "benchmark_id": "humanevalplus-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "docker/python-code-grader-numpy/v1",
+          "grading": {
+            "failed_tests": [],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader-numpy@sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_digest": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_id": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_source": "local-build-lock",
+            "grader_network": "none",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 1
+          },
+          "http_requests": 1,
+          "latency_s": 9.89,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "ee60f614949745bed697c7915fc86c026e7c9c93b65b735721299525ebe314e1",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "10409d5bed19273f646f7452802fd0776609595653f8b0edb4e8c775a04b34e4",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "d32357cf319e50e9c8d8dab5ea876c72b0fd321b",
+          "status": "model_response",
+          "submission_sha256": "93ec3a713fc5a895175b10901c69e62ea5bc1d961cb1839c362fd963e714539f",
+          "task_id": "humanevalplus:HumanEval/6",
+          "task_kind": "code-numpy",
+          "task_protocol_hash": "98bca3ba2066849c1a457edbc57679d5358e009fdca8fddc2a96627d6305f0f4",
+          "tasks_file_sha256": "2e5991906bae8d30e511ec6573117d515d41360b340773f985cfb0e07b556f3a",
+          "usage": {
+            "input_tokens": 125,
+            "output_tokens": 237,
+            "reasoning_tokens": 99
+          }
+        },
+        {
+          "benchmark_id": "humanevalplus-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "docker/python-code-grader-numpy/v1",
+          "grading": {
+            "failed_tests": [],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader-numpy@sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_digest": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_id": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_source": "local-build-lock",
+            "grader_network": "none",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 1
+          },
+          "http_requests": 1,
+          "latency_s": 4.05,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "12d63aeb47ad83a0382102b196de2f076d782d02799dd1bd43d35496475e7eb1",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "b52e509d3b534dd8b4d667a57fdee94f128da6187ad4843abff77ee178c84bdd",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "d32357cf319e50e9c8d8dab5ea876c72b0fd321b",
+          "status": "model_response",
+          "submission_sha256": "0b32a2102281c140f23b4a7312df072a93d5c4333f084c7ec0f151df30f6cfce",
+          "task_id": "humanevalplus:HumanEval/15",
+          "task_kind": "code-numpy",
+          "task_protocol_hash": "98bca3ba2066849c1a457edbc57679d5358e009fdca8fddc2a96627d6305f0f4",
+          "tasks_file_sha256": "2e5991906bae8d30e511ec6573117d515d41360b340773f985cfb0e07b556f3a",
+          "usage": {
+            "input_tokens": 84,
+            "output_tokens": 54
+          }
+        },
+        {
+          "benchmark_id": "humanevalplus-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "docker/python-code-grader-numpy/v1",
+          "grading": {
+            "failed_tests": [],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader-numpy@sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_digest": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_id": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_source": "local-build-lock",
+            "grader_network": "none",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 1
+          },
+          "http_requests": 1,
+          "latency_s": 8.8,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "f909b80615ba9179fe7200007d6f6ea97349134f54c898ee2fad7cc99c4fbdfb",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "aca565d52af8b68236567f3dd06fbc16dacea709a3bb9a5eac8cbff0d69df6fc",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "d32357cf319e50e9c8d8dab5ea876c72b0fd321b",
+          "status": "model_response",
+          "submission_sha256": "a4e31cca3cf442169afa91c97f4bd004641af704438cf5d51d46b703deab49bb",
+          "task_id": "humanevalplus:HumanEval/19",
+          "task_kind": "code-numpy",
+          "task_protocol_hash": "98bca3ba2066849c1a457edbc57679d5358e009fdca8fddc2a96627d6305f0f4",
+          "tasks_file_sha256": "2e5991906bae8d30e511ec6573117d515d41360b340773f985cfb0e07b556f3a",
+          "usage": {
+            "input_tokens": 120,
+            "output_tokens": 260,
+            "reasoning_tokens": 58
+          }
+        },
+        {
+          "benchmark_id": "humanevalplus-upstream",
+          "extraction_status": "ok",
+          "finish_reason": "stop",
+          "grader": "docker/python-code-grader-numpy/v1",
+          "grading": {
+            "failed_tests": [],
+            "grader_executed_in_docker": true,
+            "grader_exit_code": 0,
+            "grader_image": "dynbench/python-code-grader-numpy@sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_digest": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_id": "sha256:dd2fbdce5445507048c51655c225d972291911db96e392b3698a91e9f11b11c8",
+            "grader_image_source": "local-build-lock",
+            "grader_network": "none",
+            "grader_status": "completed",
+            "passed": true,
+            "tests_run": 1
+          },
+          "http_requests": 1,
+          "latency_s": 14.28,
+          "max_output_tokens": 8192,
+          "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "model_config_id": "terra",
+          "output_truncated": false,
+          "passed": true,
+          "prompt_sha256": "e6599ac79ef872abcc9e8f731ad99af5e30592eb1b572f3e66c690102193ee79",
+          "provenance": "upstream",
+          "reference_in_model_input": false,
+          "requested_model": "gpt-6.1-terra",
+          "response_sha256": "763c2483963b303748a2477eb6bed49235d4887ae27ffb37522b0f77c693d243",
+          "returned_model": "gpt-6.1-terra",
+          "served_model": "gpt-6.1-terra",
+          "source_revision": "d32357cf319e50e9c8d8dab5ea876c72b0fd321b",
+          "status": "model_response",
+          "submission_sha256": "5679fa2b0508c2481c403415c0620f160a9623415e649265e9fb3e7996c322f9",
+          "task_id": "humanevalplus:HumanEval/24",
+          "task_kind": "code-numpy",
+          "task_protocol_hash": "98bca3ba2066849c1a457edbc57679d5358e009fdca8fddc2a96627d6305f0f4",
+          "tasks_file_sha256": "2e5991906bae8d30e511ec6573117d515d41360b340773f985cfb0e07b556f3a",
+          "usage": {
+            "input_tokens": 68,
+            "output_tokens": 354,
+            "reasoning_tokens": 252
+          }
+        }
+      ],
+      "returned_models": [
+        "gpt-6.1-terra"
+      ],
+      "scored": 5,
+      "served_models": [
+        "gpt-6.1-terra"
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 510,
+        "output_tokens": 1035,
+        "reasoning_tokens": 450
+      }
+    }
+  ],
+  "note": "prompts, raw responses, extracted answers and credentials are not stored; hashes only",
+  "run_stamp": "20261103T031145",
+  "schema": "dynbench-run/v1"
+}

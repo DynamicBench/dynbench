@@ -1,0 +1,72 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "fleurs-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/fleurs-upstream/source.json",
+    "tasks": "benchmarks/fleurs-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/google/fleurs@168de341b3db6859a9bac1c50a2ef5e3b47647e0/en_us/validation/0000.parquet",
+          "sha256": "7c3eeb11a9597bd52cdc1b0d637e85389fe094cfd8763913e7bf4fdf7a853959",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "Transcribe the spoken {language} audio verbatim in lowercase without punctuation.\n\nReply with the transcription on the last line in the format:\nFINAL: <transcription>",
+        "fields": {
+          "language": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "language",
+            "sha256": "payload.language_sha256"
+          }
+        },
+        "audio": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "audio",
+            "sha256": "payload.audio_sha256"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "similarity",
+        "threshold": 0.85
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "audio",
+      "asr"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "audio"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "fleurs",
+    "location": "hf://datasets/google/fleurs",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

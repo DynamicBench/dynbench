@@ -1,0 +1,13 @@
+[Unit]
+Description=GNOME on Xorg for user (stands in for GDM autologin)
+After=xorg-dummy.service dbus.service user@1000.service
+Requires=xorg-dummy.service user@1000.service
+[Service]
+User=user
+PAMName=login
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=DISPLAY=:0 XDG_SESSION_TYPE=x11 XDG_SESSION_CLASS=user XDG_CURRENT_DESKTOP=ubuntu:GNOME GNOME_SHELL_SESSION_MODE=ubuntu XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/bin/sh -c 'pulseaudio --start --exit-idle-time=-1; exec gnome-session --session=ubuntu'
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

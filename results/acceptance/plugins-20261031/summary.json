@@ -1,0 +1,775 @@
+{
+  "controls": {
+    "gsm8k-mini|no-model": {
+      "benchmark_id": "gsm8k-mini",
+      "by_control": [
+        "gold_answer",
+        "no_final_line",
+        "wrong_answer"
+      ],
+      "controls": 3,
+      "judge": null,
+      "ok": 3,
+      "report": "default-controls.json",
+      "task_kind": "math"
+    },
+    "gsm8k-upstream|no-model": {
+      "benchmark_id": "gsm8k-upstream",
+      "by_control": [
+        "gold_answer",
+        "no_final_line",
+        "wrong_answer"
+      ],
+      "controls": 3,
+      "judge": null,
+      "ok": 3,
+      "report": "default-controls.json",
+      "task_kind": "math"
+    },
+    "humaneval-mini|no-model": {
+      "benchmark_id": "humaneval-mini",
+      "by_control": [
+        "empty",
+        "wrong_logic"
+      ],
+      "controls": 2,
+      "judge": null,
+      "ok": 2,
+      "report": "default-controls.json",
+      "task_kind": "code"
+    },
+    "humaneval|no-model": {
+      "benchmark_id": "humaneval",
+      "by_control": [
+        "empty",
+        "wrong_logic"
+      ],
+      "controls": 2,
+      "judge": null,
+      "ok": 2,
+      "report": "default-controls.json",
+      "task_kind": "code"
+    },
+    "macos-ported|no-model": {
+      "benchmark_id": "macos-ported",
+      "by_control": [
+        "negative_control",
+        "oracle"
+      ],
+      "controls": 2,
+      "judge": null,
+      "ok": 2,
+      "report": "macos-controls.json",
+      "task_kind": "desktop"
+    },
+    "mbpp-mini|no-model": {
+      "benchmark_id": "mbpp-mini",
+      "by_control": [
+        "empty",
+        "wrong_logic"
+      ],
+      "controls": 2,
+      "judge": null,
+      "ok": 2,
+      "report": "default-controls.json",
+      "task_kind": "code"
+    },
+    "mbpp-upstream|no-model": {
+      "benchmark_id": "mbpp-upstream",
+      "by_control": [
+        "empty",
+        "wrong_logic"
+      ],
+      "controls": 2,
+      "judge": null,
+      "ok": 2,
+      "report": "default-controls.json",
+      "task_kind": "code"
+    },
+    "mmlu_pro-upstream|no-model": {
+      "benchmark_id": "mmlu_pro-upstream",
+      "by_control": [
+        "gold_answer",
+        "no_final_line",
+        "wrong_answer"
+      ],
+      "controls": 3,
+      "judge": null,
+      "ok": 3,
+      "report": "default-controls.json",
+      "task_kind": "mcq"
+    },
+    "mmlu_pro|no-model": {
+      "benchmark_id": "mmlu_pro",
+      "by_control": [
+        "gold_answer",
+        "no_final_line",
+        "wrong_answer"
+      ],
+      "controls": 3,
+      "judge": null,
+      "ok": 3,
+      "report": "default-controls.json",
+      "task_kind": "mcq"
+    },
+    "simpleqa-upstream|deepseek-flash": {
+      "benchmark_id": "simpleqa-upstream",
+      "by_control": [
+        "gold_answer",
+        "other_task_gold",
+        "refusal"
+      ],
+      "controls": 6,
+      "judge": {
+        "model_config_fingerprint": "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621",
+        "model_config_id": "deepseek-flash",
+        "requested_model": "deepseek-flash"
+      },
+      "ok": 6,
+      "report": "judge-controls.json",
+      "task_kind": "judge-qa"
+    },
+    "simpleqa-upstream|deepseek-pro": {
+      "benchmark_id": "simpleqa-upstream",
+      "by_control": [
+        "gold_answer",
+        "other_task_gold",
+        "refusal"
+      ],
+      "controls": 6,
+      "judge": {
+        "model_config_fingerprint": "706db3d1796b92c048d8527444383735f9647a093b747acc728f60fb03f18923",
+        "model_config_id": "deepseek-pro",
+        "requested_model": "deepseek-v4-pro"
+      },
+      "ok": 6,
+      "report": "judge-controls-pro.json",
+      "task_kind": "judge-qa"
+    },
+    "terminal-bench-upstream|no-model": {
+      "benchmark_id": "terminal-bench-upstream",
+      "by_control": [
+        "no_op",
+        "oracle"
+      ],
+      "controls": 14,
+      "judge": null,
+      "ok": 14,
+      "report": "terminal-controls.json",
+      "task_kind": "terminal"
+    }
+  },
+  "generated_at": "2026-10-31T03:34:20+0800",
+  "note": "real_model rows come from paid API calls; controls are model-free grader checks (judge controls do call the judge model). Small n: not a leaderboard score.",
+  "real_model": {
+    "gsm8k-mini|deepseek-flash": {
+      "benchmark_id": "gsm8k-mini",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 0,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "authored-fixture",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "math",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "gsm8k-mini-001",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "gsm8k-mini-002",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 137,
+        "output_tokens": 158,
+        "reasoning_tokens": 146
+      }
+    },
+    "gsm8k-upstream|deepseek-flash": {
+      "benchmark_id": "gsm8k-upstream",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 0,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "math",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "gsm8k:test:0",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "gsm8k:test:1",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 184,
+        "output_tokens": 187,
+        "reasoning_tokens": 175
+      }
+    },
+    "humaneval-mini|deepseek-flash": {
+      "benchmark_id": "humaneval-mini",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 2,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "authored-fixture",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "code",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "humaneval-mini-001",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "humaneval-mini-002",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 116,
+        "output_tokens": 184,
+        "reasoning_tokens": 146
+      }
+    },
+    "humaneval|deepseek-flash": {
+      "benchmark_id": "humaneval",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 2,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "code",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "HumanEval/0",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "HumanEval/1",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 327,
+        "output_tokens": 960,
+        "reasoning_tokens": 674
+      }
+    },
+    "macos-ported|deepseek-flash": {
+      "benchmark_id": "macos-ported",
+      "calls": 1,
+      "failed": 1,
+      "graded_in_docker": 0,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 3000,
+      "passed": 0,
+      "provenance": "ported",
+      "reference_in_model_input": false,
+      "report": "macos-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 1,
+      "task_kind": "desktop",
+      "tasks": [
+        {
+          "agent_steps": 15,
+          "passed": false,
+          "status": "agent_episode",
+          "task_id": "macos-textedit-draft-001",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "input_tokens": 16784,
+        "output_tokens": 2397,
+        "reasoning_tokens": 1864
+      }
+    },
+    "mbpp-mini|deepseek-flash": {
+      "benchmark_id": "mbpp-mini",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 2,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "authored-fixture",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "code",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mbpp-mini-001",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mbpp-mini-002",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 114,
+        "output_tokens": 112,
+        "reasoning_tokens": 80
+      }
+    },
+    "mbpp-upstream|deepseek-flash": {
+      "benchmark_id": "mbpp-upstream",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 2,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "code",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mbpp:sanitized:11",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mbpp:sanitized:12",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 140,
+        "output_tokens": 1151,
+        "reasoning_tokens": 1039
+      }
+    },
+    "mmlu_pro-upstream|deepseek-flash": {
+      "benchmark_id": "mmlu_pro-upstream",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 0,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "mcq",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmlu_pro:test:2848",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmlu_pro:test:167",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 128,
+        "input_tokens": 434,
+        "output_tokens": 494,
+        "reasoning_tokens": 372
+      }
+    },
+    "mmlu_pro|deepseek-flash": {
+      "benchmark_id": "mmlu_pro",
+      "calls": 2,
+      "failed": 0,
+      "graded_in_docker": 0,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 2,
+      "provenance": "authored-fixture",
+      "reference_in_model_input": false,
+      "report": "default-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 2,
+      "task_kind": "mcq",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmlu-pro-mini-001",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "mmlu-pro-mini-002",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 149,
+        "output_tokens": 58,
+        "reasoning_tokens": 48
+      }
+    },
+    "simpleqa-upstream|deepseek-flash": {
+      "benchmark_id": "simpleqa-upstream",
+      "calls": 10,
+      "failed": 6,
+      "graded_in_docker": 0,
+      "judge": {
+        "model_config_fingerprint": "706db3d1796b92c048d8527444383735f9647a093b747acc728f60fb03f18923",
+        "model_config_id": "deepseek-pro",
+        "requested_model": "deepseek-v4-pro"
+      },
+      "judge_usage_totals": {
+        "cached_input_tokens": 13056,
+        "input_tokens": 15215,
+        "output_tokens": 946,
+        "reasoning_tokens": 926
+      },
+      "max_output_tokens": 4096,
+      "passed": 4,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "simpleqa-deepseek-flash-judge-pro.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 10,
+      "task_kind": "judge-qa",
+      "tasks": [
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:204",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:260",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:712",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:839",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:912",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:1143",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:1828",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:2006",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": true,
+          "status": "model_response",
+          "task_id": "simpleqa:2253",
+          "truncated": false,
+          "verdict": "CORRECT"
+        },
+        {
+          "agent_steps": null,
+          "passed": false,
+          "status": "model_response",
+          "task_id": "simpleqa:3456",
+          "truncated": false,
+          "verdict": "INCORRECT"
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 0,
+        "input_tokens": 499,
+        "output_tokens": 13316,
+        "reasoning_tokens": 12915
+      }
+    },
+    "terminal-bench-upstream|deepseek-flash": {
+      "benchmark_id": "terminal-bench-upstream",
+      "calls": 7,
+      "failed": 0,
+      "graded_in_docker": 7,
+      "judge": null,
+      "judge_usage_totals": {},
+      "max_output_tokens": 4096,
+      "passed": 7,
+      "provenance": "upstream",
+      "reference_in_model_input": false,
+      "report": "terminal-deepseek-flash.json",
+      "requested_model": "deepseek-flash",
+      "returned_models": [
+        "deepseek-flash"
+      ],
+      "scored": 7,
+      "task_kind": "terminal",
+      "tasks": [
+        {
+          "agent_steps": 2,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:hello-world",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 4,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:fix-permissions",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 4,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:log-summary",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 6,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:analyze-access-logs",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 11,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:processing-pipeline",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 2,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:countdown-game",
+          "truncated": false,
+          "verdict": null
+        },
+        {
+          "agent_steps": 4,
+          "passed": true,
+          "status": "agent_episode",
+          "task_id": "terminal-bench:heterogeneous-dates",
+          "truncated": false,
+          "verdict": null
+        }
+      ],
+      "truncated": 0,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 20736,
+        "input_tokens": 30470,
+        "output_tokens": 3533,
+        "reasoning_tokens": 1364
+      }
+    }
+  },
+  "schema": "dynbench-bench-summary/v1",
+  "totals": {
+    "controls": 48,
+    "controls_ok": 48,
+    "real_model_calls": 34,
+    "real_model_failed": 7,
+    "real_model_passed": 27,
+    "real_model_unscored": 0,
+    "reference_in_model_input": false
+  }
+}

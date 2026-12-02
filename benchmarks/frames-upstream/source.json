@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "frames-upstream",
+  "location": "hf://datasets/google/frames-benchmark",
+  "revision": "58d9fb6330f3ab1316d1eca12e5e8ef23dcc22ef",
+  "license": "Apache-2.0",
+  "asset_file": "test.tsv",
+  "asset_sha256": "4255093c93b595b5b04c7c8dde290b48ec87d72ca0fb0b760d9dd02740d669ff",
+  "tasks_count": 1,
+  "tasks_sha256": "4c1cea1f68255206d748caf5e8bb65c6cfda090749110b50f17869554d2eacb7",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "ifeval-upstream",
+    "task_kind": "instruction-following",
+    "provenance": "upstream",
+    "source": "benchmarks/ifeval-upstream/source.json",
+    "tasks": "benchmarks/ifeval-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "textout",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "ifeval",
+    "location": "hf://datasets/google/IFEval",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

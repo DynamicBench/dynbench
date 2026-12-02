@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "paperbench-upstream",
+  "location": "git+https://github.com/openai/preparedness",
+  "revision": "b78dab1da774a6456b1ed9c48c9ff194ee3ff36d",
+  "license": "MIT",
+  "asset_file": "project/paperbench/data/papers/adaptive-pruning/paper.md",
+  "asset_sha256": "ab75e6e9238f2a06e33354f35c110111f6737675f2b4be6ca4fd2de373fd28ff",
+  "tasks_count": 1,
+  "tasks_sha256": "a2ce7fa1297516a058ea15a7cd6c93a7af348318929f806cb9a04089ba9d53e0",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

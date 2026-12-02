@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "livecvebench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/livecvebench-upstream/source.json",
+    "tasks": "benchmarks/livecvebench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "task_yaml": {
+          "source": "https://raw.githubusercontent.com/livecvebench/CVE-Factory/f5e32600fa4648ab7a86f33e230054e886ac93cc/cve_tasks/trainset-2/cve-2024-0241/task.yaml",
+          "sha256": "8cb97691c4bc0d9f7ebc52f9cc7ba90a1a568d472bca51d5591b2e99123ce9fa",
+          "format": "text"
+        },
+        "solution": {
+          "source": "https://raw.githubusercontent.com/livecvebench/CVE-Factory/f5e32600fa4648ab7a86f33e230054e886ac93cc/cve_tasks/trainset-2/cve-2024-0241/solution.sh",
+          "sha256": "c4d7bb433becc607ea25f26eb5f309e6caa72c3ee807cc64e105dd2fd8054940",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "Analyze the CVE vulnerability report below and provide the root cause analysis and remediation fix (code patch / configuration changes) to resolve the vulnerability without breaking normal functionality.\n\n{question}",
+        "fields": {
+          "question": "asset:task_yaml"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "security",
+      "cve",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "livecvebench",
+    "location": "git+https://github.com/livecvebench/CVE-Factory",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

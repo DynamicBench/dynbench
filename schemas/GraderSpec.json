@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GraderSpec",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string"
+    },
+    "implementation": {
+      "type": "string"
+    },
+    "rubric": {
+      "type": "string"
+    },
+    "judges": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "max_output_tokens": {
+      "type": "integer"
+    },
+    "aggregation": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "implementation"
+  ],
+  "additionalProperties": false
+}

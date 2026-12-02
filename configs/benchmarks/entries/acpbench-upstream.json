@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "acpbench-upstream",
+    "task_kind": "mcq",
+    "provenance": "upstream",
+    "tasks": "benchmarks/acpbench-upstream/tasks.jsonl",
+    "source": "benchmarks/acpbench-upstream/source.json",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "planning",
+      "mcq"
+    ]
+  },
+  "upstream": {
+    "family": "ACPBench",
+    "location": "git+https://github.com/IBM/ACPBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "CDLA-Permissive-2.0"
+  }
+}

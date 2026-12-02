@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "enigmata-upstream",
+  "location": "hf://datasets/BytedTsinghua-SIA/Enigmata-Eval",
+  "revision": "987d7c855c7c77c9c41cdbc004559e88f1a66122",
+  "license": "Apache-2.0",
+  "asset_file": "FOLIO_easy.parquet",
+  "asset_sha256": "3db4a6fdf80c83244041ce8f6045277bf345463576bdb92c94bf0b673ae18e91",
+  "tasks_count": 1,
+  "tasks_sha256": "193953e548d06a0e689c1cc443e8d40eba669aab7754c3d658974b7adf3ef2c4",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

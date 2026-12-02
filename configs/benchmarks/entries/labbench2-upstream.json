@@ -1,0 +1,57 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "labbench2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/labbench2-upstream/source.json",
+    "tasks": "benchmarks/labbench2-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/EdisonScientific/labbench2@3678e7e38748477d0606407468db9cd7e2f2e667/all/train-00000-of-00001.parquet",
+          "sha256": "6da036879f84315f98528e6586cf16297ab4285d3aabcaa5ae8525ca044e76f1",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "Answer the following scientific biology question concisely.\n\nQuestion: {question}\n\nReply with the exact short answer on the last line in the format:\nFINAL: <answer>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "science",
+      "biology",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "labbench2",
+    "location": "hf://datasets/EdisonScientific/labbench2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-SA-4.0"
+  }
+}

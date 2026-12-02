@@ -1,0 +1,16 @@
+{
+  "benchmark_id": "example",
+  "revision": "demo-v1",
+  "assets": {
+    "local_path": "tasks.jsonl",
+    "sha256": "ff5ad9ff7ccc2fc6a2a65cab2468f280c6c74813f806faf83e63a67c13e22a79",
+    "dataset": "authored-demonstration",
+    "file": "tasks.jsonl",
+    "license": "authored-demonstration",
+    "split": "test"
+  },
+  "components": {
+    "data": "ff5ad9ff7ccc2fc6a2a65cab2468f280c6c74813f806faf83e63a67c13e22a79"
+  },
+  "source_status": "released"
+}

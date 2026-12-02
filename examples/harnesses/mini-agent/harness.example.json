@@ -1,0 +1,9 @@
+{
+  "schema": "dynbench-injected-harness/v1",
+  "comment": "Build with `docker build -t dynbench/mini-agent:local examples/harnesses/mini-agent`, then put its image ID below.",
+  "harness_id": "dynbench-mini-agent/0.1",
+  "image": "dynbench/mini-agent@sha256:REPLACE_WITH_IMAGE_ID",
+  "config": {"max_steps": 20, "command_timeout": 60, "max_tokens": 4096},
+  "max_seconds": 1800,
+  "credential": "gateway-key"
+}

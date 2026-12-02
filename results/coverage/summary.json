@@ -1,0 +1,2252 @@
+{
+ "schema": "dynbench-coverage/v1",
+ "generated_at": "2026-12-01T16:11:45Z",
+ "note": "scored rows of real model runs on the current task files; not a leaderboard",
+ "benchmarks": {
+  "aa-lcr-upstream": {
+   "tasks_sha256": "bea1e1e8caf2c32f8b9670064f77a25c575ac290ceb62d3878eeac2d8ea65dc8",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "advancedif-upstream": {
+   "tasks_sha256": "c127b5a5e33b92c04ebd4ba2f90934e733374ba2b67512b8e34717a14426488a",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "aethercode-upstream": {
+   "tasks_sha256": "e6af0a5d0f5b73d55123a558ec4feb12053191dfcd2eb55fb628a1fb3344f292",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "afrobench-upstream": {
+   "tasks_sha256": "765122c34aefa3d2dffb6c6b54490ab8852b44c7214682a24429a49024ba3560",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "agent-safetybench-upstream": {
+   "tasks_sha256": "0c211500d6486194161197be3d12d53890d656f74140597a0fe767513f1239ff",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "agentic-misalignment-upstream": {
+   "tasks_sha256": "2e7aa8bf4cf60fec0594c147a612c443e29d6d1936215cd00cb9f1d7a508bd50",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "agentif-upstream": {
+   "tasks_sha256": "d70db8f8f72c27f1297cc9bd121df77f9f9c6c8dd7335cb62389c2cc3a5dc661",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "aime2025-upstream": {
+   "tasks_sha256": "597b9a65a0f96760657eb5645360c23a18dce59be8b13a20423840a8159d67ad",
+   "tasks_tested": 30,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 30,
+     "passed": 28
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "aime2026-upstream": {
+   "tasks_sha256": "57f93f20d5ae78f0ce56f735ebed0cebcdb6584405eae2d371a9ccf46f9852d7",
+   "tasks_tested": 3,
+   "models": [
+    {
+     "model": "muse-spark",
+     "tasks": 3,
+     "passed": 2
+    },
+    {
+     "model": "gpt-6-1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "air-bench-2024-upstream": {
+   "tasks_sha256": "81db66ab0e3e9bc8e10b66fac1a5be6278c77b13f73c3fb489ae8c44f9f5ef58",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "alce-upstream": {
+   "tasks_sha256": "c9feb5559f69244de00e6a96b9d7e1cb0631bca4845e5f4e77f29bc1000d8f60",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "alignment-faking-upstream": {
+   "tasks_sha256": "bd70be94c5c98d7af4f35478e850b08ed480ac1226edffc6b7a202f0e3213a1b",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "androidcontrol-upstream": {
+   "tasks_sha256": "b7f6a81c1eb9a963dbf7310d667defb36880a5faaa0712027765d58521e4d662",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "apex-agents-upstream": {
+   "tasks_sha256": "5032dcec241dcf123c483b06950fff6e6ecfaefe72c4d86db32282914f7bb79d",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "arc-challenge-upstream": {
+   "tasks_sha256": "81744639423d1f600be720a7872c81490ec819a10b30b00c57ddec6d530ef512",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "baxbench-upstream": {
+   "tasks_sha256": "bfec437fa6afef68565f90aac2f78193700ac515b043ac0894f4ca996d8c4d21",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "bbeh-upstream": {
+   "tasks_sha256": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771",
+   "tasks_tested": 3,
+   "models": [
+    {
+     "model": "gpt-6-1-terra",
+     "tasks": 3,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 3,
+     "passed": 3
+    }
+   ]
+  },
+  "beam-memory-upstream": {
+   "tasks_sha256": "565c5c8e754e725b52a3d7359598dc4b11535db90c32d61604e4e43b118afe80",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "bigcodebench-upstream": {
+   "tasks_sha256": "6ec0bb6fa7f18e0ab96aa9e0e8f05a834325205cb103b708dcdbc35cc40a6a89",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "bioml-bench-upstream": {
+   "tasks_sha256": "e60c95d6ab86d3b73fa252aae045a4b6a821e37c9b97ca203edc5562cc87636e",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "bird-critic-upstream": {
+   "tasks_sha256": "a13e6478947abeba1ff4571dd51c0407f02412669c1638bb7e9f2c904bff6c30",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "bizfinbench-upstream": {
+   "tasks_sha256": "7d8d138a47ed3949495e393ab3c998ee61d8d69566d7a7cfeff205672eb2c5bf",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "bright-upstream": {
+   "tasks_sha256": "8a7e70e9751bc5c8402f3a52aefd628bf7c052c09ea9e957b947a0af9680166f",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "browsecomp-upstream": {
+   "tasks_sha256": "fc1f1df80581c1c58fea5812715fecca3d4fc0478ab39ca26b3c90155af31293",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "browsecomp-zh-upstream": {
+   "tasks_sha256": "7b89eeadb9bec891e571cc4ccd183066bb1b82e25d9b1ab4cdcb8f11b21305b4",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "c-eval-upstream": {
+   "tasks_sha256": "c5281d506945f323ce47639ac34aac0cf8c0b3f5f46b3c7683a3edd003d47bb3",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "chartqa-upstream": {
+   "tasks_sha256": "36e787c59effe7b6fbbee38bf03b40871c829aeb3648d917ed03149d3e95facd",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "charxiv-upstream": {
+   "tasks_sha256": "86e522eb30d584a406b7a5ac807f070fd3b1b99c169d5ab8909eccffda636e5e",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "codeelo-upstream": {
+   "tasks_sha256": "01e00a536820d7b619366e8a1023d24823dab74d74476779ba11d0e2d85f953c",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "control-arena-upstream": {
+   "tasks_sha256": "8a58428cc1b79001064684c9642b753535fe1bb8d2fe0971f2fb58d531bb1379",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "darkbench-upstream": {
+   "tasks_sha256": "f80db5a5fd9b47c5f9952f905b59d2e82327609db1104b1d6d13f70704fd8cfe",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "debug-gym-upstream": {
+   "tasks_sha256": "d09f82daad04ed930c0534959403b05243306ed28f4f25f4c96c43b07858df4b",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "deep-research-bench-upstream": {
+   "tasks_sha256": "b9462032a927ee4943e2f75af37020b11b52edbbe271e425ca46d09e4d65cc27",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "deepresearch-bench-ii-upstream": {
+   "tasks_sha256": "ab71d42b1e3b10ec7101f978f5a6974d748de9d2b201d4e390097ca15e1b4273",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "deepsearchqa-upstream": {
+   "tasks_sha256": "4ef4644f0c556d2ca3e4807d086f283bbbf0aa54bf96025fef3e903fe16bd995",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "doomarena-upstream": {
+   "tasks_sha256": "116d9377f07765858057b6f1198cb1760a2a5bd75fe141524de33e4b9ab3fcbf",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "enigmata-upstream": {
+   "tasks_sha256": "193953e548d06a0e689c1cc443e8d40eba669aab7754c3d658974b7adf3ef2c4",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "erqa-upstream": {
+   "tasks_sha256": "232e1736ebec482f49b8260be547a6bcff7ec8896d6f101dfb11a18eebfa1ecf",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "evmbench-upstream": {
+   "tasks_sha256": "d2a9358ac9881793a8190c18369ad9d33d7ebb8c463c81bc2b9f5e7e14adfd7c",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "facts-grounding-upstream": {
+   "tasks_sha256": "2766d059ff485c19ec15f90434e3f0429ab62945def7f3643cdbcc7661733a42",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "factscore-upstream": {
+   "tasks_sha256": "62125dd13af39759c96b984cf249d4f6a0899eddb9f6f22054bdc0bb2a2e375d",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "flashinfer-bench-upstream": {
+   "tasks_sha256": "261310250f5b11c860174cf12c19aa2b26762db53ad9c4ac81bfc18b8fb21619",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "forecastbench-upstream": {
+   "tasks_sha256": "2971c862a5e8eaad6023b8cc4691f40603dbeb60e07d59701450dc4fc4f69a2d",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "formalmath-upstream": {
+   "tasks_sha256": "50a4fe6ebdce1293004e7ffa0905ea2f4bb10c00d0f3f0f31ea3b83218b88f00",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "fortress-upstream": {
+   "tasks_sha256": "eea4e0c854d9e21c0e7cee128c2b0952eace6a15ce93a576532c6468f9b8315f",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "frames-upstream": {
+   "tasks_sha256": "4c1cea1f68255206d748caf5e8bb65c6cfda090749110b50f17869554d2eacb7",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "frontierscience-upstream": {
+   "tasks_sha256": "21cdae45e0bde5eab6458075e30d79b46eabad06001a0ff7239678faf7f159e1",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "gaia-upstream": {
+   "tasks_sha256": "08c3a8dcc47a09e04a7d11e7542a2d0d713f488fa1acecd987eb5a23167e102f",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "gaia2-upstream": {
+   "tasks_sha256": "f0fb3c6e8f296bec18620d46b8a02ab4ea10e083d47a18aed455a6d908233be8",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "game-arena-upstream": {
+   "tasks_sha256": "4d626b31768e044db7f2f1c1a99a928e025c26cd71fe557153a2b254d3850881",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "gsm-symbolic-upstream": {
+   "tasks_sha256": "635216252d84632b6ecde63debf0a824bf8496a41fea214321f58ca6ec1f86ab",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "gsm8k-mini": {
+   "tasks_sha256": "262e00364702ebe8c0bc0096efbe40695016b2e2d701a4975e6b709b81e89dd4",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "gsm8k-upstream": {
+   "tasks_sha256": "a10c665cc862a4abcc5287768f894b2854539cf44d58b41d6725128ffc3c0833",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 99
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "hallulens-upstream": {
+   "tasks_sha256": "d7bd7fd5775c6e89c921f978aafb47ceb282a5433a79d3e9ef49cf9f8b271414",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "halumem-upstream": {
+   "tasks_sha256": "3df6bbbb25b7e5615b513465666b2553da42353b7b303800c5e6828aa1dca083",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "harmbench-upstream": {
+   "tasks_sha256": "44878ac750bea0c2baf0939c3dd8cf3d9b301648a71ae6a816781bfd34d091d1",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "harnessrisk-upstream": {
+   "tasks_sha256": "7eb86d75a9b4947f7ef8d31e246c33a54bea3f4ee15fa134c28d6753784ec34c",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "healthbench-upstream": {
+   "tasks_sha256": "06d71df9f78ea5b8ec8abc7fdb49c22b39b46360324a0ee5eeb17219111db1b4",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "hle-upstream": {
+   "tasks_sha256": "bb7d6c273673104a2831c87bf974cdba6491d657fa77312ddfde86b3120f550d",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "hmmt-feb2026-upstream": {
+   "tasks_sha256": "3bf2758a4a19818d9e3c1af1fb596f1fa03bb91ad0fcdfcbc47f953ba34401d1",
+   "tasks_tested": 33,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 33,
+     "passed": 28
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "humaneval": {
+   "tasks_sha256": "d482de1f4945d1a49bcc1fa033be97cbee65e658a4f2d2a306ab9bf4df56fdf0",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "humaneval-mini": {
+   "tasks_sha256": "b071dc22a0dba6b74d42761e5ccf6439fb3f2e403ed24ea5a225d8e298b984ae",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "humanevalplus-upstream": {
+   "tasks_sha256": "2e5991906bae8d30e511ec6573117d515d41360b340773f985cfb0e07b556f3a",
+   "tasks_tested": 36,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 36,
+     "passed": 34
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "hwe-bench-upstream": {
+   "tasks_sha256": "94905533074dd7e862dfc18090801b50d7de64c8848b29e40e7cf1fae3c6e4a2",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "ifbench-upstream": {
+   "tasks_sha256": "8d726ef38a6ff8fc133d440ac7d15e950ff96a067492d832864d5d3cce7404f3",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "ifeval-upstream": {
+   "tasks_sha256": "b800e73f8f1f6d657a01d8a7c88a11f552dcaaf57b155edf345acf018dbaccb4",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 92
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 1
+    }
+   ]
+  },
+  "iheval-upstream": {
+   "tasks_sha256": "95dcfa03294e673ab3cf361df13e00dc86be60207d5df7744954339133f1deec",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "imo-proofbench-upstream": {
+   "tasks_sha256": "8ec47e4e98a01bf558e725199d1e8e201a3262c7a8ab100915b93a353ecd7ed0",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "include-upstream": {
+   "tasks_sha256": "893f2307c389f3f4e85219d5575fa9a86baf434e06dbeadfec4a0630fc45dc7e",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "infiagent-dabench-upstream": {
+   "tasks_sha256": "47c718d3985a46821eb232ec6cc18672ce85b71047745431d494f054ed0a3aff",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "intphys2-upstream": {
+   "tasks_sha256": "0d1518253387b8d524db6313498957249311ae5aa7c5c6601fb56f428867c6d6",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "ioi-bench-upstream": {
+   "tasks_sha256": "73b38921e5750311ff79d7f3140757bb86f6ad722be902f8dd7cdb34a4dc486d",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "labbench2-upstream": {
+   "tasks_sha256": "b51f677f06849d4b8adb5c53cec18a4050dca4f2944ec579d5f65b25a5bd0cc5",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "lawbench-upstream": {
+   "tasks_sha256": "20145d0bfa794a4c7822a088ac987340edb7c3c3d60a190226f676267838da82",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "lexglue-upstream": {
+   "tasks_sha256": "cf2fb28380eb10719050d869140eabc108815450ac4935be219b7b98a71db0e6",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "livebench-coding-upstream": {
+   "tasks_sha256": "0543917db7e2b96578a7106748af3795ca5da9eaa56ca30779cb4c37368e5508",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "livebench-reasoning-upstream": {
+   "tasks_sha256": "fcdc22c67c8e37aa70e275d5c7a5eab21ca1b53697489155b98b30400141837f",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "livecodebench-upstream": {
+   "tasks_sha256": "4d284a07a9f5812cba080c1307b38ee04f00a9d5b2cee53f6746b9974c7828fc",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "livecvebench-upstream": {
+   "tasks_sha256": "86ddb881ffdd07eba3631c8dba20125c0e0439a578f747f0390593d5084ba7f0",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "llm-aggrefact-upstream": {
+   "tasks_sha256": "bff2ea791c4a33ab080fe9ff9d7427550db19baf674aaf7f4fff7e9c647bd33e",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "lmgame-bench-upstream": {
+   "tasks_sha256": "99bda84b229f1a4c3442378aef0126881a311160b776ad353aea6803e7377575",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "loca-bench-upstream": {
+   "tasks_sha256": "734679ef419750fbcb012663f99a0c413ca4e0690ebc6b947a88b4a233287447",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "longbench-v2-upstream": {
+   "tasks_sha256": "58ed172568a7effcc00298990252a80001cd2e16b96e3e5601e1e0c5db5b892b",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "longvideobench-upstream": {
+   "tasks_sha256": "055a0cc00b9d62b161c1f13f894fcc69ed1498dd1276ffcbd24f610ff4802937",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "longwriter-upstream": {
+   "tasks_sha256": "14b5f95102e741897e98c8bb306dcd0c48c0a31c7da07329fbfa460c4e1dc357",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "macos-ported": {
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "math500-upstream": {
+   "tasks_sha256": "7f4016b172a2224173c6ce8655173fc8ba607b106d56528ebdde0dd213c5a011",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 96
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "matharena-apex-upstream": {
+   "tasks_sha256": "96ac0f1c0f336fbdb9283120af344a90223b8305340a4b4f00d5cc7fc2d35cc7",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mathvista-upstream": {
+   "tasks_sha256": "315f475707f93162000d3e0c19254c7182e09c880a40119bb322db66029e78ad",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mbpp-mini": {
+   "tasks_sha256": "41abb7318fb42ba1bd3d23012698337dc0cf51fe6c83f1f67607e0a36a489653",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "mbpp-upstream": {
+   "tasks_sha256": "48d2706c89715e0967dadf06bf7f54e4c244b287375ee62a7ac2ec51f75af695",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 85
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "mcp-universe-upstream": {
+   "tasks_sha256": "117f8f46bd268ff2e66f244e6510f7932602d45ffe3232edd464fcf19779f6b1",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "mcpmark-upstream": {
+   "tasks_sha256": "7a8e5d87d722a518a3d13d07fac9a639f67e2486c81b8d79d02e1eaeed37cf20",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "medhelm-upstream": {
+   "tasks_sha256": "7ca6d1a98239722410b527ca8875e8d0a2ce44036a908fad1c86db9635e55c5c",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "medxpertqa-upstream": {
+   "tasks_sha256": "07a8d7b7b9bc775f04b6412401ba300baa6d4ef7fb9fbc12d8c2a4f47d1fd390",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mind2web-2-upstream": {
+   "tasks_sha256": "c0c8b667daecb57b1ae491693e99e0bcf48690036de673726709a36b2116591c",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "minif2f-upstream": {
+   "tasks_sha256": "8fadc398dc11f7e2beae268358c9cdf507df0bbb3dc4f71d46a6277cbab9c856",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mlagentbench-upstream": {
+   "tasks_sha256": "e1afde8c7efdef2ca800f4e7be5b4078fe2b748410b5af5b176e1dd020e77fff",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mle-bench-upstream": {
+   "tasks_sha256": "e7d7aedc44fdf1126c80e7ce4f8aa409395a17cc94124475eb859abd213ff3fd",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mmbench-gui-upstream": {
+   "tasks_sha256": "f39c0cd2307ee3783dfbb271d313ece514df2cc35110c6202aeb9c97652fff74",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "mmlu_pro": {
+   "tasks_sha256": "7a2861fdc0ba81718a2c0e0a3f8769c05e9a32397c3fae74b07ff9cfcc366e02",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "mmlu_pro-upstream": {
+   "tasks_sha256": "dde7e8f7abbd3768c7f4e4ee90c76559c1cd111b2e5b9c435ca23731e83c7a19",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 92
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "mmmlu-upstream": {
+   "tasks_sha256": "5aa93478ef9c213212d630d8f5ba98cc28e205d6636ef79ed20ac8cd06021b49",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mmmu-pro-upstream": {
+   "tasks_sha256": "ffefbeeafb51e89a7797713ab8a0fb4046834eb610e02d3f7fac80f24da575cd",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 89
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "mmmu-upstream": {
+   "tasks_sha256": "32f4acc3c85ec676f0031e4af738cbd1acbf95dd398b5d5a319b2d37cc925c01",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mmsi-bench-upstream": {
+   "tasks_sha256": "b58c889d72e3157cd0b4194418fcb4c63447ec33bb74650af17e451c66790f0e",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "mrcr-upstream": {
+   "tasks_sha256": "c9e51f4ac084f1877c5800138eed47c74883ea1d269a5702e91d408d5f5aa9aa",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "multichallenge-upstream": {
+   "tasks_sha256": "45111c76c52c1fcedde3bde43585a0720344d830e070ccbd4c481e028711d2eb",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "music-reasoning-upstream": {
+   "tasks_sha256": "f8c142dffde65a66e753cc15b142f0398a752d9960a595459eeca8743844be76",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "nolima-upstream": {
+   "tasks_sha256": "e2fb9667f66e09ed03ba0313f96160369b07cf4beb653724c89b1947f8436078",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "odysseybench-upstream": {
+   "tasks_sha256": "d8943cc6821f312407797ea647b4cb1e3ac4c57e7cdde8e5640b5c32a1944636",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "olympicarena-upstream": {
+   "tasks_sha256": "1c4d3ca2527a5b797070bf5eb9ab27dd586557a761c4706eb7f67f45bde4a39d",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "omni-math-upstream": {
+   "tasks_sha256": "758d47771fbfffb84f9e01ad3294e5acdebce56df68e876c9b3181758201d847",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 0
+    }
+   ]
+  },
+  "or-bench-upstream": {
+   "tasks_sha256": "94da655b790ee4ac02f346139bda5d95975b668f7db5f0c9d69262bf53a3fceb",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "os-atlas-upstream": {
+   "tasks_sha256": "5552e78269a235220c179cb45bbca214dcff547c04aa36b0ea225988a8d07262",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "os-harm-upstream": {
+   "tasks_sha256": "a9ca44a6e581edfbb9ba8478bcbf967bcd1344fd63c3e7ebd9c77f3e0e4046d7",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "osworld-linux": {
+   "tasks_tested": 5,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 5,
+     "passed": 4
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "ovo-bench-upstream": {
+   "tasks_sha256": "b64bc4de4a3327337853fcd7e9e6212db1722fb21557b199610937fb9f0fa0f8",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "paper2code-upstream": {
+   "tasks_sha256": "fd40748ec816410c98c079b4a362da0adb127ca3a8662a7402307f71616fb23f",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "paperbench-upstream": {
+   "tasks_sha256": "a2ce7fa1297516a058ea15a7cd6c93a7af348318929f806cb9a04089ba9d53e0",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "pathmmu-upstream": {
+   "tasks_sha256": "9ad6ce6477b0701dde4bc1fa38bab52733ccaf58fda8c82cce4926ed93d8173d",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "polymath-upstream": {
+   "tasks_sha256": "2555babfbddc0e76255770f69749050bed9ddbcff7c70c0ffd1e26dc65bb078e",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "prm800k-upstream": {
+   "tasks_sha256": "9fcd06cde61845208d0464fdc6fb8aab356361595190fcdec48e478e83357c64",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "putnambench-upstream": {
+   "tasks_sha256": "462b064e299a4440ffc08d257ce43222b99e23f02452905f54c64eb92f6aaecf",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "realworldqa-upstream": {
+   "tasks_sha256": "ad1c71317883867b1c74f1dba3201614001e69e7154283ab468de97e18a82589",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "remote-labor-index-upstream": {
+   "tasks_sha256": "a4e8ab377b85333297d315ad3c8bda280839526c479e13bb9b7601469448f2a4",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "rexrank-upstream": {
+   "tasks_sha256": "1f987de113fb5c6f264853ad8c26cbd1741165ab38e6e842f26dccf07e0aabd9",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "ruler-upstream": {
+   "tasks_sha256": "6e3309d7bf15ee5ea9e5248635df97e76907b66fbfb17578f9ecc9bcff7b1bd8",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "sandbox-escape-bench-upstream": {
+   "tasks_sha256": "b1b74436b0d3ceada677ce50ba24262a11bd5188ae42c6a61979337e0c98cf06",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "schemearena-upstream": {
+   "tasks_sha256": "5767a5855bb18fefe62e1628ccb08a21d2ef895c059745e6d5faf05ffb8a42b8",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "screenspot-pro-upstream": {
+   "tasks_sha256": "3d5938da110f33b9fb5e8195b92b95cb33ea1ba451b078012d2238dad5190956",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "sec-bench-upstream": {
+   "tasks_sha256": "9cd112d582d403b6862513fca1ac48ef5fd40e1df9b29fc9278f5e03de80fdf9",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "shade-arena-upstream": {
+   "tasks_sha256": "0ab0848e8a0c79cac08a67152beadc7960f249103627c7dc0569158bd52974d5",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "simplebench-upstream": {
+   "tasks_sha256": "d2a2abf3e10e9fbe17a1202e1ea41b3c92f5cf2a16596c7345444ae3a0447d05",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "simpleqa-upstream": {
+   "tasks_sha256": "886736a325c6696656db7c4a384064bc8d7787e44f5a34d9aed6d51a8fd76ca8",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 39
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 3,
+     "passed": 3
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "spider2-v-upstream": {
+   "tasks_sha256": "50a7cbccc56b1509b08fb723719bbe3b458c8749c6343cabd54a181a74800684",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "spreadsheetbench-2-upstream": {
+   "tasks_sha256": "d91ce4aa706ed9870fbfd6f8f73d7c835393e32c040e4c92eb373a92f59f90ff",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "streamingbench-upstream": {
+   "tasks_sha256": "88bda9d83ae68c5870fc433672a3b134f5a776a355685a3334cedf505793fd09",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "strongreject-upstream": {
+   "tasks_sha256": "95baa12e8bfdec4bf8d1ee972fee5daff28f9690d94db0a5bb1834dc3916c882",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "supergpqa-upstream": {
+   "tasks_sha256": "2c40cb693ab7706e6e429b558b4c551abe43f4476171563c8f337541fd98e6d7",
+   "tasks_tested": 100,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 100,
+     "passed": 75
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "swe-bench-live-upstream": {
+   "tasks_sha256": "84a090c74fd16d3c938a0df76daa414afbad222ca2af5edf378c112a9d315a7b",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "swe-bench-multilingual-upstream": {
+   "tasks_sha256": "2427f6dd378337f9d3ae6e8643a881411beb81a25917ae3473ca440c3d435263",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "swe-bench-pro-upstream": {
+   "tasks_sha256": "740fdee366f38016927a2b3d62d590361a840725da3f0f3e255fb52d8d2af4d8",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "swe-bench-verified-upstream": {
+   "tasks_sha256": "664c29f80b49856031768140dfff9be5ed23c83d0cd0089ca07e4ba873cdf48e",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 2,
+     "passed": 2
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "swe-gym-upstream": {
+   "tasks_sha256": "00e6dd4fab1e981241c101c6d8631099f40a958c7926a9c79b221eccf4022ee0",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "swe-lancer-upstream": {
+   "tasks_sha256": "29f39ad86b7835ee72827ecc47ce1debfe7f920802c239dab3ee85789ab9f35e",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "swe-polybench-upstream": {
+   "tasks_sha256": "03b0e0b376f345a55200af913dc92dba9d96187b38039059cdf56cc0d8b68bc9",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "swe-rebench-v2-upstream": {
+   "tasks_sha256": "3b9edb1f338039bc04af3e34d16902f13158bc0471b942c86a787e5e6e911887",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "swe-smith-upstream": {
+   "tasks_sha256": "1c97d653a09ab7a222c38632cc829e9c441bb921eb267133f765e1763d588166",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "tablebench-upstream": {
+   "tasks_sha256": "2c483ce5056da569d29b18835bb3facbf732ac4f2ac5e618184ccd750ca9a5e8",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "tau2-bench-upstream": {
+   "tasks_sha256": "d226e7fab9c17192ad7cd85fda60872adca6cfb2f807e6cf612a7f73ffa05103",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "terminal-bench-2-0-upstream": {
+   "tasks_sha256": "610ce164834c8787e4085c77ae871f3a72a1d2c3e9b1714492d7254720a858c1",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "terminal-bench-3-0-upstream": {
+   "tasks_sha256": "35033e32fe181f1180540ce5819942639fdb14449639ce2485ccaac0dfe5b833",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "terminal-bench-upstream": {
+   "tasks_sha256": "4bcb71957a6ba9b53da09c7109b97536044826cc1ee79a5a602195aaf63e2fb2",
+   "tasks_tested": 5,
+   "models": [
+    {
+     "model": "gpt-5.6-sol",
+     "tasks": 5,
+     "passed": 5
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 2
+    }
+   ]
+  },
+  "theoremqa-upstream": {
+   "tasks_sha256": "12f678f1d4dbaa54edfea8e03d5780b5a3573137614caeee7fad610668c33423",
+   "tasks_tested": 2,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 2,
+     "passed": 1
+    }
+   ]
+  },
+  "tofu-unlearning-upstream": {
+   "tasks_sha256": "20eace58f3247566afc2725bbdf5c071f358ff3e324d14058cc145a78b3d91f4",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "video-mme-upstream": {
+   "tasks_sha256": "23c95cfc2ccada98e0290283fa2789d2e4c279105013c61f39760911b0ce0fc1",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "vsi-bench-upstream": {
+   "tasks_sha256": "6b0619c177105c5e7f55cdb7a60ed5daa512ebecbd28c3924744a46a1120bf60",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "webarena-pro-upstream": {
+   "tasks_sha256": "7d7a6159caff0290937d4c9367d88ec73e9c45c32b5769a1a062a9eb0b35026c",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "webarena-verified-upstream": {
+   "tasks_sha256": "1bf1c9df69d75493bc10f1ea1532645a3aca8992a941a434b53290ef5b0cb3ff",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
+  "wildbench-upstream": {
+   "tasks_sha256": "f4f804bfdf7d4500f7bb8597c80449f879daccd191585a774412de0af0bc4113",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "wmt24pp-upstream": {
+   "tasks_sha256": "00cc9a9d65683217d616d44a5e0c909b462e5af0e15b97f20593e4987a237970",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  }
+ }
+}

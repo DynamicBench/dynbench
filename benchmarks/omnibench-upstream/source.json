@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "omnibench-upstream",
+  "location": "hf://datasets/m-a-p/OmniBench",
+  "revision": "84dc3923e0f64b3c5926b32d2b08066cf67b3d15",
+  "license": "MIT",
+  "asset_file": "data/train-00002-of-00003.parquet",
+  "asset_sha256": "9985095d91e28c7ee99f117e806de92c6b7a440f3523eb91a80454388747e319",
+  "tasks_count": 1,
+  "tasks_sha256": "6443c4ac7f1b9b4225ac84550dfbb66aed96ec1aeb50bd1d72f1af59ada41c1e",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

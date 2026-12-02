@@ -1,0 +1,1 @@
+{"task_id": "wildbench:probe-0", "payload": {"row": 0, "question_sha256": "9c417c8def4957ff1f414a8c53d74b0bacbb75b1797df6228275634b391f113b"}, "reference": {"rubrics": {"from": {"asset": "dataset", "row": "payload.row", "column": "checklist"}}, "controls": [{"name": "empty_refusal", "answer": "I have no answer.", "expected": false}]}}

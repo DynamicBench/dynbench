@@ -1,0 +1,85 @@
+{
+  "env": "macos",
+  "environment": {
+    "boot_to_ready_s": 93.5,
+    "class": "MacOSVM",
+    "container_id": "4a8e4ffb4894b17f172b5dad62a992bc77cb15745d9fa242a462efbed91d8d58",
+    "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null",
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "macos",
+    "guest_channel": {
+      "endpoint": "dynbench@127.0.0.1:55341",
+      "kind": "ssh"
+    },
+    "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+    "layers": [
+      {
+        "bytes": 50504925184,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "mac-base",
+        "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+      },
+      {
+        "bytes": 51707904,
+        "hash_verified": false,
+        "kind": "adapter",
+        "name": "mac-desktop",
+        "sha256": "8530741bcd40f65ccdb60331e0a70038517d747c234422a145f16ec2b7fcad0f"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:55341",
+        "viewer": "127.0.0.1:43931"
+      }
+    },
+    "os": "macos",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 8
+    },
+    "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "started_at": "2026-10-29T08:24:07.139519+00:00",
+    "task_overlay": {
+      "backing": "/layers/mac-desktop/disk.qcow2",
+      "chain": [
+        "mac-base",
+        "mac-desktop"
+      ],
+      "virtual_size": 137438953472
+    },
+    "verifier_channel_ready_s": 68.8
+  },
+  "layer": "mac-desktop",
+  "schema": "dynbench-boot-check/v1",
+  "screenshot": {
+    "native": [
+      1920,
+      1080
+    ],
+    "path": "mac-desktop-boot-check.png",
+    "sha256": "e8c1f79829412e80711853d63c9805686ce2528579e939e30abf0f19b0845562",
+    "shown": [
+      1280,
+      720
+    ]
+  },
+  "status": "desktop-ready",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  }
+}

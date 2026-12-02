@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "supergpqa-upstream",
+    "task_kind": "mcq",
+    "provenance": "upstream",
+    "source": "benchmarks/supergpqa-upstream/source.json",
+    "tasks": "benchmarks/supergpqa-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "qa",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "supergpqa",
+    "location": "hf://datasets/m-a-p/SuperGPQA",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "ODC-BY"
+  }
+}

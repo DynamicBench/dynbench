@@ -1,0 +1,69 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mlagentbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mlagentbench-upstream/source.json",
+    "tasks": "benchmarks/mlagentbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "problem": {
+          "source": "https://raw.githubusercontent.com/snap-stanford/MLAgentBench/5d71205cc20a8e95d43aa7cb7120e89ca3323e31/MLAgentBench/benchmarks/vectorization/scripts/research_problem.txt",
+          "sha256": "49ccb7b07a615230acb7d29826d2ff6a1b343192741b558f2443acb4eb1e61ab",
+          "format": "text"
+        },
+        "train_py": {
+          "source": "https://raw.githubusercontent.com/snap-stanford/MLAgentBench/5d71205cc20a8e95d43aa7cb7120e89ca3323e31/MLAgentBench/benchmarks/vectorization/env/train.py",
+          "sha256": "fe9442577dc78d1e53657f9ddf0904272d70de2b8e8759a531a484c68e2cbcf5",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "MLAgentBench Vectorization Task\n\n## Research Problem\n{problem}\n\n## Baseline `train.py`\n```python\n{train_py}\n```\n\nReturn the complete optimized `train.py` (defining `Conv2DLayer` with a vectorized NumPy-only `forward` method that matches the baseline output numerically and achieves >= 5x speedup) inside a single ```python code block.",
+        "fields": {
+          "problem": "asset:problem",
+          "train_py": "asset:train_py"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/mlagentbench-upstream/scorer.py",
+          "sha256": "fa26e853c231bf15f2065c9cbdf438c4315146ed9c4d09311e25841722714778"
+        },
+        "image": {
+          "build": "benchmarks/script-grader",
+          "dockerfile": "Dockerfile.numpy"
+        },
+        "timeout": 45
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "ml",
+      "code",
+      "numpy",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "mlagentbench",
+    "location": "git+https://github.com/snap-stanford/MLAgentBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

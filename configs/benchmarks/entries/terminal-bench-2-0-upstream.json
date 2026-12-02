@@ -1,0 +1,44 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "terminal-bench-2-0-upstream",
+    "task_kind": "harbor",
+    "provenance": "upstream",
+    "source": "benchmarks/terminal-bench-2-0-upstream/source.json",
+    "tasks": "benchmarks/terminal-bench-2-0-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "harbor": {
+      "dataset": "hf://datasets/harborframework/terminal-bench-2.0",
+      "revision": "f2e8c75e23add71613117eecc9498f53bcd7e04e",
+      "agent_network": "bridge",
+      "verifier_network": "bridge",
+      "image_pins": {
+        "alexgshaw/reshard-c4-data:20251031": {
+          "digest": "sha256:92d209e704785e17ad6b3f740e813dd72bc7ac33982ce435d197ab9d890eac2a",
+          "platform_digests": {}
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "terminal",
+      "agent",
+      "harbor",
+      "docker"
+    ],
+    "certify_tasks": [
+      "terminal-bench-2-0:reshard-c4-data"
+    ]
+  },
+  "upstream": {
+    "family": "terminal-bench-2-0",
+    "location": "hf://datasets/harborframework/terminal-bench-2.0",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

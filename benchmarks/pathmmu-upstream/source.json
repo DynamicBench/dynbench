@@ -1,0 +1,10 @@
+{
+  "schema": "dynbench-source/v1",
+  "benchmark_id": "pathmmu-upstream",
+  "upstream": "hf://datasets/jamessyx/PathMMU",
+  "revision": "054e64e56e599e9636024f1471d49ecae4a2784f",
+  "license": "CC-BY-ND-4.0",
+  "tasks_count": 1,
+  "tasks_sha256": "9ad6ce6477b0701dde4bc1fa38bab52733ccaf58fda8c82cce4926ed93d8173d",
+  "notes": "Pinned 1-task PubMed.test_tiny probe from gated jamessyx/PathMMU; question/options and pathology image fetched strictly on-demand via commit-pinned HF asset and HTTP Range zip_member extraction (no raw CC-BY-ND-4.0 content stored in git)."
+}

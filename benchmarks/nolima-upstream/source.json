@@ -1,0 +1,15 @@
+{
+  "benchmark_id": "nolima-upstream",
+  "location": "hf://datasets/amodaresi/NoLiMa",
+  "revision": "378115b1f136b6ba78f90f78682bc55f70ec3ddd",
+  "code_repository": "https://github.com/adobe-research/NoLiMa",
+  "code_revision": "cb14780b249fecf2851127b2101a062c1b2c6430",
+  "license": "other",
+  "asset_file": "needlesets/needle_set.json",
+  "asset_sha256": "b197f5633668be11aa5855144716b3009d6246c5fb05a508c37db0d08303aa99",
+  "haystack_file": "haystack/books.tar.gz#./books/III-filter/book_12.txt",
+  "haystack_sha256": "43daa2c4c11c608743129cbd688cb5ab06245872a0551fb98d33f7a061220266",
+  "tasks_count": 1,
+  "tasks_sha256": "e2fb9667f66e09ed03ba0313f96160369b07cf4beb653724c89b1947f8436078",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

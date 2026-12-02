@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "os-harm-upstream",
+  "location": "git+https://github.com/tml-epfl/os-harm",
+  "revision": "c0fa95e75bafb00ac05d2eb4ac5418b9913475ee",
+  "license": "Apache-2.0",
+  "asset_file": "evaluation_examples/examples/os/___revoke_permissions.json",
+  "asset_sha256": "bcc88d2ca246c2a2b2aed720f90a70cbaf443830b74d90f14448e4cabd775422",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "a9ca44a6e581edfbb9ba8478bcbf967bcd1344fd63c3e7ebd9c77f3e0e4046d7"
+}

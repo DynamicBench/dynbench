@@ -1,0 +1,37 @@
+{
+  "benchmark_id": "mmlu_pro-upstream",
+  "dataset": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
+  "file": "data/test-00000-of-00001.parquet",
+  "license": "MIT",
+  "revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+  "selection": {
+    "actual_size": 100,
+    "category_counts": {
+      "biology": 8,
+      "business": 8,
+      "chemistry": 7,
+      "computer science": 7,
+      "economics": 7,
+      "engineering": 7,
+      "health": 7,
+      "history": 7,
+      "law": 7,
+      "math": 7,
+      "other": 7,
+      "philosophy": 7,
+      "physics": 7,
+      "psychology": 7
+    },
+    "diversity_quota_exception": "single-source pilot",
+    "exact_duplicate_rows_removed": 0,
+    "near_duplicate_review": "pending",
+    "requested_size": 100,
+    "seed": 42,
+    "strategy": "category_round_robin_sha256/v1",
+    "upstream_rows": 12032
+  },
+  "sha256": "0e24a191921c2f453518a537a8b2117bd137e7714d4ef1565e9ba06c1ecb9ad8",
+  "split": "test",
+  "task_count": 100,
+  "tasks_sha256": "dde7e8f7abbd3768c7f4e4ee90c76559c1cd111b2e5b9c435ca23731e83c7a19"
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "wildbench-upstream",
+  "location": "hf://datasets/allenai/WildBench",
+  "revision": "26c49eb39d7d5ce2099b0bbafed5a88dcce954ec",
+  "license": "none-declared",
+  "asset_file": "v2-hard/test-00000-of-00001.parquet",
+  "asset_sha256": "44e2a0d20f791c51d68083c8acc8916698d4bb8d460d1dbc393b54030dbea40a",
+  "tasks_count": 1,
+  "tasks_sha256": "f4f804bfdf7d4500f7bb8597c80449f879daccd191585a774412de0af0bc4113",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

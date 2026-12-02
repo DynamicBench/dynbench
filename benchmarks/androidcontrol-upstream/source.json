@@ -1,0 +1,12 @@
+{
+  "benchmark_id": "androidcontrol-upstream",
+  "location": "hf://datasets/smolagents/android-control",
+  "revision": "3631ac3bc10a54e0ce579fb9b0d690b29eda1bcc",
+  "license": "Apache-2.0",
+  "asset_file": "data/test-00066-of-00067.parquet",
+  "asset_sha256": "c6af6d5e26cc220c90a665d4d77e6d20d3cee52a8964e60c7ab81ce1a7e58623",
+  "note": "Reference bbox is normalized +/-0.05 click-tolerance box around upstream actions[0] click (606, 440) on 1080x2160 screenshot.",
+  "tasks_count": 1,
+  "tasks_sha256": "b7f6a81c1eb9a963dbf7310d667defb36880a5faaa0712027765d58521e4d662",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

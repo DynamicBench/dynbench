@@ -1,0 +1,52 @@
+{
+ "generated_at": "2026-10-30T15:50:49+08:00",
+ "request": "320x200 PIL PNG (red square + text 'HELLO 42') as image_url data URL, /chat/completions; question: colour of the square and the text",
+ "image_sha256": "6505ad5d62cfa3fb4f4dc3c2b0896b372ef834447f711b83bdfc8a3f0450ba3e",
+ "note": "supersedes the 13:08 probe, whose hand-written 1x1 PNG was malformed; that probe wrongly reported deepseek-flash as not accepting images",
+ "results": {
+  "deepseek-flash": {
+   "http_status": 200,
+   "requested_model": "deepseek-flash",
+   "returned_model": "deepseek-flash",
+   "response_sha256": "09e5ee530a94679e2cce283ce6c0aff8bc64e92ee25f4cb55637a4d4e0270bcf",
+   "saw_red": true,
+   "read_text": true
+  },
+  "deepseek-flash-nothink": {
+   "http_status": 200,
+   "requested_model": "deepseek-flash",
+   "returned_model": "deepseek-flash",
+   "response_sha256": "09e5ee530a94679e2cce283ce6c0aff8bc64e92ee25f4cb55637a4d4e0270bcf",
+   "saw_red": true,
+   "read_text": true
+  },
+  "deepseek-pro": {
+   "http_status": 200,
+   "requested_model": "deepseek-v4-pro",
+   "returned_model": "deepseek-v4-pro",
+   "response_sha256": "6c7c659f930823d5a69dacf7b2c66fd516199beee87529fc625db095136733c1",
+   "saw_red": false,
+   "read_text": false
+  },
+  "openlux-sonnet46": {
+   "http_status": 200,
+   "requested_model": "claude-sonnet-4-6",
+   "returned_model": "claude-sonnet-4-6",
+   "response_sha256": "cfdccfe321a2a42f1ad8a2130c250710f7bcde0c90ce3576a9b8d57e9779f300",
+   "saw_red": true,
+   "read_text": true
+  },
+  "openlux-gpt54-mini": {
+   "http_status": 200,
+   "requested_model": "gpt-5.4-mini",
+   "returned_model": "gpt-5.4-mini",
+   "response_sha256": "5a77d7e1240c5cb06eae1a9f77987ecfe4e6fb0f8d9a5d3885f2903096b17a63",
+   "saw_red": true,
+   "read_text": true
+  }
+ },
+ "desktop_models_used": [
+  "openlux-sonnet46",
+  "openlux-gpt54-mini"
+ ]
+}

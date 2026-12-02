@@ -1,0 +1,18 @@
+{
+  "agent_steps": 0,
+  "final_action": null,
+  "instruction_sha256": "5d2d7c6edc97ce66e3aaa6168edc00f9f12b5b702c60f01cf501922d2004a5fb",
+  "mode": "negative_control",
+  "passed": false,
+  "schema": "dynbench-qmp-gui-episode/v1",
+  "steps": [],
+  "task_id": "macos-textedit-draft-001",
+  "task_sha256": "f836020dc38f2bdc4b7f0e90c0e6fcccabb67621f75f0df31dd0735af81e688c",
+  "verifier": {
+    "check": "exact_match(strip(~/Documents/draft.txt), 'This is a draft.')",
+    "content_matches": false,
+    "duration_s": 0.32,
+    "file_exists": false,
+    "passed": false
+  }
+}

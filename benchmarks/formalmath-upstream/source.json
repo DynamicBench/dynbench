@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "formalmath-upstream",
+  "location": "hf://datasets/SphereLab/FormalMATH-All",
+  "revision": "8eea2550f174ce8b95444334da18a7473c2d169c",
+  "license": "MIT",
+  "asset_file": "FormalMATH_all.json",
+  "asset_sha256": "4497c68a209c0591b58283257156876873ea800ab10649965c071c25100a22c9",
+  "tasks_count": 1,
+  "tasks_sha256": "50a4fe6ebdce1293004e7ffa0905ea2f4bb10c00d0f3f0f31ea3b83218b88f00",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,40 @@
+{
+  "benchmark_id": "aime-2024-upstream",
+  "converted_by": "dynbench intake (declarative mapping)",
+  "dataset": "https://huggingface.co/datasets/Maxwell-Jia/AIME_2024",
+  "file": "aime_2024_problems.parquet",
+  "license": "mit",
+  "mapping": {
+    "file": "aime_2024_problems.parquet",
+    "id_field": "ID",
+    "payload": {
+      "question": {
+        "field": "Problem"
+      }
+    },
+    "reference": {
+      "answer": {
+        "field": "Answer",
+        "transform": "int_str"
+      },
+      "solution": {
+        "field": "Solution"
+      }
+    },
+    "selection": {
+      "rows": 30,
+      "strategy": "sha256"
+    },
+    "task_kind": "math"
+  },
+  "revision": "8d88b2876a82a080e2f172cc9b25d0d9d2cb4792",
+  "selection": {
+    "filter": [],
+    "rows": 30,
+    "skipped_rows": [],
+    "strategy": "sha256"
+  },
+  "sha256": "3cb34696a75837f848ea16f15a42f4130be655d5995e8cd24efcc54f4e6e1524",
+  "task_count": 30,
+  "tasks_sha256": "b9a45a0ea66eaab885ca9d4c070eb333e17b5429e399ade938bfbacec30b4b1b"
+}

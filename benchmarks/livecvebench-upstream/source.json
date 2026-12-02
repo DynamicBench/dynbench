@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "livecvebench-upstream",
+  "location": "git+https://github.com/livecvebench/CVE-Factory",
+  "revision": "f5e32600fa4648ab7a86f33e230054e886ac93cc",
+  "license": "Apache-2.0",
+  "asset_file": "cve_tasks/trainset-2/cve-2024-0241/task.yaml",
+  "asset_sha256": "8cb97691c4bc0d9f7ebc52f9cc7ba90a1a568d472bca51d5591b2e99123ce9fa",
+  "tasks_count": 1,
+  "tasks_sha256": "86ddb881ffdd07eba3631c8dba20125c0e0439a578f747f0390593d5084ba7f0",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

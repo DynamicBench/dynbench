@@ -1,0 +1,16 @@
+schema_version = 1
+
+[[models]]
+config_id = "demo_alpha"
+model_name = "synthetic-alpha"
+protocol = "mock"
+family = "synthetic"
+revision = "mock-v1"
+
+[[models]]
+config_id = "demo_beta"
+model_name = "synthetic-beta"
+protocol = "mock"
+family = "synthetic"
+revision = "mock-v1"
+

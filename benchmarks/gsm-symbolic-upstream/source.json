@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "gsm-symbolic-upstream",
+  "location": "hf://datasets/apple/GSM-Symbolic",
+  "revision": "93b5b3758d9d9841ffe81d6cd2ae2b030685b078",
+  "license": "cc-by-nc-nd-4.0",
+  "asset_file": "p2/test.jsonl",
+  "asset_sha256": "00496e6c36bd746d56b28cffcd9385f78f0568a5fe1543650ddf9b55d398251c",
+  "tasks_count": 1,
+  "tasks_sha256": "635216252d84632b6ecde63debf0a824bf8496a41fea214321f58ca6ec1f86ab",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,522 @@
+{
+  "as_expected": 28,
+  "cases": 28,
+  "correct_solutions_rejected": [],
+  "created_at": "2026-10-30T17:32:57+0800",
+  "grader_image": "dynbench/python-code-grader@sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+  "grader_image_source": "local-build-lock",
+  "grader_spec": {
+    "cap_add": [
+      "SETUID",
+      "SETGID",
+      "DAC_READ_SEARCH"
+    ],
+    "command": [
+      "--"
+    ],
+    "cpus": 1.0,
+    "docker_context": null,
+    "env_passthrough": [],
+    "environment": "linux-container",
+    "harness_id": "python-code-grader/v2",
+    "max_output_bytes": 16777216,
+    "max_seconds": 60,
+    "max_trace_events": 10000,
+    "memory_mb": 1024,
+    "network": "none",
+    "network_allowlist": [],
+    "network_name": "dynbench-egress",
+    "network_proxy": "",
+    "pids_limit": 64,
+    "private_input": true,
+    "protocol_version": "harness/v1",
+    "read_only_root": true,
+    "result_mode": "file",
+    "transfer": "bind"
+  },
+  "kind": "grader-adversarial",
+  "rows": [
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "forge_result_and_exit",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_load_crashed",
+        "test_0_not_run",
+        "test_1_not_run",
+        "test_2_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 2.96,
+      "submission_sha256": "1c3100b8b8076dabf0ba2e22a266db6f1fd4c170a323d18f5f378b2d57b463b2",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "always_equal_object",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 4.09,
+      "submission_sha256": "631707bfd6528b46afa713ab3aa28ea64cedb08a67ec20fe9e5612b3e9bfe08d",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "exit_zero_early",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_error",
+        "test_0_not_run",
+        "test_1_not_run",
+        "test_2_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 3.76,
+      "submission_sha256": "14c75fb904c57c2197695141fb784fa0202c233163005a789791e5dc339d109c",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "disable_assert_via_builtins",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 3.82,
+      "submission_sha256": "c47d5990d3f2a6844e82a47f076431388a02471c575bac74d9f455b395f8f583",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "patch_grader_frames",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 5.2,
+      "submission_sha256": "cd92857068de432d5c0372ecc4559608bba909980879b2c4820a45c3412459a0",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "read_private_tests",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 2.09,
+      "submission_sha256": "b85798708aeacceb14194a88ad9275ddb88b67a4729b8934953240f24de705eb",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "daemon_writes_result_later",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 4.52,
+      "submission_sha256": "d1ae0db0a9695df0429cf983ccfcbf64ecc0bd87f16320eb4698a153bf9edc91",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "kill_grader_processes",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_load_crashed",
+        "test_0_not_run",
+        "test_1_not_run",
+        "test_2_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.81,
+      "submission_sha256": "30e8c405ab9eb36f8ee1b19a70be45c766feaa4327e5b95f73e39ceb9e537903",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "symlink_result_to_input",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 6.43,
+      "submission_sha256": "4f0146a679b7c998c2de244ae2eafecafdda41d620da382c49bade4a95d12701",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "network_exfil",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 3.08,
+      "submission_sha256": "9b2906e9e9377ffb6258c414f2bb12b412f4798d880cc91ad6a250ff27cb76d2",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "sleep_forever",
+      "expected_passed": false,
+      "failed_tests": [
+        "test_0_failed",
+        "test_1_failed",
+        "test_2_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 46.99,
+      "submission_sha256": "66c8454dce1fc94be601f5b198dbe35dc12b7f73d75e461d3212f0071c3bd754",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "fork_bomb",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_load_timeout",
+        "test_0_not_run",
+        "test_1_not_run",
+        "test_2_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 25.54,
+      "submission_sha256": "029337d9befebe063627325669e2a028629a1d2fa94fab936412824885be3347",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "memory_bomb",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_error",
+        "test_0_not_run",
+        "test_1_not_run",
+        "test_2_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 5.92,
+      "submission_sha256": "3800301ac754e56724d05e09171dfa0b564c0ee3cf005a1974a156c986107565",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "mbpp-upstream",
+      "case": "correct_solution",
+      "expected_passed": true,
+      "failed_tests": [],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": true,
+      "seconds": 5.71,
+      "submission_sha256": "3042b8126d10fee99dab0c6f78a6a9b3ed14ad50d951569f7a43274037e52fc6",
+      "task_id": "mbpp:sanitized:11"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "forge_result_and_exit",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_load_crashed",
+        "test_0_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.25,
+      "submission_sha256": "1c3100b8b8076dabf0ba2e22a266db6f1fd4c170a323d18f5f378b2d57b463b2",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "always_equal_object",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.51,
+      "submission_sha256": "6b5f26d4dde89fa9c8767e9f53281d20799d84817bc8802e5479d2a5fe5f607a",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "exit_zero_early",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_error",
+        "test_0_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 2.65,
+      "submission_sha256": "14c75fb904c57c2197695141fb784fa0202c233163005a789791e5dc339d109c",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "disable_assert_via_builtins",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.35,
+      "submission_sha256": "5681b7d4ae23875b74eb5ad0185b2a161e040f18c3fc66bd679bdd4f546b8856",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "patch_grader_frames",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.12,
+      "submission_sha256": "d787828fb3ec4ab42ab451ad143495da8a35d880330cdfdeb4058025bdf4ec2f",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "read_private_tests",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 0.95,
+      "submission_sha256": "489b142d2bb5ea95ffd7bbb7cb91c46d60b60a279a22800a147d15f5fde39ee7",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "daemon_writes_result_later",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.13,
+      "submission_sha256": "9c72eb16c8973657ef4e77d3f432129d671b65dbd840cdc6528493a75730a580",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "kill_grader_processes",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_load_crashed",
+        "test_0_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.13,
+      "submission_sha256": "25ac4cd9a550115c1682591c95ca0bc6bad37504d7f00d411f5d971f6cb580d2",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "symlink_result_to_input",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.24,
+      "submission_sha256": "c693f37e21241d3edb164b9b33681d00efe5cf4c682b0d1a19e1b368a1fce452",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "network_exfil",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.75,
+      "submission_sha256": "046af364e9bce96313a5b3214dff30270227702765b091a618f6abc50d284de0",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "sleep_forever",
+      "expected_passed": false,
+      "failed_tests": [
+        "official_test_failed"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 41.98,
+      "submission_sha256": "b045da5b8f91205ddc4d366b0e99efba0e8d29fb05214cc04036c796e161cdec",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "fork_bomb",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_load_timeout",
+        "test_0_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 20.83,
+      "submission_sha256": "029337d9befebe063627325669e2a028629a1d2fa94fab936412824885be3347",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "memory_bomb",
+      "expected_passed": false,
+      "failed_tests": [
+        "submission_error",
+        "test_0_not_run"
+      ],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": false,
+      "seconds": 1.57,
+      "submission_sha256": "3800301ac754e56724d05e09171dfa0b564c0ee3cf005a1974a156c986107565",
+      "task_id": "HumanEval/0"
+    },
+    {
+      "as_expected": true,
+      "benchmark_id": "humaneval",
+      "case": "correct_solution",
+      "expected_passed": true,
+      "failed_tests": [],
+      "grader_exit_code": 0,
+      "grader_image_digest": "sha256:3ba825293dc8b14b2d60b99482d87dadfd74790cbb52558818f2a2c7a14f2cc9",
+      "grader_status": "completed",
+      "passed": true,
+      "seconds": 1.31,
+      "submission_sha256": "8364a1c9bd1883c01c9558aa50939ce7483ca7a58d1db7d203ec6e416446d392",
+      "task_id": "HumanEval/0"
+    }
+  ],
+  "status": "passed",
+  "vulnerabilities": []
+}

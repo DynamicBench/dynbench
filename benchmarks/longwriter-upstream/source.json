@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "longwriter-upstream",
+  "location": "git+https://github.com/THUDM/LongWriter",
+  "revision": "447539b356a8b09760b51eca876e19b6fc1f2dd7",
+  "license": "Apache-2.0",
+  "asset_file": "evaluation/longbench_write_en.jsonl",
+  "asset_sha256": "87800927761f340e48899e4df5d47fb7211ad4936a63420dbfa979660414259f",
+  "tasks_count": 1,
+  "tasks_sha256": "14b5f95102e741897e98c8bb306dcd0c48c0a31c7da07329fbfa460c4e1dc357",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

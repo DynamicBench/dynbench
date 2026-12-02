@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "swe-bench-live-upstream",
+  "location": "hf://datasets/SWE-bench-Live/SWE-bench-Live",
+  "revision": "babb27e45e072219195db7a744bbf0d3c1a36e56",
+  "license": "MIT",
+  "asset_file": "data/202502-00000-of-00001.parquet",
+  "asset_sha256": "5a182ab6f646e533e12704b58b8df2bb0d51f665f63e2e11e7dff6e68f761051",
+  "tasks_count": 1,
+  "tasks_sha256": "84a090c74fd16d3c938a0df76daa414afbad222ca2af5edf378c112a9d315a7b",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

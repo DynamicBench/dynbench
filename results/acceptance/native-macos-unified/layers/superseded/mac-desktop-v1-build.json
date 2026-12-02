@@ -1,0 +1,138 @@
+{
+  "environment": {
+    "boot_to_ready_s": 68.9,
+    "class": "MacOSVM",
+    "container_id": "9cddc373dbc650e5d4ef0a5f57deea1ee71650a0b6f8e0e93b88ebff2c3685b8",
+    "desktop_ready_check": "pgrep -x Dock >/dev/null && pgrep -x Finder >/dev/null && pgrep -x WindowServer >/dev/null",
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "macos",
+    "guest_channel": {
+      "endpoint": "dynbench@127.0.0.1:49995",
+      "kind": "ssh"
+    },
+    "guest_probe": "ProductName:\t\tmacOS\nProductVersion:\t\t15.8.2\nBuildVersion:\t\t24H232\nx86_64",
+    "layers": [
+      {
+        "bytes": 50504925184,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "mac-base",
+        "sha256": "d8a4a8632b62d24c02d56451afa0d3f6ca07dac406c55f80bcffe8d24ca00511"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:49995",
+        "viewer": "127.0.0.1:44495"
+      }
+    },
+    "os": "macos",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 8
+    },
+    "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "runtime_image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "started_at": "2026-10-29T08:19:26.414717+00:00",
+    "task_overlay": {
+      "backing": "/layers/mac-base/disk.qcow2",
+      "building": "mac-desktop",
+      "chain": [
+        "mac-base",
+        "mac-desktop"
+      ],
+      "virtual_size": null
+    },
+    "verifier_channel_ready_s": 68.9
+  },
+  "finished_at": "2026-10-29T08:20:51.368053+00:00",
+  "layer": "mac-desktop",
+  "manifest": {
+    "aux_sha256": {},
+    "bytes": 51707904,
+    "description": "mac-base + auto-login into the dynbench Aqua session, no sleep/screensaver (recipe MacDesktopRecipe)",
+    "kind": "adapter",
+    "name": "mac-desktop",
+    "os": "macos",
+    "parent": "mac-base",
+    "provenance": {
+      "recipe": "MacDesktopRecipe",
+      "steps_sha256": "57c72232b0c782ffcea196d031719a4484a2365dcc83f5755993b8c5bd25f285"
+    },
+    "schema": "dynbench-disk-layer/v1",
+    "sha256": "8530741bcd40f65ccdb60331e0a70038517d747c234422a145f16ec2b7fcad0f"
+  },
+  "parent": "mac-base",
+  "powered_off": true,
+  "recipe": "MacDesktopRecipe",
+  "recipe_description": "auto-login for the benchmark user, no sleep/screensaver lock",
+  "schema": "dynbench-layer-build/v1",
+  "started_at": "2026-10-29T08:19:26.414684+00:00",
+  "status": "finalised",
+  "steps": [
+    {
+      "command_sha256": "17b650226de817fbd2dbe0f1f42d467f9c7403f4de15191585681bb7f1361850",
+      "ok": true,
+      "returncode": 0,
+      "step": "filevault-off",
+      "sudo": false
+    },
+    {
+      "command_sha256": "ea286ba906f35197301023dd54e5ec24a78628953f487ddf998f4959db1e999b",
+      "ok": true,
+      "returncode": 0,
+      "step": "kcpassword",
+      "sudo": true
+    },
+    {
+      "command_sha256": "06a6f34b2a93c21a345a1e488aaec46f0a1d43c41969a60c35f3f2d4300da734",
+      "ok": true,
+      "returncode": 0,
+      "step": "auto-login-user",
+      "sudo": true
+    },
+    {
+      "command_sha256": "b4b2e3adcfaf3c35d99b0778ac1fd05d58a872b0ab45f1841dbd94f544916d13",
+      "ok": true,
+      "returncode": 0,
+      "step": "no-sleep",
+      "sudo": true
+    },
+    {
+      "command_sha256": "f5a3dc567968d56b4d7a6747d0613767478d668b50056e2868b979237a289ab6",
+      "ok": true,
+      "returncode": 0,
+      "step": "no-screensaver",
+      "sudo": false
+    },
+    {
+      "command_sha256": "bb799be5b30716dcd48feff350962550bf42573b08d442f4340088b8c7fdda37",
+      "ok": true,
+      "returncode": 0,
+      "step": "verify",
+      "sudo": true
+    },
+    {
+      "command_sha256": "ed804e94de806107dda38ab7e79c67e21ad836fdf9cadbba3739f82a89faadcc",
+      "ok": true,
+      "returncode": 255,
+      "step": "shutdown",
+      "sudo": true
+    }
+  ],
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  }
+}

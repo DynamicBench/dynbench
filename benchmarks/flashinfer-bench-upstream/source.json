@@ -1,0 +1,11 @@
+{
+  "asset_file": "definitions/rmsnorm/fused_add_rmsnorm_h2048.json",
+  "asset_sha256": "e4c15c26a374cfb35e5f2cbe8eb0281812c53b17f2b046aa05f4d8802b42a53c",
+  "benchmark_id": "flashinfer-bench-upstream",
+  "license": "Apache-2.0",
+  "location": "hf://datasets/flashinfer-ai/flashinfer-trace",
+  "probe_mode": "t0-kernel-opt-ondemand",
+  "revision": "da915083d4c7c5e61aa3005e3d17ae488e0fc71c",
+  "tasks_count": 1,
+  "tasks_sha256": "261310250f5b11c860174cf12c19aa2b26762db53ad9c4ac81bfc18b8fb21619"
+}

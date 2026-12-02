@@ -1,0 +1,1 @@
+{"task_id": "swe-smith:probe-0", "payload": {"row": 29, "question_sha256": "629bbe928408a92df1fc2184e30c8cb9b2ddad5aaf3dd54cb52043f0e1a31ac0"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "patch"}}}}

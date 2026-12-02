@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "mmlu_pro",
+  "name": "MMLU-Pro",
+  "family": "mmlu",
+  "repository": "https://github.com/TIGER-AI-Lab/MMLU-Pro",
+  "dataset": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
+  "paper": "https://arxiv.org/abs/2406.01574",
+  "license": "MIT",
+  "license_scope": "dataset card declaration; original source attribution retained per question",
+  "source_status": "released",
+  "tracking_status": "active",
+  "revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+  "file": "data/test-00000-of-00001.parquet",
+  "sha256": "0e24a191921c2f453518a537a8b2117bd137e7714d4ef1565e9ba06c1ecb9ad8",
+  "split": "test",
+  "checked_on": "2026-10-22",
+  "metadata_url": "https://huggingface.co/api/datasets/TIGER-Lab/MMLU-Pro?blobs=true",
+  "upstream_question_count": 12032,
+  "official_protocol_reproduced": false,
+  "pilot_protocol": "custom zero-shot multiple choice; scores are not official MMLU-Pro leaderboard scores"
+}

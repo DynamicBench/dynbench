@@ -1,0 +1,74 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mind2web-2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mind2web-2-upstream/source.json",
+    "tasks": "benchmarks/mind2web-2-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/osunlp/Mind2Web-2@54f5b2546c30b86812d9564f4800c0c6f77deb45/dev_set.csv",
+          "sha256": "b7391651aecb038939b4b1ad04251464098f6ca14bfeb179d761b6ce9b57e100",
+          "format": "csv"
+        },
+        "eval_script_llava_commit": {
+          "source": "hf://datasets/osunlp/Mind2Web-2@54f5b2546c30b86812d9564f4800c0c6f77deb45/evaluation_scripts/2025_10_23/llava_commit.py",
+          "sha256": "7ca53bc50272fcfc34fa9279d08c0aebdc03d82ba96de0e15a748216b3c5dbf7",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nProvide a thorough, factual answer with exact citations and URLs where requested.",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "task_description",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "rubric-judge",
+        "mode": "batch",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_rubric_batch.txt",
+          "sha256": "e05ec531a2b7de92aef713442d2ae0144661d2fcaf88846f3ef3b49441824af0"
+        },
+        "threshold": 0.75
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "agent",
+      "web",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified rubric judge aligned with Mind2Web-2 official evaluation script criteria"
+      }
+    }
+  },
+  "upstream": {
+    "family": "mind2web-2",
+    "location": "hf://datasets/osunlp/Mind2Web-2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

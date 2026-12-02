@@ -1,0 +1,69 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "deepresearch-bench-ii-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/deepresearch-bench-ii-upstream/source.json",
+    "tasks": "benchmarks/deepresearch-bench-ii-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "https://raw.githubusercontent.com/imlrz/DeepResearch-Bench-II/ca2d511449646318535fd88c00790f4e85f18a7f/tasks_and_rubrics.jsonl",
+          "sha256": "263aaabb8c279fb16cbe7c9499afe82d657a8ab3ccfb07ace084387e367d921a",
+          "format": "jsonl"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "content.task",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "rubric-judge",
+        "mode": "batch",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_rubric_batch.txt",
+          "sha256": "e05ec531a2b7de92aef713442d2ae0144661d2fcaf88846f3ef3b49441824af0"
+        },
+        "threshold": 0.6
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "research",
+      "agent",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified rubric judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "deepresearch-bench-ii",
+    "location": "git+https://github.com/imlrz/DeepResearch-Bench-II",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

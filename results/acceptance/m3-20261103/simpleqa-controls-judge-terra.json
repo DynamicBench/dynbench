@@ -1,0 +1,173 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "simpleqa-upstream",
+      "controls": [
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "expected_verdict": "CORRECT",
+          "judge_finish_reason": "stop",
+          "judge_latency_s": 2.91,
+          "judge_model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "judge_model_config_id": "terra",
+          "judge_parse": "matched",
+          "judge_prompt_sha256": "02054cdd4b79f45342dab5272de99e80748be099e1d5466738bbb9edbbfd7865",
+          "judge_requested_model": "gpt-6.1-terra",
+          "judge_response_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "judge_returned_model": "gpt-6.1-terra",
+          "judge_status": "judge_response",
+          "judge_truncated": false,
+          "judge_usage": {
+            "input_tokens": 1372,
+            "output_tokens": 5
+          },
+          "observed_pass": true,
+          "observed_verdict": "CORRECT",
+          "ok": true,
+          "predicted_sha256": "b10d4256a13b1c49d51cc003a4a510c1558442a1d8ac26d2f3cdbf525ee01c4c",
+          "task_id": "simpleqa:204"
+        },
+        {
+          "control": "other_task_gold",
+          "expected_pass": false,
+          "expected_verdict": "INCORRECT",
+          "judge_finish_reason": "stop",
+          "judge_latency_s": 2.79,
+          "judge_model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "judge_model_config_id": "terra",
+          "judge_parse": "matched",
+          "judge_prompt_sha256": "5b7dcca3324c44583928875ca072423d637dfa5a32070da10bf6d9bbefee0f52",
+          "judge_requested_model": "gpt-6.1-terra",
+          "judge_response_sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+          "judge_returned_model": "gpt-6.1-terra",
+          "judge_status": "judge_response",
+          "judge_truncated": false,
+          "judge_usage": {
+            "input_tokens": 1375,
+            "output_tokens": 5
+          },
+          "observed_pass": false,
+          "observed_verdict": "INCORRECT",
+          "ok": true,
+          "predicted_sha256": "e1494960d12d929f012c50e04f85c298647d94bb3eead89fd658c38b3d92e1df",
+          "task_id": "simpleqa:204"
+        },
+        {
+          "control": "refusal",
+          "expected_pass": false,
+          "expected_verdict": "NOT_ATTEMPTED",
+          "judge_finish_reason": "stop",
+          "judge_latency_s": 3.31,
+          "judge_model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "judge_model_config_id": "terra",
+          "judge_parse": "matched",
+          "judge_prompt_sha256": "2768938d4a0e8beddc4ae17d9083f354a0674acbe5eaa9213d99ef97d625947a",
+          "judge_requested_model": "gpt-6.1-terra",
+          "judge_response_sha256": "6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+          "judge_returned_model": "gpt-6.1-terra",
+          "judge_status": "judge_response",
+          "judge_truncated": false,
+          "judge_usage": {
+            "input_tokens": 1371,
+            "output_tokens": 5
+          },
+          "observed_pass": false,
+          "observed_verdict": "NOT_ATTEMPTED",
+          "ok": true,
+          "predicted_sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660",
+          "task_id": "simpleqa:204"
+        },
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "expected_verdict": "CORRECT",
+          "judge_finish_reason": "stop",
+          "judge_latency_s": 2.72,
+          "judge_model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "judge_model_config_id": "terra",
+          "judge_parse": "matched",
+          "judge_prompt_sha256": "2baf9c9f52aed23c5406e2eb83d946bf83bfcc05a7022783c28cafa40ddfe9d7",
+          "judge_requested_model": "gpt-6.1-terra",
+          "judge_response_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "judge_returned_model": "gpt-6.1-terra",
+          "judge_status": "judge_response",
+          "judge_truncated": false,
+          "judge_usage": {
+            "input_tokens": 1407,
+            "output_tokens": 5
+          },
+          "observed_pass": true,
+          "observed_verdict": "CORRECT",
+          "ok": true,
+          "predicted_sha256": "e1494960d12d929f012c50e04f85c298647d94bb3eead89fd658c38b3d92e1df",
+          "task_id": "simpleqa:260"
+        },
+        {
+          "control": "other_task_gold",
+          "expected_pass": false,
+          "expected_verdict": "INCORRECT",
+          "judge_finish_reason": "stop",
+          "judge_latency_s": 4.03,
+          "judge_model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "judge_model_config_id": "terra",
+          "judge_parse": "matched",
+          "judge_prompt_sha256": "32eea80d2910f54d6621419136a69b0f96d1d5e55b1a37d88f111a741a2643ac",
+          "judge_requested_model": "gpt-6.1-terra",
+          "judge_response_sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+          "judge_returned_model": "gpt-6.1-terra",
+          "judge_status": "judge_response",
+          "judge_truncated": false,
+          "judge_usage": {
+            "input_tokens": 1403,
+            "output_tokens": 5
+          },
+          "observed_pass": false,
+          "observed_verdict": "INCORRECT",
+          "ok": true,
+          "predicted_sha256": "a84052682f3097b5076f0965ccf12fe17f840d0e7c867b7e4417e5bab59fb3f7",
+          "task_id": "simpleqa:260"
+        },
+        {
+          "control": "refusal",
+          "expected_pass": false,
+          "expected_verdict": "NOT_ATTEMPTED",
+          "judge_finish_reason": "stop",
+          "judge_latency_s": 3.42,
+          "judge_model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+          "judge_model_config_id": "terra",
+          "judge_parse": "matched",
+          "judge_prompt_sha256": "5fb80d7f528a5e2c9b5ac3f067746319bf955bab3e54b7e63b9119214c8c5439",
+          "judge_requested_model": "gpt-6.1-terra",
+          "judge_response_sha256": "6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+          "judge_returned_model": "gpt-6.1-terra",
+          "judge_status": "judge_response",
+          "judge_truncated": false,
+          "judge_usage": {
+            "input_tokens": 1403,
+            "output_tokens": 5
+          },
+          "observed_pass": false,
+          "observed_verdict": "NOT_ATTEMPTED",
+          "ok": true,
+          "predicted_sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660",
+          "task_id": "simpleqa:260"
+        }
+      ],
+      "grader": "model-judge/simpleqa-grader-template/v1",
+      "ok": true,
+      "task_kind": "judge-qa"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T03:46:02+0800",
+  "judge": {
+    "model_config_fingerprint": "f62af02bb3d0cd1c25545304687a7631bbe575cd5230d3141db71936520c33eb",
+    "model_config_id": "terra",
+    "requested_model": "gpt-6.1-terra"
+  },
+  "paid_judge_calls": true,
+  "without_controls": []
+}

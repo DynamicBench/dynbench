@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "gaia-upstream",
+  "location": "hf://datasets/gaia-benchmark/GAIA",
+  "revision": "682dd723ee1e1697e00360edccf2366dc8418dd9",
+  "license": "CC-BY-4.0",
+  "asset_file": "2023/validation/metadata.parquet",
+  "asset_sha256": "d9141bad0081af438d1ee36d188c5197035dc22a01f64e3f2ee17e45469518e9",
+  "tasks_count": 1,
+  "tasks_sha256": "08c3a8dcc47a09e04a7d11e7542a2d0d713f488fa1acecd987eb5a23167e102f",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,76 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "factscore-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/factscore-upstream/source.json",
+    "tasks": "benchmarks/factscore-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/dskar/FActScore@991ea43a24a2b6abb73949ba84102494d1e0a58f/factscore_eval_20250729_222645.jsonl",
+          "sha256": "9d6b14d8792d87016622c0ac79dc50e81696b8d804d287e3e03712e99125beb9"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "factscore_prompt",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "factual",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "biographical atomic factuality judge against Wikipedia reference"
+      }
+    }
+  },
+  "upstream": {
+    "family": "factscore",
+    "location": "hf://datasets/dskar/FActScore",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

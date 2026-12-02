@@ -1,0 +1,95 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "charxiv-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/charxiv-upstream/source.json",
+    "tasks": "benchmarks/charxiv-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/princeton-nlp/CharXiv@f441eb632fc62f6f777830a0f47619e6e86459b0/val.parquet",
+          "sha256": "ed0613ac7d5c045ac30a63d78529217bf267218948170a2b26ec37eaeea1605d",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "reasoning_q",
+            "sha256": "payload.question_sha256"
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "image"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "include_images": true,
+        "template": {
+          "source": "file:benchmarks/_shared/judge_multimodal.txt",
+          "sha256": "bd19bfe50a82c066dee5aaa7bf36ead8ef57d26055cbb0fd9db2fd2b709671cc"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "chart"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    },
+    "roles": {
+      "judge": {
+        "protocol": "single-request vision",
+        "needs": [
+          "text",
+          "image"
+        ],
+        "note": "unified MLLM visual judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "charxiv",
+    "location": "hf://datasets/princeton-nlp/CharXiv",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-SA-4.0"
+  }
+}

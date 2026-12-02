@@ -1,0 +1,58 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "lawbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/lawbench-upstream/source.json",
+    "tasks": "benchmarks/lawbench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/open-compass/LawBench@e30981bb3ff54c41571f222e0b23e92d27375388#data/zero_shot/1-2.json",
+          "sha256": "860d9f9e64706d5396d014027e571e1191b25c753fbea35a31710fc741fa8aa3"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\n请从A、B、C、D中选出一个正确答案，并在最后一行严格按以下格式输出单个选项字母：\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact",
+        "replace": {
+          "正确答案：": "",
+          "正确答案:": "",
+          "。": ""
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "knowledge",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "lawbench",
+    "location": "git+https://github.com/open-compass/LawBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "screenspot-pro-upstream",
+  "location": "hf://datasets/likaixin/ScreenSpot-Pro",
+  "revision": "210e78d3844251110bff86c95835ebd37a6930fa",
+  "license": "MIT",
+  "asset_file": "annotations/illustrator_windows.json",
+  "asset_sha256": "facaa40c50f8a6aecbbc35266666d1df764c2a41b2c0327a37283497250cab46",
+  "media_file": "images/illustrator_windows/screenshot_2024-11-29_17-39-25.png",
+  "media_sha256": "5b75fc36b9cb83d4d27b4d2465169f2a0f430f32c35f3bccec0157229b07b134",
+  "tasks_count": 1,
+  "tasks_sha256": "3d5938da110f33b9fb5e8195b92b95cb33ea1ba451b078012d2238dad5190956",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

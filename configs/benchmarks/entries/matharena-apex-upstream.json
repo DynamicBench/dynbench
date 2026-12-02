@@ -1,0 +1,53 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "matharena-apex-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/matharena-apex-upstream/source.json",
+    "tasks": "benchmarks/matharena-apex-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/MathArena/apex-shortlist@f3efdf224ef665f129ddaae37699f6098c65781b/data/train-00000-of-00001.parquet",
+          "sha256": "12f2300323d4d0cbd51b4c7528ae45b626e1681b0103c3df94d5488324c44acc"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nGive your exact final answer on the last line in the format:\nFINAL: <answer>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "problem",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "expr"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "math",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "matharena-apex",
+    "location": "hf://datasets/MathArena/apex-shortlist",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-SA-4.0"
+  }
+}

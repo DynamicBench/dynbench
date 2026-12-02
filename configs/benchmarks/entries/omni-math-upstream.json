@@ -1,0 +1,23 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "omni-math-upstream",
+    "task_kind": "math-expr",
+    "provenance": "upstream",
+    "source": "benchmarks/omni-math-upstream/source.json",
+    "tasks": "benchmarks/omni-math-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "tags": [
+      "upstream",
+      "math",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "omni-math",
+    "location": "hf://datasets/KbsdJames/Omni-MATH",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

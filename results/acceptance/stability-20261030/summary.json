@@ -1,0 +1,414 @@
+{
+  "benchmarks": {
+    "gsm8k-mini": {
+      "always_pass": 2,
+      "flaky": {},
+      "never_pass": [],
+      "pass_rate_per_round": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pass_rate_spread": 0.0,
+      "per_round": [
+        {
+          "failed": 0,
+          "output_tokens": 170,
+          "passed": 2,
+          "reasoning_tokens": 158,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 149,
+          "passed": 2,
+          "reasoning_tokens": 137,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 125,
+          "passed": 2,
+          "reasoning_tokens": 113,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        }
+      ]
+    },
+    "gsm8k-upstream": {
+      "always_pass": 10,
+      "flaky": {},
+      "never_pass": [],
+      "pass_rate_per_round": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pass_rate_spread": 0.0,
+      "per_round": [
+        {
+          "failed": 0,
+          "output_tokens": 2927,
+          "passed": 10,
+          "reasoning_tokens": 2482,
+          "tasks": 10,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 2099,
+          "passed": 10,
+          "reasoning_tokens": 1805,
+          "tasks": 10,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 1963,
+          "passed": 10,
+          "reasoning_tokens": 1528,
+          "tasks": 10,
+          "truncated": 0,
+          "unscored": 0
+        }
+      ]
+    },
+    "humaneval": {
+      "always_pass": 10,
+      "flaky": {},
+      "never_pass": [],
+      "pass_rate_per_round": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pass_rate_spread": 0.0,
+      "per_round": [
+        {
+          "failed": 0,
+          "output_tokens": 3211,
+          "passed": 10,
+          "reasoning_tokens": 2324,
+          "tasks": 10,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 3633,
+          "passed": 10,
+          "reasoning_tokens": 2417,
+          "tasks": 10,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 2939,
+          "passed": 10,
+          "reasoning_tokens": 1984,
+          "tasks": 10,
+          "truncated": 0,
+          "unscored": 0
+        }
+      ]
+    },
+    "humaneval-mini": {
+      "always_pass": 2,
+      "flaky": {},
+      "never_pass": [],
+      "pass_rate_per_round": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pass_rate_spread": 0.0,
+      "per_round": [
+        {
+          "failed": 0,
+          "output_tokens": 212,
+          "passed": 2,
+          "reasoning_tokens": 174,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 193,
+          "passed": 2,
+          "reasoning_tokens": 155,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 146,
+          "passed": 2,
+          "reasoning_tokens": 108,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        }
+      ]
+    },
+    "mbpp-mini": {
+      "always_pass": 2,
+      "flaky": {},
+      "never_pass": [],
+      "pass_rate_per_round": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pass_rate_spread": 0.0,
+      "per_round": [
+        {
+          "failed": 0,
+          "output_tokens": 95,
+          "passed": 2,
+          "reasoning_tokens": 63,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 101,
+          "passed": 2,
+          "reasoning_tokens": 69,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 103,
+          "passed": 2,
+          "reasoning_tokens": 71,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        }
+      ]
+    },
+    "mbpp-upstream": {
+      "always_pass": 9,
+      "flaky": {},
+      "never_pass": [
+        "mbpp:sanitized:16"
+      ],
+      "pass_rate_per_round": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "pass_rate_spread": 0.0,
+      "per_round": [
+        {
+          "failed": 1,
+          "output_tokens": 7680,
+          "passed": 9,
+          "reasoning_tokens": 7263,
+          "tasks": 10,
+          "truncated": 1,
+          "unscored": 0
+        },
+        {
+          "failed": 1,
+          "output_tokens": 7352,
+          "passed": 9,
+          "reasoning_tokens": 6928,
+          "tasks": 10,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 1,
+          "output_tokens": 7207,
+          "passed": 9,
+          "reasoning_tokens": 6821,
+          "tasks": 10,
+          "truncated": 1,
+          "unscored": 0
+        }
+      ]
+    },
+    "mmlu_pro": {
+      "always_pass": 2,
+      "flaky": {},
+      "never_pass": [],
+      "pass_rate_per_round": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pass_rate_spread": 0.0,
+      "per_round": [
+        {
+          "failed": 0,
+          "output_tokens": 104,
+          "passed": 2,
+          "reasoning_tokens": 82,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 91,
+          "passed": 2,
+          "reasoning_tokens": 81,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        },
+        {
+          "failed": 0,
+          "output_tokens": 137,
+          "passed": 2,
+          "reasoning_tokens": 127,
+          "tasks": 2,
+          "truncated": 0,
+          "unscored": 0
+        }
+      ]
+    },
+    "mmlu_pro-upstream": {
+      "always_pass": 7,
+      "flaky": {
+        "mmlu_pro:test:1330": [
+          "pass",
+          "fail+truncated",
+          "fail+truncated"
+        ]
+      },
+      "never_pass": [
+        "mmlu_pro:test:11545",
+        "mmlu_pro:test:4892"
+      ],
+      "pass_rate_per_round": [
+        0.8,
+        0.7,
+        0.7
+      ],
+      "pass_rate_spread": 0.1,
+      "per_round": [
+        {
+          "failed": 2,
+          "output_tokens": 12917,
+          "passed": 8,
+          "reasoning_tokens": 12268,
+          "tasks": 10,
+          "truncated": 2,
+          "unscored": 0
+        },
+        {
+          "failed": 3,
+          "output_tokens": 14741,
+          "passed": 7,
+          "reasoning_tokens": 14448,
+          "tasks": 10,
+          "truncated": 2,
+          "unscored": 0
+        },
+        {
+          "failed": 3,
+          "output_tokens": 14785,
+          "passed": 7,
+          "reasoning_tokens": 14211,
+          "tasks": 10,
+          "truncated": 2,
+          "unscored": 0
+        }
+      ]
+    }
+  },
+  "code_rows": 72,
+  "code_rows_graded_in_docker": 72,
+  "evidence_class": "real_model",
+  "max_output_tokens": [
+    4096
+  ],
+  "model_config_fingerprints": [
+    "a6c97fb102401e27cccf98ffa4019f452f084f1dd5f79e25a8f4b5906106a621"
+  ],
+  "note": "aggregated from hash-only round reports; small sample, not a leaderboard score",
+  "reference_in_model_input_count": 0,
+  "requested_models": [
+    "deepseek-flash"
+  ],
+  "returned_models": [
+    "deepseek-flash"
+  ],
+  "rounds": [
+    {
+      "calls": 48,
+      "failed": 3,
+      "file": "results/acceptance/stability-20261030/round1.json",
+      "generated_at": "2026-10-30T18:56:31+0800",
+      "negative_control_all_rejected": true,
+      "passed": 45,
+      "scored": 48,
+      "truncated": 3,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 128,
+        "input_tokens": 6171,
+        "output_tokens": 27316,
+        "reasoning_tokens": 24814
+      }
+    },
+    {
+      "calls": 48,
+      "failed": 4,
+      "file": "results/acceptance/stability-20261030/round2.json",
+      "generated_at": "2026-10-30T19:07:07+0800",
+      "negative_control_all_rejected": true,
+      "passed": 44,
+      "scored": 48,
+      "truncated": 2,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 640,
+        "input_tokens": 6171,
+        "output_tokens": 28359,
+        "reasoning_tokens": 26040
+      }
+    },
+    {
+      "calls": 48,
+      "failed": 4,
+      "file": "results/acceptance/stability-20261030/round3.json",
+      "generated_at": "2026-10-30T19:17:42+0800",
+      "negative_control_all_rejected": true,
+      "passed": 44,
+      "scored": 48,
+      "truncated": 3,
+      "unscored": 0,
+      "usage_totals": {
+        "cached_input_tokens": 640,
+        "input_tokens": 6171,
+        "output_tokens": 27405,
+        "reasoning_tokens": 24963
+      }
+    }
+  ],
+  "schema": "dynbench-stability-summary/v1",
+  "totals": {
+    "calls": 144,
+    "failed": 11,
+    "passed": 133,
+    "scored": 144,
+    "truncated": 8,
+    "unscored": 0
+  }
+}

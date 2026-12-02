@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "chartqa-upstream",
+  "location": "hf://datasets/HuggingFaceM4/ChartQA",
+  "revision": "b605b6e08b57faf4359aeb2fe6a3ca595f99b6c5",
+  "license": "GPL-3.0",
+  "asset_file": "data/val-00000-of-00001-0f11003c77497969.parquet",
+  "asset_sha256": "de58d649aaac8343e6a3fa5ab362a0458d5b5374f4112a95fea5d1d9253dd86e",
+  "tasks_count": 1,
+  "tasks_sha256": "36e787c59effe7b6fbbee38bf03b40871c829aeb3648d917ed03149d3e95facd",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

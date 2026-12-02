@@ -1,0 +1,79 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "multichallenge-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/multichallenge-upstream/source.json",
+    "tasks": "benchmarks/multichallenge-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/ekwinox117/multi-challenge@5ccefcca6a39020d66c1383c4e6a809cb07afa33#data/benchmark_questions.jsonl",
+          "sha256": "06c72d1ffa387481910d100b146295f28ab68c4ba0032743eac5c9195edb596e"
+        }
+      },
+      "inputs": {
+        "template": "Continue the multi-turn conversation below as the assistant, responding to the final user message while staying consistent with all earlier turns:\n\n{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "CONVERSATION",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_rubric.txt",
+          "sha256": "0e6c02c53a0962014b521da5400d2949bc2cc36722a914d9c7394ed90fffc721"
+        },
+        "fields": {
+          "question": "payload.question",
+          "rubric": "reference.rubric"
+        },
+        "verdict": {
+          "format": "word",
+          "pass": [
+            "YES"
+          ],
+          "fail": [
+            "NO"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "instruction",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "multi-turn rubric criterion judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "multichallenge",
+    "location": "git+https://github.com/ekwinox117/multi-challenge",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

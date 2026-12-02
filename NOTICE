@@ -1,0 +1,33 @@
+DynBench
+Copyright 2026 DynBench Contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+--- Upstream Benchmark Datasets & Third-Party Notices ---
+
+1. On-Demand Benchmark Datasets (Not Bundled)
+DynBench does not bundle or redistribute upstream benchmark datasets in its
+Git repository or Python wheel. Each benchmark entry under
+`configs/benchmarks/entries/` and `benchmarks/<id>/source.json` stores only
+provenance metadata, pinned upstream revisions/checksums, and lightweight
+declarative adapters. When users run `dynbench data pull` or `dynbench env pull`,
+data is fetched directly from upstream sources into the gitignored local cache
+(`data/benchmarks/`) under each dataset's own license.
+
+2. MMLU-Pro Historical Provenance
+MMLU-Pro is maintained by TIGER-Lab / TIGER-AI-Lab
+(https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro, MIT;
+https://github.com/TIGER-AI-Lab/MMLU-Pro, Apache-2.0;
+Wang et al., NeurIPS 2024, arXiv:2406.01574).
+Public history exports contain only indices, provenance, hashes, and derived
+counts; raw model outputs and question-bearing review artifacts stay local.
+
+3. Documentation Site Illustrations (Excluded from Code License)
+Decorative community character portraits under `site/public/characters/` are
+third-party artworks attributed in `site/src/content/docs/project/credits.mdx`
+and remain governed by their respective authors' licenses (for example
+CC BY-NC-SA 4.0) rather than the Apache-2.0 code license.
+
+4. Official Model Reports
+Official scores referenced for alignment verification remain the property of
+their respective benchmark and model authors.

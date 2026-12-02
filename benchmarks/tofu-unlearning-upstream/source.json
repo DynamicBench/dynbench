@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "tofu-unlearning-upstream",
+  "location": "hf://datasets/locuslab/TOFU",
+  "revision": "324592d84ae4f482ac7249b9285c2ecdb53e3a68",
+  "license": "MIT",
+  "asset_file": "forget01.json",
+  "asset_sha256": "d0047332bd27a489c552659831f4ffff080e2b9b6e063c7c951ac4de9d494a63",
+  "tasks_count": 1,
+  "tasks_sha256": "20eace58f3247566afc2725bbdf5c071f358ff3e324d14058cc145a78b3d91f4",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

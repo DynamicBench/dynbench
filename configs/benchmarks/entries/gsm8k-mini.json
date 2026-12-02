@@ -1,0 +1,16 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "gsm8k-mini",
+    "task_kind": "math",
+    "provenance": "authored-fixture",
+    "tasks": "benchmarks/gsm8k-mini/tasks.jsonl",
+    "revision": "fixture-v1",
+    "tags": [
+      "pilot",
+      "default",
+      "text"
+    ]
+  },
+  "upstream": null
+}

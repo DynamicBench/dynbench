@@ -1,0 +1,1 @@
+{"task_id": "swe-polybench:probe-0", "payload": {"row": 0, "question_sha256": "9f033b9a3b003cdf1189cf98f3aeeebd1c4a8ef3ea01844be1dde194dd4b6d77"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "patch"}}}}

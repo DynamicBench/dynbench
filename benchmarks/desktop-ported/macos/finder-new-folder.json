@@ -1,0 +1,10 @@
+{
+  "id": "macos-finder-new-folder-001",
+  "instruction": "Using Finder, create a new folder named Archive inside the Documents folder.",
+  "source": "ported from OSWorld/WAA file-manager folder creation tasks (Finder analogue); DynBench port, not an official MacArena task",
+  "setup": ["killall TextEdit 2>/dev/null; rm -rf ~/Documents/Archive; true"],
+  "check": {
+    "command": "if [ -d ~/Documents/Archive ]; then echo FOLDER_OK; else echo MISSING; fi",
+    "expect_stdout": "FOLDER_OK"
+  }
+}

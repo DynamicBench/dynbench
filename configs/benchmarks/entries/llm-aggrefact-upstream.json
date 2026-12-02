@@ -1,0 +1,62 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "llm-aggrefact-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/llm-aggrefact-upstream/source.json",
+    "tasks": "benchmarks/llm-aggrefact-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/lytang/LLM-AggreFact@981dfd0bd8e58e7238a9ab92b2e6ea44bce918e4/data/test-00000-of-00001.parquet",
+          "sha256": "ba6976c3da990a9d7b11670efaf4e3c93c1bd0530061ec742afd6b2d5bce698c",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "Determine whether the following claim is factually consistent with (supported by) the source document.\n\nDocument:\n{doc}\n\nClaim:\n{claim}\n\nReply with 1 if factually consistent (supported) or 0 if factually inconsistent (unsupported) on the last line in the format:\nFINAL: <0 or 1>",
+        "fields": {
+          "doc": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "doc",
+            "sha256": "payload.doc_sha256"
+          },
+          "claim": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "claim",
+            "sha256": "payload.claim_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "factual",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "llm-aggrefact",
+    "location": "hf://datasets/lytang/LLM-AggreFact",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-ND-4.0"
+  }
+}

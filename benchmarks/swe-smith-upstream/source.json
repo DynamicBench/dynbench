@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "swe-smith-upstream",
+  "location": "hf://datasets/SWE-bench/SWE-smith",
+  "revision": "ea6d7173829c7ec8fa16c22055699ff2e9188091",
+  "license": "MIT",
+  "asset_file": "data/train-00002-of-00011.parquet",
+  "asset_sha256": "e17367bdd0fc87fe3bede13f64f0f74c79d71a61a90ff4b444b201ab21d50f5a",
+  "tasks_count": 1,
+  "tasks_sha256": "1c97d653a09ab7a222c38632cc829e9c441bb921eb267133f765e1763d588166",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

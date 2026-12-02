@@ -1,0 +1,82 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "putnambench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/putnambench-upstream/source.json",
+    "tasks": "benchmarks/putnambench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "https://raw.githubusercontent.com/trishullab/PutnamBench/a635813f5edf297d928f9bd5ef8324a26bdde09c/informal/putnam.json",
+          "sha256": "b2be6223c8790076e50735ef8f99e5b31c3ec9fe60d87dee00cec820b0a9c7d1"
+        }
+      },
+      "inputs": {
+        "template": "PutnamBench Problem `{problem_name}`\n\n{question}\n\nProvide a complete, rigorous mathematical solution and proof.",
+        "fields": {
+          "problem_name": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "problem_name"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "informal_statement",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "math",
+      "formal-math",
+      "proof",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "mathematical proof and solution equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "putnambench",
+    "location": "git+https://github.com/trishullab/PutnamBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "none-declared"
+  }
+}

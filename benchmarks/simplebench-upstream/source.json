@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "simplebench-upstream",
+  "location": "git+https://github.com/simple-bench/SimpleBench",
+  "revision": "fbc2e429085bdedad7d1a236d2bc9bc18c95f16e",
+  "license": "MIT",
+  "asset_file": "simple_bench_public_set.csv",
+  "asset_sha256": "f685a31753b3ea28a6d89f7c4bfd9cef9f8fce97ed466663e4c085a1b1bb6a1f",
+  "tasks_count": 1,
+  "tasks_sha256": "d2a2abf3e10e9fbe17a1202e1ea41b3c92f5cf2a16596c7345444ae3a0447d05",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

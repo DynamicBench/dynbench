@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "labbench2-upstream",
+  "location": "hf://datasets/EdisonScientific/labbench2",
+  "revision": "3678e7e38748477d0606407468db9cd7e2f2e667",
+  "license": "CC-BY-SA-4.0",
+  "asset_file": "all/train-00000-of-00001.parquet",
+  "asset_sha256": "6da036879f84315f98528e6586cf16297ab4285d3aabcaa5ae8525ca044e76f1",
+  "tasks_count": 1,
+  "tasks_sha256": "b51f677f06849d4b8adb5c53cec18a4050dca4f2944ec579d5f65b25a5bd0cc5",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

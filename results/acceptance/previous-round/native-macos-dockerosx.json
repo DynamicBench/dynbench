@@ -1,0 +1,275 @@
+{
+  "schema": "dynbench-native-platform/v1",
+  "platform": "macos-native-x86-dockerosx-kvm",
+  "status": "passed",
+  "summary": "Native macOS 15.8.2 (24H232, x86_64) guest under QEMU/KVM in Docker-OSX on test-host. Negative control failed as expected; 1/4 real vision-model agent runs passed (all failures kept).",
+  "claim_scope": "Native macOS GUI behaviour on x86 macOS in a KVM guest (Docker-OSX). NOT an official MacArena reproduction; NOT Docker Desktop for Mac; NOT Apple Silicon.",
+  "generated_at": "2026-10-28T22:10:02.007009+00:00",
+  "host": {
+    "name": "test-host",
+    "docker_context": "default",
+    "docker_server": "29.1.3 linux/amd64",
+    "kvm": true
+  },
+  "container": {
+    "name": "dynbench-macos",
+    "image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "image_id": "sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "qemu": {
+      "cpu": "Haswell-noTSX",
+      "smp": 4,
+      "ram_gb": 8
+    },
+    "network": "guest NAT inside container; host port 127.0.0.1:50922->guest ssh (verifier only), VNC 127.0.0.1:5901; model API calls made from host harness, not from guest"
+  },
+  "guest": {
+    "product_version": "15.8.2",
+    "build_version": "24H232",
+    "arch": "x86_64",
+    "disk_image": "mac_hdd_ng.img",
+    "disk_image_bytes": 50504925184,
+    "environment_fix": "Spotlight indexing was disabled in the image (mdutil: No index); enabled with mdutil -a -i on + reboot before runs agent-c/agent-d"
+  },
+  "task": {
+    "id": "macos-textedit-draft-001",
+    "os_name": "macOS",
+    "source": "ported from WindowsAgentArena notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS (TextEdit plain-text analogue); not an official MacArena task",
+    "instruction": "Using TextEdit, create a new plain text file named draft.txt in the Documents folder with the content 'This is a draft.' and save it.",
+    "task_sha256": "19ad3e5d43c0c91e9a711516a76e3da73c3f061792be3ed7f5153b7e6229e02d"
+  },
+  "verifier": {
+    "type": "private host-side verifier over SSH; model never sees it",
+    "check": "exact_match(strip(~/Documents/draft.txt), \"This is a draft.\")",
+    "script_sha256": "a5a48925b3972d94e8b93a11a56f857e1b8ff9d16f35b799119416bacd378833"
+  },
+  "reset": {
+    "script_sha256": "568b327cc39b0751151651db3310372bda59f90345be90a15932a5da5a1b91d2",
+    "action": "quit Safari/TextEdit/Notes/Terminal, delete ~/Documents/draft.txt"
+  },
+  "agent_harness": {
+    "script": "scripts/native/qmp_gui_agent.py",
+    "observation": "screenshot only (1280 px wide)",
+    "actuation": "QMP absolute pointer + send-key",
+    "reference_in_model_input": false
+  },
+  "runs": [
+    {
+      "run_id": "agent-a",
+      "mode": "agent",
+      "requested_model": "gpt-5.4-mini",
+      "returned_models": [
+        "gpt-5.4-mini"
+      ],
+      "model_config_id": "openlux-gpt54-mini",
+      "model_config_fingerprint": "305d3d050d228936dde5c2f431a5fb2a990df0bcda0e2f18dc8da921b0bd87ec",
+      "agent_steps": 14,
+      "final_action": "fail",
+      "token_usage": {
+        "prompt_tokens": 19650,
+        "completion_tokens": 360,
+        "total_tokens": 20010
+      },
+      "response_sha256": [
+        "41a186523d11c3320ed9a94ed247e3ca1c3c0555dce335f05f6cd974b9caa5b0",
+        "48210aad0a4ffba9fce0b3756df8680a474f58ce34529f1288f6f45b9de11d26",
+        "974297a43016a9ca5116322038d34cb8f734fed8027dd6724f081c9be59e1310",
+        "aa6653782b10515d2d666f6d1ec5c6a955dd69b011ccd7c94530962b99031d58",
+        "a1cb436e550b8bc5b12dffd5a32f247d06050bbad007de26ea2ca66d7aab28b6",
+        "340c92c068820a3f20629c789fcfcb38767779edc0c37a182cfeee23ea4d4e48",
+        "ef7f089e418dccd3a3edda199ef3a15f250f8ba3fc4e4e97ba8446cfdbe678c2",
+        "7f5b91d3564d1d544abd37edfe6bd2ed8820cc539ba0efe1b8bf14755a917dd4",
+        "f41020800e77639104e2c5edfe49f1fad704da5cd258844a789d800234f933f8",
+        "fc23b2f1da0a1ab8e1985fc19ee5b6d9435b7957cee4ff19faebf3e92bd9b218",
+        "eddc0f8df25515db59709f5eed22b1d1b7fa793f790f193b3d556aa770df9b95",
+        "e2c55f5c6b9c0b224b9fd30a3bc815ffb6b34131f12ed9a4c9ba3c828cea7610",
+        "2c948875390485cd1e3806ecf1f9d9a3a699d59a2312117d48fabfa3c7e74fa0",
+        "29dfd1cc542728fb175886e8dc89ea64ef83a0ee793d197c5d73f61f67823e88"
+      ],
+      "verifier": {
+        "check": "exact_match(strip(~/Documents/draft.txt), 'This is a draft.')",
+        "content_matches": false,
+        "duration_s": 0.32,
+        "file_exists": false,
+        "passed": false
+      },
+      "passed": false,
+      "environment_note": "pre-fix environment: Spotlight indexing disabled in Docker-OSX image; model opened Safari web search instead of TextEdit",
+      "record": "results/acceptance/native-macos/agent-a.json"
+    },
+    {
+      "run_id": "agent-b",
+      "mode": "agent",
+      "requested_model": "claude-sonnet-4-6",
+      "returned_models": [
+        "claude-sonnet-4-6"
+      ],
+      "model_config_id": "openlux-sonnet46",
+      "model_config_fingerprint": "f2316c283f49ccfd4d54845fb73142a585877131f00a4b7a76f28fa8ee0b0577",
+      "agent_steps": 30,
+      "final_action": "click",
+      "token_usage": {
+        "prompt_tokens": 40579,
+        "completion_tokens": 3151,
+        "total_tokens": 43730
+      },
+      "response_sha256": [
+        "3338bfcd154e1810c012a2d9d2a35ab4394afa0dc58da7aa618aaa855338847d",
+        "56a87ac2b900c73abfd3521d3d4948b360cb8fff647ea9ba7e65a1e7467d57a0",
+        "e95e0cbc3913d5fe75aec6ade1802165a8b851b105621ec135b0a49055ca6ee8",
+        "1c0730a671c7340b52e0490576d6fd9252a35ae6bdeaf3de755bbe4f19bc799c",
+        "7c930cab74adad26b2a129c7c9f26a38c00a6373f9c11f3f90cdbc84c3e68930",
+        "33be4a8c3eb84d76e7ceb2219eca23de91041763b65fa5534cc6ac2148d2bd6c",
+        "73d0ea62026916c5e1396992d45d287c76b01ec21b3871ded3e0196e2e36df0a",
+        "eff84a0401e45636d878124885c64a29272e1c36eb9c9e739a81eee9eccf83ec",
+        "80d7c11bd335758648ad248d9f5c42fe97caa43835f5b5bf977050f056218d65",
+        "33be4a8c3eb84d76e7ceb2219eca23de91041763b65fa5534cc6ac2148d2bd6c",
+        "fcfbb1b09b20be51f3f1b4daeae6684bb449d24a96895c0ce5dbd5979f0f6870",
+        "2697374b421f9846fdaccbb3071d4e1982cee09647daecee50265aad423ca3a1",
+        "8526ff979d5923f3863c8ba10303a090ebb7c77e2ae8f02985e6745a57bede1f",
+        "2697374b421f9846fdaccbb3071d4e1982cee09647daecee50265aad423ca3a1",
+        "7596c164002347beb4934a30a50b37dac2a61183581ca21c050142d3b16911e0",
+        "faf7b96e6bf5e5ea723b2acb9ad86474328f21dd7e4ce926cfc77b0fecb82a68",
+        "a4c8f64f6c770f65c0ac0f6656306d06b86e047e4bca3edd6333eaffc0b0a22f",
+        "8eabfbc9fd2f77303af69972ba1b86699b2397fd6c37087895d03a036e82fb48",
+        "1797cd87fbbd5939c763d7a21e76745c9818da4e31514b75d20750b1e0c59091",
+        "fbbec9beb95bb0d8761fb1be296f02022d575a5f1cb37bac22e2ad8fa6808665",
+        "0741def9fb7197841bab17dce465c478606219069e783a2ea66c0de45c37c733",
+        "ba4521bca71322fb24f7b94b1ff8a42e46524c4cd8baef8cf70914470fbb4e24",
+        "5699b2c6e46aa487237105ec8eb163dfeb70b0f61f65664587e90ba960ca9743",
+        "3e6e6a7acbbc37c64f1dac97ad81466aadb48d6d6a7c03b57356ef2f69fb11cf",
+        "cdedafd9ce68a58cee9f2c21dc31293dbd004ed38756fd149405e751ccafac48",
+        "bdd016b21dd04f772c72daaaae3e0d405f6976142d3960a6866dda45778d89d2",
+        "767b2e08d86296f0555c87773889dc3f9d8c0588a747ae1476fe5f45ed5959a9",
+        "2697374b421f9846fdaccbb3071d4e1982cee09647daecee50265aad423ca3a1",
+        "56d80933f2d3d7c10f7106910e47ea1070458950ed247ecf072522f71ac5d57c",
+        "9e46cbc9caf4174c37b50e88fed093d76bc626a7f5f2399b1fb31b6b6b4d0bad"
+      ],
+      "verifier": {
+        "check": "exact_match(strip(~/Documents/draft.txt), 'This is a draft.')",
+        "content_matches": false,
+        "duration_s": 0.32,
+        "file_exists": false,
+        "passed": false
+      },
+      "passed": false,
+      "environment_note": "pre-fix environment: Spotlight indexing disabled; hit max_steps=30",
+      "record": "results/acceptance/native-macos/agent-b.json"
+    },
+    {
+      "run_id": "agent-c",
+      "mode": "agent",
+      "requested_model": "gpt-5.4-mini",
+      "returned_models": [
+        "gpt-5.4-mini"
+      ],
+      "model_config_id": "openlux-gpt54-mini",
+      "model_config_fingerprint": "305d3d050d228936dde5c2f431a5fb2a990df0bcda0e2f18dc8da921b0bd87ec",
+      "agent_steps": 13,
+      "final_action": "fail",
+      "token_usage": {
+        "prompt_tokens": 18072,
+        "completion_tokens": 284,
+        "total_tokens": 18356
+      },
+      "response_sha256": [
+        "aa6653782b10515d2d666f6d1ec5c6a955dd69b011ccd7c94530962b99031d58",
+        "380cd0ffae689acf78814f8eab0da95a3130523f2151461e3e09627944081841",
+        "a226e20569a0fab1ac05c1b561660dc17f9ec71c5ad93d6e221ca84e5e1162bc",
+        "fc23b2f1da0a1ab8e1985fc19ee5b6d9435b7957cee4ff19faebf3e92bd9b218",
+        "f099f2fcbb841c1a8a2d41641fbedb62951bba0e18060c910e2794a987aec9a9",
+        "c6147319807223fa203c12bcfdcd06373c9085cd922a4e18cf99f0e0200c127c",
+        "ef7f089e418dccd3a3edda199ef3a15f250f8ba3fc4e4e97ba8446cfdbe678c2",
+        "ef7f089e418dccd3a3edda199ef3a15f250f8ba3fc4e4e97ba8446cfdbe678c2",
+        "b8e251f9dcc4fd25cae665b436f8939ddd9073b266c9d23b81f6ba7968590c5e",
+        "ef7f089e418dccd3a3edda199ef3a15f250f8ba3fc4e4e97ba8446cfdbe678c2",
+        "f61cb2c873cc5a6677991e28faa74c10fd1bb84639c0101353863f4093b22d72",
+        "ef7f089e418dccd3a3edda199ef3a15f250f8ba3fc4e4e97ba8446cfdbe678c2",
+        "d4cfe15c3daca0165d40df89b40b89c62c62e88dbdacf567037fc140fa1dadcc"
+      ],
+      "verifier": {
+        "check": "exact_match(strip(~/Documents/draft.txt), 'This is a draft.')",
+        "content_matches": false,
+        "duration_s": 0.31,
+        "file_exists": false,
+        "passed": false
+      },
+      "passed": false,
+      "environment_note": "after enabling Spotlight indexing; model gave up (fail action)",
+      "record": "results/acceptance/native-macos/agent-c.json"
+    },
+    {
+      "run_id": "agent-d",
+      "mode": "agent",
+      "requested_model": "claude-sonnet-4-6",
+      "returned_models": [
+        "claude-sonnet-4-6"
+      ],
+      "model_config_id": "openlux-sonnet46",
+      "model_config_fingerprint": "f2316c283f49ccfd4d54845fb73142a585877131f00a4b7a76f28fa8ee0b0577",
+      "agent_steps": 18,
+      "final_action": "done",
+      "token_usage": {
+        "prompt_tokens": 19307,
+        "completion_tokens": 1953,
+        "total_tokens": 21260
+      },
+      "response_sha256": [
+        "8ab8afa742bce89d4141c7837ed09024e97806d7b08dfbd744dfd05ce7a5e253",
+        "f8379c1a5acebe1b4ec7d510c44d61868a6764f120784fb0ebbede923751d307",
+        "e610040f0880788c5568747bed5d152917105880a77092ea44f858759ed9c1ae",
+        "4f8707cddc4989155a500ea7949b7d50812d328b8089709b77921bc361058db0",
+        "48dbbebc138ac5e62bf3fb4750e35bd9bfccb7c367a727f0ae6b3728c95c5cc3",
+        "0fc58d7c5643fd381bb536093b32a9321cb90a9bc2ea2e291d47e958deab673e",
+        "2d899427f7e86c7e49c949e7d9f835d8177a84a7157e7ff70d9d1f620d4173c5",
+        "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+        "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+        "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+        "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+        "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+        "8fcb14cfec238433746cdb2b4021cd103acdca11528566b58ff3afcd809eef1d",
+        "2747c9d5237cd1df40f8aa1767eb8ff9b499830acc11e2f962824939fbaf856d",
+        "abd93f8a99b426dcdb4f4ad5da0daf59df39cd98fd41e9ce2bfd2f59d1dbf598",
+        "6426e289c5dbe6921e54cdbb8dfceefd0612c4bf0a82f9938743ed63d4efea1e",
+        "d4973debb4d11a5271afffde8c788c145f14c334fdde6725e2d8fc0e041d2af2",
+        "3000ded6b3d703dabd1c7080467fddfed4c0befd581a41529b3443d78a01b787"
+      ],
+      "verifier": {
+        "check": "exact_match(strip(~/Documents/draft.txt), 'This is a draft.')",
+        "content_matches": true,
+        "duration_s": 0.33,
+        "file_exists": true,
+        "passed": true
+      },
+      "passed": true,
+      "environment_note": "after enabling Spotlight indexing; file created via GUI and verified",
+      "record": "results/acceptance/native-macos/agent-d.json"
+    },
+    {
+      "run_id": "negative",
+      "mode": "negative_control",
+      "requested_model": null,
+      "returned_models": [],
+      "model_config_id": null,
+      "model_config_fingerprint": null,
+      "agent_steps": 0,
+      "final_action": null,
+      "token_usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "response_sha256": [],
+      "verifier": {
+        "check": "exact_match(strip(~/Documents/draft.txt), 'This is a draft.')",
+        "content_matches": false,
+        "duration_s": 0.32,
+        "file_exists": false,
+        "passed": false
+      },
+      "passed": false,
+      "environment_note": "no agent actions; verifier on clean state",
+      "record": "results/acceptance/native-macos/negative.json"
+    }
+  ],
+  "privacy": "no API keys, prompts, screenshots or raw responses stored; hashes only"
+}

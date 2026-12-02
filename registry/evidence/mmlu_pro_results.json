@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "mmlu_pro",
+  "repository": "https://github.com/TIGER-AI-Lab/MMLU-Pro",
+  "repository_commit": "f418b116db00b065c2aea046518d8fcf74d39872",
+  "repository_tree": "69f6d31a71a8d83419b21e3e4ff784d838813c0a",
+  "source_commit_date": "2026-03-18T03:57:33Z",
+  "checked_on": "2026-10-23",
+  "available_result_packages": 48,
+  "code_license": "Apache-2.0",
+  "result_redistribution_status": "not_separately_confirmed; raw outputs remain local",
+  "reference_runner": {
+    "path": "evaluate_from_api.py",
+    "git_blob_sha1": "a1ccba19d79b2129e5889398809506280301ab77",
+    "actual_runner_for_each_archive_confirmed": false
+  },
+  "artifacts": [
+    {
+      "artifact_id": "qwen15_72b_chat",
+      "declared_model": "Qwen1.5-72B-Chat",
+      "family": "qwen",
+      "path": "eval_results/model_outputs_Qwen1.5-72B-Chat_5shots.zip",
+      "git_blob_sha1": "8f81fdff09f3713f6e50c7f604179159de128fd0",
+      "sha256": "a87935dfe3c349c06115a3b82e299dea30929a3b25ababc879394b58cc93c0b9",
+      "size": 4190708,
+      "shot_count_claim": 5,
+      "claim_source": "archive_filename",
+      "identity_status": "upstream_declared_unverified",
+      "inference_executed_at": null,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null
+    },
+    {
+      "artifact_id": "gpt4o_20240806",
+      "declared_model": "gpt-4o-2024-08-06",
+      "family": "gpt",
+      "path": "eval_results/model_outputs_gpt-4o-2024-08-06_5shots.zip",
+      "git_blob_sha1": "b268319a90269875c875faa3bc01457b4b1815b9",
+      "sha256": "dd48813a4bc40286a2d1c7aa42d288dac9a2b576bbb7b98bd8901f2556b1e9cf",
+      "size": 6896492,
+      "shot_count_claim": 5,
+      "claim_source": "archive_filename",
+      "identity_status": "upstream_declared_unverified",
+      "inference_executed_at": null,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null
+    },
+    {
+      "artifact_id": "claude35_sonnet_20241022",
+      "declared_model": "claude-3-5-sonnet-20241022",
+      "family": "claude",
+      "path": "eval_results/model_outputs_claude-3-5-sonnet-20241022_5shots.json.zip",
+      "git_blob_sha1": "7a90384c892463f340b34d6722fc134644a95e9c",
+      "sha256": "22c6e8b47fe76212bec6c1e96c52d9a447e90a15874d76f1e3e20c4404a39867",
+      "size": 5593166,
+      "shot_count_claim": 5,
+      "claim_source": "archive_filename",
+      "identity_status": "upstream_declared_unverified",
+      "inference_executed_at": null,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null
+    },
+    {
+      "artifact_id": "gemini31_pro",
+      "declared_model": "gemini-3.1-pro",
+      "family": "gemini",
+      "path": "eval_results/model_outputs_gemini-3.1-pro_5-shots.zip",
+      "git_blob_sha1": "978a51b3c8e99d2b41e1aa85195bd555152e68f6",
+      "sha256": "e396a355dbff60c2dce377d2f7f6b6c21421ce5abe88ea4b5286a7c712517ed5",
+      "size": 5834484,
+      "shot_count_claim": 5,
+      "claim_source": "archive_filename",
+      "identity_status": "upstream_declared_unverified",
+      "inference_executed_at": null,
+      "generation_protocol_status": "partial",
+      "generation_protocol_hash": null
+    }
+  ]
+}

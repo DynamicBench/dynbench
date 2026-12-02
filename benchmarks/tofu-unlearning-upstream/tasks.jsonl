@@ -1,0 +1,1 @@
+{"task_id": "tofu-unlearning:probe-0", "payload": {"row": 0, "question_sha256": "c49456b0f247609b5bb48c4c4fac86a9a8632e619237b034da8ac3912eee1056"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

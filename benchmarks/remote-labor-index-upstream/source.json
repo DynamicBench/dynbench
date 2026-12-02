@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "remote-labor-index-upstream",
+  "location": "hf://datasets/cais/rli-public-set",
+  "revision": "9082f6552f35a12b4c792959d8352d092de35404",
+  "license": "CC-BY-4.0",
+  "asset_file": "public_009/project/brief.md",
+  "asset_sha256": "613352b67f1d4d4cc9b7e104512ff0979040992b4e7ce4147e7c3209b8dbb7b1",
+  "tasks_count": 1,
+  "tasks_sha256": "a4e8ab377b85333297d315ad3c8bda280839526c479e13bb9b7601469448f2a4",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

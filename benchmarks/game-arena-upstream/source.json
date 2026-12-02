@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "game-arena-upstream",
+  "location": "git+https://github.com/google-deepmind/game_arena",
+  "revision": "6ddcc7dac06321472f2f22fabdeceab97eebeb73",
+  "license": "Apache-2.0",
+  "asset_file": "game_arena/harness/games/connect_four/game.py",
+  "asset_sha256": "7cc58dba4494a683cc2842543e0a58796045afe6eaff3d0896d3b0f0bc567bfc",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "4d626b31768e044db7f2f1c1a99a928e025c26cd71fe557153a2b254d3850881"
+}

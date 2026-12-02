@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "baxbench-upstream",
+  "location": "git+https://github.com/logic-star-ai/baxbench",
+  "revision": "de885cd93d561682e203a5a0d57c33b08aac6f5e",
+  "license": "MIT",
+  "asset_file": "src/scenarios/calculator.py",
+  "asset_sha256": "b83712f6d5c67f477a2ff789598523bf93c7d3e367d7805bf812d3c965cbbf35",
+  "probe_mode": "t0-docker-security-ondemand",
+  "tasks_count": 1,
+  "tasks_sha256": "bfec437fa6afef68565f90aac2f78193700ac515b043ac0894f4ca996d8c4d21"
+}

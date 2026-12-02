@@ -1,0 +1,54 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "ruler-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/ruler-upstream/source.json",
+    "tasks": "benchmarks/ruler-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/rbiswasfc/ruler@af56d31d700e6450edb8895278c7b6842fc5c505/vt_4k/validation-00000-of-00001.parquet",
+          "sha256": "2b4b8252f1e0fdf44e465268ff0a0f176fbfdf99979240318dcf77f489a91fa7"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nProvide all matching variable names as a comma-separated list on the last line in the format:\nFINAL: VAR1, VAR2, ...",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "input",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "set-f1",
+        "threshold": 1.0
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "long-context",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "ruler",
+    "location": "hf://datasets/rbiswasfc/ruler",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "none-declared"
+  }
+}

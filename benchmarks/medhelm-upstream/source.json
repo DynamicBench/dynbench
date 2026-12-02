@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "medhelm-upstream",
+  "location": "git+https://github.com/HanjieChen/ChallengeClinicalQA",
+  "revision": "013b9447f2a2426155c0de02a42e03d4540a3501",
+  "license": "MIT",
+  "asset_file": "medbullets/medbullets_op4.csv",
+  "asset_sha256": "f35c24c7940fd3fd28594a4081e66bded3718cd98b4491d0f307d34ceb945893",
+  "tasks_count": 1,
+  "tasks_sha256": "7ca6d1a98239722410b527ca8875e8d0a2ce44036a908fad1c86db9635e55c5c",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

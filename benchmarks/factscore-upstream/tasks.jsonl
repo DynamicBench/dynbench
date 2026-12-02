@@ -1,0 +1,1 @@
+{"task_id": "factscore:probe-0", "payload": {"row": 0, "question_sha256": "619b95cc0d2f48bce0e7ad15fcacd7adadf73b59c0c18b9b22319faf87ce3dd5"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "wikipedia_text"}}}}

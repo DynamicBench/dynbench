@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "spreadsheetbench-2-upstream",
+  "location": "hf://datasets/KAKA22/SpreadsheetBench-v2",
+  "revision": "5a2215ed4121945ab09d8723df2995602090b042",
+  "license": "MIT",
+  "asset_file": "data_example_05_11.zip#data_example_05_11/Debugging/dataset.json",
+  "asset_sha256": "f0e0b89741bb5dea7fa42a3e2150f06d85c4af6b4b1c17202409ae52dc4ba915",
+  "probe_mode": "t0-agent-office-ondemand",
+  "tasks_count": 1,
+  "tasks_sha256": "d91ce4aa706ed9870fbfd6f8f73d7c835393e32c040e4c92eb373a92f59f90ff"
+}

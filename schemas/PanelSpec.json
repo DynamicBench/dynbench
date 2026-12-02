@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PanelSpec",
+  "type": "object",
+  "properties": {
+    "panel_id": {
+      "type": "string"
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "attempts_per_model": {
+      "type": "integer"
+    },
+    "success_rule": {
+      "type": "string"
+    },
+    "confirmation_runs": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "panel_id",
+    "models"
+  ],
+  "additionalProperties": false
+}

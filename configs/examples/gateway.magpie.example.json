@@ -1,0 +1,12 @@
+{
+  "comment": "Copy to .local/configs/gateway.magpie.local.json. command reaches the pinned magpie binary; host_base_url is how the host probes the gateway; container_base_url is how a harness container reaches it on the gateway-only network.",
+  "gateway": "magpie",
+  "command": ["docker", "exec", "dynbench-magpie", "/magpie"],
+  "host_base_url": "http://127.0.0.1:3425/v1",
+  "container_base_url": "http://dynbench-magpie:3425/v1",
+  "models": ["replace-provider/replace-model"],
+  "ttl": "1h",
+  "tokens": 200000,
+  "protocol": "openai",
+  "name": "dynbench-run"
+}

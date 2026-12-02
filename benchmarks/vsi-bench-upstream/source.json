@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "vsi-bench-upstream",
+  "location": "hf://datasets/nyu-visionx/VSI-Bench",
+  "revision": "3a6a1cf9ac54c403509b15260897cc6ddc41b408",
+  "license": "Apache-2.0",
+  "asset_file": "test_debiased.parquet",
+  "asset_sha256": "dd4fcb087f724652f9f178af4ff6ebf2be1eb11bf7ffba51ce2b8396329ee9e1",
+  "media_file": "scannetpp.zip#scannetpp/7b6477cb95.mp4",
+  "media_sha256": "164b2314107e070c7d8a652897404904adf36a8868c2293be04382727d9a19be",
+  "tasks_count": 1,
+  "tasks_sha256": "6b0619c177105c5e7f55cdb7a60ed5daa512ebecbd28c3924744a46a1120bf60",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,1 @@
+{"task_id": "putnambench:putnam_1962_a2", "payload": {"row": 1, "question_sha256": "388d166580770f0cbc6391c9962d0d616ddf33f2e3e90689c3505d30320c25cd"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "informal_solution"}}}}

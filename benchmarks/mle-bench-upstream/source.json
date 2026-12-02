@@ -1,0 +1,14 @@
+{
+  "benchmark_id": "mle-bench-upstream",
+  "location": "git+https://github.com/openai/mle-bench",
+  "revision": "507f92e1138bb6e40dac5c6ee7a6758e6424bf97",
+  "license": "MIT",
+  "competition": "nomad2018-predict-transparent-conductors",
+  "kaggle_source": "kaggle://competitions/nomad2018-predict-transparent-conductors/train.csv.zip",
+  "kaggle_sha256": "1add1a44149bd9f841c9ff2d323c8f31cd23ee5afd5e5591d41be8fdea056bf6",
+  "description_sha256": "d70aa4ad5bd3c2d460b750ae26b7f3572271dcab50499f4c8de66f7d6c45e1ad",
+  "scorer_sha256": "66ac572f0a182a69afa3b3bb1055fd35bb9f50294425a1ddf695d14a42c1c472",
+  "tasks_count": 1,
+  "tasks_sha256": "e7d7aedc44fdf1126c80e7ce4f8aa409395a17cc94124475eb859abd213ff3fd",
+  "probe_mode": "t0-kaggle-ondemand-isolated-docker"
+}

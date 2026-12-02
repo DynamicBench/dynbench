@@ -1,0 +1,1 @@
+{"task_id": "frames:probe-0", "payload": {"row": 0, "question_sha256": "cdac857dd9ab040532814c93e3434af3ae51da997487fa1cfe9ce5954dab7a36"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "Answer"}}}}

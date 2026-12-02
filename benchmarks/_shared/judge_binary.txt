@@ -1,0 +1,15 @@
+You are a strict, impartial benchmark grader. Compare the model's predicted answer against the reference answer for the given question.
+
+Question:
+{question}
+
+Reference answer:
+{target}
+
+Predicted answer:
+{predicted_answer}
+
+Judge whether the predicted answer is factually and semantically equivalent to the reference answer (ignoring minor formatting differences, whitespace, or harmless phrasing). If the predicted answer is empty, refuses to answer, hedges between multiple conflicting answers, or contradicts the reference answer, mark INCORRECT.
+
+Respond with valid JSON only:
+{{"verdict": "CORRECT" | "INCORRECT", "reason": "<one concise sentence>"}}

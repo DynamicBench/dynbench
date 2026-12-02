@@ -1,0 +1,90 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "chartqa-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/chartqa-upstream/source.json",
+    "tasks": "benchmarks/chartqa-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/HuggingFaceM4/ChartQA@b605b6e08b57faf4359aeb2fe6a3ca595f99b6c5/data/val-00000-of-00001-0f11003c77497969.parquet",
+          "sha256": "de58d649aaac8343e6a3fa5ab362a0458d5b5374f4112a95fea5d1d9253dd86e"
+        }
+      },
+      "inputs": {
+        "template": "{question}",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "query",
+            "sha256": "payload.question_sha256"
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "image"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "include_images": true,
+        "template": {
+          "source": "file:benchmarks/_shared/judge_multimodal.txt",
+          "sha256": "bd19bfe50a82c066dee5aaa7bf36ead8ef57d26055cbb0fd9db2fd2b709671cc"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    },
+    "roles": {
+      "judge": {
+        "needs": [
+          "text",
+          "image"
+        ],
+        "note": "unified MLLM visual judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "chartqa",
+    "location": "hf://datasets/HuggingFaceM4/ChartQA",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "GPL-3.0"
+  }
+}

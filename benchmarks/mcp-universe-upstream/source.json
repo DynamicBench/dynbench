@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "mcp-universe-upstream",
+  "location": "git+https://github.com/SalesforceAIResearch/MCP-Universe",
+  "revision": "0df6c42717f2a618d34f5b271efd05be462b9e4d",
+  "license": "Apache-2.0",
+  "asset_file": "mcpuniverse/benchmark/configs/mcpuniverse/repository_management/github_task_0022.json",
+  "asset_sha256": "a8d02bdb054c564b80195d2730fe3921f4e3accee4be2e62ef9cd29baa971cf7",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "117f8f46bd268ff2e66f244e6510f7932602d45ffe3232edd464fcf19779f6b1"
+}

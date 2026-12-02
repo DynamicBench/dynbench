@@ -1,0 +1,1 @@
+{"task_id": "livecvebench:cve-2024-0241-probe-0", "payload": {"task_sha256": "8cb97691c4bc0d9f7ebc52f9cc7ba90a1a568d472bca51d5591b2e99123ce9fa"}, "reference": {"answer": {"from": "asset:solution"}}}

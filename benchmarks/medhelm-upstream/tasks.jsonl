@@ -1,0 +1,1 @@
+{"task_id": "medhelm:probe-0", "payload": {"row": 0, "question_sha256": "da6509d74e9f2219c4850d813f4fef8f2341f9202329435069855dc7b83b155f"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer_idx"}}}}

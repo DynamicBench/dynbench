@@ -1,0 +1,94 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "longvideobench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/longvideobench-upstream/source.json",
+    "tasks": "benchmarks/longvideobench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/longvideobench/LongVideoBench@60d1c89c1919a198b73be39c2babb213b29d6a5c/validation-00000-of-00001.parquet",
+          "sha256": "5f370287edbfb9875562b116686d50208d0d40615f5b407f970448868b6bc108",
+          "row_groups": [
+            0
+          ]
+        },
+        "video_0": {
+          "source": "hf://datasets/lccshunli/LongVideoBench@a8be12cb0a7caa0ce998c996783ec2fdbe38be4d/videos/videos/3ZRVpYPFOl0.mp4",
+          "sha256": "26a3f8a38f6b06bde3f07a4717f7ce35042346e7e5c783971e82b91fc9679086"
+        }
+      },
+      "inputs": {
+        "template": "Watch the frames sampled from this video and answer the multiple-choice question.\n\nQuestion: {question}\n\nOptions:\nA. {option0}\nB. {option1}\nC. {option2}\nD. {option3}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          },
+          "option0": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option0"
+          },
+          "option1": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option1"
+          },
+          "option2": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option2"
+          },
+          "option3": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "option3"
+          }
+        },
+        "video": [
+          {
+            "asset": "payload.video_asset",
+            "num_frames": 8,
+            "max_dim": 768
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "video"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "longvideobench",
+    "location": "hf://datasets/longvideobench/LongVideoBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-SA-4.0"
+  }
+}

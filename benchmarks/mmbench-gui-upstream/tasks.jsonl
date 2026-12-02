@@ -1,0 +1,1 @@
+{"task_id": "mmbench-gui:probe-0", "payload": {"row": 0, "image_asset": "screenshot_0", "instruction_sha256": "ce9ba40198b71f1e02fdcf35322135d1ace8d068949a381e556c1753246af845"}, "reference": {"answer": {"from": {"asset": "annotations", "row": "payload.row", "column": "bbox"}}}}

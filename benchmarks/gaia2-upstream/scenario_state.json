@@ -1,0 +1,4473 @@
+{
+  "upstream_id": "0077_nhfl8dp2dlgn844d8fhx7mth1tiud6as",
+  "scenario_id": "scenario_universe_26_135a24",
+  "split": "execution/validation",
+  "start_time": 1728975600.0,
+  "current_datetime": "Tuesday, 2024-10-15 07:00:00 UTC",
+  "user_name": "Åse Kjellstad",
+  "user_email": "akjellstad@gaia2mail.com",
+  "user_prompt": "Schedule a Dinner Party this Sunday from 5 pm till 9 pm at my home. Send two separate e-mails to Kåre and Nalinee, from my most recently updated conversation in Messages, with an invitation to the party, and let them know that we will be watching the new movie by Almadovar 'The Room Next Door'. Order Appetizer/Dessert Cups in 2oz size, clear color and BPA-Free Plastic material. Also order Dinner Plates in bioplastic material.",
+  "apps": {
+    "Messages": {
+      "conversations": [
+        {
+          "conversation_id": "8f38abb24fb34ecfa111039302178830",
+          "title": "Catch-up and Film Talk",
+          "last_updated": 1728821700,
+          "participants": [
+            "Kåre Sørensen",
+            "Åse Kjellstad",
+            "Nalinee Srisuk"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Nalinee Srisuk",
+              "timestamp": 1728819900,
+              "content": "I can imagine. I've always wanted to visit Oslo. Maybe I'll have to plan a trip there soon. Kåre, have you shown Nalinee your famous Norwegian cooking skills yet?"
+            },
+            {
+              "sender": "Kåre Sørensen",
+              "timestamp": 1728820800,
+              "content": "Haha, not yet! But I'd be happy to cook up some traditional Norwegian dishes for you both soon. Maybe we can plan a dinner party?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728821700,
+              "content": "That sounds like a great idea, Kåre! I'll bring the wine. Nalinee, you can bring your famous Thai desserts, deal?"
+            }
+          ]
+        },
+        {
+          "conversation_id": "680576583aa44d078509b2401edcf35f",
+          "title": "Catch-up and Film Talk",
+          "last_updated": 1728819300,
+          "participants": [
+            "Aurélien Laforest",
+            "Åse Kjellstad",
+            "Rohini Iyer"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Aurélien Laforest",
+              "timestamp": 1728818100,
+              "content": "That sounds like a great idea, Åse! I'd love to join you on a trip to Norway. Maybe we can plan something for next year?"
+            },
+            {
+              "sender": "Rohini Iyer",
+              "timestamp": 1728818700,
+              "content": "I'd love to join you both on a trip! Let's start making plans. Åse, how's your family doing? I always love hearing about your grandkids."
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728819300,
+              "content": "Ah, thank you for asking, Rohini! My grandkids are doing great. They're always keeping me on my toes. I'll have to send you some new pictures soon."
+            }
+          ]
+        },
+        {
+          "conversation_id": "b51b62cc993047c5beb20948d2b8d212",
+          "title": "Kaitlyn Nakamura",
+          "last_updated": 1728747600,
+          "participants": [
+            "Åse Kjellstad",
+            "Kaitlyn Nakamura"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728746400,
+              "content": "They're all doing well, thanks for asking! My granddaughter is actually getting into film herself, which is lovely to see. Maybe one day she'll follow in my footsteps!"
+            },
+            {
+              "sender": "Kaitlyn Nakamura",
+              "timestamp": 1728747000,
+              "content": "That's wonderful! I'm sure she'll make you proud. Anyway, I should probably get back to work. It was great catching up with you, Åse."
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728747600,
+              "content": "Likewise, Kaitlyn! Take care and talk to you soon."
+            }
+          ]
+        },
+        {
+          "conversation_id": "8768036910954476aff4ce30a5192c10",
+          "title": "Catching up with friends",
+          "last_updated": 1728732900,
+          "participants": [
+            "Aurélie Dumont",
+            "Rohini Kaur",
+            "Åse Kjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Rohini Kaur",
+              "timestamp": 1728731700,
+              "content": "That would be wonderful, Åse, thank you! I'd love to get in touch with Kåre about the collaboration. And Aurélie, I've heard great things about 'Amélie' – I'll have to add it to my watchlist."
+            },
+            {
+              "sender": "Aurélie Dumont",
+              "timestamp": 1728732300,
+              "content": "Merci, Åse! I'll definitely check out 'Amélie'. And Rohini, I'd love to hear more about your relief efforts in Mumbai. What's been the most challenging part of the experience so far?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728732900,
+              "content": "Ah, Rohini, I'm sure she'd be happy to share more about her experiences. And Aurélie, I've been meaning to ask, have you traveled to Norway before? I think you'd love the landscapes and culture here."
+            }
+          ]
+        },
+        {
+          "conversation_id": "1ae175e92f434d2aa213971dd3a5d84d",
+          "title": "Catching up with friends",
+          "last_updated": 1728732600,
+          "participants": [
+            "Kaitlyn Nakamura",
+            "Åse Kjellstad",
+            "Kaja Fjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728731400,
+              "content": "Nice to meet you too, Kaitlyn! I review a wide range of films, but I have a soft spot for European art house cinema. There's something about the storytelling and cinematography that really speaks to me."
+            },
+            {
+              "sender": "Kaitlyn Nakamura",
+              "timestamp": 1728732000,
+              "content": "That's really cool! I've always been fascinated by the way sports and film intersect. Have you ever reviewed any sports documentaries or films?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728732600,
+              "content": "Actually, yes! I reviewed 'The Two Escobars' a few years ago, and it was really eye-opening. The way the film explored the intersection of sports and politics was fascinating."
+            }
+          ]
+        },
+        {
+          "conversation_id": "14f81ffaece541eeae6fd7dbe25476e6",
+          "title": "Catching up with friends",
+          "last_updated": 1728730800,
+          "participants": [
+            "Nalinee Srisawat",
+            "Åse Kjellstad",
+            "Rémi Laforest"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728730200,
+              "content": "Yes, I have! I'm actually planning to attend. It would be great to see some new films from the region. Maybe we can even plan a trip to Oslo for you and Rémi to join me?"
+            },
+            {
+              "sender": "Rémi Laforest",
+              "timestamp": 1728730500,
+              "content": "That sounds like a great idea, Åse! I'd love to visit Oslo and explore the city with you. Nalinee, what do you say? Are you in?"
+            },
+            {
+              "sender": "Nalinee Srisawat",
+              "timestamp": 1728730800,
+              "content": "I'm definitely in! Let's start making plans. It'll be great to catch up in person and explore Oslo together."
+            }
+          ]
+        },
+        {
+          "conversation_id": "2e7c83f8062a421cbc2106e87a724bb5",
+          "title": "Film, Music, and Adventure",
+          "last_updated": 1728730200,
+          "participants": [
+            "Åse Kjelsberg",
+            "Kaida Rylan",
+            "Colette Dumont",
+            "Åse Kjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Kaida Rylan",
+              "timestamp": 1728729600,
+              "content": "Ah, that's a great question Åse. I think the music industry is going through a really exciting time right now. There are so many new and innovative artists emerging, and the technology is allowing for more creativity and experimentation than ever before."
+            },
+            {
+              "sender": "Åse Kjelsberg",
+              "timestamp": 1728729900,
+              "content": "I couldn't agree more, Kaida. And I think that's what's so great about our little group - we all have such different perspectives and experiences, but we can all come together and share our passions with each other."
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728730200,
+              "content": "I think that's what I love most about our conversations - we always learn something new and interesting from each other. Thanks for chatting with me everyone, it's been a wonderful morning!"
+            }
+          ]
+        },
+        {
+          "conversation_id": "58d5851f8f3242e09f2c8284937f9196",
+          "title": "Film, Books, and Food",
+          "last_updated": 1728650700,
+          "participants": [
+            "Nongkran Suthiwong",
+            "Rohan Nair",
+            "Kaitlyn Nakamura",
+            "Åse Kjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Nongkran Suthiwong",
+              "timestamp": 1728648900,
+              "content": "Actually, Rohan, I saw a wonderful documentary about the history of Thai cuisine. It was fascinating to learn about the different regional specialties and cooking techniques."
+            },
+            {
+              "sender": "Kaitlyn Nakamura",
+              "timestamp": 1728649800,
+              "content": "That sounds delicious, Nongkran! I've been trying to learn more about different types of cuisine. Maybe we can exchange some recipes sometime?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728650700,
+              "content": "That's a great idea, Kaitlyn! I'd love to share some traditional Norwegian recipes with you. And Nongkran, I'd love to hear more about that documentary - maybe we can discuss it further sometime?"
+            }
+          ]
+        },
+        {
+          "conversation_id": "a88bf8b5cf66497baeb371806f3b1395",
+          "title": "Kultur og kunst i Norge og Thailand",
+          "last_updated": 1728471600,
+          "participants": [
+            "Nongkran Suthiwong",
+            "Nalinee Srisawat",
+            "Åse Kjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Nalinee Srisawat",
+              "timestamp": 1728470700,
+              "content": "De går det bra, takk. Min søster har fått en ny jobb som lærer og min mor har vært syk, men hun er på bedringens vei."
+            },
+            {
+              "sender": "Nongkran Suthiwong",
+              "timestamp": 1728471000,
+              "content": "Det er godt å høre at moren din er på bedringens vei, Nalinee. Åse, hvordan går det med dine barnebarn?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728471300,
+              "content": "De går det bra, takk. De er alltid så fulle av energi og ideer. Jeg elsker å tilbringe tid med dem."
+            }
+          ]
+        },
+        {
+          "conversation_id": "de5918e9e01b4e9886ae7dd8a19f7120",
+          "title": "Film Festival and Catching Up",
+          "last_updated": 1728387300,
+          "participants": [
+            "Rohan Nair",
+            "Colette Dumont",
+            "Åse Kjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Rohan Nair",
+              "timestamp": 1728386100,
+              "content": "It's going well, Åse! I've been working on a new project involving aerodynamics and sustainable energy. It's been a challenge, but I'm excited about the potential impact."
+            },
+            {
+              "sender": "Colette Dumont",
+              "timestamp": 1728386700,
+              "content": "That sounds fascinating, Rohan! I've been following the news about sustainable energy and I'm impressed by the progress being made. Åse, have you heard about the new museum exhibit on Norwegian art?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728387300,
+              "content": "Yes, I have! I've been meaning to check it out. Colette, you should come visit me in Oslo and we can go together. Rohan, you're welcome to join us too!"
+            }
+          ]
+        },
+        {
+          "conversation_id": "84d531b3232f4afcb5febd19ce61911d",
+          "title": "Film and Literature Discussion",
+          "last_updated": 1728384900,
+          "participants": [
+            "Nongkran Suthiwong",
+            "Nalani Jensen",
+            "Åse Kjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728384300,
+              "content": "Nalani, you should totally check out Karl Ove Knausgaard! His 'My Struggle' series is a bit of a commitment, but it's so worth it. Nongkran, have you read any of his books?"
+            },
+            {
+              "sender": "Nongkran Suthiwong",
+              "timestamp": 1728384600,
+              "content": "Ah, Karl Ove Knausgaard! I've heard great things about him. I'll have to add him to my reading list. Åse, how's your family doing? How's your niece's little one?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728384900,
+              "content": "My niece's little one is growing up so fast! She's already talking and walking. Time flies, doesn't it? I should send you both some pictures."
+            }
+          ]
+        },
+        {
+          "conversation_id": "4820182a2143457eb4291cbd50eae5a8",
+          "title": "Catch-up and Planning",
+          "last_updated": 1728299460,
+          "participants": [
+            "Kaida Kaur",
+            "Kaitlyn Nadeau",
+            "Åse Kjellstad"
+          ],
+          "recent_messages": [
+            {
+              "sender": "Kaida Kaur",
+              "timestamp": 1728298620,
+              "content": "That sounds like a great idea! I'd love to join you both in Oslo. Maybe we can even plan a writing retreat together, Åse?"
+            },
+            {
+              "sender": "Åse Kjellstad",
+              "timestamp": 1728299040,
+              "content": "That's a wonderful idea, Kaida! I'll start looking into some options. Kaitlyn, what do you think?"
+            },
+            {
+              "sender": "Kaitlyn Nadeau",
+              "timestamp": 1728299460,
+              "content": "I think it sounds like a great idea! I'll start looking into flights and accommodations. Let's make it happen!"
+            }
+          ]
+        }
+      ]
+    },
+    "Contacts": {
+      "contacts": [
+        {
+          "contact_id": "6af1b27be83e46b696f10ab5034d3ee0",
+          "first_name": "Åse",
+          "last_name": "Kjellstad",
+          "email": "akjellstad@gaia2mail.com",
+          "phone": "+4761433123",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "76f500280d104d5f8a3761df8429271e",
+          "first_name": "Kjetil",
+          "last_name": "Østensen",
+          "email": "kjetil.ostensen@gaia2mail.com",
+          "phone": "+4790123456",
+          "city_living": "Trondheim",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "b275ee48187a4df1b4d2571e88bc2960",
+          "first_name": "Rohan",
+          "last_name": "Srinivasan",
+          "email": "rohan.srinivasan@torontofinancial.com",
+          "phone": "+14169876543",
+          "city_living": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "fb0d3625d0cb4e07a8a1916f1ac44c19",
+          "first_name": "Rohini",
+          "last_name": "Naidu",
+          "email": "rohini.naidu@gaia2mail.com",
+          "phone": "+918041234567",
+          "city_living": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "contact_id": "eb6951cdfa89405f8ff814d121689f84",
+          "first_name": "Aaradhya",
+          "last_name": "Rao",
+          "email": "aaradhya.rao@gaia2mail.com",
+          "phone": "+919482356789",
+          "city_living": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "contact_id": "eef73f6a92c344c7a45b21d1bc867b1b",
+          "first_name": "Kaia",
+          "last_name": "Levesque",
+          "email": "kaia.levesque@eventsbykaia.ca",
+          "phone": "+15145678912",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "7ee2306a8e9a4895b8a14dede736aee3",
+          "first_name": "Kaitlyn",
+          "last_name": "Levesque",
+          "email": "kaitlyn.levesque@gaia2mail.com",
+          "phone": "+15149476543",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "70ed24cdff4e49c4aa225100bcbbc19a",
+          "first_name": "Aurélie",
+          "last_name": "Laforest",
+          "email": "aurelie.laforest@gaia2mail.com",
+          "phone": "+41794562311",
+          "city_living": "Zurich",
+          "country": "Switzerland"
+        },
+        {
+          "contact_id": "cf88b4a9b1eb45f58c2e9b09f517fe33",
+          "first_name": "Nonglak",
+          "last_name": "Wongchai",
+          "email": "nonglak.wongchai@gaia2mail.com",
+          "phone": "+19178542198",
+          "city_living": "New York City",
+          "country": "United States"
+        },
+        {
+          "contact_id": "10f51d45c0804434afc1b4dc723a619e",
+          "first_name": "Kåre",
+          "last_name": "Fjellstad",
+          "email": "kare.fjellstad@gaia2mail.com",
+          "phone": "+4741433123",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "80e995fa374d408397591090ad776737",
+          "first_name": "Nalinee",
+          "last_name": "Wongcharee",
+          "email": "nalinee.wongcharee@chiangmaicity.go.th",
+          "phone": "+66532113476",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "e059418c12994af5a6c90ce0c7b6f4bd",
+          "first_name": "Åse",
+          "last_name": "Fjellstad",
+          "email": "ase.fjellstad@gaia2mail.com",
+          "phone": "+4795123456",
+          "city_living": "Bergen",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "03083aae606f4a22b85d29b64977a561",
+          "first_name": "Aurélien",
+          "last_name": "Tremblay",
+          "email": "aurelien.tremblay@gaia2mail.com",
+          "phone": "+15141234567",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "0361a61e17704ee88c4b98b8a3729947",
+          "first_name": "Nalinee",
+          "last_name": "Srisombat",
+          "email": "nalinee.srisombat@gaia2mail.com",
+          "phone": "+66532115678",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "118b50587ca947f198bb5b1cda2e23c4",
+          "first_name": "Kritsana",
+          "last_name": "Wongchana",
+          "email": "kritsana.wongchana@student.cmru.ac.th",
+          "phone": "+66951234567",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "d2606bd87da048849212e98175a04ee1",
+          "first_name": "Nonglak",
+          "last_name": "Srisombat",
+          "email": "nonglak.srisombat@gaia2mail.com",
+          "phone": "+66851234567",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "0687e92fc8c14553baba7decc9c5d76e",
+          "first_name": "Nonglak",
+          "last_name": "Suthiwong",
+          "email": "nonglak.suthiwong@gaia2mail.com",
+          "phone": "+66532111567",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "fd62d6fcf449432cb418dc2e01e55f99",
+          "first_name": "Kaitlyn",
+          "last_name": "Nadeau",
+          "email": "kaitlyn.nadeau@gaia2mail.com",
+          "phone": "+15146678234",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "fbda2639af344f7099b72527d641d2db",
+          "first_name": "Rohan",
+          "last_name": "Sengupta",
+          "email": "rohan.sengupta@gaia2mail.com",
+          "phone": "+919830123456",
+          "city_living": "Kolkata",
+          "country": "India"
+        },
+        {
+          "contact_id": "0c2a25ae78a047fc8384a851706a2c68",
+          "first_name": "Astrid",
+          "last_name": "Kleveland",
+          "email": "astrid.kleveland@gaia2mail.com",
+          "phone": "+4798234567",
+          "city_living": "Trondheim",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "6417bf135f96414e9ef49745aac1d840",
+          "first_name": "Åshild",
+          "last_name": "Nystad",
+          "email": "ashild.nystad@gaia2mail.com",
+          "phone": "+4790193456",
+          "city_living": "Tromsø",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "db263bad586949b5b7dceaa6dbf7ada4",
+          "first_name": "Nalini",
+          "last_name": "Rao",
+          "email": "nalini.rao@gaia2mail.com",
+          "phone": "+819876543210",
+          "city_living": "Mumbai",
+          "country": "India"
+        },
+        {
+          "contact_id": "d29680b00e1a442482d6bc7cefa517f9",
+          "first_name": "Somsak",
+          "last_name": "Wongchana",
+          "email": "somsak.wongchana@gaia2mail.com",
+          "phone": "+66532234567",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "3624718b912b46d2803619b7e5733d69",
+          "first_name": "Avraham",
+          "last_name": "Ben-Tzvi",
+          "email": "avraham.bentzvi@utoronto.ca",
+          "phone": "+14161234527",
+          "city_living": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "5bad890bab3f42b4a81140a241283c62",
+          "first_name": "Nalinee",
+          "last_name": "Wongtrakul",
+          "email": "nalineewongtrakul@gaia2mail.com",
+          "phone": "+66532114567",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "b549b6c7eda14450ad5bd1dc874f0bed",
+          "first_name": "Kritsana",
+          "last_name": "Wongwatanapong",
+          "email": "kritsana.wong@gaia2mail.com",
+          "phone": "+66819876542",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "1504cdb2281d4ec7ad2aea94c7d82985",
+          "first_name": "Leela",
+          "last_name": "Rao",
+          "email": "leelarao76@gaia2mail.com",
+          "phone": "+918212456789",
+          "city_living": "Mysuru",
+          "country": "India"
+        },
+        {
+          "contact_id": "853b3f66ae3a4ec88a6590b7fec42a9c",
+          "first_name": "Kaitlyn",
+          "last_name": "Singh",
+          "email": "kaitlyn.singh@gaia2mail.com",
+          "phone": "+16041234567",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "5522421738f0479d9933a0b803d650c2",
+          "first_name": "Rohan",
+          "last_name": "Deshpande",
+          "email": "rohan.deshpande@gaia2mail.com",
+          "phone": "+919876543210",
+          "city_living": "Mumbai",
+          "country": "India"
+        },
+        {
+          "contact_id": "807783453fa146e88867b41c4432ce89",
+          "first_name": "Nalinee",
+          "last_name": "Sricharoen",
+          "email": "nalinee.sricharoen@gaia2mail.com",
+          "phone": "+66812876543",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "5a1af956713e458a86ccb137fbec7569",
+          "first_name": "Nonglak",
+          "last_name": "Suthisakul",
+          "email": "nonglak.suthisakul@gaia2mail.com",
+          "phone": "+66119876543",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "5c9311eaeb5b4aa5932fab53a4930428",
+          "first_name": "Kaitlyn",
+          "last_name": "McTavish",
+          "email": "kaitlyn.mctavish@gaia2mail.com",
+          "phone": "+16041234467",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "5aff1109d7a545d395eaa5e7667323a5",
+          "first_name": "Nalinee",
+          "last_name": "Srisawat",
+          "email": "nalinee.srisawat@gaia2mail.com",
+          "phone": "+66819876548",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "46cf780d1a2e4e859f722f37cee1ba68",
+          "first_name": "Nonglak",
+          "last_name": "Srisawat",
+          "email": "nonglak.srisawat@gaia2mail.com",
+          "phone": "+14161234567",
+          "city_living": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "1ef91c32203144a39979e1469c793649",
+          "first_name": "Aurélien",
+          "last_name": "Dumont",
+          "email": "adumont@agencedumont.fr",
+          "phone": "+33612345678",
+          "city_living": "Paris",
+          "country": "France"
+        },
+        {
+          "contact_id": "21d71614ed7c454db749751543264772",
+          "first_name": "Somsak",
+          "last_name": "Wongwan",
+          "email": "somsak.wongwan@gaia2mail.com",
+          "phone": "+66819876503",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "fc8919b16d754beb9f2f26a61f91f600",
+          "first_name": "Kaitlyn",
+          "last_name": "Nakamura",
+          "email": "kaitlyn.nakamura@calgarysportsnet.ca",
+          "phone": "+14034567890",
+          "city_living": "Calgary",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "22f069f9262d4904ab57ef6813453cd8",
+          "first_name": "Aurélie",
+          "last_name": "Desjardins",
+          "email": "aurelie.desjardins@gaia2mail.com",
+          "phone": "+15149876523",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "835e04012b3c46b09fd2906b7219f941",
+          "first_name": "Nalinee",
+          "last_name": "Sae-Eung",
+          "email": "nalinee.saeeung@gaia2mail.com",
+          "phone": "+66519876943",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "638f6078bc614326a4760fe01f598c87",
+          "first_name": "Aarav",
+          "last_name": "Rao",
+          "email": "aarav.rao1999@gaia2mail.com",
+          "phone": "+919901234567",
+          "city_living": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "contact_id": "fbb3d34de1a941988c7fe1c7c0931541",
+          "first_name": "Kåre",
+          "last_name": "Jensen",
+          "email": "karejensen@gaia2mail.com",
+          "phone": "+13471234567",
+          "city_living": "New York City (Bronx)",
+          "country": "United States"
+        },
+        {
+          "contact_id": "3555d92821a2479a858673ea66f571a7",
+          "first_name": "Kaitlyn",
+          "last_name": "LaFleur",
+          "email": "kaitlyn.lafleur@auroraexpeditions.ca",
+          "phone": "+18677664321",
+          "city_living": "Yellowknife, Northwest Territories",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "421c49fe2a8c4792a269c22cf1695ec3",
+          "first_name": "Kritsadaporn",
+          "last_name": "Wongchai",
+          "email": "kritsadaporn.wc@gaia2mail.com",
+          "phone": "+66987654321",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "d96934d3b96842d3bed2fbb647daae77",
+          "first_name": "Kritsana",
+          "last_name": "Wongprasert",
+          "email": "kritsana.wongprasert@gaia2mail.com",
+          "phone": "+66532114577",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "2dbad5f2584c411a86e6d2f1e772a51f",
+          "first_name": "Rohan",
+          "last_name": "Mehta",
+          "email": "rohan.mehta@mumbaiproperties.com",
+          "phone": "+919820123452",
+          "city_living": "Mumbai",
+          "country": "India"
+        },
+        {
+          "contact_id": "60d8148f7ec94a07b878e00e03c066a8",
+          "first_name": "Kiet",
+          "last_name": "Sombat",
+          "email": "kiet.sombat@gaia2mail.com",
+          "phone": "+66532114569",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "2531582a99e142b19013b4dd26615328",
+          "first_name": "Kritsadaporn",
+          "last_name": "Wongsawat",
+          "email": "kritsadaporn.wongsawat@gaia2mail.com",
+          "phone": "+66519876543",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "fc8a601a7a4549cbb7d6228af9398de5",
+          "first_name": "Nonglak",
+          "last_name": "Suthiphong",
+          "email": "nonglak.suthiphong@gaia2mail.com",
+          "phone": "+12145550123",
+          "city_living": "Dallas",
+          "country": "United States"
+        },
+        {
+          "contact_id": "8c2756befdca4de6a73ef06e47cf2f46",
+          "first_name": "Kaja",
+          "last_name": "Tammemäe",
+          "email": "kaja.tammemae@gaia2mail.com",
+          "phone": "+16041534567",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "65b242bcc68d449a9798865aee86f777",
+          "first_name": "Narong",
+          "last_name": "Srisawat",
+          "email": "narong.srisawat@gaia2mail.com",
+          "phone": "+66532114267",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "d576a1b4c823448696360bd4284ccdbc",
+          "first_name": "Kiettisak",
+          "last_name": "Suthisarn",
+          "email": "kiettisak.suthisarn@gaia2mail.com",
+          "phone": "+66819076543",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "cf755395038648c89c6aa8f99de3f77c",
+          "first_name": "Kavita",
+          "last_name": "Rao",
+          "email": "kavitarao68@gaia2mail.com",
+          "phone": "+353876543210",
+          "city_living": "Dublin",
+          "country": "Ireland"
+        },
+        {
+          "contact_id": "bf4b3e66db894446a2cf11142f345d20",
+          "first_name": "Kofi",
+          "last_name": "Ogunlesi",
+          "email": "kofi.ogunlesi@gaia2mail.com",
+          "phone": "+94161234567",
+          "city_living": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "f74dcab4267f4982971147ca7b93ad38",
+          "first_name": "Nalinee",
+          "last_name": "Somsak",
+          "email": "nalinee.somsak@gaia2mail.com",
+          "phone": "+66934567890",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "eacdd42ebc5543e0b8b8d960ab5611e4",
+          "first_name": "Rohini",
+          "last_name": "Nair",
+          "email": "rohini.nair@gaia2mail.com",
+          "phone": "+919482345678",
+          "city_living": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "contact_id": "99b9cdfdc200491e8b329d96b4590931",
+          "first_name": "Rohini",
+          "last_name": "Deshpande",
+          "email": "rohini.deshpande@gaia2mail.com",
+          "phone": "+18651234567",
+          "city_living": "Knoxville",
+          "country": "United States"
+        },
+        {
+          "contact_id": "d8ff4e7b657041e4ad55cd0b3ff9abce",
+          "first_name": "Krittin",
+          "last_name": "Sricharoen",
+          "email": "krittin.sricharoen@gaia2mail.com",
+          "phone": "+66819876513",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "137ee1704f0041469f07ef10af3e64df",
+          "first_name": "Rémi",
+          "last_name": "Laforest",
+          "email": "remi.laforest@statspro.ca",
+          "phone": "+15142345678",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "dd56c18860eb4ee98ea130efb7202f42",
+          "first_name": "Kofi",
+          "last_name": "Owusu",
+          "email": "kofi.owusu@gaia2mail.com",
+          "phone": "+14161234367",
+          "city_living": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "9cc9db612bf04e7ab545ea6e25ed8e36",
+          "first_name": "Kaida",
+          "last_name": "Nishimura",
+          "email": "kaida.nishimura@lawfirm.ca",
+          "phone": "+16135550198",
+          "city_living": "Ottawa",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "b40902095ea74c55a96132b6df204a2e",
+          "first_name": "Thongchai",
+          "last_name": "Srisombat",
+          "email": "thongchai.srisombat@gaia2mail.com",
+          "phone": "+66819876543",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "7f706173bbd245568dd9820fc6b20919",
+          "first_name": "Kaja",
+          "last_name": "Fjellstad",
+          "email": "kaja.fjellstad@gaia2mail.com",
+          "phone": "+4791523456",
+          "city_living": "Tromsø",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "9650e2abbb944338b6f82f43c443a451",
+          "first_name": "Åse",
+          "last_name": "Jensen",
+          "email": "ase.jensen@gaia2mail.com",
+          "phone": "+4745211669",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "eb74e46e78934d32baa675fde6daf47e",
+          "first_name": "Rohan",
+          "last_name": "Jain",
+          "email": "rohan.jain@infosys.com",
+          "phone": "+918041234517",
+          "city_living": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "contact_id": "506f370e172d40b38bb2f137cfb5280c",
+          "first_name": "Aurélien",
+          "last_name": "Schneider",
+          "email": "aurelien.schneider@gaia2mail.com",
+          "phone": "+33678452310",
+          "city_living": "Lyon",
+          "country": "France"
+        },
+        {
+          "contact_id": "15ee0064852e43a3985e71a83425e616",
+          "first_name": "Rohini",
+          "last_name": "Rao",
+          "email": "rohinirao@iisc.ac.in",
+          "phone": "+918023456789",
+          "city_living": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "contact_id": "aa7675e0a3284a889b6682fec7d1961d",
+          "first_name": "Kari",
+          "last_name": "Østensen",
+          "email": "kari.ostensen@gaia2mail.com",
+          "phone": "+4720123456",
+          "city_living": "Tromsø",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "2779c0d0404f4247bd28a85909361b60",
+          "first_name": "Aurora",
+          "last_name": "Jensen",
+          "email": "aurora.jensen@student.uio.no",
+          "phone": "+4791523156",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "e5b59b85fe884af99073b48dcd27e16d",
+          "first_name": "Rohini",
+          "last_name": "Kaur",
+          "email": "rohinikaur@gaia2mail.com",
+          "phone": "+918879456210",
+          "city_living": "Mumbai",
+          "country": "India"
+        },
+        {
+          "contact_id": "5fbe1b5ffe694d058a39d053374520a8",
+          "first_name": "Alejandro",
+          "last_name": "Moreno-González",
+          "email": "alejandro.morenogonzalez@student.utoronto.ca",
+          "phone": "+24161234567",
+          "city_living": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "9ed1d47e5ece4149965f5f8e7c9f6dbb",
+          "first_name": "Kjersti",
+          "last_name": "Fjellstad",
+          "email": "kjersti.fjellstad@uit.no",
+          "phone": "+1790912345",
+          "city_living": "Tromsø",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "9a9dffe352914885b2abf10ce98ce899",
+          "first_name": "Nonglak",
+          "last_name": "Saelee",
+          "email": "nonglak.saelee@gaia2mail.com",
+          "phone": "+66987954321",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "bae64ceb91cf45b6ba815bcf3f9eda49",
+          "first_name": "Emiko",
+          "last_name": "Nakahara",
+          "email": "emikonakahara@gaia2mail.com",
+          "phone": "+16042765432",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "1a89f58fefca4f2681f4a79a8d517c6c",
+          "first_name": "Krittaya",
+          "last_name": "Wongcharoen",
+          "email": "kwongcharoen@gaia2mail.com",
+          "phone": "+16987654321",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "75015c0322564f0c8ce97f3c0002d052",
+          "first_name": "Kanchana",
+          "last_name": "Suthiwong",
+          "email": "kanchana.suthiwong@gaia2mail.com",
+          "phone": "+06819876543",
+          "city_living": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "b38e12ee83534e4da1f11c6da9a2f902",
+          "first_name": "Åse",
+          "last_name": "Kjelsberg",
+          "email": "asekjelsberg@gaia2mail.com",
+          "phone": "+4790912345",
+          "city_living": "Tromsø",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "8aed1e90e99c4f7080716ec91a6ae829",
+          "first_name": "Nalinee",
+          "last_name": "Srisuk",
+          "email": "nalinee.srisuk@gaia2mail.com",
+          "phone": "+66819876553",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "4475397285a14ea8b7dd14736a3cc844",
+          "first_name": "Aurélien",
+          "last_name": "LaFleur",
+          "email": "aurelien.lafleur@gaia2mail.com",
+          "phone": "+15141234547",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "0fd6216e807f46678a2838e0caa05568",
+          "first_name": "Kaida",
+          "last_name": "Rao",
+          "email": "kaida.rao@gaia2mail.com",
+          "phone": "+16041234767",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "8b9ad9e2ac5a47e7bd8d61775558df6a",
+          "first_name": "Kåre",
+          "last_name": "Østensen",
+          "email": "kostensen@gaia2mail.com",
+          "phone": "+4740912345",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "d92eec5056554bef81becae652330320",
+          "first_name": "Nalani",
+          "last_name": "Jensen",
+          "email": "nalani.jensen@gaia2mail.com",
+          "phone": "+06041234567",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "451d597f068c4cd584b85235d63ca3d3",
+          "first_name": "Nonglak",
+          "last_name": "Wongchinda",
+          "email": "nonglak.wongchinda@gaia2mail.com",
+          "phone": "+66532164567",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "e05455af123948518ad1ae2fba0afb86",
+          "first_name": "Kåre",
+          "last_name": "Sørensen",
+          "email": "kare.sorensen@gaia2mail.com",
+          "phone": "+4090123456",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "c777b0b9587c485094e469f623d1adb2",
+          "first_name": "Aurélien",
+          "last_name": "Laforest",
+          "email": "alaforest@archives.org",
+          "phone": "+15149876543",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "c3c886dad83e4ae786c2b36e1e20cfef",
+          "first_name": "Warunee",
+          "last_name": "Suthiwong",
+          "email": "warunee.suthiwong@gaia2mail.com",
+          "phone": "+66819876523",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "b180eba9ec24409c84028fbc9142807a",
+          "first_name": "Rohan",
+          "last_name": "Nair",
+          "email": "rohan.nair@gaia2mail.com",
+          "phone": "+908023456789",
+          "city_living": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "contact_id": "bc956a764748431aabe52863ccb343f4",
+          "first_name": "Rohini",
+          "last_name": "Desai",
+          "email": "rohini.desai@travelasia.in",
+          "phone": "+819820123456",
+          "city_living": "Mumbai",
+          "country": "India"
+        },
+        {
+          "contact_id": "fc334dd5aa0549b89dec24626e92270a",
+          "first_name": "Aurélie",
+          "last_name": "Dumont",
+          "email": "aurelie.dumont@gaia2mail.com",
+          "phone": "+33678452312",
+          "city_living": "Lyon",
+          "country": "France"
+        },
+        {
+          "contact_id": "8937b1d9da93417ab20fcbd7d70c7287",
+          "first_name": "Oleksandr",
+          "last_name": "Hrynchenko",
+          "email": "oleksandr.hrynchenko@gaia2mail.com",
+          "phone": "+4791734567",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "b6ea482493bc4bebbaf2db8f0d263d69",
+          "first_name": "Kaida",
+          "last_name": "Rylan",
+          "email": "kaida.rylan@rylanrecords.ca",
+          "phone": "+14168372198",
+          "city_living": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "72e6d10caf8340a3bd56286401e63cb0",
+          "first_name": "Warunee",
+          "last_name": "Srisuk",
+          "email": "warunee.srisuk@gaia2mail.com",
+          "phone": "+61412345678",
+          "city_living": "Sydney",
+          "country": "Australia"
+        },
+        {
+          "contact_id": "47e37245706841f897518813e12c9e1b",
+          "first_name": "Kari",
+          "last_name": "Jensen",
+          "email": "kari.jensen@gaia2mail.com",
+          "phone": "+4791785423",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "18f41ba9908a4297b8496eb7b4e83f33",
+          "first_name": "Kailash",
+          "last_name": "Naidu",
+          "email": "kailashnaidu@gaia2mail.com",
+          "phone": "+918212345678",
+          "city_living": "Mysore",
+          "country": "India"
+        },
+        {
+          "contact_id": "b3247a43fdbd4341b429c0c906750bf2",
+          "first_name": "Kiettisak",
+          "last_name": "Suthipong",
+          "email": "kiettisak.suthipong@gaia2mail.com",
+          "phone": "+66532115673",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "10c577bc0eff4bb1af1d0f08748e7f8c",
+          "first_name": "Kaida",
+          "last_name": "Nishikawa",
+          "email": "kaida.nishikawa@gaia2mail.com",
+          "phone": "+16048665432",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "632fd736b6984c3fa58346086fb0b7a4",
+          "first_name": "Åse",
+          "last_name": "Kleveland",
+          "email": "akleveland@seoghør.no",
+          "phone": "+4741423567",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "68cb3ce269b04217be383a45a3338545",
+          "first_name": "Nongkran",
+          "last_name": "Suthiwong",
+          "email": "nongkran.suthiwong@gaia2mail.com",
+          "phone": "+66532113456",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "a0fbb49510c14128a169449713bdc023",
+          "first_name": "Solveig",
+          "last_name": "Fjellstad",
+          "email": "solveig.fjellstad@nhs.no",
+          "phone": "+4792211654",
+          "city_living": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "contact_id": "416fd629ce3e444185cdeda859efa5d2",
+          "first_name": "Colette",
+          "last_name": "Dumont",
+          "email": "cdumont@gaia2mail.com",
+          "phone": "+33478234567",
+          "city_living": "Lyon",
+          "country": "France"
+        },
+        {
+          "contact_id": "bd9c0d1644454235a789dddc3e30da35",
+          "first_name": "Somsak",
+          "last_name": "Wongsawat",
+          "email": "somsak.wongsawat@gaia2mail.com",
+          "phone": "+86532114567",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "0f6cfff081474ce0a5f1042c83e085ec",
+          "first_name": "Colette",
+          "last_name": "Tremblay",
+          "email": "ctremblay68@gaia2mail.com",
+          "phone": "+16145678912",
+          "city_living": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "ea9e069ec59146b7a411239a1c4dbfec",
+          "first_name": "Kaitlyn",
+          "last_name": "Nguyen",
+          "email": "kaitlyn.nguyen@gaia2mail.com",
+          "phone": "+16041284567",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "7148effb1f8843a8ba887272eea47284",
+          "first_name": "Namfon",
+          "last_name": "Suthiwong",
+          "email": "namfon.suthiwong@gaia2mail.com",
+          "phone": "+819012345678",
+          "city_living": "Tokyo",
+          "country": "Japan"
+        },
+        {
+          "contact_id": "3557eccf86d645d48a8f6657a8210ace",
+          "first_name": "Nonglak",
+          "last_name": "Sricharoen",
+          "email": "nonglak.sricharoen@gaia2mail.com",
+          "phone": "+66532313456",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "c936114156db4f48b087d680c8baf556",
+          "first_name": "Kaida",
+          "last_name": "Kaur",
+          "email": "kaidakaur@gaia2mail.com",
+          "phone": "+16048765432",
+          "city_living": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "contact_id": "aec83bee524b4988ab1c1a235943ab90",
+          "first_name": "Somsak",
+          "last_name": "Srisawat",
+          "email": "somsak.srisawat@gaia2mail.com",
+          "phone": "+66532114561",
+          "city_living": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "contact_id": "687762e6e43b4e9cb27bbcf24c43828d",
+          "first_name": "Rohini",
+          "last_name": "Iyer",
+          "email": "rohini.iyer@gaia2mail.com",
+          "phone": "+919820123456",
+          "city_living": "Mumbai",
+          "country": "India"
+        }
+      ]
+    },
+    "Calendar": {
+      "events": [
+        {
+          "event_id": "40f2697f6d2d42098d18b87e47889da4",
+          "title": "Film Festival Screening",
+          "start_datetime": "Friday, 2024-10-04 10:00:00",
+          "end_datetime": "Friday, 2024-10-04 12:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Screening of a film participating in the festival.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "1097c0cb05514383bb8afd7b9ccf475c",
+          "title": "Lunch with Rohan",
+          "start_datetime": "Friday, 2024-10-04 12:00:00",
+          "end_datetime": "Friday, 2024-10-04 13:00:00",
+          "tag": "Social",
+          "location": "Café in Oslo",
+          "description": "Catch up with friend Rohan Nair over lunch.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Rohan Nair"
+          ]
+        },
+        {
+          "event_id": "de9bfc3a54374c829282bd6fd598ca94",
+          "title": "Yoga Class",
+          "start_datetime": "Friday, 2024-10-04 14:00:00",
+          "end_datetime": "Friday, 2024-10-04 15:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "ddbc47f6724c42f3b9c83f36fe231158",
+          "title": "Film Festival Meeting",
+          "start_datetime": "Friday, 2024-10-04 16:00:00",
+          "end_datetime": "Friday, 2024-10-04 18:00:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Meeting with the film festival team to discuss logistics and programming.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "293fef25e6a34e8b85d45fd5a4eeb39a",
+          "title": "Dinner with Kari",
+          "start_datetime": "Friday, 2024-10-04 19:00:00",
+          "end_datetime": "Friday, 2024-10-04 21:00:00",
+          "tag": "Social",
+          "location": "Restaurant in Oslo",
+          "description": "Dinner with friend Kari Østensen at a restaurant in Oslo.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kari Østensen"
+          ]
+        },
+        {
+          "event_id": "1ac3899eecf24995bd4b03493219e1bb",
+          "title": "Film Review Writing",
+          "start_datetime": "Friday, 2024-10-11 10:00:00",
+          "end_datetime": "Friday, 2024-10-11 12:00:00",
+          "tag": "Work",
+          "location": "Home Office",
+          "description": "Write reviews for upcoming film releases.",
+          "attendees": []
+        },
+        {
+          "event_id": "71ce5ca27aa94f86916833370614144a",
+          "title": "Lunch with Emiko Nakahara",
+          "start_datetime": "Friday, 2024-10-11 12:00:00",
+          "end_datetime": "Friday, 2024-10-11 13:30:00",
+          "tag": "Social",
+          "location": "Café Opus",
+          "description": "Catch up with Emiko over lunch.",
+          "attendees": [
+            "Emiko Nakahara"
+          ]
+        },
+        {
+          "event_id": "e9c96f7edcf743ccb00c8ebe18053932",
+          "title": "Film Review Editing",
+          "start_datetime": "Friday, 2024-10-18 09:00:00",
+          "end_datetime": "Friday, 2024-10-18 12:00:00",
+          "tag": "Work",
+          "location": "Home Office",
+          "description": "Edit and finalize film reviews for publication.",
+          "attendees": []
+        },
+        {
+          "event_id": "21469f7e2b7244a1b595ff9be4aed8e2",
+          "title": "Lunch with Nonglak Wongchai",
+          "start_datetime": "Friday, 2024-10-18 13:00:00",
+          "end_datetime": "Friday, 2024-10-18 15:00:00",
+          "tag": "Social",
+          "location": "Café Opéra",
+          "description": "Catch up with Nonglak over lunch at a local café.",
+          "attendees": [
+            "Nonglak Wongchai"
+          ]
+        },
+        {
+          "event_id": "5414e0f01606454fbd592807ed585b88",
+          "title": "Dinner with Rohini Naidu",
+          "start_datetime": "Friday, 2024-10-25 19:00:00",
+          "end_datetime": "Friday, 2024-10-25 21:00:00",
+          "tag": "Social",
+          "location": "Indian Restaurant",
+          "description": "Dinner with Rohini Naidu to discuss her research on Indian cinema.",
+          "attendees": [
+            "Rohini Naidu"
+          ]
+        },
+        {
+          "event_id": "5f2dcc67023c4f0389c122a71ae12cdb",
+          "title": "Film Review Writing",
+          "start_datetime": "Monday, 2024-10-07 10:00:00",
+          "end_datetime": "Monday, 2024-10-07 12:00:00",
+          "tag": "Work",
+          "location": "Home Office",
+          "description": "Write reviews for upcoming film releases.",
+          "attendees": []
+        },
+        {
+          "event_id": "af80951a513f46f58ff7e414d28c0fa5",
+          "title": "Lunch with Solveig Fjellstad",
+          "start_datetime": "Monday, 2024-10-07 13:00:00",
+          "end_datetime": "Monday, 2024-10-07 14:30:00",
+          "tag": "Social",
+          "location": "Café Opus",
+          "description": "Catch up with Solveig over lunch.",
+          "attendees": [
+            "Solveig Fjellstad"
+          ]
+        },
+        {
+          "event_id": "1a238748d2724e309fe5fd5b720cdb73",
+          "title": "Film Festival Meeting",
+          "start_datetime": "Monday, 2024-10-07 15:00:00",
+          "end_datetime": "Monday, 2024-10-07 17:00:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Discuss festival logistics with the team.",
+          "attendees": [
+            "Åshild Nystad",
+            "Astrid Kleveland"
+          ]
+        },
+        {
+          "event_id": "eaacb3d695764702bcec6b9de69c74fc",
+          "title": "Yoga Class",
+          "start_datetime": "Monday, 2024-10-07 18:00:00",
+          "end_datetime": "Monday, 2024-10-07 19:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class.",
+          "attendees": []
+        },
+        {
+          "event_id": "c55fa789489a4ea2b2960b96de7e7679",
+          "title": "Dinner with Emiko Nakahara",
+          "start_datetime": "Monday, 2024-10-07 20:00:00",
+          "end_datetime": "Monday, 2024-10-07 22:00:00",
+          "tag": "Social",
+          "location": "Restaurant Akira",
+          "description": "Dinner with Emiko to discuss Japanese literature.",
+          "attendees": [
+            "Emiko Nakahara"
+          ]
+        },
+        {
+          "event_id": "296e68142d06497c923fe134f87b8025",
+          "title": "Film Review Writing",
+          "start_datetime": "Monday, 2024-10-14 09:00:00",
+          "end_datetime": "Monday, 2024-10-14 12:00:00",
+          "tag": "Work",
+          "location": "Home Office",
+          "description": "Write reviews for the latest film releases.",
+          "attendees": []
+        },
+        {
+          "event_id": "f1e4e94efe054efe847e108f6dd359dd",
+          "title": "Lunch with Kaja Fjellstad",
+          "start_datetime": "Monday, 2024-10-14 13:00:00",
+          "end_datetime": "Monday, 2024-10-14 15:00:00",
+          "tag": "Social",
+          "location": "Café Opéra",
+          "description": "Catch up with Kaja over lunch at a local café.",
+          "attendees": [
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "c265bd407ec6450dab928ec8fcf3712d",
+          "title": "Film Festival Meeting",
+          "start_datetime": "Monday, 2024-10-14 16:00:00",
+          "end_datetime": "Monday, 2024-10-14 18:00:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Discuss festival logistics and programming with the team.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Kåre Jensen"
+          ]
+        },
+        {
+          "event_id": "e4fe4fb5c7704408b1dc113f9e6ab1b0",
+          "title": "Evening Screening: Norwegian Cinema",
+          "start_datetime": "Monday, 2024-10-14 19:00:00",
+          "end_datetime": "Monday, 2024-10-14 22:00:00",
+          "tag": "Film",
+          "location": "Oslo Cinema",
+          "description": "Attend a special screening of Norwegian films at the cinema.",
+          "attendees": [
+            "Oleksandr Hrynchenko",
+            "Narong Srisawat"
+          ]
+        },
+        {
+          "event_id": "42e0483ed32a48ceb23ba41bce63766e",
+          "title": "Film Festival Screening",
+          "start_datetime": "Monday, 2024-10-21 18:00:00",
+          "end_datetime": "Monday, 2024-10-21 20:00:00",
+          "tag": "Film",
+          "location": "Oslo Film Festival",
+          "description": "Screening of a new Norwegian film at the Oslo Film Festival.",
+          "attendees": [
+            "Kari Fjellstad"
+          ]
+        },
+        {
+          "event_id": "bdf88dbdf75947059e1b15b13a81a058",
+          "title": "Yoga Class",
+          "start_datetime": "Monday, 2024-10-28 10:00:00",
+          "end_datetime": "Monday, 2024-10-28 11:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "8ca62f8e9b71423e801f6ef82c5f6ef5",
+          "title": "Lunch with Colleagues",
+          "start_datetime": "Monday, 2024-10-28 12:00:00",
+          "end_datetime": "Monday, 2024-10-28 13:30:00",
+          "tag": "Social",
+          "location": "Café in Oslo",
+          "description": "Catch up with colleagues from the film industry over lunch.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kåre Østensen",
+            "Warunee Suthiwong"
+          ]
+        },
+        {
+          "event_id": "c06ed569f47740048bcef543be9873c4",
+          "title": "Oslo Film Festival Panel Discussion",
+          "start_datetime": "Monday, 2024-10-28 14:00:00",
+          "end_datetime": "Monday, 2024-10-28 16:00:00",
+          "tag": "Film",
+          "location": "Oslo Film Festival Venue",
+          "description": "Participate in a panel discussion on the current state of Norwegian cinema.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kåre Østensen",
+            "Aurélien Schneider"
+          ]
+        },
+        {
+          "event_id": "76cf0def02e2422d897f6258d53a1c91",
+          "title": "Film Director Meeting",
+          "start_datetime": "Monday, 2024-10-28 17:00:00",
+          "end_datetime": "Monday, 2024-10-28 18:30:00",
+          "tag": "Work",
+          "location": "Film Director's Office",
+          "description": "Discuss upcoming film projects with a Norwegian film director.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Film Director"
+          ]
+        },
+        {
+          "event_id": "dcea8c0dabef4205baea0d395e4e73f0",
+          "title": "Film Critic Roundtable",
+          "start_datetime": "Monday, 2024-10-28 19:00:00",
+          "end_datetime": "Monday, 2024-10-28 21:00:00",
+          "tag": "Film",
+          "location": "Oslo Film Festival Venue",
+          "description": "Join a roundtable discussion with other film critics to discuss recent releases.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kåre Østensen",
+            "Aurélien Schneider"
+          ]
+        },
+        {
+          "event_id": "7c7f58e1f70e4bb3b48ff78b1602f9c0",
+          "title": "Yoga Class",
+          "start_datetime": "Saturday, 2024-10-05 10:00:00",
+          "end_datetime": "Saturday, 2024-10-05 11:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "0e0fceee2a8440bc9ad304ef01deb468",
+          "title": "Dinner at Home",
+          "start_datetime": "Saturday, 2024-10-05 18:00:00",
+          "end_datetime": "Saturday, 2024-10-05 20:00:00",
+          "tag": "Personal",
+          "location": "Home",
+          "description": "Cooking dinner at home and relaxing.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "79645a3b4d474de4bc16d7ac3896c65c",
+          "title": "Film Screening",
+          "start_datetime": "Saturday, 2024-10-12 14:00:00",
+          "end_datetime": "Saturday, 2024-10-12 16:00:00",
+          "tag": "Work",
+          "location": "Cinema Oslo",
+          "description": "Screening of a new international film.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Solveig Fjellstad"
+          ]
+        },
+        {
+          "event_id": "759a830808a94c73a6b7b784f9a26602",
+          "title": "Dinner with Aurélien Schneider",
+          "start_datetime": "Saturday, 2024-10-12 20:30:00",
+          "end_datetime": "Saturday, 2024-10-12 22:30:00",
+          "tag": "Social",
+          "location": "Restaurant Akira",
+          "description": "Dinner with Aurélien to discuss hockey.",
+          "attendees": [
+            "Aurélien Schneider"
+          ]
+        },
+        {
+          "event_id": "a32b2f16b3a3413db0bc6eaf63399482",
+          "title": "Film Review Writing",
+          "start_datetime": "Saturday, 2024-10-19 09:00:00",
+          "end_datetime": "Saturday, 2024-10-19 12:00:00",
+          "tag": "Work",
+          "location": "Home Office",
+          "description": "Write reviews for the latest film releases.",
+          "attendees": []
+        },
+        {
+          "event_id": "9cc8c8ff4de4435ea219c654174dcb5f",
+          "title": "Film Festival Debriefing",
+          "start_datetime": "Saturday, 2024-10-19 14:00:00",
+          "end_datetime": "Saturday, 2024-10-19 16:00:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Discuss the success of the film festival with the team.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Kåre Jensen"
+          ]
+        },
+        {
+          "event_id": "8f80f37d6c3c4c858b32c82b82ac29b0",
+          "title": "Dinner with Oleksandr Hrynchenko",
+          "start_datetime": "Saturday, 2024-10-19 18:00:00",
+          "end_datetime": "Saturday, 2024-10-19 20:00:00",
+          "tag": "Social",
+          "location": "Restaurant Schrøder",
+          "description": "Enjoy dinner with Oleksandr at a local restaurant.",
+          "attendees": [
+            "Oleksandr Hrynchenko"
+          ]
+        },
+        {
+          "event_id": "0a7535cc08864070989e502ddeaf03af",
+          "title": "Film Festival Workshop",
+          "start_datetime": "Saturday, 2024-10-26 10:00:00",
+          "end_datetime": "Saturday, 2024-10-26 12:00:00",
+          "tag": "Work",
+          "location": "Oslo Film Festival",
+          "description": "Leading a workshop on film criticism at the Oslo Film Festival.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Kari Fjellstad"
+          ]
+        },
+        {
+          "event_id": "f8e779b480504ae6be2b6e669b4813d4",
+          "title": "Film Festival Closing Ceremony",
+          "start_datetime": "Sunday, 2024-10-06 18:00:00",
+          "end_datetime": "Sunday, 2024-10-06 20:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Closing ceremony for the film festival, featuring a keynote speech and awards presentation.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad",
+            "Rohan Nair"
+          ]
+        },
+        {
+          "event_id": "a7a3c83a3b5c44cd902922b7c4776114",
+          "title": "Film Festival Closing Ceremony",
+          "start_datetime": "Sunday, 2024-10-13 18:00:00",
+          "end_datetime": "Sunday, 2024-10-13 20:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Attend the film festival closing ceremony.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Solveig Fjellstad",
+            "Åshild Nystad"
+          ]
+        },
+        {
+          "event_id": "aec5d68ec6204d7dbd05835e72b11e8c",
+          "title": "Coffee with Aurélien LaFleur",
+          "start_datetime": "Sunday, 2024-10-27 14:00:00",
+          "end_datetime": "Sunday, 2024-10-27 16:00:00",
+          "tag": "Social",
+          "location": "Café Opéra",
+          "description": "Catching up with Aurélien LaFleur over coffee.",
+          "attendees": [
+            "Aurélien LaFleur"
+          ]
+        },
+        {
+          "event_id": "0a24da8bf58f4bb382f769a46582ab46",
+          "title": "Film Festival Launch",
+          "start_datetime": "Thursday, 2024-10-03 10:00:00",
+          "end_datetime": "Thursday, 2024-10-03 12:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Launch event for the film festival, featuring a keynote speech and panel discussion.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad",
+            "Rohan Nair"
+          ]
+        },
+        {
+          "event_id": "8179ece63a954ee58c20061a340fd31b",
+          "title": "Lunch with Kaitlyn",
+          "start_datetime": "Thursday, 2024-10-03 12:00:00",
+          "end_datetime": "Thursday, 2024-10-03 13:00:00",
+          "tag": "Social",
+          "location": "Café in Oslo",
+          "description": "Catch up with friend Kaitlyn Levesque over lunch.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaitlyn Levesque"
+          ]
+        },
+        {
+          "event_id": "adec8d032024415f91d609b0c85ec20c",
+          "title": "Yoga Class",
+          "start_datetime": "Thursday, 2024-10-03 14:00:00",
+          "end_datetime": "Thursday, 2024-10-03 15:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "9effe7f6931e45de8ca71427fa596b7a",
+          "title": "Film Festival Screening",
+          "start_datetime": "Thursday, 2024-10-03 16:00:00",
+          "end_datetime": "Thursday, 2024-10-03 18:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Screening of a film participating in the festival.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "b74e94cee61b4688a2a7f7709a7bfe0d",
+          "title": "Dinner at Home",
+          "start_datetime": "Thursday, 2024-10-03 18:00:00",
+          "end_datetime": "Thursday, 2024-10-03 20:00:00",
+          "tag": "Personal",
+          "location": "Home",
+          "description": "Cooking dinner at home and relaxing.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "69a33de77e4e4a52ba642b16d2cfd86a",
+          "title": "Interview with Somsak Wongwan",
+          "start_datetime": "Thursday, 2024-10-10 10:00:00",
+          "end_datetime": "Thursday, 2024-10-10 11:30:00",
+          "tag": "Work",
+          "location": "Zoom Meeting",
+          "description": "Conduct an interview with Somsak Wongwan for an upcoming article.",
+          "attendees": [
+            "Somsak Wongwan"
+          ]
+        },
+        {
+          "event_id": "c312f930e8844a52b1625d8c0114bdd4",
+          "title": "Lunch Break",
+          "start_datetime": "Thursday, 2024-10-10 12:00:00",
+          "end_datetime": "Thursday, 2024-10-10 13:00:00",
+          "tag": "Personal",
+          "location": "Home",
+          "description": "Take a break and grab lunch.",
+          "attendees": []
+        },
+        {
+          "event_id": "73cc4b27a9a3426691f0e2adbfa0e4f1",
+          "title": "Film Screening",
+          "start_datetime": "Thursday, 2024-10-10 14:00:00",
+          "end_datetime": "Thursday, 2024-10-10 16:00:00",
+          "tag": "Work",
+          "location": "Cinema Oslo",
+          "description": "Screening of a new Norwegian film.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Solveig Fjellstad"
+          ]
+        },
+        {
+          "event_id": "bbc8aa16c2d742e29fcd90a14b9da308",
+          "title": "Film Festival Event",
+          "start_datetime": "Thursday, 2024-10-10 18:00:00",
+          "end_datetime": "Thursday, 2024-10-10 20:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Attend a film festival event.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Solveig Fjellstad"
+          ]
+        },
+        {
+          "event_id": "a0ba7de5c52b426c919c7c67b780fe3c",
+          "title": "Dinner with Kritsadaporn Wongchai",
+          "start_datetime": "Thursday, 2024-10-10 20:30:00",
+          "end_datetime": "Thursday, 2024-10-10 22:30:00",
+          "tag": "Social",
+          "location": "Restaurant Akira",
+          "description": "Dinner with Kritsadaporn to discuss graphic design.",
+          "attendees": [
+            "Kritsadaporn Wongchai"
+          ]
+        },
+        {
+          "event_id": "fb5873d8da7346df8c8db191f25d73f8",
+          "title": "Film Review Writing",
+          "start_datetime": "Thursday, 2024-10-17 09:00:00",
+          "end_datetime": "Thursday, 2024-10-17 12:00:00",
+          "tag": "Work",
+          "location": "Home Office",
+          "description": "Write reviews for the latest film releases.",
+          "attendees": []
+        },
+        {
+          "event_id": "7733a56860c04665ae4e57e19c737ec7",
+          "title": "Dinner with Kaja Fjellstad",
+          "start_datetime": "Thursday, 2024-10-17 18:00:00",
+          "end_datetime": "Thursday, 2024-10-17 20:00:00",
+          "tag": "Social",
+          "location": "Restaurant Schrøder",
+          "description": "Enjoy dinner with Kaja at a local restaurant.",
+          "attendees": [
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "54c0c37de90c4d59956321225f3287d7",
+          "title": "Film Festival Closing Ceremony",
+          "start_datetime": "Thursday, 2024-10-17 20:00:00",
+          "end_datetime": "Thursday, 2024-10-17 22:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Attend the closing ceremony of the film festival.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Kåre Jensen",
+            "Oleksandr Hrynchenko"
+          ]
+        },
+        {
+          "event_id": "0ec2b988982244959477285037d30cbc",
+          "title": "Film Criticism Panel",
+          "start_datetime": "Thursday, 2024-10-24 15:00:00",
+          "end_datetime": "Thursday, 2024-10-24 17:00:00",
+          "tag": "Work",
+          "location": "Oslo Film Festival",
+          "description": "Participating in a panel discussion on film criticism at the Oslo Film Festival.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Kari Fjellstad"
+          ]
+        },
+        {
+          "event_id": "01b8ef9e480848988c7f57484a6acd09",
+          "title": "Meeting with Film Producer",
+          "start_datetime": "Thursday, 2024-10-31 10:00:00",
+          "end_datetime": "Thursday, 2024-10-31 11:30:00",
+          "tag": "Work",
+          "location": "Film Producer's Office",
+          "description": "Discuss upcoming film projects with a Norwegian film producer.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Film Producer"
+          ]
+        },
+        {
+          "event_id": "2aee4c83fdf0420c8865749606074e04",
+          "title": "Yoga Class",
+          "start_datetime": "Thursday, 2024-10-31 12:00:00",
+          "end_datetime": "Thursday, 2024-10-31 13:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "bbec93d48e574d48bf8d8c26c7cca4fa",
+          "title": "Oslo Film Festival Lecture",
+          "start_datetime": "Thursday, 2024-10-31 14:00:00",
+          "end_datetime": "Thursday, 2024-10-31 16:00:00",
+          "tag": "Film",
+          "location": "Oslo Film Festival Venue",
+          "description": "Deliver a lecture on film criticism for aspiring critics.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kåre Østensen",
+            "Aurélien Schneider"
+          ]
+        },
+        {
+          "event_id": "a4f50037427549ef9ea35d743f6161a1",
+          "title": "Dinner with Friends",
+          "start_datetime": "Thursday, 2024-10-31 19:00:00",
+          "end_datetime": "Thursday, 2024-10-31 21:30:00",
+          "tag": "Social",
+          "location": "Restaurant in Oslo",
+          "description": "Enjoy dinner with friends at a local restaurant.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kåre Østensen",
+            "Warunee Suthiwong"
+          ]
+        },
+        {
+          "event_id": "0e28a64cf6364ad1ab04f2b2013e556a",
+          "title": "Marketing Meeting",
+          "start_datetime": "Tuesday, 2024-10-01 10:00:00",
+          "end_datetime": "Tuesday, 2024-10-01 12:00:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Meeting with the marketing team to discuss promotional strategies for the film festival.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "d8d5f35b9bba480880b1d454d6471fe1",
+          "title": "Lunch with Rohini",
+          "start_datetime": "Tuesday, 2024-10-01 12:00:00",
+          "end_datetime": "Tuesday, 2024-10-01 13:00:00",
+          "tag": "Social",
+          "location": "Café in Oslo",
+          "description": "Catch up with friend Rohini Nair over lunch.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Rohini Nair"
+          ]
+        },
+        {
+          "event_id": "ec20bc437ff0452089d29a8ba17ca33f",
+          "title": "Yoga Class",
+          "start_datetime": "Tuesday, 2024-10-01 14:00:00",
+          "end_datetime": "Tuesday, 2024-10-01 15:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "bd851a6028ed4f40a4e51b7ccd863bac",
+          "title": "Film Festival Planning",
+          "start_datetime": "Tuesday, 2024-10-01 15:00:00",
+          "end_datetime": "Tuesday, 2024-10-01 17:00:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Meeting with the film festival team to discuss logistics and programming.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "75d1f8a77be845d69e291cbc4e496963",
+          "title": "Dinner at Home",
+          "start_datetime": "Tuesday, 2024-10-01 18:00:00",
+          "end_datetime": "Tuesday, 2024-10-01 20:00:00",
+          "tag": "Personal",
+          "location": "Home",
+          "description": "Cooking dinner at home and relaxing.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "44701d43d9eb453cb477f05b9f296355",
+          "title": "Interview with Rohan Mehta",
+          "start_datetime": "Tuesday, 2024-10-08 10:00:00",
+          "end_datetime": "Tuesday, 2024-10-08 11:30:00",
+          "tag": "Work",
+          "location": "Zoom Meeting",
+          "description": "Conduct an interview with Rohan Mehta for an upcoming article.",
+          "attendees": [
+            "Rohan Mehta"
+          ]
+        },
+        {
+          "event_id": "ff7d871af4874f8db1b801f4dfd0234d",
+          "title": "Lunch Break",
+          "start_datetime": "Tuesday, 2024-10-08 12:00:00",
+          "end_datetime": "Tuesday, 2024-10-08 13:00:00",
+          "tag": "Personal",
+          "location": "Home",
+          "description": "Take a break and grab lunch.",
+          "attendees": []
+        },
+        {
+          "event_id": "9260cb6a43a9482bb78951bb28862bec",
+          "title": "Film Screening",
+          "start_datetime": "Tuesday, 2024-10-08 14:00:00",
+          "end_datetime": "Tuesday, 2024-10-08 16:00:00",
+          "tag": "Work",
+          "location": "Cinema Oslo",
+          "description": "Screening of a new Norwegian film.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Solveig Fjellstad"
+          ]
+        },
+        {
+          "event_id": "ac3e56581ece495eb4bb9cdfaf375e70",
+          "title": "Writing Group Meeting",
+          "start_datetime": "Tuesday, 2024-10-08 19:00:00",
+          "end_datetime": "Tuesday, 2024-10-08 21:00:00",
+          "tag": "Work",
+          "location": "Writing Group Office",
+          "description": "Meet with fellow writers to discuss projects.",
+          "attendees": [
+            "Åshild Nystad",
+            "Nonglak Sricharoen"
+          ]
+        },
+        {
+          "event_id": "d27e1c81056547a4b5211378c3a10441",
+          "title": "Interview with Film Director",
+          "start_datetime": "Tuesday, 2024-10-15 10:00:00",
+          "end_datetime": "Tuesday, 2024-10-15 12:00:00",
+          "tag": "Work",
+          "location": "Hotel Continental",
+          "description": "Conduct an interview with a prominent film director.",
+          "attendees": [
+            "Aarav Rao"
+          ]
+        },
+        {
+          "event_id": "1198daea687b4b3e88df58c2fac37d26",
+          "title": "Yoga Class",
+          "start_datetime": "Tuesday, 2024-10-15 13:00:00",
+          "end_datetime": "Tuesday, 2024-10-15 14:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Attend a yoga class to relax and unwind.",
+          "attendees": []
+        },
+        {
+          "event_id": "6d8000de6c1c44c7b917c62ba594b78d",
+          "title": "Film Criticism Workshop",
+          "start_datetime": "Tuesday, 2024-10-15 14:00:00",
+          "end_datetime": "Tuesday, 2024-10-15 16:00:00",
+          "tag": "Work",
+          "location": "Film School",
+          "description": "Lead a workshop on film criticism for aspiring critics.",
+          "attendees": [
+            "Warunee Suthiwong",
+            "Krittin Sricharoen"
+          ]
+        },
+        {
+          "event_id": "604e9633b4eb4d079ff9bebd1d0e03bb",
+          "title": "Dinner with Nonglak Wongchai",
+          "start_datetime": "Tuesday, 2024-10-15 18:00:00",
+          "end_datetime": "Tuesday, 2024-10-15 20:00:00",
+          "tag": "Social",
+          "location": "Thai Kitchen",
+          "description": "Enjoy dinner with Nonglak at a Thai restaurant.",
+          "attendees": [
+            "Nonglak Wongchai"
+          ]
+        },
+        {
+          "event_id": "3790ec1152374736ab6ff9723cdc694a",
+          "title": "Film Festival Panel Discussion",
+          "start_datetime": "Tuesday, 2024-10-15 20:00:00",
+          "end_datetime": "Tuesday, 2024-10-15 22:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Participate in a panel discussion on film criticism at the festival.",
+          "attendees": [
+            "Kåre Jensen",
+            "Astrid Kleveland"
+          ]
+        },
+        {
+          "event_id": "e94f9272a89345f2b82989912316c764",
+          "title": "Lunch with Kari Østensen",
+          "start_datetime": "Tuesday, 2024-10-22 12:00:00",
+          "end_datetime": "Tuesday, 2024-10-22 14:00:00",
+          "tag": "Social",
+          "location": "Café Opéra",
+          "description": "Catching up with Kari Østensen over lunch.",
+          "attendees": [
+            "Kari Østensen"
+          ]
+        },
+        {
+          "event_id": "80b0725b551545cda3a2b0aeb8571adc",
+          "title": "Coffee Break",
+          "start_datetime": "Tuesday, 2024-10-29 11:00:00",
+          "end_datetime": "Tuesday, 2024-10-29 11:30:00",
+          "tag": "Break",
+          "location": "Café in Oslo",
+          "description": "Take a short break to grab a coffee and stretch.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "dcc5c5d6953c427da4f6d7fe8c5a789b",
+          "title": "Lecture on Film History",
+          "start_datetime": "Tuesday, 2024-10-29 14:00:00",
+          "end_datetime": "Tuesday, 2024-10-29 16:00:00",
+          "tag": "Film",
+          "location": "University of Oslo",
+          "description": "Deliver a lecture on the history of Norwegian cinema.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Students"
+          ]
+        },
+        {
+          "event_id": "e7b26b82a67e448a95755adcdb2b4682",
+          "title": "Meeting with Film Critic",
+          "start_datetime": "Tuesday, 2024-10-29 17:00:00",
+          "end_datetime": "Tuesday, 2024-10-29 18:30:00",
+          "tag": "Work",
+          "location": "Coffee Shop",
+          "description": "Discuss recent film releases with a fellow film critic.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Film Critic"
+          ]
+        },
+        {
+          "event_id": "5834ef5917d249598043e2cda550cb6b",
+          "title": "Interview with Film Director",
+          "start_datetime": "Wednesday, 2024-10-02 10:00:00",
+          "end_datetime": "Wednesday, 2024-10-02 11:30:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Interview with a film director participating in the film festival.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "98af0d9ca8cf4c3eb186229b2c2a92b9",
+          "title": "Yoga Class",
+          "start_datetime": "Wednesday, 2024-10-02 12:00:00",
+          "end_datetime": "Wednesday, 2024-10-02 13:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "712c91a04a0848c4842bdef986d507a9",
+          "title": "Coffee with Emiko",
+          "start_datetime": "Wednesday, 2024-10-02 14:00:00",
+          "end_datetime": "Wednesday, 2024-10-02 15:00:00",
+          "tag": "Social",
+          "location": "Café in Oslo",
+          "description": "Catch up with friend Emiko Nakahara over coffee.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Emiko Nakahara"
+          ]
+        },
+        {
+          "event_id": "3adc5d4fc9a54c55a4cb50eb578b76e5",
+          "title": "Film Festival Meeting",
+          "start_datetime": "Wednesday, 2024-10-02 16:00:00",
+          "end_datetime": "Wednesday, 2024-10-02 18:00:00",
+          "tag": "Work",
+          "location": "Film Festival Office",
+          "description": "Meeting with the film festival team to discuss programming and logistics.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kaja Fjellstad"
+          ]
+        },
+        {
+          "event_id": "028607a5fddf443b8e7fdfc045edf067",
+          "title": "Dinner with Kiet",
+          "start_datetime": "Wednesday, 2024-10-02 19:00:00",
+          "end_datetime": "Wednesday, 2024-10-02 21:00:00",
+          "tag": "Social",
+          "location": "Thai Restaurant in Oslo",
+          "description": "Dinner with friend Kiet Sombat at a Thai restaurant in Oslo.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kiet Sombat"
+          ]
+        },
+        {
+          "event_id": "111e16ec823c45209a1b096cd9697745",
+          "title": "Film Festival Launch",
+          "start_datetime": "Wednesday, 2024-10-09 10:00:00",
+          "end_datetime": "Wednesday, 2024-10-09 12:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Official launch of the film festival.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Solveig Fjellstad",
+            "Åshild Nystad"
+          ]
+        },
+        {
+          "event_id": "f4103c8203074187adb3c4ec22d6e620",
+          "title": "Lunch with Kritsadaporn Wongsawat",
+          "start_datetime": "Wednesday, 2024-10-09 12:00:00",
+          "end_datetime": "Wednesday, 2024-10-09 13:30:00",
+          "tag": "Social",
+          "location": "Café Opus",
+          "description": "Catch up with Kritsadaporn over lunch.",
+          "attendees": [
+            "Kritsadaporn Wongsawat"
+          ]
+        },
+        {
+          "event_id": "1933c76c786044c0a19e3493b919c3f0",
+          "title": "Panel Discussion",
+          "start_datetime": "Wednesday, 2024-10-09 14:00:00",
+          "end_datetime": "Wednesday, 2024-10-09 16:00:00",
+          "tag": "Work",
+          "location": "Film Festival Venue",
+          "description": "Participate in a panel discussion on film criticism.",
+          "attendees": [
+            "Rohan Mehta",
+            "Kritsadaporn Wongchai"
+          ]
+        },
+        {
+          "event_id": "143c95d0be3b4de2ae40e3f702d621c2",
+          "title": "Film Screening",
+          "start_datetime": "Wednesday, 2024-10-09 18:00:00",
+          "end_datetime": "Wednesday, 2024-10-09 20:00:00",
+          "tag": "Work",
+          "location": "Cinema Oslo",
+          "description": "Screening of a new international film.",
+          "attendees": [
+            "Astrid Kleveland",
+            "Solveig Fjellstad"
+          ]
+        },
+        {
+          "event_id": "4a7f6f0ed4b54282a0b8d394a1a7320f",
+          "title": "Dinner with Aurélien Schneider",
+          "start_datetime": "Wednesday, 2024-10-09 20:30:00",
+          "end_datetime": "Wednesday, 2024-10-09 22:30:00",
+          "tag": "Social",
+          "location": "Restaurant Akira",
+          "description": "Dinner with Aurélien to discuss hockey.",
+          "attendees": [
+            "Aurélien Schneider"
+          ]
+        },
+        {
+          "event_id": "27066c1e14634d41a07d11fa0a13f669",
+          "title": "Film Review Editing",
+          "start_datetime": "Wednesday, 2024-10-16 09:00:00",
+          "end_datetime": "Wednesday, 2024-10-16 12:00:00",
+          "tag": "Work",
+          "location": "Home Office",
+          "description": "Edit and finalize film reviews for publication.",
+          "attendees": []
+        },
+        {
+          "event_id": "4b31a550fc9045618076ed3c94f84214",
+          "title": "Lunch with Oleksandr Hrynchenko",
+          "start_datetime": "Wednesday, 2024-10-16 13:00:00",
+          "end_datetime": "Wednesday, 2024-10-16 15:00:00",
+          "tag": "Social",
+          "location": "Café Opéra",
+          "description": "Catch up with Oleksandr over lunch at a local café.",
+          "attendees": [
+            "Oleksandr Hrynchenko"
+          ]
+        },
+        {
+          "event_id": "692304a399ff4dc8a227f0811b1d93d5",
+          "title": "Meeting with Film Distributor",
+          "start_datetime": "Wednesday, 2024-10-16 16:00:00",
+          "end_datetime": "Wednesday, 2024-10-16 18:00:00",
+          "tag": "Work",
+          "location": "Film Distributor's Office",
+          "description": "Discuss film distribution deals with a prominent distributor.",
+          "attendees": [
+            "Narong Srisawat"
+          ]
+        },
+        {
+          "event_id": "c5dfea84199e475895a60b9c6681ad29",
+          "title": "Film Festival Screening: International Films",
+          "start_datetime": "Wednesday, 2024-10-16 19:00:00",
+          "end_datetime": "Wednesday, 2024-10-16 22:00:00",
+          "tag": "Film",
+          "location": "Film Festival Venue",
+          "description": "Attend a special screening of international films at the festival.",
+          "attendees": [
+            "Nonglak Saelee",
+            "Krittin Sricharoen"
+          ]
+        },
+        {
+          "event_id": "7e4e36fe60104e01b59340f420b3b8c2",
+          "title": "Yoga Class",
+          "start_datetime": "Wednesday, 2024-10-23 10:00:00",
+          "end_datetime": "Wednesday, 2024-10-23 11:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": []
+        },
+        {
+          "event_id": "657cb318545849f68062b83e8fb016cb",
+          "title": "Interview with Film Director",
+          "start_datetime": "Wednesday, 2024-10-30 10:00:00",
+          "end_datetime": "Wednesday, 2024-10-30 11:30:00",
+          "tag": "Work",
+          "location": "Film Director's Office",
+          "description": "Conduct an interview with a Norwegian film director for a film magazine.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Film Director"
+          ]
+        },
+        {
+          "event_id": "e321c9b934cc42768ef6ab001b185bea",
+          "title": "Coffee Break",
+          "start_datetime": "Wednesday, 2024-10-30 11:30:00",
+          "end_datetime": "Wednesday, 2024-10-30 12:00:00",
+          "tag": "Break",
+          "location": "Café in Oslo",
+          "description": "Take a short break to grab a coffee and stretch.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "49b084a2e46d4fa28c7ac75e4f681d7e",
+          "title": "Yoga Class",
+          "start_datetime": "Wednesday, 2024-10-30 12:00:00",
+          "end_datetime": "Wednesday, 2024-10-30 13:00:00",
+          "tag": "Health",
+          "location": "Yoga Studio",
+          "description": "Weekly vinyasa flow yoga class to unwind and stay fit.",
+          "attendees": [
+            "Åse Kjellstad"
+          ]
+        },
+        {
+          "event_id": "6661da8e566e40e4baea11f35bf1b3bc",
+          "title": "Dinner with Colleagues",
+          "start_datetime": "Wednesday, 2024-10-30 18:00:00",
+          "end_datetime": "Wednesday, 2024-10-30 20:00:00",
+          "tag": "Social",
+          "location": "Restaurant in Oslo",
+          "description": "Enjoy dinner with colleagues from the film industry.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kåre Østensen",
+            "Warunee Suthiwong"
+          ]
+        },
+        {
+          "event_id": "cffe4babd71a47908b4f01868a9cdf4e",
+          "title": "Film Critic Roundtable",
+          "start_datetime": "Wednesday, 2024-10-30 21:00:00",
+          "end_datetime": "Wednesday, 2024-10-30 23:00:00",
+          "tag": "Film",
+          "location": "Oslo Film Festival Venue",
+          "description": "Join a roundtable discussion with other film critics to discuss recent releases.",
+          "attendees": [
+            "Åse Kjellstad",
+            "Kåre Østensen",
+            "Aurélien Schneider"
+          ]
+        }
+      ]
+    },
+    "Emails": {
+      "user_email": "akjellstad@gaia2mail.com",
+      "inbox": [
+        {
+          "email_id": "208f2e5d6bd241d695cfa08774935fb7",
+          "sender": "astrid.kleveland@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Film Recommendations for a Pharmacist's Downtime",
+          "content": "Hei Åse,\n\nI hope this email finds you well. As a pharmacist, I don't often get to indulge in my love of film, but when I do, I always think of you and your wonderful reviews. I've been meaning to ask for some recommendations - what are some of your favorite Norwegian films that I might enjoy during ",
+          "timestamp": 1728876194.74
+        },
+        {
+          "email_id": "c38ed736b9a041c48d28e1feecc14b85",
+          "sender": "kwongcharoen@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Fascinating Case of Insurance Fraud in the Film Industry",
+          "content": "Dear Åse,\n\nI hope this email finds you well. As a risk management consultant, I’ve been following your work as a film critic and I must say, I’m impressed by your in-depth analysis of European cinema. I recently came across a fascinating case of insurance fraud involving a film production company, a",
+          "timestamp": 1728851699.18
+        },
+        {
+          "email_id": "d38db6f5c18649e49b5775fa6f1a2251",
+          "sender": "somsak.wongsawat@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Recommendation for Thai Films",
+          "content": "Dear Åse,\n\nI hope this email finds you well. I came across your film reviews online and was impressed by your in-depth analysis of European cinema. As a retired logistics coordinator, I don't have much time for film criticism, but I do enjoy watching movies in my free time.\n\nI wanted to recommend so",
+          "timestamp": 1728776948.74
+        },
+        {
+          "email_id": "870e3031a46248a497a36364870ba36e",
+          "sender": "somsak.srisawat@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Discovering the intersection of film and skate culture",
+          "content": "Dear Åse,\n\nI hope this email finds you well. As a retired skateboard instructor, I’ve always been fascinated by the intersection of film and skate culture. I recently stumbled upon a documentary about the skateboarding scene in Oslo, and it reminded me of your passion for film.\n\nI’d love to hear you",
+          "timestamp": 1728770273.65
+        },
+        {
+          "email_id": "da84b1c2c9d84164ba1eb0836d9144dc",
+          "sender": "nonglak.srisombat@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Inspirational Film on Sustainable Gardening",
+          "content": "Dear Åse,\n\nI hope this email finds you well. I've been a huge fan of your film reviews and critiques, and I must say that your passion for cinema is truly inspiring. As an organic gardening consultant, I've recently come across a film that I think you might appreciate - 'The Biggest Little Farm'. It",
+          "timestamp": 1728749312.52
+        },
+        {
+          "email_id": "e463fe204aa341369e834f3e0729965c",
+          "sender": "warunee.srisuk@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Seeking Expert Opinion on Scandinavian Cinema",
+          "content": "Dear Åse,\n\nI hope this email finds you well. As a journalist, I’ve always been fascinated by the world of cinema, and I’ve recently been assigned to write a piece on the evolution of Scandinavian film. Your expertise as a former film critic would be invaluable to me, and I was wondering if you’d be ",
+          "timestamp": 1728745835.94
+        },
+        {
+          "email_id": "83fba321450142b98ebcd70bcea01eeb",
+          "sender": "kare.fjellstad@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Film Club Revival",
+          "content": "Hei Åse,\n\nI hope this email finds you well. I was thinking of reviving our old film club, and I immediately thought of you. With our shared passion for European cinema, I thought it would be great to get together and discuss some of the latest releases. I've recently seen a few films that I think yo",
+          "timestamp": 1728544697.77
+        },
+        {
+          "email_id": "a3e934890e8e45d1aec8eeaab4f627bc",
+          "sender": "kaja.fjellstad@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Film Festival Opportunity in Tromsø",
+          "content": "Hei Åse,\n\nHope this email finds you well! I've been thinking about you and your incredible knowledge of films. I'm reaching out because I'm currently organizing a film festival in Tromsø, and I immediately thought of you. We're looking for someone to lead a workshop on Norwegian cinema, and I think ",
+          "timestamp": 1728543242.41
+        },
+        {
+          "email_id": "42807fa2b56d4be9a5bdb62b7076d3e3",
+          "sender": "cdumont@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Bonjour Åse, Let's Discuss the Art of French Cinema!",
+          "content": "Bonjour Åse,\n\nI hope this email finds you well in Oslo. As a fellow film enthusiast, I couldn’t help but think of you when I recently re-watched Truffaut’s ‘Jules and Jim’. The cinematography, the characters, the themes - it’s a masterpiece, n’est-ce pas?\n\nI’ve been meaning to reach out to you for s",
+          "timestamp": 1728436345.94
+        },
+        {
+          "email_id": "9308a1aff7c043e2ae4bd7be56efe720",
+          "sender": "kavitarao68@gaia2mail.com",
+          "recipients": [
+            "akjellstad@gaia2mail.com"
+          ],
+          "subject": "Seeking Film Recommendations for My Book Club",
+          "content": "Dear Åse,\n\nI hope this email finds you well. I've been thinking about you and our conversation about European cinema at the Dublin Film Festival last year. I've recently joined a book club here in Dublin, and we're looking to explore films that complement our reading list. I immediately thought of y",
+          "timestamp": 1728374076.89
+        }
+      ],
+      "sent": []
+    },
+    "Shopping": {
+      "products": {
+        "0cfe7615df16757cc79b3fe797602a1f": {
+          "product_id": "0cfe7615df16757cc79b3fe797602a1f",
+          "name": "Cups | Scooby-Doo Collection | Party Accessory",
+          "variants": {
+            "49c8f9c7fec3463d9f8dc22cb23ad638": {
+              "price": 6.66,
+              "available": true,
+              "item_id": "49c8f9c7fec3463d9f8dc22cb23ad638",
+              "options": {
+                "Material": "Ceramic",
+                "Color": "Blue",
+                "Capacity": "12 oz"
+              }
+            },
+            "1ebfb1eb32804f01ac6392bd3031f128": {
+              "price": 7.99,
+              "available": false,
+              "item_id": "1ebfb1eb32804f01ac6392bd3031f128",
+              "options": {
+                "Material": "Glass",
+                "Color": "Red",
+                "Capacity": "12 oz"
+              }
+            }
+          }
+        },
+        "f2bbbda157d756f67bc2de669aeb7bec": {
+          "product_id": "f2bbbda157d756f67bc2de669aeb7bec",
+          "name": "Power Rangers Ninja Steel Bounce Ball, Party Favor",
+          "variants": {
+            "9847b8f20bb646b3b58d1ea96457000a": {
+              "price": 11.55,
+              "available": true,
+              "item_id": "9847b8f20bb646b3b58d1ea96457000a",
+              "options": {
+                "Size": "Small",
+                "Color": "Red",
+                "Material": "Rubber"
+              }
+            },
+            "ee4f506a4dc64cfabefed7242c8bfd13": {
+              "price": 13.99,
+              "available": true,
+              "item_id": "ee4f506a4dc64cfabefed7242c8bfd13",
+              "options": {
+                "Size": "Large",
+                "Color": "Red",
+                "Material": "Rubber"
+              }
+            },
+            "534f4659255d481789e6ff62b7c21560": {
+              "price": 11.55,
+              "available": true,
+              "item_id": "534f4659255d481789e6ff62b7c21560",
+              "options": {
+                "Size": "Small",
+                "Color": "Blue",
+                "Material": "Rubber"
+              }
+            },
+            "41977bd54acb42a4a91a7ed718563dbf": {
+              "price": 9.99,
+              "available": false,
+              "item_id": "41977bd54acb42a4a91a7ed718563dbf",
+              "options": {
+                "Size": "Small",
+                "Color": "Red",
+                "Material": "Foam"
+              }
+            },
+            "be8c7c87f8614f008405dd1b4b247aec": {
+              "price": 12.99,
+              "available": true,
+              "item_id": "be8c7c87f8614f008405dd1b4b247aec",
+              "options": {
+                "Size": "Medium",
+                "Color": "Blue",
+                "Material": "Rubber"
+              }
+            }
+          }
+        },
+        "1146c9d8e0d710d470817e7572bc1395": {
+          "product_id": "1146c9d8e0d710d470817e7572bc1395",
+          "name": "All About Details CAT80YL 80-Years-Loved Cake Topper,1PC, 80th Birthday, Party Decor, Glitter Gold (Gold & Black), 6 x 8,",
+          "variants": {
+            "691efd5b5bce47eeba0f61461a90f252": {
+              "price": 16.99,
+              "available": true,
+              "item_id": "691efd5b5bce47eeba0f61461a90f252",
+              "options": {
+                "material": "Metal",
+                "color_scheme": "Gold & Black",
+                "size": "6 x 8"
+              }
+            },
+            "f50cd2f928b3439a92d7490edf038577": {
+              "price": 19.99,
+              "available": true,
+              "item_id": "f50cd2f928b3439a92d7490edf038577",
+              "options": {
+                "material": "Ceramic",
+                "color_scheme": "Gold & Black",
+                "size": "6 x 8"
+              }
+            },
+            "bc8e36cfa06e4434bab818542d5418a1": {
+              "price": 18.99,
+              "available": true,
+              "item_id": "bc8e36cfa06e4434bab818542d5418a1",
+              "options": {
+                "material": "Metal",
+                "color_scheme": "Silver & White",
+                "size": "6 x 8"
+              }
+            }
+          }
+        },
+        "37aad73fdad010f153989816a6d8657b": {
+          "product_id": "37aad73fdad010f153989816a6d8657b",
+          "name": "Cupcake Surprise Scented Princess Doll (Colors & Styles May Vary)",
+          "variants": {
+            "c3d0d23b080e453ea001d11dcbd7af8b": {
+              "price": 7.72,
+              "available": true,
+              "item_id": "c3d0d23b080e453ea001d11dcbd7af8b",
+              "options": {
+                "Hair Length": "Long",
+                "Dress Style": "Ball Gown",
+                "Accessories": "Tiara",
+                "Age Range": "3-6 years"
+              }
+            },
+            "5427c8d630314d1d8a038d7d0cb8152a": {
+              "price": 7.72,
+              "available": true,
+              "item_id": "5427c8d630314d1d8a038d7d0cb8152a",
+              "options": {
+                "Hair Length": "Short",
+                "Dress Style": "Ball Gown",
+                "Accessories": "Necklace",
+                "Age Range": "3-6 years"
+              }
+            },
+            "aebf155850374fb297be9c5e75292122": {
+              "price": 7.72,
+              "available": true,
+              "item_id": "aebf155850374fb297be9c5e75292122",
+              "options": {
+                "Hair Length": "Long",
+                "Dress Style": "Princess Cut",
+                "Accessories": "Tiara",
+                "Age Range": "7-10 years"
+              }
+            },
+            "886091dff4ff4b41ab677b2e5382f5d5": {
+              "price": 7.72,
+              "available": false,
+              "item_id": "886091dff4ff4b41ab677b2e5382f5d5",
+              "options": {
+                "Hair Length": "Medium",
+                "Dress Style": "Mermaid Cut",
+                "Accessories": "Earrings",
+                "Age Range": "3-6 years"
+              }
+            }
+          }
+        },
+        "dd3f0b0d846c9d84385d380dd41d11de": {
+          "product_id": "dd3f0b0d846c9d84385d380dd41d11de",
+          "name": "Amscan Patriotic Single Hair Extension, Party Accessory, Red, White & Blue",
+          "variants": {
+            "684963ed2103429aaf214da5bd7e1eea": {
+              "price": 5.03,
+              "available": true,
+              "item_id": "684963ed2103429aaf214da5bd7e1eea",
+              "options": {
+                "Material": "Synthetic",
+                "Length": "24 inches",
+                "Attachment Type": "Clip-in",
+                "Pack Quantity": "1 piece"
+              }
+            },
+            "352c7c37963841d69cf57abf6dcb6a81": {
+              "price": 10.99,
+              "available": true,
+              "item_id": "352c7c37963841d69cf57abf6dcb6a81",
+              "options": {
+                "Material": "Human Hair",
+                "Length": "24 inches",
+                "Attachment Type": "Clip-in",
+                "Pack Quantity": "1 piece"
+              }
+            },
+            "8b720b6c30df46d89f5602b9021aab46": {
+              "price": 4.49,
+              "available": true,
+              "item_id": "8b720b6c30df46d89f5602b9021aab46",
+              "options": {
+                "Material": "Synthetic",
+                "Length": "18 inches",
+                "Attachment Type": "Clip-in",
+                "Pack Quantity": "1 piece"
+              }
+            },
+            "09a13c90cb50490b9bee0549493d182d": {
+              "price": 6.99,
+              "available": true,
+              "item_id": "09a13c90cb50490b9bee0549493d182d",
+              "options": {
+                "Material": "Synthetic",
+                "Length": "24 inches",
+                "Attachment Type": "Tape-in",
+                "Pack Quantity": "1 piece"
+              }
+            },
+            "5e0d73f75c82487cb6d70281e79ece7a": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "5e0d73f75c82487cb6d70281e79ece7a",
+              "options": {
+                "Material": "Synthetic",
+                "Length": "24 inches",
+                "Attachment Type": "Clip-in",
+                "Pack Quantity": "2 pieces"
+              }
+            }
+          }
+        },
+        "7afbb7728b386f069ca24ecfdea13fdd": {
+          "product_id": "7afbb7728b386f069ca24ecfdea13fdd",
+          "name": "Iridescent Lets Party Headbands - 5 Pack",
+          "variants": {
+            "59d4b2dbfc4e49a58be34d071daf321e": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "59d4b2dbfc4e49a58be34d071daf321e",
+              "options": {
+                "material": "velvet",
+                "size": "one-size-fits-all",
+                "color_pattern": "rainbow"
+              }
+            },
+            "b394eb0ff97345a7b57fa5e3f3c0a832": {
+              "price": 12.99,
+              "available": false,
+              "item_id": "b394eb0ff97345a7b57fa5e3f3c0a832",
+              "options": {
+                "material": "satin",
+                "size": "adjustable",
+                "color_pattern": "unicorn"
+              }
+            }
+          }
+        },
+        "e1e9f592e3c681ae17d9eff1e75dd124": {
+          "product_id": "e1e9f592e3c681ae17d9eff1e75dd124",
+          "name": "Kahootz Action Plates Drawing Playset",
+          "variants": {
+            "086774e3b01049eb859653f60837f7b7": {
+              "price": 14.92,
+              "available": true,
+              "item_id": "086774e3b01049eb859653f60837f7b7",
+              "options": {
+                "Age Range": "4-8 years",
+                "Material": "Plastic",
+                "Color Scheme": "Bright Colors"
+              }
+            },
+            "706ed4e586614337a18ead4a34b9c917": {
+              "price": 16.99,
+              "available": true,
+              "item_id": "706ed4e586614337a18ead4a34b9c917",
+              "options": {
+                "Age Range": "9-12 years",
+                "Material": "Plastic",
+                "Color Scheme": "Pastel Colors"
+              }
+            },
+            "1eaec0828b4e494498498a97f296c5d5": {
+              "price": 19.99,
+              "available": true,
+              "item_id": "1eaec0828b4e494498498a97f296c5d5",
+              "options": {
+                "Age Range": "4-8 years",
+                "Material": "Wood",
+                "Color Scheme": "Bright Colors"
+              }
+            }
+          }
+        },
+        "cde8ff6a075f3ffa66563f5c64dfc2a1": {
+          "product_id": "cde8ff6a075f3ffa66563f5c64dfc2a1",
+          "name": "Redcat Racing SH .28 Drill Start Backing Plate",
+          "variants": {
+            "b96d6c67fd8744e697eb861cc418776b": {
+              "price": 15.86,
+              "available": true,
+              "item_id": "b96d6c67fd8744e697eb861cc418776b",
+              "options": {
+                "Material": "Aluminum",
+                "Color": "Silver",
+                "Compatibility": "1/8 Scale",
+                "Warranty": "1 Year"
+              }
+            },
+            "a73cc59b0793412f86b98b0c3dfdf283": {
+              "price": 17.99,
+              "available": true,
+              "item_id": "a73cc59b0793412f86b98b0c3dfdf283",
+              "options": {
+                "Material": "Steel",
+                "Color": "Silver",
+                "Compatibility": "1/8 Scale",
+                "Warranty": "1 Year"
+              }
+            },
+            "f6acfaeb562c48f9b1959e7bfd2cdf97": {
+              "price": 16.49,
+              "available": true,
+              "item_id": "f6acfaeb562c48f9b1959e7bfd2cdf97",
+              "options": {
+                "Material": "Aluminum",
+                "Color": "Black",
+                "Compatibility": "1/8 Scale",
+                "Warranty": "1 Year"
+              }
+            },
+            "ee13f77165d64ea5b58f449d99c3e7eb": {
+              "price": 14.99,
+              "available": false,
+              "item_id": "ee13f77165d64ea5b58f449d99c3e7eb",
+              "options": {
+                "Material": "Aluminum",
+                "Color": "Silver",
+                "Compatibility": "1/10 Scale",
+                "Warranty": "1 Year"
+              }
+            }
+          }
+        },
+        "a2090068f2948def90ce5cde23c0043f": {
+          "product_id": "a2090068f2948def90ce5cde23c0043f",
+          "name": "amscan St. Patrick's Day Striped Green Fabric Leg Warmers, 1 Pair | Party Accessory",
+          "variants": {
+            "ae046b3df7134b6a85476a5a1c0d79a3": {
+              "price": 13.99,
+              "available": true,
+              "item_id": "ae046b3df7134b6a85476a5a1c0d79a3",
+              "options": {
+                "Material": "Cotton",
+                "Length": "Knee-high",
+                "Closure Type": "Elastic"
+              }
+            },
+            "1d35fb8fe6e34747af045cbbd9536c38": {
+              "price": 15.99,
+              "available": true,
+              "item_id": "1d35fb8fe6e34747af045cbbd9536c38",
+              "options": {
+                "Material": "Fleece",
+                "Length": "Knee-high",
+                "Closure Type": "Elastic"
+              }
+            },
+            "efad9c630e4d4b7992f04092280f2628": {
+              "price": 12.99,
+              "available": true,
+              "item_id": "efad9c630e4d4b7992f04092280f2628",
+              "options": {
+                "Material": "Cotton",
+                "Length": "Ankle-high",
+                "Closure Type": "Elastic"
+              }
+            },
+            "bd1c7ec86ad040c388fe37fda6c54e28": {
+              "price": 14.99,
+              "available": true,
+              "item_id": "bd1c7ec86ad040c388fe37fda6c54e28",
+              "options": {
+                "Material": "Cotton",
+                "Length": "Knee-high",
+                "Closure Type": "Velcro"
+              }
+            },
+            "fd1514888ceb4fcf9bfe567e5016a2d7": {
+              "price": 16.99,
+              "available": true,
+              "item_id": "fd1514888ceb4fcf9bfe567e5016a2d7",
+              "options": {
+                "Material": "Fleece",
+                "Length": "Ankle-high",
+                "Closure Type": "Velcro"
+              }
+            }
+          }
+        },
+        "cbd5bbe63a3ae0e333e86116572c3074": {
+          "product_id": "cbd5bbe63a3ae0e333e86116572c3074",
+          "name": "Soft-Touch Pom-Pom Boppers (asstd colors) Party Accessory (1 count) (1/Pkg)",
+          "variants": {
+            "3a3ac1b7439f4127b1f6a282aab3735e": {
+              "price": 6.23,
+              "available": true,
+              "item_id": "3a3ac1b7439f4127b1f6a282aab3735e",
+              "options": {
+                "Material": "Foam",
+                "Size": "Large",
+                "Theme": "Birthday",
+                "Packaging": "Individual"
+              }
+            },
+            "24614d907c144b40b686399f0b4f64bb": {
+              "price": 7.5,
+              "available": true,
+              "item_id": "24614d907c144b40b686399f0b4f64bb",
+              "options": {
+                "Material": "Fabric",
+                "Size": "Large",
+                "Theme": "Birthday",
+                "Packaging": "Individual"
+              }
+            },
+            "79bf5d6844e84c4e95c744f2e69ae1e8": {
+              "price": 5,
+              "available": true,
+              "item_id": "79bf5d6844e84c4e95c744f2e69ae1e8",
+              "options": {
+                "Material": "Foam",
+                "Size": "Small",
+                "Theme": "Holiday",
+                "Packaging": "Individual"
+              }
+            },
+            "aeba02220dab4c8cb9ce37d7a8d2d829": {
+              "price": 10,
+              "available": false,
+              "item_id": "aeba02220dab4c8cb9ce37d7a8d2d829",
+              "options": {
+                "Material": "Foam",
+                "Size": "Large",
+                "Theme": "Birthday",
+                "Packaging": "Bulk"
+              }
+            }
+          }
+        },
+        "840962c7998fc95967637adcbbe40031": {
+          "product_id": "840962c7998fc95967637adcbbe40031",
+          "name": "Amscan Party Supplies, Multicolor",
+          "variants": {
+            "10f9af322b6347069f772064c4c70cee": {
+              "price": 5.7,
+              "available": true,
+              "item_id": "10f9af322b6347069f772064c4c70cee",
+              "options": {
+                "Material": "Paper",
+                "Theme": "Birthday",
+                "Age Range": "Adult",
+                "Pack Size": "50 pieces"
+              }
+            },
+            "17bb05fa53b841bd919189628d66028c": {
+              "price": 6.2,
+              "available": true,
+              "item_id": "17bb05fa53b841bd919189628d66028c",
+              "options": {
+                "Material": "Foam",
+                "Theme": "Birthday",
+                "Age Range": "Adult",
+                "Pack Size": "50 pieces"
+              }
+            },
+            "34c1d1c85a2f44d7812a45c49f6c85e3": {
+              "price": 5.9,
+              "available": true,
+              "item_id": "34c1d1c85a2f44d7812a45c49f6c85e3",
+              "options": {
+                "Material": "Paper",
+                "Theme": "Graduation",
+                "Age Range": "Adult",
+                "Pack Size": "50 pieces"
+              }
+            },
+            "5c0d03cbd9694453ae7df9019036d3fc": {
+              "price": 5.5,
+              "available": true,
+              "item_id": "5c0d03cbd9694453ae7df9019036d3fc",
+              "options": {
+                "Material": "Paper",
+                "Theme": "Birthday",
+                "Age Range": "Child",
+                "Pack Size": "50 pieces"
+              }
+            }
+          }
+        },
+        "e2b3567ab94139058d775876aa6c6b50": {
+          "product_id": "e2b3567ab94139058d775876aa6c6b50",
+          "name": "JA-RU Classic Yoyo Game Toy Professional Yo-Yos (8 Pack Assorted Colors) . Yoyos for Kids Pinata Filler Gifts Ideas for Party Favors in Bulk | | Item # 1986-8p",
+          "variants": {
+            "7d34fe3cbebf4cf3b5fde0480a7dc83f": {
+              "price": 19.54,
+              "available": true,
+              "item_id": "7d34fe3cbebf4cf3b5fde0480a7dc83f",
+              "options": {
+                "Material": "Plastic",
+                "Age Range": "5-12 years",
+                "Packaging": "Individual Boxes"
+              }
+            },
+            "76069c84572b4909a2fd48fd024135b8": {
+              "price": 24.99,
+              "available": true,
+              "item_id": "76069c84572b4909a2fd48fd024135b8",
+              "options": {
+                "Material": "Metal",
+                "Age Range": "5-12 years",
+                "Packaging": "Individual Boxes"
+              }
+            },
+            "e34ff9ca9a04495ab18a9b6135b4cb55": {
+              "price": 22.99,
+              "available": true,
+              "item_id": "e34ff9ca9a04495ab18a9b6135b4cb55",
+              "options": {
+                "Material": "Plastic",
+                "Age Range": "13-18 years",
+                "Packaging": "Individual Boxes"
+              }
+            },
+            "d8ac7be82688487484f82f8d08a293fa": {
+              "price": 17.99,
+              "available": true,
+              "item_id": "d8ac7be82688487484f82f8d08a293fa",
+              "options": {
+                "Material": "Plastic",
+                "Age Range": "5-12 years",
+                "Packaging": "Bulk Bag"
+              }
+            },
+            "213f6342caa34ae29a3e58eb17bbe651": {
+              "price": 29.99,
+              "available": false,
+              "item_id": "213f6342caa34ae29a3e58eb17bbe651",
+              "options": {
+                "Material": "Wood",
+                "Age Range": "5-12 years",
+                "Packaging": "Individual Boxes"
+              }
+            }
+          }
+        },
+        "fd0d9b564c242bbd846f26e1398ff547": {
+          "product_id": "fd0d9b564c242bbd846f26e1398ff547",
+          "name": "CLOVER 8462 Flower Frill Templates Extra Small and Mini Sizes",
+          "variants": {
+            "8d949079656b40bbaa677e5b3e265c15": {
+              "price": 6.25,
+              "available": true,
+              "item_id": "8d949079656b40bbaa677e5b3e265c15",
+              "options": {
+                "Material": "Plastic",
+                "Color": "Pink",
+                "Packaging": "Individual",
+                "Age Range": "Adult"
+              }
+            },
+            "c65a09f569234be8bebdf53caa8ef492": {
+              "price": 7.5,
+              "available": true,
+              "item_id": "c65a09f569234be8bebdf53caa8ef492",
+              "options": {
+                "Material": "Metal",
+                "Color": "Pink",
+                "Packaging": "Individual",
+                "Age Range": "Adult"
+              }
+            },
+            "a80e41ee179e4ecabad83abba8fac228": {
+              "price": 5.99,
+              "available": true,
+              "item_id": "a80e41ee179e4ecabad83abba8fac228",
+              "options": {
+                "Material": "Plastic",
+                "Color": "Blue",
+                "Packaging": "Bulk",
+                "Age Range": "Adult"
+              }
+            },
+            "128e301e723b40f288c27cefc18ace1b": {
+              "price": 6.25,
+              "available": false,
+              "item_id": "128e301e723b40f288c27cefc18ace1b",
+              "options": {
+                "Material": "Plastic",
+                "Color": "Pink",
+                "Packaging": "Bulk",
+                "Age Range": "Teen"
+              }
+            }
+          }
+        },
+        "d0e95ec75de54b5cc32ae6fa37af43ee": {
+          "product_id": "d0e95ec75de54b5cc32ae6fa37af43ee",
+          "name": "amscan Spider-Man Webbed Wonder Folded Loot Bags, Party Favor, Multicolor",
+          "variants": {
+            "975af0fd21884e448e86630a11991b55": {
+              "price": 4.76,
+              "available": true,
+              "item_id": "975af0fd21884e448e86630a11991b55",
+              "options": {
+                "Material": "Paper",
+                "Size": "Small",
+                "Closure Type": "Twist Tie",
+                "Quantity": "10"
+              }
+            },
+            "f3e267fa05334aa8ba7616bc1f616759": {
+              "price": 5.99,
+              "available": true,
+              "item_id": "f3e267fa05334aa8ba7616bc1f616759",
+              "options": {
+                "Material": "Paper",
+                "Size": "Medium",
+                "Closure Type": "Twist Tie",
+                "Quantity": "10"
+              }
+            },
+            "e362dd7f4c03445ca35eeb70e04a356d": {
+              "price": 6.99,
+              "available": false,
+              "item_id": "e362dd7f4c03445ca35eeb70e04a356d",
+              "options": {
+                "Material": "Plastic",
+                "Size": "Small",
+                "Closure Type": "Zipper",
+                "Quantity": "10"
+              }
+            },
+            "64d72b7926214f86991bb202f2fb1440": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "64d72b7926214f86991bb202f2fb1440",
+              "options": {
+                "Material": "Paper",
+                "Size": "Large",
+                "Closure Type": "Twist Tie",
+                "Quantity": "20"
+              }
+            }
+          }
+        },
+        "e2e24b48e5a6c27573a016516918e7d4": {
+          "product_id": "e2e24b48e5a6c27573a016516918e7d4",
+          "name": "80's Party Fedora, Paint Splatter",
+          "variants": {
+            "20b308c5ff1e454aa281f2082d9c1dba": {
+              "price": 5.77,
+              "available": true,
+              "item_id": "20b308c5ff1e454aa281f2082d9c1dba",
+              "options": {
+                "Material": "Wool",
+                "Brim Width": "Wide",
+                "Crown Height": "Tall"
+              }
+            },
+            "874a900da060419cb3ad5294cb573373": {
+              "price": 6.99,
+              "available": true,
+              "item_id": "874a900da060419cb3ad5294cb573373",
+              "options": {
+                "Material": "Felt",
+                "Brim Width": "Wide",
+                "Crown Height": "Tall"
+              }
+            },
+            "3e7ae20c7d1848ffb54e8ecfda5de35a": {
+              "price": 5.49,
+              "available": true,
+              "item_id": "3e7ae20c7d1848ffb54e8ecfda5de35a",
+              "options": {
+                "Material": "Wool",
+                "Brim Width": "Narrow",
+                "Crown Height": "Tall"
+              }
+            },
+            "72869213e96046ff8a4a5f59a640946a": {
+              "price": 5.29,
+              "available": true,
+              "item_id": "72869213e96046ff8a4a5f59a640946a",
+              "options": {
+                "Material": "Wool",
+                "Brim Width": "Wide",
+                "Crown Height": "Short"
+              }
+            },
+            "95379ce4ba49489ba693f7671e5219b6": {
+              "price": 6.49,
+              "available": false,
+              "item_id": "95379ce4ba49489ba693f7671e5219b6",
+              "options": {
+                "Material": "Felt",
+                "Brim Width": "Narrow",
+                "Crown Height": "Short"
+              }
+            }
+          }
+        },
+        "ffd7d2446fde221460a8e6df7c530c49": {
+          "product_id": "ffd7d2446fde221460a8e6df7c530c49",
+          "name": "John Deere Mighty Movers Toy Tractor with Loader – 8 Piece Party Pack",
+          "variants": {
+            "f0078d5f2b3a4d75b097abdb218c21c2": {
+              "price": 19.99,
+              "available": true,
+              "item_id": "f0078d5f2b3a4d75b097abdb218c21c2",
+              "options": {
+                "color": "red",
+                "age_range": "3-6 years",
+                "material": "plastic",
+                "battery_type": "AA"
+              }
+            },
+            "75a7da58cd05457bb07d5c80b731635a": {
+              "price": 19.99,
+              "available": true,
+              "item_id": "75a7da58cd05457bb07d5c80b731635a",
+              "options": {
+                "color": "blue",
+                "age_range": "3-6 years",
+                "material": "plastic",
+                "battery_type": "AA"
+              }
+            },
+            "269d5f207b74436b935be52aef19c454": {
+              "price": 24.99,
+              "available": true,
+              "item_id": "269d5f207b74436b935be52aef19c454",
+              "options": {
+                "color": "red",
+                "age_range": "7-10 years",
+                "material": "plastic",
+                "battery_type": "AA"
+              }
+            },
+            "e304837449384dd3b8afd521d4fdf790": {
+              "price": 29.99,
+              "available": false,
+              "item_id": "e304837449384dd3b8afd521d4fdf790",
+              "options": {
+                "color": "green",
+                "age_range": "3-6 years",
+                "material": "metal",
+                "battery_type": "AA"
+              }
+            },
+            "5dd53c40356d424480d0d766be92a230": {
+              "price": 34.99,
+              "available": true,
+              "item_id": "5dd53c40356d424480d0d766be92a230",
+              "options": {
+                "color": "yellow",
+                "age_range": "3-6 years",
+                "material": "plastic",
+                "battery_type": "rechargeable"
+              }
+            }
+          }
+        },
+        "6bd373dd30c2fea184206fc8fe370dfb": {
+          "product_id": "6bd373dd30c2fea184206fc8fe370dfb",
+          "name": "50-Count Value Pack Round Paper Dinner Plates- Red, White and True",
+          "variants": {
+            "ef6ecb8ce734454b94e06ad1c9d0ec47": {
+              "price": 15.91,
+              "available": true,
+              "item_id": "ef6ecb8ce734454b94e06ad1c9d0ec47",
+              "options": {
+                "Material": "Paper",
+                "Shape": "Round",
+                "Color": "Red, White",
+                "Count": "50"
+              }
+            },
+            "082401a5b7674ed1952f13310bafff16": {
+              "price": 29.99,
+              "available": true,
+              "item_id": "082401a5b7674ed1952f13310bafff16",
+              "options": {
+                "Material": "Paper",
+                "Shape": "Round",
+                "Color": "Red, White",
+                "Count": "100"
+              }
+            },
+            "d808649fdf3f47d6b8fb3f85c3c01e88": {
+              "price": 24.99,
+              "available": true,
+              "item_id": "d808649fdf3f47d6b8fb3f85c3c01e88",
+              "options": {
+                "Material": "Bioplastic",
+                "Shape": "Round",
+                "Color": "Red, White",
+                "Count": "50"
+              }
+            },
+            "ecab48281fbd41418b9b2437a78b4909": {
+              "price": 19.99,
+              "available": false,
+              "item_id": "ecab48281fbd41418b9b2437a78b4909",
+              "options": {
+                "Material": "Paper",
+                "Shape": "Oval",
+                "Color": "Red, White",
+                "Count": "50"
+              }
+            }
+          }
+        },
+        "5da2649a110f28451a9f5c371fe9b5ef": {
+          "product_id": "5da2649a110f28451a9f5c371fe9b5ef",
+          "name": "GoPong Ultimate Beer Shotgun Opener | Keychain Tool 10 Pack | Great for Party Favors, Tailgating and More - Choose Your Color",
+          "variants": {
+            "5569a6b16c234402a81d0c8c590c2289": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "5569a6b16c234402a81d0c8c590c2289",
+              "options": {
+                "Material": "Stainless Steel",
+                "Packaging": "Individual",
+                "Warranty": "Lifetime"
+              }
+            },
+            "54fe739459254f829fef0bed486a19ed": {
+              "price": 8.99,
+              "available": true,
+              "item_id": "54fe739459254f829fef0bed486a19ed",
+              "options": {
+                "Material": "Aluminum",
+                "Packaging": "Individual",
+                "Warranty": "Lifetime"
+              }
+            },
+            "26fd523c1a364b8eb26d0971c2342cca": {
+              "price": 7.99,
+              "available": true,
+              "item_id": "26fd523c1a364b8eb26d0971c2342cca",
+              "options": {
+                "Material": "Stainless Steel",
+                "Packaging": "Bulk",
+                "Warranty": "Lifetime"
+              }
+            },
+            "06bef59c7c5f4122b544facbcf26f1e6": {
+              "price": 9.49,
+              "available": false,
+              "item_id": "06bef59c7c5f4122b544facbcf26f1e6",
+              "options": {
+                "Material": "Stainless Steel",
+                "Packaging": "Individual",
+                "Warranty": "1-Year"
+              }
+            },
+            "de9dcfe7e1834285af2a4f4958c0e12f": {
+              "price": 6.99,
+              "available": true,
+              "item_id": "de9dcfe7e1834285af2a4f4958c0e12f",
+              "options": {
+                "Material": "Aluminum",
+                "Packaging": "Bulk",
+                "Warranty": "Lifetime"
+              }
+            }
+          }
+        },
+        "8a4da088f6f83d32a2f30bab57f9e9b1": {
+          "product_id": "8a4da088f6f83d32a2f30bab57f9e9b1",
+          "name": "Amscan Round New Pink Luncheon Plastic Plates, 20 Ct. | Party Tableware",
+          "variants": {
+            "cd9f87a08f2444d8a248e1eb36c73c8c": {
+              "price": 10.99,
+              "available": true,
+              "item_id": "cd9f87a08f2444d8a248e1eb36c73c8c",
+              "options": {
+                "Material": "Paper",
+                "Pattern": "Polka Dots",
+                "Size": "Dinner",
+                "Packaging": "Individually Wrapped"
+              }
+            },
+            "e713159477934113bdcf131dca5b18e5": {
+              "price": 7.49,
+              "available": false,
+              "item_id": "e713159477934113bdcf131dca5b18e5",
+              "options": {
+                "Material": "Foam",
+                "Pattern": "Stripes",
+                "Size": "Luncheon",
+                "Packaging": "Bulk"
+              }
+            },
+            "56895aad563b488e8039f2800736cb6a": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "56895aad563b488e8039f2800736cb6a",
+              "options": {
+                "Material": "Plastic",
+                "Pattern": "Floral",
+                "Size": "Dessert",
+                "Packaging": "Individually Wrapped"
+              }
+            },
+            "564a825c2d02423c9198f9922f375c1d": {
+              "price": 8.99,
+              "available": true,
+              "item_id": "564a825c2d02423c9198f9922f375c1d",
+              "options": {
+                "Material": "Paper",
+                "Pattern": "Chevron",
+                "Size": "Luncheon",
+                "Packaging": "Bulk"
+              }
+            },
+            "8e6705d4bdef4d148859d9f31aebb3ba": {
+              "price": 11.99,
+              "available": true,
+              "item_id": "8e6705d4bdef4d148859d9f31aebb3ba",
+              "options": {
+                "Material": "Plastic",
+                "Pattern": "Solid Color",
+                "Size": "Dinner",
+                "Packaging": "Bulk"
+              }
+            }
+          }
+        },
+        "862be540af7c096ede31c3ce88743b0e": {
+          "product_id": "862be540af7c096ede31c3ce88743b0e",
+          "name": "3-D Animal Eraser | Party Favor",
+          "variants": {
+            "d5ca547115504271b3105f3dde1a6650": {
+              "price": 5.86,
+              "available": true,
+              "item_id": "d5ca547115504271b3105f3dde1a6650",
+              "options": {
+                "Size": "Small",
+                "Material": "Rubber",
+                "Color": "Red"
+              }
+            },
+            "ef4acd5b59b94f93b9ab2ec44c8e4f48": {
+              "price": 6.99,
+              "available": true,
+              "item_id": "ef4acd5b59b94f93b9ab2ec44c8e4f48",
+              "options": {
+                "Size": "Medium",
+                "Material": "Rubber",
+                "Color": "Red"
+              }
+            },
+            "389a5308a7f446c193c9076bebe84996": {
+              "price": 5.49,
+              "available": true,
+              "item_id": "389a5308a7f446c193c9076bebe84996",
+              "options": {
+                "Size": "Small",
+                "Material": "Plastic",
+                "Color": "Red"
+              }
+            },
+            "791f2fe74d8c4a1b98ba256568bb3935": {
+              "price": 5.86,
+              "available": true,
+              "item_id": "791f2fe74d8c4a1b98ba256568bb3935",
+              "options": {
+                "Size": "Small",
+                "Material": "Rubber",
+                "Color": "Blue"
+              }
+            },
+            "47b9dd1bfd834e6bab8476358be080c7": {
+              "price": 7.99,
+              "available": false,
+              "item_id": "47b9dd1bfd834e6bab8476358be080c7",
+              "options": {
+                "Size": "Large",
+                "Material": "Rubber",
+                "Color": "Red"
+              }
+            }
+          }
+        },
+        "aa58bc35a6da32156fc1a2f32e6d888f": {
+          "product_id": "aa58bc35a6da32156fc1a2f32e6d888f",
+          "name": "Hatchimals Party Pencils, 8 Ct.",
+          "variants": {
+            "14e83bb5e14b42869742a4f03f30a9b4": {
+              "price": 4.44,
+              "available": true,
+              "item_id": "14e83bb5e14b42869742a4f03f30a9b4",
+              "options": {
+                "Age Range": "3-5 years",
+                "Material": "Wood",
+                "Certification": "ASTM"
+              }
+            },
+            "fe3c89227f13494f8433668471ef333f": {
+              "price": 4.99,
+              "available": true,
+              "item_id": "fe3c89227f13494f8433668471ef333f",
+              "options": {
+                "Age Range": "6-8 years",
+                "Material": "Wood",
+                "Certification": "ASTM"
+              }
+            },
+            "e554a7464c4b4618969ad14ad3286369": {
+              "price": 3.99,
+              "available": true,
+              "item_id": "e554a7464c4b4618969ad14ad3286369",
+              "options": {
+                "Age Range": "3-5 years",
+                "Material": "Plastic",
+                "Certification": "ASTM"
+              }
+            },
+            "de54596e952648b1ba98a635f539a81f": {
+              "price": 5.49,
+              "available": false,
+              "item_id": "de54596e952648b1ba98a635f539a81f",
+              "options": {
+                "Age Range": "3-5 years",
+                "Material": "Wood",
+                "Certification": "CPSIA"
+              }
+            }
+          }
+        },
+        "262f9dcde920b3c1cb81ce3b93e25cbf": {
+          "product_id": "262f9dcde920b3c1cb81ce3b93e25cbf",
+          "name": "Party Essentials Miniware Mini Plastic Appetizer/Dessert Cups, Clear",
+          "variants": {
+            "e6a28b9591674875819577e8fff89358": {
+              "price": 7.99,
+              "available": true,
+              "item_id": "e6a28b9591674875819577e8fff89358",
+              "options": {
+                "Material": "BPA-Free Plastic",
+                "Size": "2 oz",
+                "Packaging": "Individual Wrapping",
+                "Color": "Clear"
+              }
+            },
+            "c39015c9b28d4f7b93120f437f1ff0fa": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "c39015c9b28d4f7b93120f437f1ff0fa",
+              "options": {
+                "Material": "BPA-Free Plastic",
+                "Size": "3 oz",
+                "Packaging": "Bulk Packaging",
+                "Color": "Clear"
+              }
+            },
+            "1a2dbeab99944009b612348d9a88e5e8": {
+              "price": 12.99,
+              "available": true,
+              "item_id": "1a2dbeab99944009b612348d9a88e5e8",
+              "options": {
+                "Material": "Glass",
+                "Size": "2 oz",
+                "Packaging": "Individual Wrapping",
+                "Color": "Clear"
+              }
+            },
+            "c10538a2ad144b1d800f84ca523325e0": {
+              "price": 8.99,
+              "available": true,
+              "item_id": "c10538a2ad144b1d800f84ca523325e0",
+              "options": {
+                "Material": "BPA-Free Plastic",
+                "Size": "2 oz",
+                "Packaging": "Individual Wrapping",
+                "Color": "Frosted"
+              }
+            }
+          }
+        },
+        "9ba775b5bb0d7d2f021a2aab9d59718b": {
+          "product_id": "9ba775b5bb0d7d2f021a2aab9d59718b",
+          "name": "Amscan Disney/Pixar\"Incredibles 2\" Deluxe Wearable Mask, Party Favor, One Size, Multi Color",
+          "variants": {
+            "f5692dc12ce94a519a96b3ab547d0043": {
+              "price": 6.79,
+              "available": true,
+              "item_id": "f5692dc12ce94a519a96b3ab547d0043",
+              "options": {
+                "Material": "Latex",
+                "Age Range": "Adult",
+                "Pack Quantity": "Single"
+              }
+            },
+            "37cdb80a658540fabb8b03e6c651e5fb": {
+              "price": 7.99,
+              "available": false,
+              "item_id": "37cdb80a658540fabb8b03e6c651e5fb",
+              "options": {
+                "Material": "Fabric",
+                "Age Range": "Child",
+                "Pack Quantity": "Single"
+              }
+            }
+          }
+        },
+        "44181ea6e2ae2f8a8eee887c68ae6cad": {
+          "product_id": "44181ea6e2ae2f8a8eee887c68ae6cad",
+          "name": "amscan Power Rangers Ninja Steel Beverage Napkins, Party Favor, Standard, Multicolor",
+          "variants": {
+            "43cef6854dcb42db99434da74935fb9e": {
+              "price": 4.72,
+              "available": true,
+              "item_id": "43cef6854dcb42db99434da74935fb9e",
+              "options": {
+                "Size": "Standard",
+                "Material": "Paper",
+                "Quantity": "20",
+                "Theme": "Multicolor"
+              }
+            },
+            "1bf9879bbc194c4d919edfc6301b87eb": {
+              "price": 5.99,
+              "available": true,
+              "item_id": "1bf9879bbc194c4d919edfc6301b87eb",
+              "options": {
+                "Size": "Large",
+                "Material": "Paper",
+                "Quantity": "20",
+                "Theme": "Multicolor"
+              }
+            },
+            "1de4fc4c1e7d42c2a134c06371aecd81": {
+              "price": 6.49,
+              "available": true,
+              "item_id": "1de4fc4c1e7d42c2a134c06371aecd81",
+              "options": {
+                "Size": "Standard",
+                "Material": "Cotton",
+                "Quantity": "20",
+                "Theme": "Multicolor"
+              }
+            },
+            "861ed69aebbe42eea1c415121c33d351": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "861ed69aebbe42eea1c415121c33d351",
+              "options": {
+                "Size": "Standard",
+                "Material": "Paper",
+                "Quantity": "50",
+                "Theme": "Multicolor"
+              }
+            }
+          }
+        },
+        "f6165b28efe2da286af28e94e49fa97c": {
+          "product_id": "f6165b28efe2da286af28e94e49fa97c",
+          "name": "Hot Wheels Wild Racer Pencils, Party Favor",
+          "variants": {
+            "2c04949ba190452b902281b0e3475a7a": {
+              "price": 5.09,
+              "available": true,
+              "item_id": "2c04949ba190452b902281b0e3475a7a",
+              "options": {
+                "color": "red",
+                "pack_size": "12",
+                "material": "wood",
+                "age_range": "5-10"
+              }
+            },
+            "08089e37ef524b64a07776be077da036": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "08089e37ef524b64a07776be077da036",
+              "options": {
+                "color": "blue",
+                "pack_size": "24",
+                "material": "wood",
+                "age_range": "5-10"
+              }
+            },
+            "3d12f258e2a743c1a86880474e30d39e": {
+              "price": 4.99,
+              "available": true,
+              "item_id": "3d12f258e2a743c1a86880474e30d39e",
+              "options": {
+                "color": "red",
+                "pack_size": "12",
+                "material": "plastic",
+                "age_range": "5-10"
+              }
+            },
+            "bcd789f0ab2647feb0d15774f7513d5e": {
+              "price": 6.99,
+              "available": false,
+              "item_id": "bcd789f0ab2647feb0d15774f7513d5e",
+              "options": {
+                "color": "green",
+                "pack_size": "12",
+                "material": "wood",
+                "age_range": "11-15"
+              }
+            }
+          }
+        },
+        "e8968f2b2341f4a94ff5d0fd90184ccd": {
+          "product_id": "e8968f2b2341f4a94ff5d0fd90184ccd",
+          "name": "Kindred Hearts Dolls 18\" Cupcake Shop (Amazon Exclusive)",
+          "variants": {
+            "b5adbda739594c778a2d3af01c5d8393": {
+              "price": 33.03,
+              "available": true,
+              "item_id": "b5adbda739594c778a2d3af01c5d8393",
+              "options": {
+                "Hair Color": "Blonde",
+                "Eye Color": "Blue",
+                "Outfit Color": "Pink",
+                "Accessory": "Apron"
+              }
+            },
+            "0af429610ee04d63bbfd1924c6ba6b34": {
+              "price": 32.99,
+              "available": true,
+              "item_id": "0af429610ee04d63bbfd1924c6ba6b34",
+              "options": {
+                "Hair Color": "Brown",
+                "Eye Color": "Green",
+                "Outfit Color": "Pink",
+                "Accessory": "Apron"
+              }
+            },
+            "6d54be90d183441b8b12597f42b691a7": {
+              "price": 34.99,
+              "available": true,
+              "item_id": "6d54be90d183441b8b12597f42b691a7",
+              "options": {
+                "Hair Color": "Blonde",
+                "Eye Color": "Blue",
+                "Outfit Color": "Purple",
+                "Accessory": "Hat"
+              }
+            }
+          }
+        },
+        "339d8948322f650ee838056554a47357": {
+          "product_id": "339d8948322f650ee838056554a47357",
+          "name": "Trust Me, I’M Psychic Game, Fortune-Telling & Storytelling Party Game for Kids & Adults Aged 12 & Up",
+          "variants": {
+            "f6580b080e664b668165ce7eb6f672a7": {
+              "price": 12,
+              "available": true,
+              "item_id": "f6580b080e664b668165ce7eb6f672a7",
+              "options": {
+                "language": "English",
+                "number_of_players": "4-8",
+                "duration": "30-60 minutes",
+                "expansion_pack": "No"
+              }
+            },
+            "49287275833943099ce3a094d5c1b591": {
+              "price": 12,
+              "available": true,
+              "item_id": "49287275833943099ce3a094d5c1b591",
+              "options": {
+                "language": "Spanish",
+                "number_of_players": "4-8",
+                "duration": "30-60 minutes",
+                "expansion_pack": "No"
+              }
+            },
+            "8ae93639cf8d4d15b693066be30851c4": {
+              "price": 15,
+              "available": true,
+              "item_id": "8ae93639cf8d4d15b693066be30851c4",
+              "options": {
+                "language": "English",
+                "number_of_players": "2-4",
+                "duration": "30-60 minutes",
+                "expansion_pack": "Yes"
+              }
+            },
+            "454f57b145a94a1d8a325eb0daf073ad": {
+              "price": 12,
+              "available": true,
+              "item_id": "454f57b145a94a1d8a325eb0daf073ad",
+              "options": {
+                "language": "English",
+                "number_of_players": "4-8",
+                "duration": "60-90 minutes",
+                "expansion_pack": "No"
+              }
+            }
+          }
+        },
+        "40227a9b5ad6f56c16bf098d4fbb971d": {
+          "product_id": "40227a9b5ad6f56c16bf098d4fbb971d",
+          "name": "amscan Silver Wedding Beverage Napkins | Wedding and Engagement Party, 192 Ct.",
+          "variants": {
+            "7aa90b1d2faf4526aa2a3273c7c57ba0": {
+              "price": 45.19,
+              "available": true,
+              "item_id": "7aa90b1d2faf4526aa2a3273c7c57ba0",
+              "options": {
+                "Material": "Paper",
+                "Fold Type": "Quilted",
+                "Packaging": "Resealable Bag"
+              }
+            },
+            "49ff548628a74fe3a00b0679292a9815": {
+              "price": 50.99,
+              "available": false,
+              "item_id": "49ff548628a74fe3a00b0679292a9815",
+              "options": {
+                "Material": "Recycled Paper",
+                "Fold Type": "Embossed",
+                "Packaging": "Individual Wrapping"
+              }
+            }
+          }
+        },
+        "6f84c674c0f85817b275b84f8b1d43b2": {
+          "product_id": "6f84c674c0f85817b275b84f8b1d43b2",
+          "name": "Glow Fever Light up Neon Rave Glasses Glow Flashing Sunglasses Light Up DJ Costume Birthday Favors Glow Party Supplies Christmas Halloween Decor, Tri-Color Shutter",
+          "variants": {
+            "c6f1dc777f044000b7def4f759b9d878": {
+              "price": 10.49,
+              "available": true,
+              "item_id": "c6f1dc777f044000b7def4f759b9d878",
+              "options": {
+                "Frame Color": "Black",
+                "Lens Size": "Medium",
+                "Power Source": "Battery",
+                "Packaging": "Individual"
+              }
+            },
+            "fba7333f62c245f19f0e418aa091c40e": {
+              "price": 10.99,
+              "available": true,
+              "item_id": "fba7333f62c245f19f0e418aa091c40e",
+              "options": {
+                "Frame Color": "White",
+                "Lens Size": "Medium",
+                "Power Source": "Battery",
+                "Packaging": "Individual"
+              }
+            },
+            "bcd7ea9f3cc64b9c99e77c4386ce2a9c": {
+              "price": 11.49,
+              "available": true,
+              "item_id": "bcd7ea9f3cc64b9c99e77c4386ce2a9c",
+              "options": {
+                "Frame Color": "Black",
+                "Lens Size": "Large",
+                "Power Source": "Battery",
+                "Packaging": "Individual"
+              }
+            },
+            "fd372fb575c447c885a10bd6712febb4": {
+              "price": 12.99,
+              "available": true,
+              "item_id": "fd372fb575c447c885a10bd6712febb4",
+              "options": {
+                "Frame Color": "Black",
+                "Lens Size": "Medium",
+                "Power Source": "USB Rechargeable",
+                "Packaging": "Individual"
+              }
+            },
+            "7447ca2575f848919cae77a0a159c2a0": {
+              "price": 49.99,
+              "available": true,
+              "item_id": "7447ca2575f848919cae77a0a159c2a0",
+              "options": {
+                "Frame Color": "Black",
+                "Lens Size": "Medium",
+                "Power Source": "Battery",
+                "Packaging": "Bulk Pack of 5"
+              }
+            }
+          }
+        },
+        "e5c81c3f0f39e1bc951e0ad61f09fd63": {
+          "product_id": "e5c81c3f0f39e1bc951e0ad61f09fd63",
+          "name": "Fanci-Fetti Mardi Gras Masks (asstd gold, green, purple) Party Accessory (1 count) (1 Oz/Pkg)",
+          "variants": {
+            "5d5c90ea4dd34339a77bdfb96d0a6bc9": {
+              "price": 3.18,
+              "available": true,
+              "item_id": "5d5c90ea4dd34339a77bdfb96d0a6bc9",
+              "options": {
+                "Material": "Paper",
+                "Size": "Standard",
+                "Theme": "Mardi Gras"
+              }
+            },
+            "b5d2f94844bb4a9b84bc89706c0da50c": {
+              "price": 4.5,
+              "available": true,
+              "item_id": "b5d2f94844bb4a9b84bc89706c0da50c",
+              "options": {
+                "Material": "Plastic",
+                "Size": "Standard",
+                "Theme": "Mardi Gras"
+              }
+            },
+            "3af263b0a1404eaa8b03216880bb48a8": {
+              "price": 4.2,
+              "available": true,
+              "item_id": "3af263b0a1404eaa8b03216880bb48a8",
+              "options": {
+                "Material": "Paper",
+                "Size": "Large",
+                "Theme": "Mardi Gras"
+              }
+            },
+            "cb687006a26b44ccbc3fbc9908f7280d": {
+              "price": 3.5,
+              "available": true,
+              "item_id": "cb687006a26b44ccbc3fbc9908f7280d",
+              "options": {
+                "Material": "Paper",
+                "Size": "Standard",
+                "Theme": "Carnival"
+              }
+            },
+            "c776a82f39924fea9d9b9dbdcad68a74": {
+              "price": 5,
+              "available": true,
+              "item_id": "c776a82f39924fea9d9b9dbdcad68a74",
+              "options": {
+                "Material": "Fabric",
+                "Size": "Standard",
+                "Theme": "Mardi Gras"
+              }
+            }
+          }
+        },
+        "ddc6c0023b31c9d0f0ab112fcdd18c00": {
+          "product_id": "ddc6c0023b31c9d0f0ab112fcdd18c00",
+          "name": "Shimmer and Shine Bubble Tube | Party Favor",
+          "variants": {
+            "3b48f8a83f894efaa1fc219039f22599": {
+              "price": 5.99,
+              "available": true,
+              "item_id": "3b48f8a83f894efaa1fc219039f22599",
+              "options": {
+                "Color": "Pink",
+                "Size": "Small",
+                "Material": "Plastic",
+                "Quantity": "1"
+              }
+            },
+            "7e88b85453a541cca365add03fddafa1": {
+              "price": 5.99,
+              "available": true,
+              "item_id": "7e88b85453a541cca365add03fddafa1",
+              "options": {
+                "Color": "Blue",
+                "Size": "Small",
+                "Material": "Plastic",
+                "Quantity": "1"
+              }
+            },
+            "83db7f41da8e45709490581a40a866ac": {
+              "price": 7.99,
+              "available": true,
+              "item_id": "83db7f41da8e45709490581a40a866ac",
+              "options": {
+                "Color": "Pink",
+                "Size": "Large",
+                "Material": "Plastic",
+                "Quantity": "1"
+              }
+            },
+            "7896346b7e204e7e93ef3ec348574318": {
+              "price": 9.99,
+              "available": true,
+              "item_id": "7896346b7e204e7e93ef3ec348574318",
+              "options": {
+                "Color": "Pink",
+                "Size": "Small",
+                "Material": "Metal",
+                "Quantity": "1"
+              }
+            }
+          }
+        },
+        "57335564dd6425e27e0e7fd9f773d225": {
+          "product_id": "57335564dd6425e27e0e7fd9f773d225",
+          "name": "Creative Converting Buried Treasure 3D Treasure Chest Centerpiece Party Decoration",
+          "variants": {
+            "97e5032b710d4d8cb2e3d95e59f13042": {
+              "price": 5.19,
+              "available": true,
+              "item_id": "97e5032b710d4d8cb2e3d95e59f13042",
+              "options": {
+                "Material": "Paper Mache",
+                "Size": "Medium",
+                "Color Scheme": "Gold and Brown",
+                "Packaging": "Individual"
+              }
+            },
+            "1f116dbdc7e441e9a53b3dfeeac6b238": {
+              "price": 7.99,
+              "available": false,
+              "item_id": "1f116dbdc7e441e9a53b3dfeeac6b238",
+              "options": {
+                "Material": "Plastic",
+                "Size": "Large",
+                "Color Scheme": "Gold and Brown",
+                "Packaging": "Individual"
+              }
+            }
+          }
+        },
+        "cf1a5ec968c5bc3e26de96bc0d48fcf4": {
+          "product_id": "cf1a5ec968c5bc3e26de96bc0d48fcf4",
+          "name": "Party Essentials N15090 Plastic Shot Glasses, 50-Count, Assorted Neon",
+          "variants": {
+            "c124b65b5abb4f6cb857a883595cd4a0": {
+              "price": 6.88,
+              "available": true,
+              "item_id": "c124b65b5abb4f6cb857a883595cd4a0",
+              "options": {
+                "Material": "BPA-Free Plastic",
+                "Packaging": "Individual Wrapping",
+                "Certification": "FDA Compliant"
+              }
+            },
+            "b7a2a346da4e48a6ac1d02455b8b0953": {
+              "price": 7.99,
+              "available": true,
+              "item_id": "b7a2a346da4e48a6ac1d02455b8b0953",
+              "options": {
+                "Material": "Shatter-Resistant Plastic",
+                "Packaging": "Bulk Packaging",
+                "Certification": "BSCI Certified"
+              }
+            },
+            "35d3267804c444629db44c3c7c387534": {
+              "price": 8.49,
+              "available": true,
+              "item_id": "35d3267804c444629db44c3c7c387534",
+              "options": {
+                "Material": "Recyclable Plastic",
+                "Packaging": "Individual Wrapping",
+                "Certification": "ISO 9001 Certified"
+              }
+            },
+            "7fe19ebd21f84a27a123e6d97e33d8da": {
+              "price": 6.49,
+              "available": false,
+              "item_id": "7fe19ebd21f84a27a123e6d97e33d8da",
+              "options": {
+                "Material": "BPA-Free Plastic",
+                "Packaging": "Bulk Packaging",
+                "Certification": "CE Certified"
+              }
+            }
+          }
+        },
+        "a734fbf778f936c7a2716e308f84915d": {
+          "product_id": "a734fbf778f936c7a2716e308f84915d",
+          "name": "MightySkins Skin Compatible with Razor Turbo Jetts Electric Heel Wheels - Purple Diamond Plate | Protective, Durable, and Unique Vinyl wrap Cover | Easy to Apply, Remove | Made in The USA",
+          "variants": {
+            "ee47faec903c4789ae702f52155b6e40": {
+              "price": 19.99,
+              "available": true,
+              "item_id": "ee47faec903c4789ae702f52155b6e40",
+              "options": {
+                "Material": "Glossy Vinyl",
+                "Pattern Repeat": "No Repeat",
+                "Finish": "Matte",
+                "Country of Origin": "USA"
+              }
+            },
+            "dea8d217807c4b16bb365be3f66a62ba": {
+              "price": 20.49,
+              "available": true,
+              "item_id": "dea8d217807c4b16bb365be3f66a62ba",
+              "options": {
+                "Material": "Matte Vinyl",
+                "Pattern Repeat": "No Repeat",
+                "Finish": "Matte",
+                "Country of Origin": "USA"
+              }
+            },
+            "8a794a2ddcbc421cad5cbb94b601135e": {
+              "price": 21.99,
+              "available": true,
+              "item_id": "8a794a2ddcbc421cad5cbb94b601135e",
+              "options": {
+                "Material": "Glossy Vinyl",
+                "Pattern Repeat": "Repeat",
+                "Finish": "Matte",
+                "Country of Origin": "USA"
+              }
+            },
+            "f08bf1057057425db76619c32fd4d9a5": {
+              "price": 22.49,
+              "available": true,
+              "item_id": "f08bf1057057425db76619c32fd4d9a5",
+              "options": {
+                "Material": "Glossy Vinyl",
+                "Pattern Repeat": "No Repeat",
+                "Finish": "Glossy",
+                "Country of Origin": "USA"
+              }
+            },
+            "37043c3dd4b049cea174c7298915c944": {
+              "price": 20.99,
+              "available": false,
+              "item_id": "37043c3dd4b049cea174c7298915c944",
+              "options": {
+                "Material": "Glossy Vinyl",
+                "Pattern Repeat": "No Repeat",
+                "Finish": "Matte",
+                "Country of Origin": "Canada"
+              }
+            }
+          }
+        },
+        "4c72eb05805a044571aa7c46ef09e70b": {
+          "product_id": "4c72eb05805a044571aa7c46ef09e70b",
+          "name": "Blue Rabbit Play Disc Monkey Swing with Rope/Chain for Falcon Zip Line, Green",
+          "variants": {
+            "c5ee270325364fd2b95adcc0eda75206": {
+              "price": 62.98,
+              "available": true,
+              "item_id": "c5ee270325364fd2b95adcc0eda75206",
+              "options": {
+                "Material": "Durable Plastic",
+                "Age Range": "3-8 years",
+                "Weight Capacity": "50 lbs"
+              }
+            },
+            "4764a65688ac4f1b909ae410c1ab05b1": {
+              "price": 72.98,
+              "available": true,
+              "item_id": "4764a65688ac4f1b909ae410c1ab05b1",
+              "options": {
+                "Material": "Durable Plastic",
+                "Age Range": "9-12 years",
+                "Weight Capacity": "70 lbs"
+              }
+            },
+            "f0de59fe251e4b7589473343f7d64a60": {
+              "price": 82.98,
+              "available": true,
+              "item_id": "f0de59fe251e4b7589473343f7d64a60",
+              "options": {
+                "Material": "Metal",
+                "Age Range": "3-8 years",
+                "Weight Capacity": "50 lbs"
+              }
+            },
+            "e582652b9ff74a9889987f5b25b87619": {
+              "price": 92.98,
+              "available": true,
+              "item_id": "e582652b9ff74a9889987f5b25b87619",
+              "options": {
+                "Material": "Metal",
+                "Age Range": "9-12 years",
+                "Weight Capacity": "100 lbs"
+              }
+            }
+          }
+        },
+        "326a9c0164468ea4969e0e53e7fe60a5": {
+          "product_id": "326a9c0164468ea4969e0e53e7fe60a5",
+          "name": "Buddy Balls Sam Teddy Bear Convertible Plush",
+          "variants": {
+            "b0fb0785a5bd4a90b211495708e1fce8": {
+              "price": 19.46,
+              "available": true,
+              "item_id": "b0fb0785a5bd4a90b211495708e1fce8",
+              "options": {
+                "Material": "Soft Cotton",
+                "Size": "Medium",
+                "Color": "Brown",
+                "Age Range": "3-8 years"
+              }
+            },
+            "08256462808842f29e4cbf67953a474f": {
+              "price": 24.99,
+              "available": false,
+              "item_id": "08256462808842f29e4cbf67953a474f",
+              "options": {
+                "Material": "Faux Fur",
+                "Size": "Large",
+                "Color": "Grey",
+                "Age Range": "3-8 years"
+              }
+            }
+          }
+        },
+        "0d82922dfecc53eb0a993443449429f1": {
+          "product_id": "0d82922dfecc53eb0a993443449429f1",
+          "name": "Aurora 8\" Woolsey",
+          "variants": {
+            "501eac77edbe4575a846a4b5f4817588": {
+              "price": 6.11,
+              "available": true,
+              "item_id": "501eac77edbe4575a846a4b5f4817588",
+              "options": {
+                "Color": "Navy",
+                "Material Blend": "100% Wool",
+                "Fill Power": "600"
+              }
+            },
+            "40e6f0d8ed0d4579bdab0baeb7d023a5": {
+              "price": 6.11,
+              "available": true,
+              "item_id": "40e6f0d8ed0d4579bdab0baeb7d023a5",
+              "options": {
+                "Color": "Charcoal",
+                "Material Blend": "100% Wool",
+                "Fill Power": "600"
+              }
+            },
+            "4d49c2ac9af343f6adb4c50eec063d7a": {
+              "price": 5.99,
+              "available": true,
+              "item_id": "4d49c2ac9af343f6adb4c50eec063d7a",
+              "options": {
+                "Color": "Navy",
+                "Material Blend": "80% Wool, 20% Polyester",
+                "Fill Power": "600"
+              }
+            },
+            "efb4054853a24ccab1c2a9d53fb333de": {
+              "price": 7.49,
+              "available": true,
+              "item_id": "efb4054853a24ccab1c2a9d53fb333de",
+              "options": {
+                "Color": "Navy",
+                "Material Blend": "100% Wool",
+                "Fill Power": "800"
+              }
+            },
+            "d3545d34d14c49aea9175ef4faa42340": {
+              "price": 7.99,
+              "available": false,
+              "item_id": "d3545d34d14c49aea9175ef4faa42340",
+              "options": {
+                "Color": "Charcoal",
+                "Material Blend": "80% Wool, 20% Polyester",
+                "Fill Power": "800"
+              }
+            }
+          }
+        },
+        "7873b448b50ea328bede0fcbb0e8cb14": {
+          "product_id": "7873b448b50ea328bede0fcbb0e8cb14",
+          "name": "Faller 180620 Agriculture Accessories Scenery and Accessories",
+          "variants": {
+            "faf26115f6aa41249c6cc2bf9568b30a": {
+              "price": 23.09,
+              "available": true,
+              "item_id": "faf26115f6aa41249c6cc2bf9568b30a",
+              "options": {
+                "Scale": "HO",
+                "Material": "Plastic",
+                "Theme": "Rural"
+              }
+            },
+            "3bf8b3bbab4349c5859d0be2791bdbc5": {
+              "price": 25.99,
+              "available": false,
+              "item_id": "3bf8b3bbab4349c5859d0be2791bdbc5",
+              "options": {
+                "Scale": "N",
+                "Material": "Resin",
+                "Theme": "Rural"
+              }
+            }
+          }
+        },
+        "5ead34212044421b10641010cebcb840": {
+          "product_id": "5ead34212044421b10641010cebcb840",
+          "name": "Great Eastern Entertainment Sailormoon Sailor Mercury Hinge Wallet",
+          "variants": {
+            "1c8cf2f2246b438692d69c017c5e1ae6": {
+              "price": 109.95,
+              "available": true,
+              "item_id": "1c8cf2f2246b438692d69c017c5e1ae6",
+              "options": {
+                "Material": "Leather",
+                "Size": "Large",
+                "Color": "Navy Blue"
+              }
+            },
+            "fed1d4dc0e58406da8973f169b319d5c": {
+              "price": 99.95,
+              "available": true,
+              "item_id": "fed1d4dc0e58406da8973f169b319d5c",
+              "options": {
+                "Material": "Faux Leather",
+                "Size": "Medium",
+                "Color": "Navy Blue"
+              }
+            },
+            "cde0e78385f7494fa95293bdc3950293": {
+              "price": 119.95,
+              "available": false,
+              "item_id": "cde0e78385f7494fa95293bdc3950293",
+              "options": {
+                "Material": "Leather",
+                "Size": "Small",
+                "Color": "White"
+              }
+            }
+          }
+        },
+        "4f274f4dd0195044dfe0ceabebe079e1": {
+          "product_id": "4f274f4dd0195044dfe0ceabebe079e1",
+          "name": "Rubie's Shazam! Movie Child's Costume Top & Hooded Cape, Small",
+          "variants": {
+            "a98e56ea58ca4050b50a502227ed59c1": {
+              "price": 15.18,
+              "available": true,
+              "item_id": "a98e56ea58ca4050b50a502227ed59c1",
+              "options": {
+                "Material": "Polyester",
+                "Cape Style": "Attached",
+                "Sleeve Length": "Short",
+                "Pant Included": "No"
+              }
+            },
+            "f8e9d32b468b4507a3f04c986e700075": {
+              "price": 17.99,
+              "available": true,
+              "item_id": "f8e9d32b468b4507a3f04c986e700075",
+              "options": {
+                "Material": "Cotton",
+                "Cape Style": "Detachable",
+                "Sleeve Length": "Short",
+                "Pant Included": "No"
+              }
+            }
+          }
+        }
+      },
+      "cart": {},
+      "orders": []
+    }
+  },
+  "oracle_events": [
+    {
+      "app": "Calendar",
+      "function": "add_calendar_event",
+      "args": {
+        "title": "Dinner Party",
+        "start_datetime": "2024-10-20 17:00:00",
+        "end_datetime": "2024-10-20 21:00:00",
+        "tag": "",
+        "description": "",
+        "location": "Home",
+        "attendees": "[]"
+      }
+    },
+    {
+      "app": "Emails",
+      "function": "send_email",
+      "args": {
+        "recipients": "[\"nalinee.srisuk@gaia2mail.com\"]",
+        "subject": "Join me for a Dinner Party this Sunday!",
+        "content": "Dear Nalinee,\n\nI'm hosting a dinner party at my home this Sunday from 5 pm to 9 pm. We'll be watching Almadovar's new movie \"The Room Next Door\". Hope you can make it!\n\nBest,\nÅse",
+        "cc": "[]",
+        "attachment_paths": "[]"
+      }
+    },
+    {
+      "app": "Emails",
+      "function": "send_email",
+      "args": {
+        "recipients": "[\"kare.sorensen@gaia2mail.com\"]",
+        "subject": "Join me for a Dinner Party this Sunday!",
+        "content": "Dear Kåre,\n\nI'm hosting a dinner party at my home this Sunday from 5 pm to 9 pm. We'll be watching Almadovar's new movie \"The Room Next Door\". Hope you can make it!\n\nBest,\nÅse",
+        "cc": "[]",
+        "attachment_paths": "[]"
+      }
+    },
+    {
+      "app": "Shopping",
+      "function": "add_to_cart",
+      "args": {
+        "item_id": "e6a28b9591674875819577e8fff89358",
+        "quantity": "1"
+      }
+    },
+    {
+      "app": "Shopping",
+      "function": "add_to_cart",
+      "args": {
+        "item_id": "d808649fdf3f47d6b8fb3f85c3c01e88",
+        "quantity": "1"
+      }
+    },
+    {
+      "app": "Shopping",
+      "function": "checkout",
+      "args": {
+        "discount_code": ""
+      }
+    }
+  ]
+}

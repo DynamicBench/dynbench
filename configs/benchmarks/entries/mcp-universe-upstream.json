@@ -1,0 +1,76 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mcp-universe-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mcp-universe-upstream/source.json",
+    "tasks": "benchmarks/mcp-universe-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "task_json": {
+          "source": "https://raw.githubusercontent.com/SalesforceAIResearch/MCP-Universe/0df6c42717f2a618d34f5b271efd05be462b9e4d/mcpuniverse/benchmark/configs/mcpuniverse/repository_management/github_task_0022.json",
+          "sha256": "a8d02bdb054c564b80195d2730fe3921f4e3accee4be2e62ef9cd29baa971cf7",
+          "format": "json"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nUse the provided GitHub MCP tools (`get_me`, `search_repositories`, `create_repository`, `create_branch`, `create_or_update_file`, `get_file_contents`, `list_branches`) to complete all repository setup requirements.",
+        "fields": {
+          "question": {
+            "asset": "task_json",
+            "row": 0,
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/mcp-universe-upstream/env.py",
+          "sha256": "bea5df94b163d0efc0afc6c4ad28687667aa2b7aa4635a1ebe8ab0328c943684"
+        },
+        "data": [
+          "task_json"
+        ],
+        "max_turns": 24
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "verified"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "agent",
+      "mcp",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "mcp-universe",
+    "location": "git+https://github.com/SalesforceAIResearch/MCP-Universe",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

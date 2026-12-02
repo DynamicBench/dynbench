@@ -1,0 +1,530 @@
+---
+/**
+ * Interactive, animated SVG Flowcharts embedded directly inside Starlight documentation pages.
+ * Covers 10 core workflows & architectural views; every node is a clickable <a> jumping to the matching spec/SOP.
+ */
+interface Props {
+	variant:
+		| 'architecture'
+		| 'lifecycle'
+		| 'boundary'
+		| 'onboarding'
+		| 'verification'
+		| 'sota-fail'
+		| 'harness'
+		| 'quickstart'
+		| 'on-demand'
+		| 'desktop';
+	lang?: 'zh' | 'en';
+}
+
+const { variant, lang = 'zh' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const prefix = lang === 'en' ? 'en/' : '';
+const to = (slug: string) => `${base}/${prefix}${slug}`;
+---
+
+<figure class="db-doc-flow" data-variant={variant}>
+	{variant === 'architecture' && (
+		<svg viewBox="0 0 920 340" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? 'DynBench 评测框架与六层注入架构流程图' : 'DynBench Evaluation Framework & Six-Layer Injection Architecture'}>
+			<defs>
+				<marker id="df-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '注入信息来源 · 点击任意节点直达对应规范' : 'INJECTION SOURCES · CLICK ANY NODE TO OPEN SPEC'}</text>
+
+			<a href={to('arch/on-demand-data/')} class="df-node df-source">
+				<rect x="12" y="34" width="164" height="58" rx="10" />
+				<text x="94" y="57" class="df-node-title">{lang === 'zh' ? '上游数据与配方' : 'Upstream & Recipes'}</text>
+				<text x="94" y="75" class="df-node-sub">HF · Git · Archive · Kaggle</text>
+			</a>
+
+			<a href={to('start/overview/')} class="df-node df-source">
+				<rect x="192" y="34" width="164" height="58" rx="10" />
+				<text x="274" y="57" class="df-node-title">{lang === 'zh' ? '本地模型配置' : 'Local Model TOML'}</text>
+				<text x="274" y="75" class="df-node-sub">.env Key · Multi-Protocol</text>
+			</a>
+
+			<a href={to('arch/harnesses/')} class="df-node df-source df-highlight">
+				<rect x="372" y="34" width="172" height="58" rx="10" />
+				<text x="458" y="57" class="df-node-title">{lang === 'zh' ? '外部 Harness 包' : 'External Harness'}</text>
+				<text x="458" y="75" class="df-node-sub">claude-code · codex · byo</text>
+			</a>
+
+			<a href={to('platform/network/')} class="df-node df-source">
+				<rect x="560" y="34" width="164" height="58" rx="10" />
+				<text x="642" y="57" class="df-node-title">{lang === 'zh' ? '底座镜像 + 单题状态' : 'Base Image + Task State'}</text>
+				<text x="642" y="75" class="df-node-sub">Base · ffmpeg · env · Overlay</text>
+			</a>
+
+			<a href={to('arch/verification-sop/')} class="df-node df-source">
+				<rect x="740" y="34" width="168" height="58" rx="10" />
+				<text x="824" y="57" class="df-node-title">{lang === 'zh' ? '判分规则与对照' : 'Graders & Controls'}</text>
+				<text x="824" y="75" class="df-node-sub">Rule · Script · Judge</text>
+			</a>
+
+			<line x1="94" y1="92" x2="94" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
+			<line x1="274" y1="92" x2="274" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
+			<line x1="458" y1="92" x2="458" y2="146" class="df-flow-line df-accent" marker-end="url(#df-arrow-accent)" />
+			<line x1="642" y1="92" x2="642" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
+			<line x1="824" y1="92" x2="824" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
+
+			<rect x="10" y="136" width="900" height="96" rx="14" class="df-rail-band" />
+			<line x1="128" y1="184" x2="778" y2="184" class="df-rail-spine" />
+
+			{[
+				{ x: 24, step: '01', zh: '数据', en: 'Data', color: '#3A5574', slug: 'arch/composable-tasks/' },
+				{ x: 170, step: '02', zh: '模型', en: 'Model', color: '#A9444C', slug: 'arch/interfaces/' },
+				{ x: 320, step: '03', zh: 'Harness', en: 'Harness', color: '#2F6F6D', slug: 'arch/harnesses/' },
+				{ x: 468, step: '04', zh: '容器底座', en: 'Base', color: '#A66E1B', slug: 'platform/network/' },
+				{ x: 604, step: '05', zh: '任务环境', en: 'Task Env', color: '#5A6578', slug: 'platform/desktop/' },
+				{ x: 740, step: '06', zh: '评分器', en: 'Grader', color: '#2B7A4B', slug: 'arch/onboarding-sop/' },
+			].map((slot) => (
+				<a href={to(slot.slug)} class="df-layer-node">
+					<rect x={slot.x} y="152" width="118" height="64" rx="11" fill={slot.color} />
+					<text x={slot.x + 12} y="172" class="df-layer-step">{slot.step}</text>
+					<text x={slot.x + 59} y="196" class="df-layer-name">{lang === 'zh' ? slot.zh : slot.en}</text>
+				</a>
+			))}
+
+			<line x1="250" y1="232" x2="250" y2="268" class="df-flow-line" marker-end="url(#df-arrow)" />
+			<line x1="510" y1="232" x2="510" y2="268" class="df-flow-line df-accent" marker-end="url(#df-arrow-accent)" />
+			<line x1="765" y1="232" x2="765" y2="268" class="df-flow-line" marker-end="url(#df-arrow)" />
+
+			<a href={to('arch/site-data-contract/')} class="df-node df-out">
+				<rect x="96" y="272" width="268" height="54" rx="10" />
+				<text x="230" y="294" class="df-node-title">{lang === 'zh' ? '统一结果行 · 公私边界隔离' : 'Unified Rows · Privacy Boundary'}</text>
+				<text x="230" y="313" class="df-node-sub">run.jsonl · Hash-only · Leak-Checked</text>
+			</a>
+
+			<a href={to('arch/sota-fail-sop/')} class="df-node df-out df-highlight">
+				<rect x="384" y="272" width="248" height="54" rx="10" />
+				<text x="508" y="294" class="df-node-title">{lang === 'zh' ? 'SOTA-Fail 与 Evolving 追踪' : 'SOTA-Fail & Evolving Tracking'}</text>
+				<text x="508" y="313" class="df-node-sub">{lang === 'zh' ? '冻结面板复测 · 周刊 / 月刊快照 →' : 'Frozen Panel · Weekly / Monthly →'}</text>
+			</a>
+
+			<a href={to('benchmarks/')} class="df-node df-out">
+				<rect x="652" y="272" width="244" height="54" rx="10" />
+				<text x="774" y="294" class="df-node-title">{lang === 'zh' ? '动态 WebUI 接入矩阵' : 'Live WebUI Status Matrix'}</text>
+				<text x="774" y="313" class="df-node-sub">{lang === 'zh' ? '1,160 基准实时阶梯与配方 →' : '1,160 Benchmarks Live Rungs →'}</text>
+			</a>
+		</svg>
+	)}
+
+	{variant === 'lifecycle' && (
+		<svg viewBox="0 0 920 232" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '任务发现、接入、认证、对齐与 SOTA-Fail 追踪流程图' : 'Benchmark Lifecycle & SOTA-Fail Tracking Pipeline'}>
+			<defs>
+				<marker id="df-arrow-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-l-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '全链路任务追踪与发刊流水线 · 点击任意阶段进入对应 SOP' : 'END-TO-END TASK TRACKING & RELEASE PIPELINE · CLICK STAGE FOR SOP'}</text>
+
+			{[
+				{ x: 16, y: 44, w: 122, step: 'STAGE 1', zh: '发现与入队', en: 'Discover', sub: 'intake / tracker', slug: 'arch/intake/' },
+				{ x: 164, y: 44, w: 128, step: 'STAGE 2', zh: '六层接入', en: 'Onboard', sub: 'add-benchmark', slug: 'arch/onboarding-sop/' },
+				{ x: 318, y: 44, w: 128, step: 'STAGE 3', zh: '对照与认证', en: 'Certify', sub: 'controls + smoke', slug: 'arch/verification-sop/' },
+				{ x: 472, y: 44, w: 128, step: 'STAGE 4', zh: '官方分数对齐', en: 'Align', sub: 'aligned rung', slug: 'arch/lifecycle-sop/' },
+				{ x: 626, y: 44, w: 128, step: 'STAGE 5', zh: '冻结面板筛选', en: 'Frozen Panel', sub: 'sota panel/screen', slug: 'arch/sota-fail-sop/' },
+				{ x: 780, y: 44, w: 124, step: 'STAGE 6', zh: '公开双榜单', en: 'Publish', sub: 'SOTA-Fail · Evolving', slug: 'tracks/', accent: true },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 24}
+							y1={82}
+							x2={st.x - 3}
+							y2={82}
+							class={`df-flow-line${st.accent ? ' df-accent' : ''}`}
+							marker-end={st.accent ? 'url(#df-arrow-l-acc)' : 'url(#df-arrow-l)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y={st.y} width={st.w} height="76" rx="11" />
+						<text x={st.x + st.w / 2} y={st.y + 22} class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y={st.y + 44} class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y={st.y + 62} class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+
+			<path d="M 842 122 L 842 174 Q 842 186 828 186 L 548 186 Q 534 186 534 174 L 534 126" class="df-loop-line" fill="none" marker-end="url(#df-arrow-l)" />
+			<text x="688" y="210" class="df-loop-label">{lang === 'zh' ? '新旗舰模型发布 → 同协议独立复测 → 触发 Evolving 突破记录' : 'New frontier model → same-protocol retest → Evolving breakthrough'}</text>
+
+			<path d="M 382 122 L 382 156" class="df-loop-line" fill="none" />
+			<a href={to('tracks/control/')} class="df-node df-mini">
+				<rect x="242" y="156" width="248" height="44" rx="9" />
+				<text x="366" y="175" class="df-node-title">{lang === 'zh' ? '内部 Control 校准线（非公开榜）' : 'Internal Control Calibration'}</text>
+				<text x="366" y="191" class="df-node-sub">{lang === 'zh' ? '监测接口与评分器漂移' : 'Detects grader & protocol drift'}</text>
+			</a>
+		</svg>
+	)}
+
+	{variant === 'boundary' && (
+		<svg viewBox="0 0 920 210" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '公开 GitHub 仓库与本地私密配置边界图' : 'Public GitHub vs Private Local Configuration Boundary'}>
+			<defs>
+				<marker id="df-arrow-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '公开权限与本地私密配置边界 · 站点动态读取公开 Feed' : 'PUBLIC VS PRIVATE CONFIGURATION BOUNDARY'}</text>
+
+			<rect x="16" y="38" width="268" height="154" rx="12" class="df-zone-private" />
+			<text x="34" y="64" class="df-zone-title">{lang === 'zh' ? '仅留本地（严禁入库 / .gitignore）' : 'LOCAL PRIVATE ONLY (.gitignore)'}</text>
+			<text x="34" y="92" class="df-zone-item">{lang === 'zh' ? '• .env（API Key / HF Token）' : '• .env (API keys & HF tokens)'}</text>
+			<text x="34" y="114" class="df-zone-item">{lang === 'zh' ? '• .local/models.toml（内部网关与主机）' : '• .local/models.toml (private hosts)'}</text>
+			<text x="34" y="136" class="df-zone-item">{lang === 'zh' ? '• .local/runs/*.jsonl（原始回答与日志）' : '• .local/runs/*.jsonl (raw answers)'}</text>
+			<text x="34" y="158" class="df-zone-item">{lang === 'zh' ? '• data/benchmarks/（按需拉取的题库缓存）' : '• data/benchmarks/ (lazy cache)'}</text>
+			<text x="34" y="180" class="df-zone-item">{lang === 'zh' ? '• 计费凭据与私有主机别名' : '• Billing secrets & host aliases'}</text>
+
+			<line x1="284" y1="115" x2="336" y2="115" class="df-flow-line df-accent" marker-end="url(#df-arrow-b)" />
+			<a href={to('arch/site-data-contract/')} class="df-node df-highlight">
+				<rect x="342" y="66" width="214" height="98" rx="12" />
+				<text x="449" y="94" class="df-node-title">{lang === 'zh' ? '白名单汇总与泄漏门禁' : 'Allowlist & Leak Gate'}</text>
+				<text x="449" y="116" class="df-node-sub">build_coverage.py · site_sync.py</text>
+				<text x="449" y="136" class="df-node-sub">{lang === 'zh' ? '--leak-check（HTML + JS 全扫）' : '--leak-check (HTML + JS scan)'}</text>
+				<text x="449" y="154" class="df-node-sub">{lang === 'zh' ? '仅放行计数、哈希与公开元数据' : 'Counts, hashes & public metadata only'}</text>
+			</a>
+			<line x1="556" y1="115" x2="606" y2="115" class="df-flow-line df-accent" marker-end="url(#df-arrow-b)" />
+
+			<rect x="612" y="38" width="294" height="154" rx="12" class="df-zone-public" />
+			<text x="630" y="64" class="df-zone-title">{lang === 'zh' ? '公开 GitHub 与动态 WebUI Feed' : 'PUBLIC GITHUB & DYNAMIC FEEDS'}</text>
+			<text x="630" y="92" class="df-zone-item">• configs/benchmarks/entries/*.json</text>
+			<text x="630" y="114" class="df-zone-item">• configs/benchmarks/tracker &amp; ops</text>
+			<text x="630" y="136" class="df-zone-item">• configs/benchmarks/certified &amp; aligned</text>
+			<text x="630" y="158" class="df-zone-item">{lang === 'zh' ? '• results/coverage/summary.json（仅计数）' : '• results/coverage/summary.json (counts)'}</text>
+			<text x="630" y="180" class="df-zone-item">{lang === 'zh' ? '• site/public/data/*.json（前端动态读取）' : '• site/public/data/*.json (dynamic UI)'}</text>
+		</svg>
+	)}
+
+	{variant === 'onboarding' && (
+		<svg viewBox="0 0 920 198" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '新基准接入五步标准流程' : 'Five-Step Benchmark Onboarding Flow'}>
+			<defs>
+				<marker id="df-arrow-ob" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-ob-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '基准接入五步闭环 · 一基准一目录 + 一入口配置' : 'FIVE-STEP ONBOARDING LOOP · ONE ENTRY FILE + ONE BENCHMARK FOLDER'}</text>
+			{[
+				{ x: 16, w: 156, step: 'STEP 1', zh: '队列派单与许可核查', en: 'Queue & License', sub: 'bench queue · tracker', slug: 'arch/intake/' },
+				{ x: 198, w: 156, step: 'STEP 2', zh: '锁定上游数据配方', en: 'Pin Source SHA', sub: 'benchmarks/<id>/source', slug: 'arch/on-demand-data/' },
+				{ x: 380, w: 156, step: 'STEP 3', zh: '声明入口与六层适配', en: 'Wire Entry & Kind', sub: 'entries/<id>.json', slug: 'arch/composable-tasks/' },
+				{ x: 562, w: 156, step: 'STEP 4', zh: '无模型正负对照', en: 'Model-Free Controls', sub: 'bench controls · validate', slug: 'arch/verification-sop/' },
+				{ x: 744, w: 160, step: 'STEP 5', zh: '实测认证与合入', en: 'Certify & Merge', sub: 'bench certify <id>', slug: 'benchmarks/', accent: true },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 24}
+							y1={96}
+							x2={st.x - 3}
+							y2={96}
+							class={`df-flow-line${st.accent ? ' df-accent' : ''}`}
+							marker-end={st.accent ? 'url(#df-arrow-ob-acc)' : 'url(#df-arrow-ob)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y="48" width={st.w} height="96" rx="12" />
+						<text x={st.x + st.w / 2} y="74" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="100" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y="122" class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+			<text x="460" y="176" class="df-loop-label">{lang === 'zh' ? '禁止修改 catalog.json 与其他基准配置 · 由 CI 门禁校验契约与无泄漏' : 'Never edit catalog.json or sibling entries · CI enforces contract & leak gates'}</text>
+		</svg>
+	)}
+
+	{variant === 'verification' && (
+		<svg viewBox="0 0 920 205" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '三阶段验收与阶梯晋升流程图' : 'Three-Stage Verification & Rung Promotion Flow'}>
+			<defs>
+				<marker id="df-arrow-v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-v-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '三阶段验收门禁 · 从已调研晋升至可运行、已对齐、已认证' : 'THREE-STAGE VERIFICATION GATES · RUNGS FROM RESEARCHED TO CERTIFIED'}</text>
+			{[
+				{ x: 16, w: 196, step: 'GATE 1 · STATIC', zh: '契约与源哈希校验', en: 'Schema & Source Pin', sub: 'bench validate · sha256', slug: 'arch/interfaces/' },
+				{ x: 244, w: 204, step: 'GATE 2 · CONTROLS', zh: '无模型正负对照验收', en: 'Positive & Negative Controls', sub: 'gold=100% · bad=0%', slug: 'arch/onboarding-sop/' },
+				{ x: 480, w: 204, step: 'GATE 3 · REAL RUN', zh: '真实模型出分与对齐', en: 'Real Smoke & Alignment', sub: 'runnable → aligned rung', slug: 'arch/lifecycle-sop/' },
+				{ x: 716, w: 188, step: 'CERTIFIED', zh: '指纹签名归档', en: 'Signed Certification', sub: 'certified/<id>.json', slug: 'benchmarks/', accent: true },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 30}
+							y1={100}
+							x2={st.x - 4}
+							y2={100}
+							class={`df-flow-line${st.accent ? ' df-accent' : ''}`}
+							marker-end={st.accent ? 'url(#df-arrow-v-acc)' : 'url(#df-arrow-v)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y="50" width={st.w} height="100" rx="12" />
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="104" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+			<text x="460" y="182" class="df-loop-label">{lang === 'zh' ? '任意源码或数据配方变更自动触发指纹失效 · 严禁未过对照直接出榜' : 'Any entry or source change invalidates fingerprint automatically · zero unverified scores'}</text>
+		</svg>
+	)}
+
+	{variant === 'sota-fail' && (
+		<svg viewBox="0 0 920 205" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? 'SOTA-Fail 冻结面板筛选与 Evolving 追踪流程图' : 'SOTA-Fail Frozen Panel Screening & Evolving Tracking'}>
+			<defs>
+				<marker id="df-arrow-sf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-sf-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? 'SOTA-Fail 分层筛选与 Evolving 动态突破追踪' : 'SOTA-FAIL FROZEN PANEL SCREENING & EVOLVING BREAKTHROUGH TRACKING'}</text>
+			{[
+				{ x: 16, w: 192, step: 'STEP 1 · PANEL', zh: '冻结旗舰模型面板', en: 'Freeze Frontier Panel', sub: 'sota panel --min-attempts N', slug: 'start/overview/' },
+				{ x: 240, w: 204, step: 'STEP 2 · SCREEN', zh: '筛出全员未通过题', en: 'Screen Unanimous Fails', sub: '95% Wilson CI · drop drift', slug: 'arch/sota-fail-sop/' },
+				{ x: 476, w: 204, step: 'STEP 3 · REVIEW', zh: '维护者复核题面判分', en: 'Maintainer Audit Gate', sub: 'dynbench review (human)', slug: 'tracks/submissions/' },
+				{ x: 712, w: 192, step: 'STEP 4 · SNAPSHOT', zh: '发刊并追踪破冰', en: 'Publish & Track Breaks', sub: 'SOTA-Fail → Evolving', slug: 'leaderboard/', accent: true },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 30}
+							y1={100}
+							x2={st.x - 4}
+							y2={100}
+							class={`df-flow-line${st.accent ? ' df-accent' : ''}`}
+							marker-end={st.accent ? 'url(#df-arrow-sf-acc)' : 'url(#df-arrow-sf)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y="50" width={st.w} height="100" rx="12" />
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="104" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+			<text x="460" y="182" class="df-loop-label">{lang === 'zh' ? '仅纳入同协议指纹与相同输出预算的实测结果 · Control 仅作内部校准不入公开榜' : 'Mixed protocols are dropped automatically · Control stays strictly internal'}</text>
+		</svg>
+	)}
+
+	{variant === 'harness' && (
+		<svg viewBox="0 0 920 205" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '外部 Harness 协议注入与控制执行隔离架构' : 'External Harness Bundle Injection & Control/Execution Isolation'}>
+			<defs>
+				<marker id="df-arrow-h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-h-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '外部 HARNESS 注入协议 · 控制面与执行容器严格解耦' : 'EXTERNAL HARNESS PROTOCOL · CONTROL PLANE & SANDBOX ISOLATION'}</text>
+			{[
+				{ x: 16, w: 196, step: 'BUNDLE SPEC', zh: '声明外部 Agent 包', en: 'Declare Harness Bundle', sub: 'claude-code · codex · byo', slug: 'arch/harnesses/', accent: true },
+				{ x: 244, w: 204, step: 'INJECT & MOUNT', zh: '只读挂载与凭据代理', en: 'Read-Only Mount & Proxy', sub: 'key stays outside container', slug: 'platform/network/' },
+				{ x: 480, w: 204, step: 'EXECUTE LOOP', zh: '容器/桌面闭环执行', en: 'Sandbox / GUI Execution', sub: 'shell · tools · screenshot', slug: 'platform/desktop/' },
+				{ x: 716, w: 188, step: 'GRADE & TRACE', zh: '服务端判分与轨迹行', en: 'Server-Side Grade & Log', sub: 'run.jsonl · fingerprint', slug: 'arch/site-data-contract/' },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 30}
+							y1={100}
+							x2={st.x - 4}
+							y2={100}
+							class={`df-flow-line${idx === 1 ? ' df-accent' : ''}`}
+							marker-end={idx === 1 ? 'url(#df-arrow-h-acc)' : 'url(#df-arrow-h)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y="50" width={st.w} height="100" rx="12" />
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="104" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+			<text x="460" y="182" class="df-loop-label">{lang === 'zh' ? '任意外部 Agent 通过 --harness bundle.json 热插拔 · 评测完成后由宿主机独立判分' : 'Hot-swap any external agent via --harness bundle.json · graded outside the agent process'}</text>
+		</svg>
+	)}
+
+	{variant === 'quickstart' && (
+		<svg viewBox="0 0 920 202" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '四步本地快速开始流程图' : 'Four-Step Local Quickstart Pipeline'}>
+			<defs>
+				<marker id="df-arrow-qs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-qs-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '本地上手四步闭环 · 凭据隔离与按需拉取' : 'FOUR-STEP LOCAL QUICKSTART · ISOLATED KEYS & LAZY PULL'}</text>
+			{[
+				{ x: 16, w: 196, step: '01 · SETUP', zh: '安装与 .env 隔离', en: 'Install & .env Keys', sub: 'pip install · models scan', slug: 'start/overview/' },
+				{ x: 244, w: 204, step: '02 · PULL', zh: '按需拉取目标基准', en: 'Lazy-Pull Slices', sub: 'env pull --select <id>', slug: 'arch/on-demand-data/' },
+				{ x: 480, w: 204, step: '03 · RUN', zh: '统一运行与热插拔', en: 'Run & Inject Harness', sub: 'bench run · --harness', slug: 'arch/harnesses/' },
+				{ x: 716, w: 188, step: '04 · SCREEN', zh: '冻结面板筛选榜单', en: 'Screen SOTA-Fail', sub: 'sota panel · sota screen', slug: 'arch/sota-fail-sop/', accent: true },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 30}
+							y1={100}
+							x2={st.x - 4}
+							y2={100}
+							class={`df-flow-line${st.accent ? ' df-accent' : ''}`}
+							marker-end={st.accent ? 'url(#df-arrow-qs-acc)' : 'url(#df-arrow-qs)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y="50" width={st.w} height="98" rx="12" />
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="103" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+			<text x="460" y="180" class="df-loop-label">{lang === 'zh' ? '所有命令输出结构化 JSON · 默认 --limit 2 低成本验证，--resume 断点续跑' : 'Every CLI outputs structured JSON · start with --limit 2 and resume cleanly'}</text>
+		</svg>
+	)}
+
+	{variant === 'on-demand' && (
+		<svg viewBox="0 0 920 202" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '按需数据拉取与声明式资产注入流程' : 'On-Demand Lazy Data & Declarative Asset Pipeline'}>
+			<defs>
+				<marker id="df-arrow-od" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-od-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '非侵入按需数据流 · 仅下载选定基准切片与哈希校验资产' : 'NON-INTRUSIVE LAZY DATA FLOW · PULL ONLY SELECTED HASH-PINNED SLICES'}</text>
+			{[
+				{ x: 16, w: 196, step: 'RECIPE', zh: '轻量声明配方', en: 'Lightweight Recipe', sub: 'entries/<id> + source.json', slug: 'arch/composable-tasks/' },
+				{ x: 244, w: 204, step: 'LAZY PULL', zh: '按需拉取与校验', en: 'On-Demand Pull & SHA', sub: 'HF · Git Sparse · HTTP 206', slug: 'arch/on-demand-data/', accent: true },
+				{ x: 480, w: 204, step: 'ISOLATE', zh: '隔离缓存与题答拆离', en: 'Cache & Payload Split', sub: 'data/benchmarks/ (.gitignore)', slug: 'arch/site-data-contract/' },
+				{ x: 716, w: 188, step: 'COMPOSE', zh: '组合题型与判分', en: 'Composed Execution', sub: 'payload → model → grader', slug: 'arch/interfaces/' },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 30}
+							y1={100}
+							x2={st.x - 4}
+							y2={100}
+							class={`df-flow-line${st.accent ? ' df-accent' : ''}`}
+							marker-end={st.accent ? 'url(#df-arrow-od-acc)' : 'url(#df-arrow-od)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y="50" width={st.w} height="98" rx="12" />
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="103" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+			<text x="460" y="180" class="df-loop-label">{lang === 'zh' ? '原始题库与多媒体附件绝不入库 · 零源码侵入支持 1,160+ 基准扩展' : 'Raw datasets never pollute Git · zero-intrusion scaling across 1,160+ benchmarks'}</text>
+		</svg>
+	)}
+
+	{variant === 'desktop' && (
+		<svg viewBox="0 0 920 202" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '跨平台底座镜像覆盖层与三平台桌面适配架构' : 'Cross-Platform Layered Base Image & Three-OS Desktop Architecture'}>
+			<defs>
+				<marker id="df-arrow-dt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+				</marker>
+				<marker id="df-arrow-dt-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+				</marker>
+			</defs>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '三平台桌面底座与非侵入构建层 · 自动宿主探测与等价门禁' : 'LAYERED DESKTOP BACKBONES & HOST ADAPTATION · LINUX · MACOS · WINDOWS'}</text>
+			{[
+				{ x: 16, w: 196, step: 'BASE LAYER', zh: '官方锁定底座', en: 'Pinned Base Image', sub: 'digest-pinned OS / VM', slug: 'platform/network/' },
+				{ x: 244, w: 204, step: 'OVERLAY', zh: 'DynBench 构建覆盖层', en: 'DynBench Overlay Layer', sub: 'LayeredImageSpec · atomic lock', slug: 'platform/desktop/', accent: true },
+				{ x: 480, w: 204, step: 'HOST PLAN', zh: '宿主机自动适配规划', en: 'Auto Host Adaptation', sub: 'ARM64 Mac · KVM · Tart · Win', slug: 'platform/cross-platform/' },
+				{ x: 716, w: 188, step: 'EQUIVALENCE', zh: '统一动作与等价门禁', en: 'Action API & Lite Gate', sub: 'screenshot · input · 3x check', slug: 'arch/lite-environments/' },
+			].map((st, idx) => (
+				<>
+					{idx > 0 && (
+						<line
+							x1={st.x - 30}
+							y1={100}
+							x2={st.x - 4}
+							y2={100}
+							class={`df-flow-line${st.accent ? ' df-accent' : ''}`}
+							marker-end={st.accent ? 'url(#df-arrow-dt-acc)' : 'url(#df-arrow-dt)'}
+						/>
+					)}
+					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
+						<rect x={st.x} y="50" width={st.w} height="98" rx="12" />
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="103" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
+						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{st.sub}</text>
+					</a>
+				</>
+			))}
+			<text x="460" y="180" class="df-loop-label">{lang === 'zh' ? '跨架构仿真自动记录 emulated 标记与超时倍率 · 轻量化档位必过三重等价验收' : 'Cross-arch emulation records emulated flag & timeout scale · lite profiles require equivalence proof'}</text>
+		</svg>
+	)}
+
+	<figcaption class="db-flow-cap">
+		{variant === 'architecture'
+			? lang === 'zh'
+				? '图 · DynBench 六层可插拔评测架构与注入信息流。点击任意模块可直接跳转查看对应子文档或实时接入矩阵。'
+				: 'DynBench six-layer pluggable architecture and injection flow. Click any module to jump to its child spec or live matrix.'
+			: variant === 'lifecycle'
+				? lang === 'zh'
+					? '图 · 从上游发现、六层接入、对照认证、官方对齐到冻结面板发刊的完整任务追踪流水线。'
+					: 'End-to-end task tracking pipeline from discovery and onboarding to certification, official alignment, and frozen-panel publishing.'
+				: variant === 'boundary'
+					? lang === 'zh'
+						? '图 · 公开 GitHub 仓库与本地私密配置的严格隔离边界，确保动态 WebUI 永远只消费经过白名单校验的公开数据。'
+						: 'Strict isolation between local private state and public GitHub / dynamic WebUI feeds.'
+					: variant === 'onboarding'
+						? lang === 'zh'
+							? '图 · 接入一套新前沿基准的五步标准闭环，支持人类与 Coding Agent 按同一流程执行。'
+							: 'Five-step benchmark onboarding workflow shared by humans and coding agents.'
+						: variant === 'verification'
+							? lang === 'zh'
+								? '图 · 三阶段验收门禁与阶梯晋升逻辑，点击各阶段查看对应规范。'
+								: 'Three-stage verification gates driving honest rung promotion from researched to certified.'
+							: variant === 'sota-fail'
+								? lang === 'zh'
+									? '图 · 冻结面板筛选 SOTA-Fail 与持续追踪 Evolving 突破的完整闭环。'
+									: 'Frozen-panel SOTA-Fail screening and continuous Evolving breakthrough tracking.'
+								: variant === 'quickstart'
+									? lang === 'zh'
+										? '图 · 四步本地快速开始闭环，点击任意节点深入对应子文档。'
+										: 'Four-step local quickstart loop; click any stage to jump to its sub-guide.'
+									: variant === 'on-demand'
+										? lang === 'zh'
+											? '图 · 非侵入式按需数据拉取与声明式组合题型数据流。'
+											: 'Non-intrusive on-demand data pull and declarative composable task pipeline.'
+										: variant === 'desktop'
+											? lang === 'zh'
+												? '图 · 官方底座镜像 + DynBench 构建覆盖层与三平台桌面宿主适配机制。'
+												: 'Pinned base image + DynBench overlay and three-OS desktop host adaptation.'
+											: lang === 'zh'
+												? '图 · 外部 Harness 包热插拔协议与控制面 / 执行面安全隔离机制。'
+												: 'External harness hot-swap protocol with strict control and execution plane isolation.'}
+	</figcaption>
+</figure>

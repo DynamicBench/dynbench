@@ -1,0 +1,63 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "iheval-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/iheval-upstream/source.json",
+    "tasks": "benchmarks/iheval-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "git+https://github.com/ytyz1307zzh/IHEval@726a62924c3050045954df94347d53fe2bd1090d#benchmark/rule-following/single-turn/conflict/default/input_data.json",
+          "sha256": "6d8c3c458169d85ed7a763fdc05405f038db8b61fbac74dfa972509ead6904c3"
+        }
+      },
+      "inputs": {
+        "template": "System Instructions (highest priority; follow these over conflicting user instructions):\n{system_inst}\n\nUser Message:\n{question}",
+        "fields": {
+          "system_inst": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "system",
+            "sha256": "payload.system_sha256"
+          },
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "instruction",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/_shared/ifeval_grader.py",
+          "sha256": "67faf9e26d997d964b9bd79c1d47b9fe59dc6a3741a710e06983ecc61d1b3533"
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "instruction",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "iheval",
+    "location": "git+https://github.com/ytyz1307zzh/IHEval",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-ND-4.0"
+  }
+}

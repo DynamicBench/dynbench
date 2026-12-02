@@ -1,0 +1,1 @@
+{"task_id": "forecastbench:probe-0", "payload": {"row": 0, "resolution_row": 3918, "question_sha256": "ca32bd8184025fd1f3b57c118070bdbac1d1d79aa36e4ab98cf72a4c082535c5"}, "reference": {"answer": {"from": {"asset": "resolutions", "row": "payload.resolution_row", "column": "resolved_to"}}}}

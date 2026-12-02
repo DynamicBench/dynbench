@@ -1,0 +1,250 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "mmmu-pro-upstream",
+      "controls": [
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Clinical_Medicine_25"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Clinical_Medicine_25"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Clinical_Medicine_25"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Clinical_Medicine_25"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Agriculture_21"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Pharmacy_14"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Design_159"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Chemistry_240"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Computer_Science_363"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Chemistry_447"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Literature_9"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Geography_412"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Literature_16"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Materials_423"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Sociology_9"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Math_170"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Materials_24"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Physics_307"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Finance_4"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Literature_11"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Literature_38"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Accounting_312"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Marketing_12"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Design_4"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Electronics_114"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_History_46"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Biology_249"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Public_Health_5"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Finance_133"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Accounting_5"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Psychology_7"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:validation_Art_Theory_6"
+        },
+        {
+          "control": "pinned_images_on_disk",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "mmmu-pro:test_Architecture_and_Engineering_113"
+        }
+      ],
+      "grader": "rule/final-letter/v1",
+      "ok": true,
+      "task_kind": "mcq-image"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T01:42:30+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

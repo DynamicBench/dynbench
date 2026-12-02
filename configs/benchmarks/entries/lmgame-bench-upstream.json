@@ -1,0 +1,68 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "lmgame-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/lmgame-bench-upstream/source.json",
+    "tasks": "benchmarks/lmgame-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "levels": {
+          "source": "https://raw.githubusercontent.com/lmgame-org/GamingAgent/996d848ae5e3bf68433d663f38ef4da5bdfe5332/computer_use/games/sokoban/levels",
+          "sha256": "cd57059fc1096bba15c0be2c0093e18ae40492bfb3a8655b53461bd834629598",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/lmgame-bench-upstream/env.py",
+          "sha256": "3c71162b15efd6013652be076be99926c02888e785478271d81291d540ed291a"
+        },
+        "data": [
+          "levels"
+        ],
+        "max_turns": 30
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "solved"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "reasoning",
+      "game",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "lmgame-bench",
+    "location": "git+https://github.com/lmgame-org/GamingAgent",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

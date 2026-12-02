@@ -1,0 +1,12 @@
+{
+  "id": "macos-finder-show-hidden-001",
+  "instruction": "Change the Finder settings so that hidden files are shown.",
+  "source": "ported from WindowsAgentArena file_explorer/5316686e-5688-4115-be24-052037df599f-WOS (show hidden files; Finder analogue); DynBench port, not an official MacArena task",
+  "setup": [
+    "defaults write com.apple.finder AppleShowAllFiles -bool false; killall Finder 2>/dev/null; true"
+  ],
+  "check": {
+    "command": "v=$(defaults read com.apple.finder AppleShowAllFiles 2>/dev/null); case \"$v\" in 1|YES|yes|TRUE|true) echo SHOWN;; *) echo NOT_SHOWN;; esac",
+    "expect_stdout": "SHOWN"
+  }
+}

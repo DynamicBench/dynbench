@@ -1,0 +1,1 @@
+{"task_id": "agentif:probe-0", "payload": {"row": 0, "question_sha256": "f8edbb6d01202c1efe7f6b7aa955f77d863cc48efda0545963bcfd18a6957911"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "output"}}}}

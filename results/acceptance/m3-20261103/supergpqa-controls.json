@@ -1,0 +1,40 @@
+{
+  "all_ok": true,
+  "benchmarks": [
+    {
+      "benchmark_id": "supergpqa-upstream",
+      "controls": [
+        {
+          "control": "gold_answer",
+          "expected_pass": true,
+          "observed_pass": true,
+          "ok": true,
+          "task_id": "supergpqa:58ea8599295949cc94f07301d26af3ad"
+        },
+        {
+          "control": "wrong_answer",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "supergpqa:58ea8599295949cc94f07301d26af3ad"
+        },
+        {
+          "control": "no_final_line",
+          "expected_pass": false,
+          "observed_pass": false,
+          "ok": true,
+          "task_id": "supergpqa:58ea8599295949cc94f07301d26af3ad"
+        }
+      ],
+      "grader": "rule/final-letter/v1",
+      "ok": true,
+      "task_kind": "mcq"
+    }
+  ],
+  "catalog_id": "dynbench-catalog-v2",
+  "evidence_class": "grader_control",
+  "generated_at": "2026-11-03T01:42:00+0800",
+  "judge": null,
+  "paid_judge_calls": false,
+  "without_controls": []
+}

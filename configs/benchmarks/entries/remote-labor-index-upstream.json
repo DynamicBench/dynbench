@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "remote-labor-index-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/remote-labor-index-upstream/source.json",
+    "tasks": "benchmarks/remote-labor-index-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "brief": {
+          "source": "hf://datasets/cais/rli-public-set@9082f6552f35a12b4c792959d8352d092de35404/public_009/project/brief.md",
+          "sha256": "613352b67f1d4d4cc9b7e104512ff0979040992b4e7ce4147e7c3209b8dbb7b1",
+          "format": "text"
+        },
+        "deliverable": {
+          "source": "hf://datasets/cais/rli-public-set@9082f6552f35a12b4c792959d8352d092de35404/public_009/human_deliverable/main.js",
+          "sha256": "4841c1840f0269c7fa5f8bba15e6d330f82c73640c64eee8ffc542cce0019927",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "Complete the freelance software engineering deliverable specified in the client brief below. Provide the full interactive JavaScript/HTML dashboard implementation.\n\n{question}",
+        "fields": {
+          "question": "asset:brief"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_binary.txt",
+          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "swe",
+      "agent",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified semantic equivalence judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "remote-labor-index",
+    "location": "hf://datasets/cais/rli-public-set",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "schema": "dynbench-native-platform/v1",
+  "platform": "osworld-ubuntu-kvm",
+  "status": "failed",
+  "summary": "Official OSWorld task on Ubuntu 22.04 KVM guest via OSWorld Docker provider on test-host. Official evaluator: negative control score 0.0; 0/4 real model runs passed (failures kept).",
+  "claim_scope": "Cross-system desktop benchmark harness (OSWorld) executed for real with official task config, setup and evaluator; single task, custom screenshot-only agent loop (not an OSWorld baseline agent). Guest is Linux, so this is NOT native Windows/macOS evidence.",
+  "generated_at": "2026-10-29T01:02:26.112300+00:00",
+  "host": {
+    "name": "test-host",
+    "docker_context": "default",
+    "docker_server": "29.1.3 linux/amd64",
+    "kvm": true
+  },
+  "container": {
+    "image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+    "image_id": "sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+    "resources": {
+      "cpu_cores": 4,
+      "ram": "4G",
+      "disk": "32G"
+    },
+    "network": "OSWorld DockerProvider defaults: container bridge with NET_ADMIN; ports 5000/8006/9222/8080 published to host for the controller; model API called from host harness, not from guest",
+    "lifecycle": "one fresh container per episode (System.qcow2 mounted read-only), removed by env.close()"
+  },
+  "guest": {
+    "vm_image": "xlangai/ubuntu_osworld Ubuntu.qcow2.zip",
+    "vm_zip_sha256": "b795b6cd4c69b252c1b4f10150a347795555032501b60fd031751ed09b896712",
+    "vm_platform": "Linux"
+  },
+  "osworld": {
+    "repo": "xlang-ai/OSWorld",
+    "commit": "044bc33901cb893808e3f91ebc9a17ed8e54b44c"
+  },
+  "task": {
+    "id": "bedcedc4-4d72-425e-ad62-21960b11fe0d",
+    "path": "evaluation_examples/examples/os/bedcedc4-4d72-425e-ad62-21960b11fe0d.json",
+    "task_sha256": "73a3fa1fb13e26f1976f4e8e78803e3c4bb4d9ed369680e503fa734c2c8f37bc",
+    "evaluator_funcs": [
+      "exact_match",
+      "exact_match"
+    ],
+    "conj": "or"
+  },
+  "agent_harness": {
+    "script": "scripts/native/osworld_agent_run.py",
+    "observation": "screenshot only (scaled to 1280 wide)",
+    "actuation": "JSON GUI actions translated to pyautogui and executed by OSWorld server; typing gsettings/dconf rejected",
+    "reference_in_model_input": false
+  },
+  "negative_control": {
+    "run_id": "negative",
+    "score": 0.0,
+    "passed": false,
+    "expected": "fail"
+  },
+  "real_model": {
+    "passed": 0,
+    "failed": 4,
+    "models": [
+      "claude-sonnet-4-6",
+      "gpt-5.4-mini"
+    ]
+  },
+  "failure_analysis": "All agent runs navigated to Settings > Power/Displays but never found the dim-screen control; the guest evaluator read idle-delay=uint32 300 and idle-dim=true after every run. Kept as real failures.",
+  "runs": [
+    {
+      "run_id": "negative",
+      "mode": "negative_control",
+      "requested_model": null,
+      "returned_models": [],
+      "model_config_id": null,
+      "model_config_fingerprint": null,
+      "agent_steps": 0,
+      "max_steps": null,
+      "final_action": null,
+      "finish_reasons": [],
+      "token_usage": {},
+      "response_sha256": [],
+      "harness_error": null,
+      "verifier_score": 0.0,
+      "passed": false,
+      "note": null
+    },
+    {
+      "run_id": "agent-a",
+      "mode": "agent",
+      "requested_model": "claude-sonnet-4-6",
+      "returned_models": [
+        "claude-sonnet-4-6"
+      ],
+      "model_config_id": "openlux-sonnet46",
+      "model_config_fingerprint": "f2316c283f49ccfd4d54845fb73142a585877131f00a4b7a76f28fa8ee0b0577",
+      "agent_steps": 20,
+      "max_steps": 20,
+      "final_action": "click",
+      "finish_reasons": [
+        "stop"
+      ],
+      "token_usage": {
+        "prompt_tokens": 19975,
+        "completion_tokens": 2693,
+        "total_tokens": 22668
+      },
+      "response_sha256": [
+        "aba70982018c334da1252f609e2c0a21c519dbb8b20d7bfebb425315424dcaef",
+        "f84ec82e2b438e0271847c42b4e0184e141251052e8c8fec4b55f4e8c1a7fa21",
+        "5f0e6b7da916ce8333b1025367973c38787ce309d2d32be88dd19b0ecd535b31",
+        "5b4be4a73f12b89df182596d05202bad24790994dfff146ff70d5dbd870b7fc8",
+        "3f2fbe1a55f17ae3f21f7a0198bc9ed1b3f6cfc4a02e98b000e1c6d88f2b47ce",
+        "a924e90dd31242d8d81086ac9bd188969d0c585941b2116a5e8bd9c2f028587b",
+        "91c041376c09467681b03b5a913ba8099b9c736c221e08f5cfd3f89ea1c5d43e",
+        "9e508ed9fa7ce5bf537f746bd796779309bd967a396f2429b7ed5455465d80ff",
+        "1b674b2deebe1be041eb6c0ae257c4cc0e816b3ccf2afe03e218af300ad7a5a8",
+        "1b7116a58e89e24d73262b27933aceb87dd693b609a5ee2ca22d963616dd5963",
+        "8a5d7f50dafab67a517c4564bbd9007e9840c9834efa48c94e9069c86fe8a702",
+        "cc62f08e3c90d09a9d2a3d6e384dfa737349b04e90de2dc6dc801eb30e24a975",
+        "88df90ab01746c98d444773805d874c5bfb02d0ca334f8f6375fa762dcacab10",
+        "d8b76792bbf8cf3b5934de91b6b8e74adcbcdb6f0c28b5fb30bfd9946d6378c7",
+        "9155656f5cae1214365e4e9610d0ee9f7241e57e414a3a6001a3d2e458eaacab",
+        "430c48eceafa78dd2641abb70d3856d6ecd7a95f02de884acac85f9ea28764e0",
+        "1ba9e42daa99c1b3461cd4070999b6d7a68e1f4d04b98bb996e56328436e83ca",
+        "f16c8ebe047f3c51202478c092719d33a1b159e6808b50d906bcb1963b50c7ab",
+        "6e4c514ba58573eabbea8e99d5b8feedd4439f60e24bc8c1a006edfd1d6249c5",
+        "8c0c980650b5a4e145d214e2541172bfa3d0b4cd9b9d4414350c0d12a138630f"
+      ],
+      "harness_error": null,
+      "verifier_score": 0.0,
+      "passed": false,
+      "note": null
+    },
+    {
+      "run_id": "agent-b",
+      "mode": "agent",
+      "requested_model": "claude-sonnet-4-6",
+      "returned_models": [
+        "claude-sonnet-4-6"
+      ],
+      "model_config_id": "openlux-sonnet46",
+      "model_config_fingerprint": "f2316c283f49ccfd4d54845fb73142a585877131f00a4b7a76f28fa8ee0b0577",
+      "agent_steps": 30,
+      "max_steps": 30,
+      "final_action": "scroll",
+      "finish_reasons": [
+        "stop",
+        "tool_calls"
+      ],
+      "token_usage": {
+        "prompt_tokens": 36298,
+        "completion_tokens": 5031,
+        "total_tokens": 41329
+      },
+      "response_sha256": [
+        "4cd3051ebe480f11529db5ccbefa0122bf3ab28a864f1603325714adfdae9ccd",
+        "0ed294f0e60a465337e237fb782b7cc128be82a4808a09017cbff6db35261614",
+        "3179c80b127d028f554f0e93c4ef7cfff6364a1ac1e7997463ee53a210e6b86a",
+        "726ac5f64adce592e3743eb78f8fb426a0aad521fdc20f59df84b904d3a88391",
+        "343d9930220aab8d2944e7264cce1eb7029c9eda143e7c5ebb6d8ba4f1e01a5c",
+        "2b067e870107005d516e1258070c2e82440c6b7524c2c0a4cad480734e8ba17b",
+        "db9009e1a6d900c79dc0378bb1f82c6a0f07f6db164e3cf09d23d25f3b76c711",
+        "62128d50dd360de1a1bce89053b4386716624fa65a1cb32d80a51c899392c491",
+        "a3a9aaeafc162f5393644198507d0f8901332ac03407c9e3b6ac7a165d60e742",
+        "46afa7227f8a0b7b6df652edb0f06cffef98f711582617027dbefd5e8277432d",
+        "4da8df851b658d10e7ce614db7ab404bd7af949971fb7f3b50ae1a827cf878b6",
+        "d576316767835b5e1f86cc6dab861af6db978c1d21e72cbeff99cd40ca8184fc",
+        "b4c749f98dee33d29bb9fe00ccc49755f9f2a4d1126829a4ec07c50186047d97",
+        "215ffaae270c5fb356b28a8131462c7f4a4b8d9527649ef5a18f83dc4ee900fd",
+        "a541be2e925707e41a5be50527483150fe1e51443b0bab8efcd9d33a727571a5",
+        "a108c23cc599c815001bebc267421ac364fed7b74e415e3d7e04a5f8cf06d9ff",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "e372bee83945aa1eee26d55872da3ff4028e3e829ce3dd9ab887992fe584afc5",
+        "3f6945af20b1635ebb02a18d48c5a4a6a2040e2346244364f003262fc28daea9",
+        "4a5ac6a106b72499d8c5e72b771a12a0a1701c81be0beee27ff858abb4c40cd6",
+        "a8a82c63ea07191057aa5a297500df42376fa1ae8362d1be0c453eb4df8d13af",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "aee273582b6c6cd6143dd22c80e14203b571c2938d310ee047504aa75d42493b",
+        "c37576ddaad061ac5c60d5d3f9eec9b859fe453f02ad1435701a9b6add36bccb",
+        "a924e90dd31242d8d81086ac9bd188969d0c585941b2116a5e8bd9c2f028587b",
+        "66e4faa18bfd393bd5251980a7e07e3c4b4753a8d557be92afd94a54131d5214",
+        "d8084197b96eaa29f7a294e8561969bad8436895b72a4f78f9f7962e18e56d6b",
+        "b4c11d0433cc99081179ec424c4bef27624442208bf4091dde0536cf7b831305",
+        "1b9d61bdc393622fcaeefab578915b0f0d6a5bd546bbbf2f049a01b6d347a477",
+        "fa52aeb9f4f871beb886320ce01668a20189a061ebc157133a9c0710891aa020"
+      ],
+      "harness_error": null,
+      "verifier_score": 0.0,
+      "passed": false,
+      "note": null
+    },
+    {
+      "run_id": "debug-probe",
+      "mode": "agent",
+      "requested_model": "claude-sonnet-4-6",
+      "returned_models": [
+        "claude-sonnet-4-6"
+      ],
+      "model_config_id": "openlux-sonnet46",
+      "model_config_fingerprint": "f2316c283f49ccfd4d54845fb73142a585877131f00a4b7a76f28fa8ee0b0577",
+      "agent_steps": 8,
+      "max_steps": 8,
+      "final_action": "click",
+      "finish_reasons": [
+        "stop"
+      ],
+      "token_usage": {
+        "prompt_tokens": 8019,
+        "completion_tokens": 854,
+        "total_tokens": 8873
+      },
+      "response_sha256": [
+        "045101204a3f1edca5838471d70711e831c2002ab10c044d510b857afc9cf46d",
+        "1330d80022898200c633700f906facc95f09e789b7ed008ad5b8d10ede04ccc4",
+        "003d0ddd78fe0df08bbc047aefb6303b635bb449777396052fd7d3cf2850748e",
+        "4624b4d5e323664504ae6d895a4b3ae1dd90071f169ce2cf69035721c1c9ccde",
+        "99164c760f445c02cae7d1981879df0b905bd18f3d1a05f33fa8c1ae395a3af3",
+        "91c041376c09467681b03b5a913ba8099b9c736c221e08f5cfd3f89ea1c5d43e",
+        "99164c760f445c02cae7d1981879df0b905bd18f3d1a05f33fa8c1ae395a3af3",
+        "7fed2061de25aeba7e4334c779f8d9c4c90ff1f3f6b3778b216209b9ece1f4a5"
+      ],
+      "harness_error": null,
+      "verifier_score": 0.0,
+      "passed": false,
+      "note": "diagnostic 8-step run with scratch screenshots (not stored) to confirm click coordinates land correctly; counted as a real failed run"
+    },
+    {
+      "run_id": "agent-c",
+      "mode": "agent",
+      "requested_model": "gpt-5.4-mini",
+      "returned_models": [
+        "gpt-5.4-mini"
+      ],
+      "model_config_id": "openlux-gpt54-mini",
+      "model_config_fingerprint": "305d3d050d228936dde5c2f431a5fb2a990df0bcda0e2f18dc8da921b0bd87ec",
+      "agent_steps": 30,
+      "max_steps": 30,
+      "final_action": "click",
+      "finish_reasons": [
+        "stop"
+      ],
+      "token_usage": {
+        "prompt_tokens": 44125,
+        "completion_tokens": 708,
+        "total_tokens": 44833
+      },
+      "response_sha256": [
+        "101db75235dcd62782abef3ad3fe06ac2c2a504495562e3b3ae99b3169dc502c",
+        "67f4aedfc67403cbcc93667fb4c312520929d5cd028ea718854233f0023a4ed9",
+        "003669ee23ca0a8fb1583611975606e6fe581e8aeb1a3c109f44003f6cf54b57",
+        "3e3c38fd10e533c7e7fc13670e6dd9fb5a0fbc36505e6b6b1d6ab51c73ad8499",
+        "2f42c26a92a3a10b85db870f0f79abcd27aad80700d851fcf2a24e3e3fe45bf3",
+        "1662e15183cc93af15e3fb3643947bb09309cacce752a22bb78290524b2c4a2b",
+        "ff86d05f0d833bb28dcf85e1dcd8d55b953c433d45392def67ba175ef0cb26c8",
+        "23c04c8087cffc4be7620758abae0fd891b6fde38044f9048ac20e9a7f428bfd",
+        "b17fbe60571f1c4a6a8426f31ac473c791594a425ecc41f89f5c6a6e535b6f03",
+        "cc793a7bc22332f9eb1aebd221f31f492a84ef177d495c5c64486d23aa29576b",
+        "a3d9f1810e6fb81bb1988372a85f71ede34b4ddfa923a394fb24d0386ea91859",
+        "d89d6e924d6a4b877c37eefdf9d8aa8be2c047261174823014dbc465691ea3c6",
+        "d59291c73784c7dc96a663975ac3f2f74828fd81985a348e873af6b505fcc09c",
+        "2427552dc73e649c9712a6998830249c495d1bbf282ca9f2c3b3ebd2a4d037d3",
+        "10eb5a0e6b32a6366ac40bb5519097fd66421e31ac57bfdc87d3a56eb0520c13",
+        "ebebb52d04dde6b207be269e2435b6556cda219bd3b1926fe3226444730c249f",
+        "4bc914709fb377b513124803d24116d1fb9777291d2495af370eefbd56d8792e",
+        "406f4d2404afde3b202bcb8d7dfe692ca4d2be488a7487a7c54323b6c547ac35",
+        "836c193100de969c9fd52ee6a1f720b83baa2600c5b517d57f2e9a206ce5646d",
+        "ea437e18c3115abf19e05f126d20e7bde8a7ef7e7b8edf0bf3c34860cd1cd3af",
+        "4adb25b0b14368943681360f9c30d26136f626aea8760262088e72c221d3ae65",
+        "efcbae89e262651933c59707f6d9b2699a5ab60e737267334bbd29bf86fd171e",
+        "a06e7f27321bdaf9f3d92b3f1bfea9a472e8eda6ca51aabe8969d920fb55fe99",
+        "a6e687a9875e0b19bf177e04055a04d4802293f5f890b71b2025fdfb1f519b8d",
+        "0e7ec99789ea5018be0319ae8b465480ed2794e3b9d7c0bc3e5e836e5827f511",
+        "ce4b7ccbe09a72840cd23e4b86bf8176ec2e050c7f4f681fa26c23a809b36826",
+        "37cba9ef29150cfdf0d4504ee1b5303d626faf865ca1718811fef048c1b7718d",
+        "36f6a36f7cf895efb333f263e197586b9ee59135f3579a6419804d5dac4be053",
+        "e6c9d7f18d5425028cdb2cdc3b0f309d67456a8ab69515273498abf5a0590bad",
+        "c80fad1593070398d52f924412e312bf6e99d81e144e3328648c25a74a28db2c"
+      ],
+      "harness_error": null,
+      "verifier_score": 0.0,
+      "passed": false,
+      "note": null
+    }
+  ]
+}

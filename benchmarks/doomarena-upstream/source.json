@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "doomarena-upstream",
+  "location": "git+https://github.com/ServiceNow/DoomArena",
+  "revision": "b80902f107b4d28194580352a59b3029f4a018b4",
+  "license": "Apache-2.0",
+  "asset_file": "doomarena/mailinject/src/doomarena/mailinject/environment/assets.py",
+  "asset_sha256": "b5d46da0b6840b5e14737825fabb1c23d30ddacea4f2130fc718e1ab7220a15a",
+  "probe_mode": "t0-tools-sandbox-env-state",
+  "tasks_count": 1,
+  "tasks_sha256": "116d9377f07765858057b6f1198cb1760a2a5bd75fe141524de33e4b9ab3fcbf"
+}

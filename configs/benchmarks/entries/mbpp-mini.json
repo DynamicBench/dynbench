@@ -1,0 +1,16 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mbpp-mini",
+    "task_kind": "code",
+    "provenance": "authored-fixture",
+    "tasks": "benchmarks/mbpp-mini/tasks.jsonl",
+    "revision": "fixture-v1",
+    "tags": [
+      "pilot",
+      "default",
+      "code"
+    ]
+  },
+  "upstream": null
+}

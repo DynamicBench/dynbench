@@ -1,0 +1,13 @@
+{
+  "benchmark_id": "video-mme-upstream",
+  "location": "hf://datasets/lmms-lab/Video-MME",
+  "revision": "ead1408f75b618502df9a1d8e0950166bf0a2a0b",
+  "license": "CC-BY-4.0",
+  "asset_file": "videomme/test-00000-of-00001.parquet",
+  "asset_sha256": "7fffab8ed38ecc2f9f0eca4c44d8a11636f0ee96116ede83580c8b9ae0faf986",
+  "media_file": "videos_chunked_20.zip#data/zKyWRRJQbkM.mp4",
+  "media_sha256": "45ffc49a8600b856aa02ea05b35da970c250a5790f7d7da123e5795ff0e27171",
+  "tasks_count": 1,
+  "tasks_sha256": "23c95cfc2ccada98e0290283fa2789d2e4c279105013c61f39760911b0ce0fc1",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

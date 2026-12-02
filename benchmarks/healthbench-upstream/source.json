@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "healthbench-upstream",
+  "location": "hf://datasets/openai/healthbench",
+  "revision": "40ee1968852fc57f625934251ac22be47077a8fb",
+  "license": "MIT",
+  "asset_file": "hard_2025-05-08-21-00-10.jsonl",
+  "asset_sha256": "b0320430e5cd974e746585594c1dd10b5a3fc2aff9c72b26106c2c4a069d74e9",
+  "tasks_count": 1,
+  "tasks_sha256": "06d71df9f78ea5b8ec8abc7fdb49c22b39b46360324a0ee5eeb17219111db1b4",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

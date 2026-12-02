@@ -1,0 +1,7 @@
+You are a strict evaluator. Compare the candidate answer to the reference answer for the question. Return exactly JSON: {{"verdict":"CORRECT"}} if the candidate is substantively correct, otherwise {{"verdict":"INCORRECT"}}.
+QUESTION:
+{question}
+REFERENCE ANSWER:
+{target}
+CANDIDATE ANSWER:
+{predicted_answer}

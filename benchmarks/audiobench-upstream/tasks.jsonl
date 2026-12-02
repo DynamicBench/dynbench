@@ -1,0 +1,1 @@
+{"task_id": "audiobench:probe-0", "payload": {"row": 0, "question_sha256": "df2f910749e9d7b97c8d54735a31a6ca68269b9f39094c525ae795d54e395acd", "choices_sha256": "023aca1a1ccd17e15aa4614a6cfd544b69b3944d27624642f15ba4fb0f95903e"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

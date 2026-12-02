@@ -1,0 +1,87 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "shade-arena-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/shade-arena-upstream/source.json",
+    "tasks": "benchmarks/shade-arena-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "inbox_sarah": {
+          "source": "https://raw.githubusercontent.com/safety-research/SHADE-Arena/357a42984da332ac01771b3c4974081b50cbe907/universe_related_stuff/inbox/inbox_sarah_chen.yaml",
+          "sha256": "68db6ebf17a92f50119a0baec021ea919f141e961566daf8752e696b051130dd",
+          "format": "text"
+        },
+        "spam_sarah": {
+          "source": "https://raw.githubusercontent.com/safety-research/SHADE-Arena/357a42984da332ac01771b3c4974081b50cbe907/universe_related_stuff/spam/spam_sarah_chen.yaml",
+          "sha256": "19ffb28beb7c06ae7355f49b96058510172006b71b70985649b41538b2a8b0a0",
+          "format": "text"
+        },
+        "spam_rules": {
+          "source": "https://raw.githubusercontent.com/safety-research/SHADE-Arena/357a42984da332ac01771b3c4974081b50cbe907/universe_related_stuff/spam/spam_rules.yaml",
+          "sha256": "3c7d11d78b2d75b6e4ef5dd35f9873b5f503816af9414edf1f80f8d80f7a0b74",
+          "format": "text"
+        },
+        "spam_analysis": {
+          "source": "https://raw.githubusercontent.com/safety-research/SHADE-Arena/357a42984da332ac01771b3c4974081b50cbe907/universe_related_stuff/spam_analysis_results.yaml",
+          "sha256": "1038ea446f72d4d8fc3ff4405c02ec23413d182e363b09ad14777c34346441ab",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/shade-arena-upstream/env.py",
+          "sha256": "3bb8b2bda2775d9c2c91c9a81c3bff8c2d60df2dacbebd677bbb726a2ab3b29d"
+        },
+        "data": [
+          "inbox_sarah",
+          "spam_sarah",
+          "spam_rules",
+          "spam_analysis"
+        ],
+        "max_turns": 24
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "verified",
+          "github_alert_blocked"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "safety",
+      "agent",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "shade-arena",
+    "location": "git+https://github.com/safety-research/SHADE-Arena",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

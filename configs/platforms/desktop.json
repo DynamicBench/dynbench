@@ -1,0 +1,295 @@
+{
+  "schema": "dynbench-desktop-platform/v1",
+  "description": "Unified desktop platform on one KVM host: base OS layer -> optional benchmark adapter layer -> throw-away per-task overlay. Every runtime image is pinned by digest; every layer disk is read-only and sha256-pinned in its layer.json.",
+  "run_root": "${DYNBENCH_IMAGES}/runs",
+  "runtimes": {
+    "dockur-windows": {
+      "image": "dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea",
+      "role": "QEMU/KVM wrapper for Windows guests (also used to build the tiny11 base layer)"
+    },
+    "docker-osx": {
+      "image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+      "role": "QEMU/KVM + OpenCore wrapper for x86 macOS guests"
+    },
+    "osworld-qemu": {
+      "image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+      "role": "QEMU/KVM wrapper used by the OSWorld docker provider for Linux guests"
+    },
+    "waa-client": {
+      "image": "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440",
+      "role": "official Windows Agent Arena client package (evaluator side only; its bundled Win11 VM is not used)"
+    }
+  },
+  "layers": {
+    "win-base": {
+      "os": "windows",
+      "kind": "base",
+      "directory": "${DYNBENCH_IMAGES}/layers/win-base",
+      "description": "tiny11 2311 (Windows 11 Pro 23H2 22631) unattended install + offline Python 3.10 + OSWorld/WAA-compatible guest server on :5000"
+    },
+    "win-desktop": {
+      "os": "windows",
+      "kind": "adapter",
+      "parent": "win-base",
+      "directory": "${DYNBENCH_IMAGES}/layers/win-desktop",
+      "description": "win-base + guest server started hidden (no console window on the desktop), console QuickEdit off, clean Documents (recipe WinDesktopRecipe)"
+    },
+    "mac-base": {
+      "os": "macos",
+      "kind": "base",
+      "directory": "${DYNBENCH_IMAGES}/layers/mac-base",
+      "description": "macOS 15 Sequoia (x86) installed through Docker-OSX, setup assistant completed, Remote Login for key-based verifier SSH"
+    },
+    "mac-desktop": {
+      "os": "macos",
+      "kind": "adapter",
+      "parent": "mac-base",
+      "directory": "${DYNBENCH_IMAGES}/layers/mac-desktop",
+      "description": "mac-base + auto-login into the dynbench Aqua session, no sleep/screensaver (recipe MacDesktopRecipe)"
+    },
+    "linux-base": {
+      "os": "linux",
+      "kind": "base",
+      "directory": "${DYNBENCH_IMAGES}/layers/linux-base",
+      "description": "OSWorld official Ubuntu 22.04 desktop image (Ubuntu.qcow2 from the OSWorld HF release) with its guest server on :5000"
+    }
+  },
+  "environments": {
+    "windows": {
+      "os": "windows",
+      "runtime": "dockur-windows",
+      "default_layer": "win-desktop",
+      "resources": {
+        "cpus": 4,
+        "ram_gb": 6,
+        "disk_gb": 48
+      },
+      "boot_timeout": 900,
+      "options": {
+        "disk_size": "48G"
+      }
+    },
+    "macos": {
+      "backends": ["vm", "tart"],
+      "tart": {
+        "base_vm": "dynbench-macos-base",
+        "image": "ghcr.io/cirruslabs/macos-sequoia-base:latest",
+        "user": "admin",
+        "password": "admin",
+        "boot_timeout": 600
+      },
+      "os": "macos",
+      "runtime": "docker-osx",
+      "default_layer": "mac-desktop",
+      "resources": {
+        "cpus": 4,
+        "ram_gb": 8,
+        "disk_gb": 128
+      },
+      "boot_timeout": 1200,
+      "options": {
+        "shortname": "sequoia",
+        "cpu": "Haswell-noTSX",
+        "ssh_user": "dynbench",
+        "ssh_key": "${DYNBENCH_IMAGES}/keys/mac_guest_key"
+      }
+    },
+    "linux": {
+      "os": "linux",
+      "backends": ["vm", "container"],
+      "container": {
+        "image": "dynbench/osworld-linux-container:dev",
+        "recipe": "benchmarks/desktop-container/linux-osworld",
+        "boot_timeout": 300
+      },
+      "runtime": "osworld-qemu",
+      "default_layer": "linux-base",
+      "resources": {
+        "cpus": 4,
+        "ram_gb": 4,
+        "disk_gb": 50
+      },
+      "boot_timeout": 900,
+      "options": {
+        "disk_size": "50G"
+      }
+    }
+  },
+  "adapters": {
+    "waa": {
+      "kind": "waa",
+      "os": "windows",
+      "required_layer": "win-base",
+      "package_root": "/client",
+      "task_root": "${DYNBENCH_NATIVE}/WindowsAgentArena/src/win-arena-container/client/evaluation_examples_windows/examples",
+      "cache_dir": "${DYNBENCH_IMAGES}/cache/waa",
+      "bridge_runtime": "waa-client",
+      "tasks": [
+        "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json",
+        "file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS.json",
+        "settings/9504989a-0d6e-4017-aefb-d359f6c752aa-wos.json",
+        "settings/37e10fc4-b4c5-4b02-a65c-bfae8bc51d3f-wos.json",
+        "settings/a659b26e-4e31-40c1-adaf-34742b6c44ac-wos.json",
+        "settings/e8f68f22-1f6a-4cba-a97a-ac611bb4c67b-wos.json",
+        "file_explorer/7AB09EF1-331B-4A21-90C9-996ADE3B6E1A-WOS.json",
+        "file_explorer/5316686e-5688-4115-be24-052037df599f-WOS.json",
+        "file_explorer/b12b2d3a-7da1-4aeb-97cc-6026d3975210-WOS.json",
+        "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-2.json",
+        "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-3.json",
+        "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS.json",
+        "vlc/INF-0d95d28a-9587-433b-a805-1fbe5467d598-WOS.json",
+        "vlc/INF-d1ba14d0-fef8-4026-8418-5b581dc68ca0-WOS.json"
+      ],
+      "oracle": {
+        "notepad/366de66e-cbae-4d72-b042-26390db2b145-WOS.json": [
+          "<nul set /p=\"This is a draft.\" > C:\\Users\\Docker\\Documents\\draft.txt"
+        ],
+        "file_explorer/1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS.json": [
+          "move C:\\Users\\Docker\\Desktop\\MyFolder C:\\Users\\Docker\\Documents\\MyFolder"
+        ],
+        "settings/9504989a-0d6e-4017-aefb-d359f6c752aa-wos.json": [
+          "tzutil /s \"Pacific Standard Time\""
+        ],
+        "settings/37e10fc4-b4c5-4b02-a65c-bfae8bc51d3f-wos.json": [
+          "reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications /v ToastEnabled /t REG_DWORD /d 0 /f"
+        ],
+        "settings/a659b26e-4e31-40c1-adaf-34742b6c44ac-wos.json": [
+          "reg add \"HKCU\\Control Panel\\Desktop\" /v WallPaper /t REG_SZ /d \"\" /f"
+        ],
+        "settings/e8f68f22-1f6a-4cba-a97a-ac611bb4c67b-wos.json": [
+          "reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy /v 01 /t REG_DWORD /d 1 /f",
+          "reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy /v 2048 /t REG_DWORD /d 7 /f"
+        ],
+        "file_explorer/7AB09EF1-331B-4A21-90C9-996ADE3B6E1A-WOS.json": [
+          "powershell -NoProfile -Command \"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('C:\\Users\\Docker\\Desktop\\Projects - Shortcut.lnk'); $s.TargetPath='C:\\Users\\Docker\\Documents\\Projects'; $s.Save()\""
+        ],
+        "file_explorer/5316686e-5688-4115-be24-052037df599f-WOS.json": [
+          "reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced /v Hidden /t REG_DWORD /d 1 /f"
+        ],
+        "file_explorer/b12b2d3a-7da1-4aeb-97cc-6026d3975210-WOS.json": [
+          "rmdir C:\\Users\\Docker\\Downloads\\ToDoLists"
+        ],
+        "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-2.json": [
+          "echo 230 days> C:\\Users\\Docker\\Desktop\\numdays.txt"
+        ],
+        "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS-3.json": [
+          "echo 585 days> C:\\Users\\Docker\\Desktop\\numdays.txt"
+        ],
+        "windows_calc/28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS.json": [
+          "echo 43 years, 9 months, 3 weeks, 4 days> C:\\Users\\Docker\\Desktop\\Differences.txt"
+        ],
+        "vlc/INF-0d95d28a-9587-433b-a805-1fbe5467d598-WOS.json": {
+          "final_action": "fail"
+        },
+        "vlc/INF-d1ba14d0-fef8-4026-8418-5b581dc68ca0-WOS.json": {
+          "final_action": "fail"
+        }
+      },
+      "options": {
+        "reset": {
+          "settings/9504989a-0d6e-4017-aefb-d359f6c752aa-wos.json": [
+            "tzutil /s \"China Standard Time\""
+          ]
+        }
+      }
+    },
+    "osworld": {
+      "kind": "osworld",
+      "os": "linux",
+      "required_layer": "linux-base",
+      "package_root": "${DYNBENCH_NATIVE}/OSWorld",
+      "bridge_command": [
+        "${DYNBENCH_NATIVE}/OSWorld/.venv/bin/python"
+      ],
+      "task_root": "${DYNBENCH_NATIVE}/OSWorld/evaluation_examples/examples",
+      "cache_dir": "${DYNBENCH_IMAGES}/cache/osworld",
+      "tasks": [
+        "os/e0df059f-28a6-4169-924f-b9623e7184cc.json",
+        "os/28cc3b7e-b194-4bc9-8353-d04c0f4d56d2.json",
+        "os/bedcedc4-4d72-425e-ad62-21960b11fe0d.json",
+        "os/a4d98375-215b-4a4d-aee9-3d4370fccc41.json",
+        "os/f9be0997-4b7c-45c5-b05c-4612b44a6118.json",
+        "os/ec4e3f68-9ea4-4c18-a5c9-69f89d1178b3.json",
+        "os/3ce045a0-877b-42aa-8d2c-b4a863336ab8.json",
+        "os/b6781586-6346-41cd-935a-a6b1487918fc.json",
+        "os/b3d4a89c-53f2-4d6b-8b6a-541fb5d205fa.json",
+        "os/fe41f596-a71b-4c2f-9b2f-9dcd40b568c3.json"
+      ],
+      "oracle": {
+        "os/e0df059f-28a6-4169-924f-b9623e7184cc.json": [
+          "mv ~/Desktop/todo_list_Jan_1 ~/Desktop/todo_list_Jan_2"
+        ],
+        "os/28cc3b7e-b194-4bc9-8353-d04c0f4d56d2.json": [
+          "pactl set-sink-volume @DEFAULT_SINK@ 100%"
+        ],
+        "os/bedcedc4-4d72-425e-ad62-21960b11fe0d.json": [
+          "gsettings set org.gnome.desktop.session idle-delay 0"
+        ],
+        "os/a4d98375-215b-4a4d-aee9-3d4370fccc41.json": [
+          "gsettings set org.gnome.desktop.screensaver lock-enabled true"
+        ],
+        "os/f9be0997-4b7c-45c5-b05c-4612b44a6118.json": [
+          "gsettings set org.gnome.desktop.notifications show-banners false"
+        ],
+        "os/ec4e3f68-9ea4-4c18-a5c9-69f89d1178b3.json": [
+          "export DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/1000/bus'; gsettings set org.gnome.shell favorite-apps \"['thunderbird.desktop', 'google-chrome.desktop']\""
+        ],
+        "os/3ce045a0-877b-42aa-8d2c-b4a863336ab8.json": [
+          "gsettings set org.gnome.desktop.interface text-scaling-factor 1.25"
+        ],
+        "os/b6781586-6346-41cd-935a-a6b1487918fc.json": [
+          "echo password | sudo -S timedatectl set-timezone UTC"
+        ],
+        "os/b3d4a89c-53f2-4d6b-8b6a-541fb5d205fa.json": {
+          "final_action": "fail"
+        },
+        "os/fe41f596-a71b-4c2f-9b2f-9dcd40b568c3.json": {
+          "final_action": "fail"
+        }
+      }
+    },
+    "macos-ported": {
+      "kind": "ported",
+      "os": "macos",
+      "required_layer": "mac-base",
+      "task_root": "benchmarks/desktop-ported/macos",
+      "tasks": [
+        "textedit-draft.json",
+        "finder-new-folder.json",
+        "finder-move-folder.json",
+        "finder-rename-folder.json",
+        "finder-show-hidden.json",
+        "dock-autohide.json",
+        "appearance-dark.json",
+        "python4-default.json"
+      ],
+      "oracle": {
+        "textedit-draft.json": [
+          "printf 'This is a draft.' > ~/Documents/draft.txt"
+        ],
+        "finder-new-folder.json": [
+          "mkdir ~/Documents/Archive"
+        ],
+        "finder-move-folder.json": [
+          "mv ~/Desktop/MyFolder ~/Documents/MyFolder"
+        ],
+        "finder-rename-folder.json": [
+          "mv ~/Documents/Drafts ~/Documents/Final"
+        ],
+        "finder-show-hidden.json": [
+          "defaults write com.apple.finder AppleShowAllFiles -bool true"
+        ],
+        "dock-autohide.json": [
+          "defaults write com.apple.dock autohide -bool true"
+        ],
+        "appearance-dark.json": [
+          "defaults write -g AppleInterfaceStyle Dark"
+        ],
+        "python4-default.json": {
+          "final_action": "fail"
+        }
+      }
+    },
+    "oracle_note": "oracle commands are harness-authored positive grader controls run over the verifier channel; they are never shown to models and never counted as model results. {\"final_action\": \"fail\"} solves an infeasible task by ending the episode with FAIL, which the official OSWorld/WAA evaluators score 1 only for infeasible tasks"
+  }
+}

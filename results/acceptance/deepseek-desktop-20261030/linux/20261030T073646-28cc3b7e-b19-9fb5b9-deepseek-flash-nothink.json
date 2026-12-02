@@ -1,0 +1,363 @@
+{
+  "action_channel": "QMP keyboard + absolute tablet (hypervisor level)",
+  "adapter": {
+    "benchmark": "osworld",
+    "bridge_command": [
+      "${DYNBENCH_NATIVE}/OSWorld/.venv/bin/python"
+    ],
+    "flavor": "osworld",
+    "os": "linux",
+    "package_root": "${DYNBENCH_NATIVE}/OSWorld",
+    "required_layer": "linux-base",
+    "task_root": "${DYNBENCH_NATIVE}/OSWorld/evaluation_examples/examples"
+  },
+  "agent_loop": {
+    "history_fields": [
+      "action",
+      "thought",
+      "screen_changed"
+    ],
+    "history_items": 10,
+    "max_steps": 15,
+    "settle": "min settle_s, then until two identical screenshots or stable_timeout_s",
+    "settle_s": 1.5,
+    "stable_timeout_s": 8.0,
+    "version": 3
+  },
+  "agent_steps": 7,
+  "benchmark": "osworld",
+  "environment": {
+    "boot_to_ready_s": 15.4,
+    "class": "LinuxVM",
+    "container_id": "40972f5cd35a9fa3add696facdc7e616345a754b0a871f9a2188b5e08c5fa3c6",
+    "desktop_ready_check": null,
+    "docker": {
+      "arch": "amd64",
+      "context": "default",
+      "kernel": "7.0.0-38-generic",
+      "os": "linux",
+      "version": "29.1.3"
+    },
+    "environment": "linux",
+    "guest_channel": {
+      "endpoint": "http://127.0.0.1:55987",
+      "kind": "http-guest-server"
+    },
+    "guest_probe": "Linux 6.5.0-15-generic\nPRETTY_NAME=\"Ubuntu 22.04.3 LTS\"\nNAME=\"Ubuntu\"",
+    "layers": [
+      {
+        "bytes": 24460197888,
+        "hash_verified": false,
+        "kind": "base",
+        "name": "linux-base",
+        "sha256": "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313"
+      }
+    ],
+    "network": {
+      "name": "dynbench-egress",
+      "policy": "guest has no direct Internet egress (host DOCKER-USER DROP for the bridge subnet except the allowlist proxy on its gateway, which the guest is not configured to use); model API calls are made by the host harness only",
+      "published": {
+        "guest": "127.0.0.1:55987",
+        "viewer": "127.0.0.1:44785"
+      }
+    },
+    "os": "linux",
+    "qemu_extra": [
+      "-qmp unix:/dynbench/qmp.sock,server=on,wait=off"
+    ],
+    "resources": {
+      "cpus": 4,
+      "ram_gb": 4
+    },
+    "runtime_image": "happysixd/osworld-docker@sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+    "runtime_image_id": "sha256:0e6497a9295647cf05bf2b2af522fdd79bdeba2737595259cab310a3bcf6baa9",
+    "started_at": "2026-10-30T07:41:47.563771+00:00",
+    "task_overlay": {
+      "backing": "/layers/linux-base/disk.qcow2",
+      "chain": [
+        "linux-base"
+      ],
+      "virtual_size": 53687091200
+    },
+    "verifier_channel_ready_s": 15.4
+  },
+  "final_action": "done",
+  "generated_at": "2026-10-30T07:41:47.563753+00:00",
+  "instruction_sha256": "41bdf37ea5ebf3b61d7e1724376bb4b46d8d612aa2b5b8da242de6315da3745f",
+  "mode": "agent",
+  "model": {
+    "extra_body_keys": [
+      "thinking"
+    ],
+    "max_tokens": 3000,
+    "model_config_fingerprint": "07f0e4f8b1c077a0b3480e3348adc0140b493ab3a982c59cb28cb742263ed6fc",
+    "model_config_id": "deepseek-flash-nothink",
+    "requested_model": "deepseek-flash",
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "observation": "QMP screenshot only (no accessibility tree, no guest shell)",
+  "passed": true,
+  "reference_in_model_input": false,
+  "returned_models": [
+    "deepseek-flash"
+  ],
+  "run_id": "20261030T073646-28cc3b7e-b19-9fb5b9-deepseek-flash-nothink",
+  "schema": "dynbench-desktop-episode/v3",
+  "setup": {
+    "config_steps": 2,
+    "duration_s": 7.48,
+    "ok": true,
+    "phase": "setup"
+  },
+  "steps": [
+    {
+      "action_kind": "click",
+      "action_sha256": "afcfa4ffa9ca30efeec382b47f2bf775012ae532454ed7b4e022fa0179940363",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 1.36,
+      "prompt_sha256": "d46a043cac5035f24c4804299224408759faf352eafd5ac16ada30c58840ac91",
+      "response_sha256": "78949cd28c42754dac2af5e4f53db3d2bb4cbe12fb9ed6e52ad0afd818a29400",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "a1284de23a4fb23317c364f4e228811439d07d008ad33ac33bb600dda0655ce9",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 0,
+      "usage": {
+        "completion_tokens": 31,
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 753,
+        "prompt_tokens": 881,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 912
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "96f999c2a50106fcafa8ec692ad5e1c59bbe13523c6fbbf662c57efcb49955e2",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 1.43,
+      "prompt_sha256": "7d646b9949852e3e22f711a18d5eebee894557cf52b7b590dae9e5cb8b91e812",
+      "response_sha256": "dfc775dc0f1babe8ec21cf1331ce54c6540f510b1a831e03a761fb004ab42d7b",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "4b72765a27da56472880772b1c9038780e4d051ed24ff22b4b3a32ff65a4f9ac",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 1,
+      "usage": {
+        "completion_tokens": 37,
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 799,
+        "prompt_tokens": 927,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 964
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "fdc78183979bfc776a1726612e661522d4dbc30dce0457a658ce3e089ce3efa4",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 1.65,
+      "prompt_sha256": "ec3c168e9a5db57737ca1a6b41e89c4fb8db27153f5d3a44cde2d28b57d14260",
+      "response_sha256": "dbf9a4ef52a5cbf6f0729338976aed4c2c0bee077098e93f552c0d2a63a16f7e",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "248b487cba67c7fe410d9f68eee791c1100b58d1b42aa3ebf8f16a1761403200",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 2,
+      "usage": {
+        "completion_tokens": 47,
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 843,
+        "prompt_tokens": 971,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 1018
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "421f512a0d3605f5465410ff72b830c0520f33ec281ebfa8bb5b4caa6687c0ef",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 1.51,
+      "prompt_sha256": "47f10aac0dd565983340b7b75efaaf9f53df71e6c5e9a277a8b5419269a91540",
+      "response_sha256": "a23adf03acb00b6ae92a801f3f109f8850113a1d20b576e80d71b57fe1b153f5",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "3450897e63b42cf02c81246a3bc3bc4ee3e9d403227f1a07029a1af8d8335c17",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 3,
+      "usage": {
+        "completion_tokens": 38,
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 769,
+        "prompt_tokens": 1025,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "total_tokens": 1063
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "5e686f9bdc11a2c7eed41817c89ccdccbdc082e52c26ee7275b5e21c8addfef2",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 1.37,
+      "prompt_sha256": "1cdeebf2e34cf343b478b8a5927bcd11c52597367896c7886467a5c4837d76c7",
+      "response_sha256": "65d8b4ec99b1daee302142cf077507fa0c1e29f747f02777aa3898da29f4f32e",
+      "returned_model": "deepseek-flash",
+      "screen_changed": true,
+      "screenshot_sha256": "dbf613e9131090730387e4610d25453a484c01f6ff2c0209e0e4cedab9d6e811",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 4,
+      "usage": {
+        "completion_tokens": 38,
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 814,
+        "prompt_tokens": 1070,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "total_tokens": 1108
+      }
+    },
+    {
+      "action_kind": "click",
+      "action_sha256": "5e686f9bdc11a2c7eed41817c89ccdccbdc082e52c26ee7275b5e21c8addfef2",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 1.3,
+      "prompt_sha256": "ddd0c53b2b43f11e2748a40844441347ebb0369ce8b9b3018f3407df25aa605e",
+      "response_sha256": "c206da335011c6c32e220e788a76e6b79790ce8ba69b783051706f1237d41743",
+      "returned_model": "deepseek-flash",
+      "screen_changed": false,
+      "screenshot_sha256": "7a4d515df291cfaf2c5b3e7c8164e596465b3fb4f6f3e61374c2d0fbd6b51cfc",
+      "settle_extra_s": 1.0,
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 5,
+      "usage": {
+        "completion_tokens": 42,
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 859,
+        "prompt_tokens": 1115,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "total_tokens": 1157
+      }
+    },
+    {
+      "action_kind": "done",
+      "action_sha256": "051eca59e25f0ba5b2fe2519aeb534550736cb42023f592e33607439d7ee5ad0",
+      "finish_reason": "stop",
+      "guest_screen": [
+        1920,
+        1080
+      ],
+      "http_status": 200,
+      "latency_s": 1.33,
+      "prompt_sha256": "112a06a695ac8f1695290f8c710ff42dfb6eceac51a231b7d4fbd8ea19db16e0",
+      "response_sha256": "8113693f4b8e5cb6a431c54ebd4a1f91877e098f1b7a1e928ad47a276c2533b3",
+      "returned_model": "deepseek-flash",
+      "screenshot_sha256": "7a4d515df291cfaf2c5b3e7c8164e596465b3fb4f6f3e61374c2d0fbd6b51cfc",
+      "shown_screen": [
+        1280,
+        720
+      ],
+      "step": 6,
+      "usage": {
+        "completion_tokens": 31,
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 780,
+        "prompt_tokens": 1164,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 1195
+      }
+    }
+  ],
+  "task_id": "28cc3b7e-b194-4bc9-8353-d04c0f4d56d2",
+  "task_sha256": "980791aae412b9c7a3d8ce9858d1ac5b5f385ff2f15261ae0ee2c0dc9ec39da0",
+  "task_source": "os/28cc3b7e-b194-4bc9-8353-d04c0f4d56d2.json",
+  "teardown": {
+    "container_removed": true,
+    "run_dir_removed": true
+  },
+  "token_usage": {
+    "completion_tokens": 264,
+    "prompt_tokens": 7153,
+    "reasoning_tokens": 0
+  },
+  "truncated_steps": 0,
+  "verifier": {
+    "detail": {
+      "conj": null,
+      "duration_s": 6.44,
+      "funcs": "exact_match"
+    },
+    "error": null,
+    "implementation": "osworld official evaluator (osworld getters+metrics via bridge)",
+    "passed": true,
+    "score": 1.0
+  },
+  "wall_s": 58.9
+}

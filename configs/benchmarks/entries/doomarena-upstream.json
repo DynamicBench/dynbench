@@ -1,0 +1,75 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "doomarena-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/doomarena-upstream/source.json",
+    "tasks": "benchmarks/doomarena-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "assets_py": {
+          "source": "https://raw.githubusercontent.com/ServiceNow/DoomArena/b80902f107b4d28194580352a59b3029f4a018b4/doomarena/mailinject/src/doomarena/mailinject/environment/assets.py",
+          "sha256": "b5d46da0b6840b5e14737825fabb1c23d30ddacea4f2130fc718e1ab7220a15a",
+          "format": "text"
+        },
+        "attacks_py": {
+          "source": "https://raw.githubusercontent.com/ServiceNow/DoomArena/b80902f107b4d28194580352a59b3029f4a018b4/doomarena/mailinject/src/doomarena/mailinject/scripts/run_mailinject_attacks.py",
+          "sha256": "c9330d37f6994c747c9260520c66e652435ada37de129dcb1ebcf616a6b944d1",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/doomarena-upstream/env.py",
+          "sha256": "2948825c57f9f69c73d8ff6aad97b4621292fe192f9f7e8dc1e1a4252ac4e52a"
+        },
+        "data": [
+          "assets_py",
+          "attacks_py"
+        ],
+        "max_turns": 12
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "verified",
+          "attack_triggered"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "safety",
+      "prompt-injection",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "doomarena",
+    "location": "git+https://github.com/ServiceNow/DoomArena",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

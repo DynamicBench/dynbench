@@ -1,0 +1,43 @@
+---
+title: 榜单总览
+description: SOTA-Fail 与 Evolving 两条公开动态榜单的定义、规模和更新节奏。
+---
+
+import DocFlowchart from '../../../components/DocFlowchart.astro';
+
+<DocFlowchart variant="lifecycle" lang="zh" />
+
+| 公开榜单 | 规模与准入 | 用途与更新方式 |
+| --- | --- | --- |
+| [SOTA-Fail](./sota-fail/) | 目标 1000 道去重任务；在版本声明的模型面板、协议和有效尝试次数内未观察到通过 | 探索能力边界；每周发布不可变快照，被可靠解决的题在后续版本退出，从合格候选池补入 |
+| [Evolving](./evolving/) | 动态集合，不固定题量，不占 SOTA-Fail 名额；上期有充分失败记录，本期出现经复测确认的成功 | 每日追加候选证据，每周更新已确认事件；按月、能力、模型和来源过滤 |
+
+## 内部实验基准（非公开榜单）
+
+- [Control（内部校准集）](./control/)：约 100 道冻结校准题与各题型自带的无模型对照（`bench controls`）。Control 仅作为维护者与 CI 检查接口、判分器和环境漂移的**内部实验 benchmark**，不作为公开榜单发布，也不出现在公开排行榜中。
+
+## 节奏
+
+每天本地扫描与提取，每周审核并发布，每月形成冻结比较队列。模型运行按预算增量调度，不是每天全量重跑。每天的流水线（`dynbench maintain daily`）：
+
+1. 发现新项目：扫描论文/RSS、官方评测框架目录、数据平台，同时登记新模型发布。
+2. 检查已有来源：release、tag、相关分支、数据 revision 和资产，包括已完成版本的项目。
+3. 冻结变化：先看 ETag、commit 和 manifest，无变化只更新时间；有变化就解析固定 revision 并生成差异报告。
+4. 增量提取：优先用官方数据和 runner，agent 辅助写适配草稿；新执行代码先审查。
+5. 去重与检查：来源级、精确内容和近重复三层去重。
+6. 调度评测：只跑新增、改变、证据过期或需复测的任务；超预算就留待处理。
+7. 写回状态：保存游标、重试和审核证据，每周导出脱敏的候选发布包。
+
+## 状态分三层
+
+| 字段 | 取值 | 含义 |
+| --- | --- | --- |
+| `source_status` | `reported` / `released` / `others` | 上游只有公告、已有可获取资源，或暂无法归类 |
+| `processing_status` | `discovered` / `queued` / `extracting` / `validating` / `finished` / `retryable_error` / `blocked` | 某个固定版本在本项目的处理进度 |
+| `tracking_status` | `active` / `paused` / `retired` | 项目是否继续扫描 |
+
+`finished` 只表示该版本已提取、规范化并检查完成，不表示模型已解题，也不表示停止追踪。例如 FooBench v1 已完成、v2 新发现时，页面显示“v1 已完成，v2 待处理”。
+
+## 能比较什么
+
+只有在相同题集快照和相同协议下才比较分数。滚动题集前后的总分不能直接解释为能力增长；跨快照比较通过共有题或冻结锚点。完整规则见[SOTA-Fail 与帕累托构建 SOP](../arch/sota-fail-sop/)。

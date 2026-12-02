@@ -1,0 +1,24 @@
+{
+  "agent_steps": 0,
+  "instruction_sha256": "2206dbb1f3392761f7ee63dba35bc6525dd92c3afe4f9288f4995d080186e6cc",
+  "mode": "negative_control",
+  "passed": false,
+  "schema": "dynbench-waa-episode/v1",
+  "screen_size": {
+    "height": 800,
+    "width": 1280
+  },
+  "steps": [],
+  "task_id": "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+  "task_sha256": "606eadc4c24b4c14c4d0b377f73763f5998872db43217d531e36d2c95f18425d",
+  "verifier": {
+    "duration_s": 0.51,
+    "funcs": [
+      "exact_match",
+      "compare_text_file"
+    ],
+    "implementation": "WAA DesktopEnv.evaluate (official task evaluator)",
+    "score": 0
+  },
+  "vm_platform": "Windows"
+}

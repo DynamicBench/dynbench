@@ -1,0 +1,16 @@
+# Upstream desktop_env/server/osworld_server.service with the README's DISPLAY=:0 and DBUS changes.
+[Unit]
+Description=osworld service
+After=osworld-session.service
+[Service]
+Type=simple
+ExecStart=/usr/bin/python /home/user/server/main.py
+User=user
+WorkingDirectory=/home/user
+Environment="DISPLAY=:0"
+Environment="DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+Environment="XDG_RUNTIME_DIR=/run/user/1000"
+Restart=on-failure
+RestartSec=5s
+[Install]
+WantedBy=multi-user.target

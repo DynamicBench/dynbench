@@ -1,0 +1,1 @@
+{"task_id": "bright:probe-0", "payload": {"row": 0, "question_sha256": "1364fe667e61fc08a151938a05ca05e0fc30026945b94139554db6dae297f539"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "gold_answer"}}}}

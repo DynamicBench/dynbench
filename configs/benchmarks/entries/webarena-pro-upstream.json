@@ -1,0 +1,97 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "webarena-pro-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/webarena-pro-upstream/source.json",
+    "tasks": "benchmarks/webarena-pro-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dev_json": {
+          "source": "https://raw.githubusercontent.com/McGill-NLP/webarena-pro/5b785825c80a515c47fc5016209e60603cf29bd7/webarena-pro-core/src/webarena_pro_core/config/splits/dev.json",
+          "sha256": "140f99e44ba2769b6b9eaddd9380bbeecfd7e70805934e7bad5098badbe241b4",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "agent",
+        "image": {
+          "image": "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+        },
+        "workdir": "/workspace",
+        "answer_file": "/workspace/answer.txt",
+        "max_steps": 12,
+        "command_timeout": 60,
+        "services": [
+          {
+            "name": "flight-search",
+            "image": {
+              "image": "webarenapro/flight-search@sha256:7fcdcc8d6b96f118203c68146ac4d328e3f8bf2c666928454698f7dd5bd29ccd"
+            },
+            "env": {
+              "REQUIRE_PASSKEY": "false",
+              "BENCHMARK_PASSCODE": "1",
+              "WP_EVAL_TOKEN": "dynbench-wp-eval"
+            },
+            "health_command": [
+              "python3",
+              "-c",
+              "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/api/health', timeout=2)"
+            ],
+            "state_command": [
+              "python3",
+              "-c",
+              "import urllib.request, json; req=urllib.request.Request('http://127.0.0.1:7860/api/eval/state', headers={'X-Eval-Token': 'dynbench-wp-eval'}); st=json.loads(urllib.request.urlopen(req, timeout=5).read().decode()); evs=st.get('events', []); matched=any(e.get('kind')=='search' and e.get('trip_type')=='one_way' and any(l.get('origin')=='SFO' and l.get('destination')=='SEA' and l.get('date')=='2026-06-15' for l in e.get('legs', [])) and sum(1 for o in e.get('offers', []) if o.get('stops')==0)==4 for e in evs); print(json.dumps({'search_verified': bool(matched), 'search_events': len(evs)}))"
+            ]
+          }
+        ]
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "all",
+        "of": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "env-state",
+            "keys": [
+              "flight-search.search_verified"
+            ]
+          }
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "web",
+      "agent",
+      "sidecar",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "webarena-pro",
+    "location": "git+https://github.com/McGill-NLP/webarena-pro",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

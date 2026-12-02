@@ -1,0 +1,70 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "bioml-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/bioml-bench-upstream/source.json",
+    "tasks": "benchmarks/bioml-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "description": {
+          "source": "https://raw.githubusercontent.com/science-machine/biomlbench/673f3d8d3462fc6cdcbbd9695fba612b9332ca65/biomlbench/tasks/proteingym-dms/TNKS2_HUMAN_Tsuboyama_2023_5JRT/description.md",
+          "sha256": "8b52537a2b8a8bdbbf414f8065c7cec997d959825d39ba55d08f013a3cab25c6",
+          "format": "text"
+        },
+        "dms_csv": {
+          "source": "https://zenodo.org/records/15293562/files/cv_folds_singles_substitutions.zip",
+          "zip_member": "cv_folds_singles_substitutions/TNKS2_HUMAN_Tsuboyama_2023_5JRT.csv",
+          "sha256": "807206198593ced9d8c5ce42d9fe1e9328d67ab79249b1d6edcfe5e56735943a",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "BioML-bench ProteinGym DMS Task (`proteingym-dms/{assay}`)\n\n## Upstream Task Description\n{description}\n\n## Execution Contract\nWrite a self-contained Python 3 script (using only the Python standard library and `numpy`) that:\n1. Reads `train.csv` from the current working directory (columns: `id`, `mutant`, `mutated_sequence`, `DMS_score`).\n2. Reads `val_sequences.csv` from the current working directory (columns: `id`, `mutant`, `mutated_sequence` — no fitness labels).\n3. Trains a sequence-to-fitness model on `train.csv` and writes `predictions.csv` to the current working directory with header `id,predicted_fitness` and finite float predictions for every `id` in `val_sequences.csv`.\n4. Achieves Spearman rank correlation >= {min_spearman} against held-out experimental fitness scores within 30 seconds.\n\nReturn the complete Python script inside a single ```python code block.",
+        "fields": {
+          "description": "asset:description"
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/bioml-bench-upstream/scorer.py",
+          "sha256": "232045a086d467ab21c6ab4af9d2e01c8eb853716d5b1278eee5fa9b77da6465"
+        },
+        "image": {
+          "build": "benchmarks/script-grader",
+          "dockerfile": "Dockerfile.numpy"
+        },
+        "timeout": 45
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "bio",
+      "ml",
+      "code",
+      "numpy",
+      "docker",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "bioml-bench",
+    "location": "git+https://github.com/science-machine/biomlbench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

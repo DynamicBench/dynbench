@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "facts-grounding-upstream",
+  "location": "hf://datasets/google/FACTS-grounding-public",
+  "revision": "11b6961370aa0ac73c91d58e35317e724b2ac765",
+  "license": "CC-BY-4.0",
+  "asset_file": "examples.csv",
+  "asset_sha256": "bbfe3c0c21f08a381ea8a4671b1a655d30bf724e2ed6e3d9ac2d9d23f71eec5b",
+  "tasks_count": 1,
+  "tasks_sha256": "2766d059ff485c19ec15f90434e3f0429ab62945def7f3643cdbcc7661733a42",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

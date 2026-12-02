@@ -1,0 +1,1 @@
+{"task_id": "mathvista:probe-0", "payload": {"row": 0, "question_sha256": "ac28968d22197f960315c14af47cd39a663694d5b622860f1dd970cae9a057bf"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

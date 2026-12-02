@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "frontierscience-upstream",
+  "location": "hf://datasets/openai/frontierscience",
+  "revision": "25ed67db7da8f4591484e764008ff585544f5a30",
+  "license": "Apache-2.0",
+  "asset_file": "olympiad/test.jsonl",
+  "asset_sha256": "450e7fceb53c8140283a752f0d62a3abc69a85e252d4dbbd5d9dfbfb762db4e4",
+  "tasks_count": 1,
+  "tasks_sha256": "21cdae45e0bde5eab6458075e30d79b46eabad06001a0ff7239678faf7f159e1",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

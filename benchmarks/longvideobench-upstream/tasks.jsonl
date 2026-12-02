@@ -1,0 +1,1 @@
+{"task_id": "longvideobench:3ZRVpYPFOl0_0", "payload": {"row": 439, "video_asset": "video_0", "question_sha256": "346ef1b834c6456c9e82cde2e90887393746928b56398b29d3d74648d08b4a6d"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "correct_choice", "index_to_letter": true}}}}

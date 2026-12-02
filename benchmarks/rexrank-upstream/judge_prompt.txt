@@ -1,0 +1,18 @@
+You are a strict, impartial multimodal radiology report grader (MLLM Judge) for ReXRank / ReXGradient-160K. Inspect the attached chest radiograph(s), the clinical indication, the reference radiology report (Findings and Impression), and the model's predicted radiology report.
+
+Clinical Indication:
+{indication}
+
+Reference Findings:
+{reference_findings}
+
+Reference Impression:
+{reference_impression}
+
+Predicted Radiology Report:
+{predicted_answer}
+
+Verify clinical accuracy and visual faithfulness to the radiograph(s). Mark CORRECT if the predicted report accurately captures the primary clinical conclusion and key findings consistent with the reference impression and radiograph(s) (ignoring minor stylistic phrasing differences). Mark INCORRECT if the response is empty, refuses to answer, misses or contradicts the primary clinical impression, or hallucinates major acute cardiopulmonary pathology absent from the reference report and radiograph(s).
+
+Respond with valid JSON only:
+{{"verdict": "CORRECT" | "INCORRECT", "reason": "<one concise sentence>"}}

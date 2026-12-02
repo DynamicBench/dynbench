@@ -1,0 +1,1 @@
+{"task_id": "imo-proofbench:PB-Basic-001", "payload": {"row": 0, "question_sha256": "fbab67024d1e53fad86a03ffc0df9658f40fa6919faa9a27d71d834ae65a7958"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "Solution"}}, "grading_guidelines": {"from": {"asset": "dataset", "row": "payload.row", "column": "Grading guidelines"}}}}

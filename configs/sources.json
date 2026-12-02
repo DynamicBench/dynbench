@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "description": "Upstreams tracked by dynbench maintain daily that are not catalog benchmarks. Catalog benchmarks keep their upstream in configs/benchmarks/entries/<id>.json; both are read.",
+  "sources": []
+}

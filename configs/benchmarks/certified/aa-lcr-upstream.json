@@ -1,0 +1,78 @@
+{
+  "benchmark_id": "aa-lcr-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/aa-lcr-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 79,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 6,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/ArtificialAnalysis/AA-LCR",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "fdf225002d1e7fb6bf2fff95c81f7b6277cff894aa512295d44ce9bf3dbe4951",
+    "source": "51d1b01d1e0e030e08df7e5fe8f62b0fc67731fc1f008b0df4ca3718cda3b44c",
+    "tasks": "bea1e1e8caf2c32f8b9670064f77a25c575ac290ceb62d3878eeac2d8ea65dc8"
+  },
+  "run": {
+    "certified_at": "2026-11-30T16:22:28Z",
+    "controls_limit": null,
+    "judge": "vps-muse-web-muse-spark",
+    "limit": 2,
+    "models": [
+      "auto-gpt-6.1-terra"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

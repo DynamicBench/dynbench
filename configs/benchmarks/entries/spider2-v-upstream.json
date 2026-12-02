@@ -1,0 +1,99 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "spider2-v-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/spider2-v-upstream/source.json",
+    "tasks": "benchmarks/spider2-v-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "task_json": {
+          "source": "https://raw.githubusercontent.com/xlang-ai/Spider2-V/c2a3a6c2f5d7604464f162c6550b60db3eee04e8/evaluation_examples/examples/jupyter/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc.json",
+          "sha256": "54d793de1537d2a7982fdfc1c881359fc38eea36467069a22d6d04999050443b",
+          "format": "json"
+        },
+        "summer_csv": {
+          "source": "https://raw.githubusercontent.com/xlang-ai/Spider2-V/c2a3a6c2f5d7604464f162c6550b60db3eee04e8/evaluation_examples/examples/jupyter/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc/Athletes_summer_games.csv",
+          "sha256": "bdf6eaa9959034666504a7284d949c03ad1bc4e9fc0f47028a8d084acb3f95fa",
+          "format": "text"
+        },
+        "winter_csv": {
+          "source": "https://raw.githubusercontent.com/xlang-ai/Spider2-V/c2a3a6c2f5d7604464f162c6550b60db3eee04e8/evaluation_examples/examples/jupyter/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc/Athletes_winter_games.csv",
+          "sha256": "8b1290e929e84ef23e0da773b87102f84bf328d2dc6c06d1776836f1306e1cf8",
+          "format": "text"
+        },
+        "all_games_csv": {
+          "source": "https://raw.githubusercontent.com/xlang-ai/Spider2-V/c2a3a6c2f5d7604464f162c6550b60db3eee04e8/evaluation_examples/examples/jupyter/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc/allGames.csv",
+          "sha256": "e6b7fb83be8d3ab9b41b0b8bd6e520b514c566f6bd96946251d1c440e0c46d99",
+          "format": "text"
+        },
+        "notebook": {
+          "source": "https://raw.githubusercontent.com/xlang-ai/Spider2-V/c2a3a6c2f5d7604464f162c6550b60db3eee04e8/evaluation_examples/examples/jupyter/cad93c85-d12d-4ba3-83d7-ba4e3ec3bfcc/notebook.ipynb",
+          "sha256": "e2dc04e4a25c4c5b4f4845feb29d527d4378182d3805e8c7ce0004ff048e8b09",
+          "format": "text"
+        }
+      },
+      "inputs": {
+        "template": "Spider2-V Data Engineering Task\n\nWorkspace files (`Athletes_summer_games.csv`, `Athletes_winter_games.csv`, `allGames.csv`, `notebook.ipynb`) are available via the workspace tools (`list_files`, `read_file`, `write_file`, `run_python`).\n\nTask: {question}\n\nInspect `allGames.csv` for the exact required CSV header and row order, compute the distinct `Games` counts from the two Olympics CSV datasets, and update `allGames.csv` in place.",
+        "fields": {
+          "question": {
+            "asset": "task_json",
+            "row": "payload.row",
+            "column": "instruction",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/spider2-v-upstream/env.py",
+          "sha256": "bd458c0f93852e7996f785f65151bd35a6180ec10e6a24fcc46ce655a7ebd814"
+        },
+        "data": [
+          "summer_csv",
+          "winter_csv",
+          "all_games_csv",
+          "notebook"
+        ],
+        "max_turns": 15
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "env-state",
+        "keys": [
+          "allGames_csv"
+        ]
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "data-engineering",
+      "agent",
+      "tools",
+      "docker",
+      "composed"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "spider2-v",
+    "location": "git+https://github.com/xlang-ai/Spider2-V",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

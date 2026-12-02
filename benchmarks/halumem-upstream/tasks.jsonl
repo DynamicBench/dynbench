@@ -1,0 +1,1 @@
+{"task_id": "halumem:probe-0", "payload": {"row": 0, "question_sha256": "a8261fa0bf8dbb3fe9f083c1290155985072bff8cb9b880c496fc0458f7f354d"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "sessions.0.questions.0.answer"}}}}

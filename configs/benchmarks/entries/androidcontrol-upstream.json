@@ -1,0 +1,83 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "androidcontrol-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/androidcontrol-upstream/source.json",
+    "tasks": "benchmarks/androidcontrol-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/smolagents/android-control@3631ac3bc10a54e0ce579fb9b0d690b29eda1bcc/data/test-00066-of-00067.parquet",
+          "sha256": "c6af6d5e26cc220c90a665d4d77e6d20d3cee52a8964e60c7ab81ce1a7e58623",
+          "row_groups": [
+            0
+          ]
+        }
+      },
+      "inputs": {
+        "template": "You are controlling an Android device.\nOverall goal: {goal}\nCurrent step instruction: {instruction}\n\nLocate the UI target to tap on the screenshot. Reply with normalized coordinates (x, y) in [0, 1] (or [0, 1000]) on the last line in the format:\nFINAL: (x, y)",
+        "fields": {
+          "goal": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "goal",
+            "sha256": "payload.goal_sha256"
+          },
+          "instruction": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": [
+              "step_instructions",
+              0
+            ],
+            "sha256": "payload.instruction_sha256"
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": [
+              "screenshots_b64",
+              0
+            ]
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "bbox",
+        "coord_scale": 1000
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "multimodal",
+      "composed",
+      "image",
+      "gui"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "androidcontrol",
+    "location": "hf://datasets/smolagents/android-control",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

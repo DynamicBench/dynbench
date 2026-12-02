@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Submission",
+  "type": "object",
+  "properties": {
+    "submission_id": {
+      "type": "string"
+    },
+    "snapshot_id": {
+      "type": "string"
+    },
+    "protocol_hash": {
+      "type": "string"
+    },
+    "bundle_sha256": {
+      "type": "string"
+    },
+    "model": {
+      "type": "object"
+    },
+    "verification_level": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "submission_id",
+    "snapshot_id",
+    "protocol_hash",
+    "bundle_sha256",
+    "model"
+  ],
+  "additionalProperties": true
+}

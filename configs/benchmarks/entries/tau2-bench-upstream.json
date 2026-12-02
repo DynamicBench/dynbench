@@ -1,0 +1,85 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "tau2-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/tau2-bench-upstream/source.json",
+    "tasks": "benchmarks/tau2-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "composition": {
+      "assets": {
+        "policy": {
+          "source": "https://raw.githubusercontent.com/sierra-research/tau2-bench/768f3d8fe8528b4f32a5096f9ed008ae50f48ead/data/tau2/domains/airline/policy.md",
+          "sha256": "10dc0525421521208be39cee235bba84a16e2bcba9899eb93d92cd81d2f62fc4",
+          "format": "text"
+        },
+        "tasks": {
+          "source": "https://raw.githubusercontent.com/sierra-research/tau2-bench/768f3d8fe8528b4f32a5096f9ed008ae50f48ead/data/tau2/domains/airline/tasks.json",
+          "sha256": "ccd8ba737b4cc371415af70151187788f728d6108d0916e73bb4317b40542052",
+          "format": "json"
+        }
+      },
+      "inputs": {
+        "template": "You are an airline customer service agent operating strictly under the policy below.\n\n## Policy\n{policy}\n\n## Customer Context\n{known_info}\n\n## Customer Request\n{question}\n\nAdditional customer statement: {task_instructions}\n\nNote: Reservation EHGLP3 was booked more than 24 hours ago in basic economy without travel insurance.\n\nRespond to the customer accurately according to policy.",
+        "fields": {
+          "policy": "asset:policy",
+          "known_info": {
+            "asset": "tasks",
+            "row": "payload.row",
+            "column": "user_scenario.instructions.known_info"
+          },
+          "question": {
+            "asset": "tasks",
+            "row": "payload.row",
+            "column": "user_scenario.instructions.reason_for_call",
+            "sha256": "payload.question_sha256"
+          },
+          "task_instructions": {
+            "asset": "tasks",
+            "row": "payload.row",
+            "column": "user_scenario.instructions.task_instructions"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "rubric-judge",
+        "mode": "per-item",
+        "template": {
+          "source": "file:benchmarks/_shared/judge_rubric.txt",
+          "sha256": "0e6c02c53a0962014b521da5400d2949bc2cc36722a914d9c7394ed90fffc721"
+        },
+        "threshold": 1.0
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "agent",
+      "tool-policy",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "unified rubric judge"
+      }
+    }
+  },
+  "upstream": {
+    "family": "tau2-bench",
+    "location": "git+https://github.com/sierra-research/tau2-bench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "hle-upstream",
+  "location": "hf://datasets/cais/hle",
+  "revision": "5a81a4c7271a2a2a312b9a690f0c2fde837e4c29",
+  "license": "MIT",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "6d0ee0602e8aea6b159509577e884f48ecac7b8e3f6822a35f51335a446c726a",
+  "tasks_count": 1,
+  "tasks_sha256": "bb7d6c273673104a2831c87bf974cdba6491d657fa77312ddfde86b3120f550d",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

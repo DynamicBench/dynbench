@@ -1,0 +1,25 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "arc-agi-2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/arc-agi-2-upstream/source.json",
+    "tasks": "benchmarks/arc-agi-2-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "composition": {
+      "inputs": {"template": "{question}"},
+      "interaction": {"type": "single"},
+      "answer": {"extract": "json-field", "field": "output"},
+      "grader": {"type": "grid"}
+    },
+    "tags": ["upstream", "reasoning", "text", "composed"]
+  },
+  "upstream": {
+    "family": "arc-agi-2",
+    "location": "git+https://github.com/arcprize/ARC-AGI-2",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

@@ -1,0 +1,61 @@
+---
+title: 让 agent 来扩展
+description: benchmark 接入、复测和提交都写成 agent 能照着做、CI 能检查的步骤。
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+DynBench 想让“接一个新 benchmark”变成一次普通的 PR：人或 coding agent 照着同一份说明做，CI 用同一套命令检查。说明写给 agent 看，所以每一步都有能直接运行的命令和明确的通过条件。
+
+## 扩展点
+
+| 想加什么 | 改哪里 | 怎么检查 |
+| --- | --- | --- |
+| 已有题型的新数据集 | `benchmarks/<id>/tasks.jsonl`、`source.json`，目录里加一条 | `bench validate`、`bench controls` |
+| 新的判分方式 | `src/dynbench/benchmarks/kinds/` 下一个 `TaskKind` 子类 | 单元测试（假模型、假 Docker）加 `controls` |
+| 新的 agent 或 harness | 自己的镜像，只遵守 `harness/v1` | `dynbench harness validate`、`pilot harness` |
+| 新模型 | 本地 TOML 配置，key 只放 `.env` | `dynbench doctor`、小规模 `bench run` |
+
+题型插件的接口见[添加 benchmark](../../arch/adding-benchmarks/)，harness 协议见 [Harness 与运行器](../../arch/harnesses/)。
+
+## agent 接入一个数据集的步骤
+
+<Steps>
+
+1. **固定来源。** 找到上游数据的 URL 和 revision，写进 `benchmarks/<id>/source.json`，记录许可证、文件 sha256 和选题规则。生成切片的脚本一起提交。
+
+2. **写任务文件。** 每行一个任务：`payload` 是模型能看到的全部内容，`reference` 是判分需要的全部内容，两者不能混。
+
+3. **登记。** 新建 `configs/benchmarks/entries/<id>.json`（`dynbench-benchmark/v1`）：`catalog` 部分写明 `task_kind`、`provenance`（`upstream`、`ported` 或 `authored-fixture`）和 tags，`upstream` 部分写上游位置和许可证，供每日跟踪。一个 benchmark 一个文件，多人或多个子代理同时接入互不冲突。
+
+4. **验收。** `dynbench bench certify <id>` 一次跑完：条目文件、catalog 加载、固定版本、对每道题做 validate（答案隔离）和 controls（判分器拒绝错误答案，有参考解时接受参考解）、上游跟踪、许可证。
+
+5. **小规模实测。** `dynbench bench certify <id> --config models.toml --models <便宜模型> --limit 2`，把 certify 输出放进 PR 描述。不提交 key、原始回答或完整本地配置。
+
+</Steps>
+
+文本、代码、看图选择题可以交给自动接入流水线：`dynbench intake register <位置>` 后 `dynbench intake run`，由便宜模型写声明式映射，转换和检查都由代码完成。完整步骤见[接入 SOP](../../arch/onboarding-sop/)和[自动接入流水线](../../arch/intake/)。
+
+这几步不需要维护者的机器或凭证，CI 会在 PR 上重跑第 4 步的离线部分。
+
+## 内置 Skill 与 Agent 指南
+
+仓库已经内置标准 Agent 操作手册（[Agent 自动化操作手册](../agents-guide/)）与可复用的接入 Skill（`.claude/skills/add-benchmark/SKILL.md`），完整封装了 [接入 SOP](../../arch/onboarding-sop/) 与 [全链路自维护 SOP](../../arch/lifecycle-sop/)，支持多个子代理按分支并行接入不同 benchmark 并自动产出 `bench certify` 验收记录。
+
+| 能力 / Skill | 做什么 |
+| --- | --- |
+| `add-benchmark`（已内置） | 封装接入 SOP：按需选择 `composed` / `intake` / 专用题型，完成切片、对照与 `bench certify` |
+| `dynbench serve`（MCP 服务） | 通过 stdio / HTTP 暴露 `search_benchmarks`、`scan_models`、`check_setup`、`start_run`、`screen` |
+| `dynbench bench queue` | 从 `tracker.json` 自动计算下一个可直接分发的就绪 benchmark 队列 |
+| `dynbench intake` | 发现并自动草拟声明式映射、完成转换校验并暂存待审 |
+
+每个 skill 和命令只调用仓库里统一的 `dynbench` 契约接口，CI 会独立重跑离线校验与泄漏检查。
+
+## PR 检查清单
+
+- 来源、revision、许可证和 sha256 写全；切片能用提交的脚本重新生成。
+- `dynbench bench certify <id>` 通过（`pass`，或每个 skip 都有说明的 `pass-with-skips`）；新题型带单元测试。
+- 只改自己 benchmark 的文件：`benchmarks/<id>/`、`configs/benchmarks/entries/<id>.json`、构建脚本。
+- 结果行只存哈希，失败的调用保留为行，不静默重试成通过。
+- 没有 key、本机路径、主机名或账户信息。
+- 新执行代码（grader、镜像、adapter）单独说明，等维护者审查。

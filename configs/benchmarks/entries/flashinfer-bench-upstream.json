@@ -1,0 +1,86 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "flashinfer-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/flashinfer-bench-upstream/source.json",
+    "tasks": "benchmarks/flashinfer-bench-upstream/tasks.jsonl",
+    "default_limit": 1,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/flashinfer-ai/flashinfer-trace@da915083d4c7c5e61aa3005e3d17ae488e0fc71c/definitions/rmsnorm/fused_add_rmsnorm_h2048.json",
+          "sha256": "e4c15c26a374cfb35e5f2cbe8eb0281812c53b17f2b046aa05f4d8802b42a53c"
+        }
+      },
+      "inputs": {
+        "template": "FlashInfer-Bench Operator: `{op_name}`\n\nDescription:\n{description}\n\nAxes:\n{axes_schema}\n\nInputs schema:\n{inputs_schema}\n\nOutputs schema:\n{outputs_schema}\n\nWrite an optimized GPU kernel (Triton or CUDA/PyTorch) exposing a top-level `def run(hidden_states, residual, weight):` function matching the specification and numerical outputs. Return your complete Python code in a single ```python code block.",
+        "fields": {
+          "op_name": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "name"
+          },
+          "description": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "description",
+            "sha256": "payload.question_sha256"
+          },
+          "axes_schema": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "axes"
+          },
+          "inputs_schema": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "inputs"
+          },
+          "outputs_schema": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "outputs"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "code",
+        "fence": "python"
+      },
+      "grader": {
+        "type": "kernel-opt",
+        "mode": "callable",
+        "entrypoint": "run",
+        "reference_entrypoint": "run",
+        "rtol": 0.01,
+        "atol": 0.01,
+        "target_speedup": 1.0,
+        "timeout": 90
+      }
+    },
+    "tags": [
+      "upstream",
+      "t0-probe",
+      "code",
+      "kernel-opt",
+      "docker",
+      "composed"
+    ],
+    "tasks_sha256": "261310250f5b11c860174cf12c19aa2b26762db53ad9c4ac81bfc18b8fb21619"
+  },
+  "upstream": {
+    "family": "flashinfer-bench",
+    "location": "hf://datasets/flashinfer-ai/flashinfer-trace",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

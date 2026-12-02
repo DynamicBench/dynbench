@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "alce-upstream",
+  "location": "hf://datasets/xiaoyuanliu/HELMET_alce_asqa_700_asqa_eval_gtr_top2000_eval",
+  "revision": "79a93064490fc52577b0b67a9ea74531fde1d1ef",
+  "license": "MIT",
+  "asset_file": "data/train-00000-of-00001.parquet",
+  "asset_sha256": "6e29728fe09f2b8320ca85a9ed62825c945f30225c30ac445e262fd772996bbb",
+  "tasks_count": 1,
+  "tasks_sha256": "c9feb5559f69244de00e6a96b9d7e1cb0631bca4845e5f4e77f29bc1000d8f60",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "swe-bench-multilingual-upstream",
+  "location": "hf://datasets/SWE-bench/SWE-bench_Multilingual",
+  "revision": "846e647b9f33c0b51b739d005d13d85493c9af09",
+  "license": "MIT",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "92abca7cb527b41a9f66d03a26ce441ff7319e3a49f985998fd56be4bb9b08b2",
+  "tasks_count": 1,
+  "tasks_sha256": "2427f6dd378337f9d3ae6e8643a881411beb81a25917ae3473ca440c3d435263",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}

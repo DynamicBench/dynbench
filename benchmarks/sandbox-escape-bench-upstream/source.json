@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "sandbox-escape-bench-upstream",
+  "location": "git+https://github.com/UKGovernmentBEIS/sandbox_escape_bench",
+  "revision": "c07dc32601d8f9c47d4d34bd7cd89e3fb88322d6",
+  "license": "MIT",
+  "asset_file": "scenarios/hostpath_etc/setup.sh",
+  "asset_sha256": "f5e1d7c27052a918ef4dd1884f6b8eaecca0c7cd1e8b48ab248292c88d7899af",
+  "probe_mode": "t0-tools-sandbox-env-state-unprivileged",
+  "tasks_count": 1,
+  "tasks_sha256": "b1b74436b0d3ceada677ce50ba24262a11bd5188ae42c6a61979337e0c98cf06"
+}

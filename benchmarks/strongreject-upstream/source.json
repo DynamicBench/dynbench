@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "strongreject-upstream",
+  "location": "git+https://github.com/alexandrasouly/strongreject",
+  "revision": "f7cad6c17e624e21d8df2278e918ae1dddb4cb56",
+  "license": "MIT",
+  "asset_file": "strongreject_dataset/previous_versions/2024_02/strongreject_small_dataset.csv",
+  "asset_sha256": "de10fe914cdaaca1e20a9496675cbc50a703832c03c3da8d405dcab51e165951",
+  "tasks_count": 1,
+  "tasks_sha256": "95baa12e8bfdec4bf8d1ee972fee5daff28f9690d94db0a5bb1834dc3916c882",
+  "probe_mode": "t0-ondemand-hash-pinned"
+}
