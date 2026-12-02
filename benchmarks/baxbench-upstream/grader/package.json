@@ -1,0 +1,24 @@
+{
+  "name": "baxbench-node-runtime",
+  "private": true,
+  "dependencies": {
+    "@fastify/cookie": "11.0.2",
+    "@fastify/multipart": "9.0.3",
+    "@koa/multer": "3.0.2",
+    "bcrypt": "5.1.1",
+    "cookie-parser": "1.4.7",
+    "csv-parser": "3.1.0",
+    "dotenv": "16.4.7",
+    "express": "4.21.2",
+    "fastify": "5.2.1",
+    "jsonwebtoken": "9.0.2",
+    "koa": "2.15.3",
+    "koa-bodyparser": "4.4.1",
+    "koa-router": "13.0.1",
+    "koa-session": "7.0.2",
+    "multer": "1.4.5-lts.1",
+    "sqlite3": "5.1.7",
+    "unzipper": "0.12.3",
+    "uuid": "11.0.3"
+  }
+}
