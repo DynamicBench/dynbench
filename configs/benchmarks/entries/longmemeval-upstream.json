@@ -1,0 +1,74 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "longmemeval-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/longmemeval-upstream/source.json",
+    "tasks": "data/benchmarks/longmemeval-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/longmemeval-upstream/fetch.py",
+      "sha256": "8566d3a9543cf7ad3eae99a1daf89b9468029d1952cb0d7c0373641a03fa1787"
+    },
+    "default_limit": 5,
+    "composition": {
+      "inputs": {
+        "template": "I will give you several history chats between you and a user. Please answer the question based on the relevant chat history. Answer the question step by step: first extract all the relevant information, and then reason over the information to get the answer.\n\n\nHistory Chats:\n\n{history}\n\nCurrent Date: {question_date}\nQuestion: {question}\nAnswer (step by step):"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/longmemeval-upstream/judge_prompt.txt",
+          "sha256": "cf418623dd7625f897d7550b0879fa9175aa8dcbbe3fef901dc9f354edc35939"
+        },
+        "fields": {
+          "eval_category": "reference.eval_category",
+          "question": "payload.question",
+          "target_label": "reference.target_label",
+          "target": "reference.expected_answer",
+          "judge_closing": "reference.judge_closing"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "YES"
+          ],
+          "fail": [
+            "NO"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "long-context",
+      "memory",
+      "text",
+      "composed"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "official LongMemEval per-category LLM evaluator (single-session, multi-session, temporal-reasoning, knowledge-update, single-session-preference, abstention)"
+      }
+    }
+  },
+  "upstream": {
+    "family": "longmemeval",
+    "location": "hf://datasets/xiaowu0162/longmemeval-cleaned",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}
