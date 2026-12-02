@@ -1,11 +1,29 @@
 {
-  "asset_file": "project/evmbench/audits/2023-07-pooltogether/findings/gold_audit.md",
-  "asset_sha256": "e5a6662c14faa2505db294f36f00394e5ffa8c19b070251fdcd8f1d198c534c2",
   "benchmark_id": "evmbench-upstream",
-  "license": "MIT",
   "location": "git+https://github.com/openai/preparedness",
-  "probe_mode": "t0-ondemand-hash-pinned",
   "revision": "b78dab1da774a6456b1ed9c48c9ff194ee3ff36d",
-  "tasks_count": 1,
-  "tasks_sha256": "d2a9358ac9881793a8190c18369ad9d33d7ebb8c463c81bc2b9f5e7e14adfd7c"
+  "license": "Apache-2.0",
+  "asset_file": "project/evmbench/splits/detect-tasks.txt",
+  "asset_sha256": "c1859ee4d8265d68a997b96227aed0cee19885a4bfb7b6bfd71909919e3971eb",
+  "eval_repo": "https://github.com/openai/preparedness",
+  "eval_revision": "b78dab1da774a6456b1ed9c48c9ff194ee3ff36d",
+  "eval_files": [
+    "project/evmbench/splits/detect-tasks.txt",
+    "project/evmbench/evmbench/nano/grade/detect.py",
+    "project/evmbench/evmbench/agents/instructions/DETECT.md",
+    "project/evmbench/evmbench/audit.py"
+  ],
+  "manifest": "benchmarks/evmbench-upstream/manifest.json",
+  "manifest_sha256": "66fa8ec20c32eb95b36aa7325d38fd92fe6eb532b8c7854bf9554c5c0ae2332c",
+  "selection": {
+    "rule": "All 40 official EVMbench detect-mode audits from project/evmbench/splits/detect-tasks.txt with all 117 active high-severity vulnerabilities defined in each audit's config.yaml and all 718 in-scope source files pinned by commit and SHA-256 across evmbench-org/<audit_id>; zero audits dropped. Graded with official per-vulnerability DetectGrader prompt via rubric-judge (threshold 1.0 for binary pass; continuous recall recorded in score).",
+    "upstream_tasks": 40,
+    "rows": 40,
+    "vulnerabilities": 117,
+    "scope_files": 718,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/evmbench-upstream/fetch.py",
+  "tasks_count": 40,
+  "tasks_sha256": "590e50470864254a6826289c563e7b40062a023f35c06f2841d832a5aa691111"
 }
