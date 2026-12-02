@@ -483,3 +483,11 @@ def codex_harness(image: str, *, command: Sequence[str] = ("codex", "exec", "--j
 
 def claude_code_harness(image: str, *, command: Sequence[str] = ("claude", "-p"), **kwargs) -> HarnessSpec:
     return HarnessSpec("claude-code/v1", image, tuple(command), result_mode=kwargs.pop("result_mode", "stdout-text"), **kwargs)
+
+
+def cursor_harness(image: str, *, command: Sequence[str] = ("cursor-agent", "-p", "--output-format", "json"), **kwargs) -> HarnessSpec:
+    return HarnessSpec("cursor/v1", image, tuple(command), result_mode=kwargs.pop("result_mode", "stdout-text"), **kwargs)
+
+
+def antigravity_harness(image: str, *, command: Sequence[str] = ("agy", "run", "--json"), **kwargs) -> HarnessSpec:
+    return HarnessSpec("antigravity/v1", image, tuple(command), result_mode=kwargs.pop("result_mode", "stdout-text"), **kwargs)

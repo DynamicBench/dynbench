@@ -1,0 +1,22 @@
+{
+  "schema": "dynbench-harness/v2",
+  "comment": "Change --agent to codex, claude-code, cursor, or antigravity for real runs.",
+  "harness_id": "stdio-v2-adapter/0.1",
+  "version": "0.1.0",
+  "command": ["python3", "examples/harnesses/stdio-v2/adapter.py", "--agent", "mock"],
+  "modalities": ["text"],
+  "actions": ["mcp", "browser"],
+  "max_turns": 20,
+  "timeout_seconds": 600,
+  "env_allowlist": [
+    "OPENAI_BASE_URL",
+    "OPENAI_API_KEY",
+    "OPENAI_MODEL",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_MODEL",
+    "DYNBENCH_MODEL_BASE_URL",
+    "DYNBENCH_MODEL_API_KEY",
+    "DYNBENCH_MODEL_NAME"
+  ]
+}

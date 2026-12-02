@@ -1,122 +1,149 @@
 ---
 name: add-benchmark
-description: Onboard one benchmark into DynBench (intake, hand-built kind, or re-pin) on its own branch, ending in a passing paid certify record and the merge gate. Use when asked to add, onboard, integrate or re-pin a benchmark, or when a worker is given a benchmark id/location and a budget.
+description: Onboard one benchmark into DynBench (intake, composed, hand-built kind, or re-pin) on its own branch, ending in a passing paid certify record and the merge gate. Use when asked to add, onboard, integrate or re-pin a benchmark, or when a worker is given a benchmark id/location and a budget.
 ---
 
 # Add a benchmark
 
-You are a worker onboarding **one** benchmark on **one** branch. The procedure is
-[docs/arch/onboarding_sop.md](../../../docs/arch/onboarding_sop.md); read it first, then
-[docs/arch/adding_benchmarks.md](../../../docs/arch/adding_benchmarks.md) and
-[docs/arch/intake.md](../../../docs/arch/intake.md). This skill is the checklist around it. Done means
-`bench certify` passes with a committed record and `scripts/ci/certify_changed.py` passes; not your opinion.
+You are a worker onboarding **one** benchmark on **one** branch. Read `docs/arch/onboarding_sop.md`
+first, then `docs/arch/adding_benchmarks.md`, `docs/arch/composable_tasks.md`, and
+`docs/arch/intake.md`. This skill is the checklist around those SOPs. Done means
+`dynbench bench certify` passes with a committed certify record and
+`scripts/ci/certify_changed.py` passes — not your opinion.
 
 ## Inputs (ask for any missing one before spending anything)
 
-A dispatcher usually hands you one brief from `dynbench bench queue --only ready` (location, final id, path, kind,
-judge, starting budget, base branch); the table below is what it fills in. A benchmark the queue lists under
-`kinds` waits for its shared kind: do not start it. Before anything paid, do the brief's `prechecks` yourself
-(license class, file sizes under the intake cap, and 3-5 upstream rows through `bench controls` offline: golds pass,
-hedged and wrong answers fail, every answer format or checker exists). If one fails, stop and report it: that is a
-useful result, not a failure of yours.
+A dispatcher usually hands you one brief from `dynbench bench queue --only ready` (location,
+final id, path, kind, judge, starting budget, base branch). A benchmark listed under `kinds`
+waits for its shared kind: do not start it. Before any paid call, run the brief's `prechecks`
+yourself (license class, file sizes, on-demand/pointer-only compliance, and 3–5 upstream rows
+through `bench controls` offline: golds pass, hedged and wrong answers fail, every checker
+exists). If a precheck genuinely blocks onboarding, stop and report it.
 
 | input | example |
 | --- | --- |
-| benchmark location | `hf://datasets/allenai/ai2_arc`, `git+https://github.com/o/r` |
-| final id | `arc-challenge-upstream` (`<name>-upstream` for upstream data) |
+| benchmark location | `hf://datasets/<org>/<repo>`, `git+https://github.com/<org>/<repo>` |
+| final id | `<name>-upstream` (`<name>-upstream` for upstream data) |
 | base branch | `dev` |
-| model config + cheap model | `.local/configs/models.local.toml`, `gemini-3.8-flash` |
-| judge model (judge kinds only) | `gemini-3.8-flash` |
-| budget | e.g. 10 intake agent calls, 20 judge calls, 4 smoke requests (2 rows + one retry) |
+| model config + cheap model | `.local/models.toml`, `<cheap_model>` |
+| judge model (judge kinds only) | `<judge_model>` |
+| budget | e.g. 10 intake agent calls, 20 judge calls, 4 smoke requests (2 rows + 1 retry) |
 
 ## Never
 
-- push, merge, approve reviews, run `intake integrate`, publish, or edit another benchmark's files;
-- edit shared files (`catalog.json`, `configs/sources.json`, `configs/inventory.json`,
-  `configs/benchmarks/tracker.json`, `configs/i18n/en.json`, shared kind code).
-  Only exception: registering a **new** kind (one line in `kinds/__init__.py`, one entry in
-  `configs/capabilities.json`). If anything else in shared code needs to change, stop and report it;
-- print a key, pass one on the command line, or copy `.env` into the branch;
-- go over budget. Before each paid command, count the requests it will send; if the total would pass the
-  budget, stop and report.
+- Push, merge, approve reviews, run `intake integrate`, publish releases, or edit another
+  benchmark's files.
+- Edit shared files (`configs/benchmarks/catalog.json`, `configs/sources.json`,
+  `configs/inventory.json`, `configs/benchmarks/tracker.json`, `configs/i18n/en.json`, shared
+  kind code). Only exception: registering a **new** kind (one line in
+  `src/dynbench/benchmarks/kinds/__init__.py` and one entry in `configs/capabilities.json`).
+- Commit raw benchmark datasets, large media archives, `.env`, `.local/`, or any secret value.
+  Never print a key or pass one on the command line.
+- Exceed the stated request budget. Count requests before every paid command; if the total
+  would exceed budget, stop and report.
 
 ## Steps
 
-1. **Branch.** `git worktree add .claude/worktrees/<id> -b onboard/<id> <base>` (or work in a checkout you
-   were given). In a worktree, do not `pip install`; run the CLI from the main checkout's venv against the
-   worktree's code, with the wave's scoped `.wave.env` (or main checkout's `.env` for standalone runs):
+1. **Branch or worktree (agent-agnostic).** Work on a dedicated branch `onboard/<id>` branched
+   from `<base>` (either a git worktree such as `git worktree add .local/worktrees/<id> -b onboard/<id> <base>`,
+   or an existing worker worktree provided by the dispatcher). In a worktree, do not `pip install`;
+   run the CLI from the main checkout's virtualenv against the worktree's source:
 
    ```bash
-   PYTHONPATH=src <main>/.venv/bin/python -m dynbench --env-file <wave-or-main-env> <command> ...
+   PYTHONPATH=src <main>/.venv/bin/python -m dynbench --env-file <env-file> <command> ...
    ```
 
-   The worktree's state dir is its own `.local/` (not committed).
-2. **Pick the path** (SOP §1): A intake, B hand-built, C re-pin, D composed (`docs/arch/composable_tasks.md` — preferred for multimodal, judge/rubric, web/MCP/agent, and hash-only non-commercial datasets).
-3. **Build it** (SOP §2A / §2B / §2C / Path D `docs/arch/composable_tasks.md`). Things the pilot workers got wrong:
-   - the intake agent is a hint: `needs_review` on rows with a question and a gold answer means try a
-     hand-written mapping (`--mapping`), not give up. When the inspection already shows the fields,
-     writing the mapping by hand first (`--until inspected`, then `--mapping`) is fine and costs no calls;
-   - slice size: take the whole split the kind grades correctly (pilots: 128 to 1150 tasks); `default_limit`
-     in the entry keeps runs small. Sample only if upstream is very large, and write the rule down;
-   - take the subset an existing kind grades correctly (SOP "Taking a subset"); write the rule and the
-     dropped count in `source.json`;
-   - rename the staged id to the final id and copy the staged files to `benchmarks/<id>/` and
-     `configs/benchmarks/entries/<id>.json` yourself (in the per-file entry format of the SOP); keep the
-     mapping or build script in the branch so the slice can be rebuilt;
-   - port an upstream scorer when one exists, pinned by commit and license;
-   - license undeclared or non-commercial: commit ids and hashes only;
-   - intake controls only check that the gold matches itself, so a staged `math` / `math-expr` slice can
-     keep golds no answer could match (prose, "x or y", equations, `\text{...}`, `$`/`\boxed` wrappers).
-     Read a sample of staged golds; drop or rebuild with a script if they are not plain expressions.
-4. **Offline certify** until it passes: `dynbench bench certify <id>`. Free; repeat as often as needed.
-5. **Paid certify, last** (after the files are final):
+   Keep temporary downloads and state inside the worktree's `.local/` (never committed).
+
+2. **Respect the T0-only & on-demand catalog rules.**
+   - Commit only lightweight metadata and hash manifests: `configs/benchmarks/entries/<id>.json`,
+     `benchmarks/<id>/source.json`, and `benchmarks/<id>/tasks.jsonl` (or an on-demand
+     `data_recipe` pointing to pinned immutable upstream revisions or
+     `DynamicBench/benchmark-slices`).
+   - Do **not** check raw upstream datasets or media blobs into git. Verify cold pull works via
+     `dynbench data pull --select <id>` (populated under gitignored `data/benchmarks/`).
+   - For non-commercial (`CC-BY-NC-*`) or `none-declared` / `other` licenses, commit IDs and
+     SHA-256 hashes only — never raw question or answer text. Use Path D (`composed`) with
+     `inputs.fields` + `reference.<key>.from` hash pinning.
+
+3. **Pick the path** (`docs/arch/onboarding_sop.md` §1):
+   - **A (intake)**: tabular QA / MCQ / math / code datasets on HF, GitHub, or HTTPS.
+   - **B (hand-built)**: container/terminal/SWE/desktop tasks or a brand-new grading rule.
+   - **C (re-pin)**: update an already-onboarded benchmark to a new pinned upstream revision.
+   - **D (composed)**: preferred for multimodal (image/audio/video), judge/rubric, web/MCP/agent,
+     and hash-only non-commercial/undeclared datasets (`docs/arch/composable_tasks.md`).
+
+4. **Build the slice.**
+   - Treat the intake agent as a hint: if `needs_review` occurs on rows with a valid question
+     and gold answer, write a declarative `--mapping` by hand (`--until inspected`, then
+     `--mapping`) at zero model cost.
+   - Keep the full split that the kind grades accurately (`default_limit` in the entry keeps
+     routine runs small). If taking a subset, document the selection rule and dropped count in
+     `benchmarks/<id>/source.json`.
+   - Port an upstream scorer when available (pin commit and license).
+   - Commit the build script (`scripts/data/`) or mapping so the slice can be deterministically
+     rebuilt during re-pins.
+   - Inspect a sample of staged `math` / `math-expr` golds to ensure they are clean expressions
+     (drop or normalize prose, multi-answer prose, or malformed wrappers).
+
+5. **On-demand pull, validate, controls, and offline certify** (all free; repeat until green):
 
    ```bash
-   dynbench bench certify <id> --config <config> --models <cheap model> --limit 2 [--judge <model>] \
-       --output configs/benchmarks/certified/<id>.json
+   dynbench data pull --select <id>
+   dynbench bench validate --select <id>
+   dynbench bench controls --select <id>
+   dynbench bench certify <id>
    ```
 
-   Judge kinds need `--judge` (controls otherwise skip and the gate rejects the record). Terminal / SWE: add
-   `--controls-limit N` and report N. Hard math / long-reasoning benchmarks: add
-   `--max-output-tokens 16384` (the 4096 default truncated an Omni-MATH row and failed smoke). Smoke
-   fails on truncated or unscored rows, not on wrong answers; if it fails, one retry with the fix (2 more
-   requests) is within budget: say so in the report. Never commit a record whose status is `fail`.
-   Any edit to the entry, tasks or source afterwards makes the record stale: rerun this step.
-6. **Commit** only this benchmark's files (SOP §4), message names the id, task count, path and any kind
-   registration. Do not push.
-7. **Checks** (after the commit: the gate compares commits, so uncommitted files show as "no benchmark
-   changes").
+6. **Paid certify, last** (only after benchmark files are final):
+
+   ```bash
+   dynbench bench certify <id> --config .local/models.toml --models <cheap_model> --limit 2 \
+     [--judge <judge_model>] --output configs/benchmarks/certified/<id>.json
+   ```
+
+   - Judge kinds require `--judge` (otherwise controls skip and the merge gate rejects).
+   - Terminal / SWE / Harbor kinds: pass `--controls-limit N` and report `N`.
+   - Long-reasoning / hard math benchmarks: pass `--max-output-tokens 16384` so smoke rows do
+     not fail on truncation (smoke fails on truncated/unscored rows, not wrong answers). One
+     retry (2 extra requests) is allowed after fixing a truncation or config bug.
+   - Never commit a certify record whose `status` is `fail`. Any edit to the entry, tasks, or
+     source invalidates the fingerprint — rerun this step if you modify them.
+
+7. **Commit only this benchmark's files** (entry, `benchmarks/<id>/`, certified record, build
+   script, and new kind code/tests if applicable). Message must state the benchmark id, task
+   count, path, and any kind registration. Do not push.
+
+8. **Run repository checks after committing** (the merge gate compares committed git diffs):
 
    ```bash
    python -m pytest -q && python scripts/ci/check_contracts.py
    python scripts/ci/certify_changed.py --base <base>
    ```
 
-   In a worktree, prefix each with `PYTHONPATH=src` and use `<main>/.venv/bin/python`.
-   The gate must print `"ok": true` with your benchmark listed. If a check fails, fix, rerun step 5 if
-   the benchmark's files changed, and amend the commit.
-8. **Status files: report, do not edit.** `configs/benchmarks/tracker.json`, `configs/inventory.json` and
-   `configs/i18n/en.json` are shared by every worker; parallel edits conflict. The maintainer applies these at
-   merge from your hand-back (item 8 below): the tracker item to delete or move to `onboarding`, the inventory
-   line (area, name, upstream, a one-line Chinese note and its English). If you were asked to review a
-   benchmark (L3), append an `"by": "agent"` review to `configs/benchmarks/reviews/<id>.json` (your own file)
-   with the record's fingerprint. Never write `"by": "human"`.
+   Confirm `certify_changed.py` prints `"ok": true` with `<id>` listed. If anything fails,
+   fix it, rerun step 6 if benchmark files changed, and amend the commit.
 
-## Hand-back report (your final message, in this order)
+9. **Status files: report, do not edit.** Never edit `configs/benchmarks/tracker.json`,
+   `configs/inventory.json`, or `configs/i18n/en.json` directly on a worker branch. Include the
+   proposed updates in your hand-back report for the maintainer to apply at merge. If asked for
+   an independent L3 review, append an `"by": "agent"` entry to
+   `configs/benchmarks/reviews/<id>.json` with the current fingerprint; never write `"by": "human"`.
 
-When a dispatcher runs you (`scripts/dispatch/codex_wave.py`, SOP "Automated waves"), also write the same content
-machine-readably to `.local/handback.json` (`dynbench-handback/v1`) before the final message, and start the final
-message with `STATUS: done`, `STATUS: blocked: <reason>` or `STATUS: failed: <reason>`.
+## Hand-back report (final message, in this order)
 
-1. Branch and commit; gate result.
+When dispatched by `scripts/dispatch/codex_wave.py`, also write the structured hand-back to
+`.local/handback.json` (`dynbench-handback/v1`) before your final message, and begin the final
+message with `STATUS: done`, `STATUS: blocked: <reason>`, or `STATUS: failed: <reason>`.
+
+1. Branch, commit SHA, and merge gate result.
 2. Certify record summary: status, each check, models, judge.
-3. Task count, selection rule, dropped rows with counts.
-4. License class (permissive / non-commercial / none-declared).
-5. What you could not check, and why.
-6. **Paid requests**, one line per paid command: command, model, requests sent.
-7. **Help needed**: every point where you were stuck, guessed, or the SOP / this skill was wrong or
-   missing something, with what you did. Write "none" if there were none. Maintainers use this to fix
-   the SOP.
-8. **Status changes for the maintainer**: the tracker item (delete, or stage `onboarding` + `catalog`), and the
-   inventory line: `{"id", "year", "name", "status": "integrated", "tier": "T0|T1|T2|T3", "priority": 1|2|3, "catalog": ["<id>"], "upstream", "note"}` with
-   one of the 8 valid inventory groups (`knowledge`, `instruction`, `math`, `code`, `factual`, `multimodal`, `swe`, `gui`), plus the note's English.
+3. Task count, `data_recipe` / on-demand status, selection rule, and dropped row counts.
+4. License class (`permissive` / `non-commercial` / `none-declared`) and pointer-only confirmation.
+5. Anything you could not verify and why.
+6. **Paid requests**: one line per paid command (`command`, `model`, `requests`).
+7. **Help needed**: every ambiguity, blocker, or SOP gap encountered (or `none`).
+8. **Status changes for the maintainer**: tracker update (`delete` or `onboarding` + `catalog`)
+   and inventory line (`id`, `year`, `name`, `status: "integrated"`, `tier`, `priority`,
+   `catalog`, `upstream`, Chinese `note` + English `note_en`, valid group in
+   `knowledge|instruction|math|code|factual|multimodal|swe|gui`).

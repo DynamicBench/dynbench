@@ -1,0 +1,18 @@
+#!/bin/sh
+# Run cursor-agent non-interactively on /task/instruction.md in the task working directory.
+# Uses only the dual-protocol gateway env vars injected by DynBench; no host login state.
+set -eu
+H=/opt/dynbench-harness
+export PATH="$H/bin:$PATH"
+export HOME="$(mktemp -d)"
+
+MODEL="${DYNBENCH_MODEL_NAME:-${OPENAI_MODEL:-${ANTHROPIC_MODEL:-}}}"
+: "${MODEL:?model name env var is required}"
+
+CURSOR_BIN=$(command -v cursor-agent)
+# The task container is the sandbox: it has no network except the model gateway.
+exec "$CURSOR_BIN" -p \
+  --force \
+  --output-format json \
+  --model "$MODEL" \
+  "$(cat /task/instruction.md)"

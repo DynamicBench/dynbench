@@ -337,18 +337,29 @@ class TerminalTask(TaskKind):
     # ---- injected harness (M2)
     def harness_access(self, ctx, model) -> tuple[str, dict]:
         """(task container network, env for the agent). Gateway keys come from ``ctx.options["harness_gateway"]``."""
+        from ...execution import injection
         harness = ctx.options["harness"]
         endpoint = model.endpoint
+        api_proto = getattr(harness, "api_protocol", "openai")
         if harness.credential == "gateway-key":
             gateway = ctx.options.get("harness_gateway")
             if not gateway:
                 raise ValueError("credential gateway-key needs a gateway (--gateway); or set credential host-key")
-            return gateway["network"], {"OPENAI_BASE_URL": gateway["base_url"], "OPENAI_API_KEY": gateway["key"],
-                                        "OPENAI_MODEL": endpoint.model_name}
-        if endpoint.protocol != "openai_compatible":
-            raise ValueError("injected harnesses speak the OpenAI-compatible protocol")
-        return "bridge", {"OPENAI_BASE_URL": endpoint.url.rstrip("/"), "OPENAI_API_KEY": endpoint.key(),
-                          "OPENAI_MODEL": endpoint.model_name}
+            return gateway["network"], injection.build_harness_env(
+                api_proto, base_url=gateway["base_url"], api_key=gateway["key"], model_name=endpoint.model_name
+            )
+        ep_proto = str(getattr(endpoint, "protocol", "openai_compatible") or "openai_compatible")
+        compatible = {
+            "openai": {"openai_compatible", "openai", "openai_responses"},
+            "anthropic": {"anthropic", "anthropic_messages", "openai_compatible"},
+            "gemini": {"gemini", "google", "openai_compatible"},
+            "dual": {"openai_compatible", "openai", "openai_responses", "anthropic", "anthropic_messages", "gemini", "google"},
+        }
+        if ep_proto not in compatible.get(api_proto, set()):
+            raise ValueError(f"injected harness api_protocol={api_proto!r} is incompatible with model protocol={ep_proto!r}")
+        return "bridge", injection.build_harness_env(
+            api_proto, base_url=endpoint.url, api_key=endpoint.key(), model_name=endpoint.model_name
+        )
 
     def agent_workdir(self, record) -> str | None:
         return None

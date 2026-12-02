@@ -1,0 +1,9 @@
+#!/bin/sh
+# Verify that the Antigravity CLI (`agy`) is runnable inside the task container and report its version.
+H=/opt/dynbench-harness/bin
+export PATH="$H:$PATH"
+AGY_BIN=$(command -v agy 2>/dev/null || true)
+[ -n "$AGY_BIN" ] && [ -x "$AGY_BIN" ] || { echo '{"error": "missing agy binary"}'; exit 1; }
+v=$("$AGY_BIN" --version 2>/dev/null | head -n1) || { echo '{"error": "agy --version failed"}'; exit 1; }
+[ -n "$v" ] || { echo '{"error": "empty agy version"}'; exit 1; }
+printf '{"name": "antigravity", "version": "%s"}\n' "$(echo "$v" | sed 's/[^A-Za-z0-9 ._-]//g')"

@@ -32,8 +32,9 @@ ROOT = Path(__file__).resolve().parents[2]
 PY = ROOT / ".venv" / "bin" / "python"
 STATE = ROOT / ".local"
 WORKTREES = ROOT / ".claude" / "worktrees"
+SUPPORTED_AGENTS = ("codex", "claude", "cursor", "antigravity")
 DEFAULTS = {
-    "agent": "codex",
+    "agent": os.environ.get("DYNBENCH_WAVE_AGENT", "codex"),
     "model": os.environ.get("DYNBENCH_WAVE_MODEL", "cheap-model"),
     "provider_url": os.environ.get("DYNBENCH_WAVE_PROVIDER_URL", "https://api.example.com/v1"),
     "key_env": os.environ.get("DYNBENCH_WAVE_KEY_ENV", "OPENAI_API_KEY"),
@@ -142,7 +143,7 @@ COMMON = """\
 
 BENCH = """\
 You are an onboarding worker for DynBench. Onboard exactly ONE benchmark, following the `add-benchmark` skill:
-read `{worktree}/.claude/skills/add-benchmark/SKILL.md` first and follow it step by step (it links the SOP).
+read `{skill_path}` first and follow it step by step (it links the SOP).
 
 ## Your brief (from `dynbench bench queue --only ready`)
 ```json
@@ -192,8 +193,20 @@ with the reason if unusable.
 """ + COMMON
 
 
+def resolve_add_benchmark_skill(worktree: Path) -> Path:
+    """Prefer single-source `skills/add-benchmark/SKILL.md`, falling back to `.claude/skills/add-benchmark/SKILL.md`."""
+    primary = worktree / "skills" / "add-benchmark" / "SKILL.md"
+    if primary.is_file():
+        return primary
+    fallback = worktree / ".claude" / "skills" / "add-benchmark" / "SKILL.md"
+    if fallback.is_file():
+        return fallback
+    return primary
+
+
 def build_prompt(kind: str, brief: dict, wid: str, branch: str, worktree: Path, base: str, env_file: Path | None = None) -> str:
     fmt = dict(root=ROOT, worktree=worktree, branch=branch, base=base, py=PY,
+               skill_path=resolve_add_benchmark_skill(worktree),
                env_file=env_file or (ROOT / ".env"),
                model_config=DEFAULTS["model_config"], config_id=DEFAULTS["config_id"],
                brief=json.dumps(brief, ensure_ascii=False, indent=2), id=wid,
@@ -291,10 +304,11 @@ def prepare(args) -> None:
         name, _, path = spec.partition("=")
         plan.append(("shared-kind", f"kind-{name}", json.loads(Path(path).read_text())))
 
+    agent_name = getattr(args, "agent", None) or DEFAULTS["agent"]
     wave_file = wd / "wave.json"
     wave = json.loads(wave_file.read_text()) if wave_file.exists() else {
         "schema": "dynbench-dispatch-wave/v1", "wave": args.wave, "created_at": now(),
-        "agent": DEFAULTS["agent"], "agent_version": codex_version(), "model": args.worker_model,
+        "agent": agent_name, "agent_version": agent_version(agent_name), "model": args.worker_model,
         "concurrency": args.concurrency, "base": f"{base}@{base_sha}", "workers": [], "kind_workers": [],
         "research_workers": []}
     for kind, wid, brief in plan:
@@ -315,7 +329,7 @@ def prepare(args) -> None:
         if not (folder / "status.json").exists():
             write_status(args.wave, wid, schema="dynbench-dispatch-worker/v1", wave=args.wave, id=wid, kind=kind,
                          benchmark=brief.get("benchmark", slug), final_id=brief.get("final_id"), branch=branch,
-                         worktree=str(worktree), agent=DEFAULTS["agent"], model=args.worker_model, state="queued",
+                         worktree=str(worktree), agent=agent_name, model=args.worker_model, state="queued",
                          started_at=None, finished_at=None, exit_code=None, turns=0, tool_calls=0, commits=[],
                          certify={"result": None, "at": None, "record": None}, gate={"result": None},
                          requests={"model": None}, summary="", blocked_on=None, log="codex.jsonl", report=None)
@@ -326,9 +340,27 @@ def prepare(args) -> None:
     wave_file.write_text(json.dumps(wave, ensure_ascii=False, indent=2) + "\n")
 
 
+_AGENT_VERSION_CMD = {
+    "codex": ["codex", "--version"],
+    "claude": ["claude", "--version"],
+    "cursor": ["cursor-agent", "--version"],
+    "antigravity": ["agy", "--version"],
+}
+
+
+def agent_version(agent: str = "codex") -> str:
+    cmd = _AGENT_VERSION_CMD.get(agent)
+    if not cmd:
+        return "unknown"
+    try:
+        res = sh(cmd)
+    except FileNotFoundError:
+        return "unknown"
+    return res.stdout.strip().split()[-1] if res.returncode == 0 and res.stdout.strip() else "unknown"
+
+
 def codex_version() -> str:
-    res = sh(["codex", "--version"])
-    return res.stdout.strip().split()[-1] if res.returncode == 0 else "unknown"
+    return agent_version("codex")
 
 
 # ---------------------------------------------------------------- run
@@ -400,6 +432,20 @@ def codex_cmd(worktree: Path, folder: Path, thread: str | None, model: str | Non
     return ["codex", "exec", *common, "-C", str(worktree), "--sandbox", "danger-full-access", "-"]
 
 
+def agent_cmd(agent: str, worktree: Path, folder: Path, thread: str | None, model: str | None = None) -> list[str]:
+    """Build the headless CLI command for one of the 4 supported coding agents."""
+    if agent not in SUPPORTED_AGENTS:
+        raise ValueError(f"unsupported agent {agent!r}; expected one of {SUPPORTED_AGENTS}")
+    model = model or DEFAULTS["model"]
+    if agent == "codex":
+        return codex_cmd(worktree, folder, thread, model)
+    if agent == "claude":
+        return ["claude", "-p", "--output-format", "stream-json", "--dangerously-skip-permissions", "--model", model]
+    if agent == "cursor":
+        return ["cursor-agent", "-p", "--force", "--output-format", "json", "--model", model]
+    return ["agy", "run", "--json", "--model", model]
+
+
 def scan_log(path: Path) -> dict:
     turns = tools = 0
     last = ""
@@ -425,6 +471,11 @@ def scan_log(path: Path) -> dict:
                     last = item.get("text", "") or last
             elif t in ("error", "turn.failed"):
                 errors.append(str(ev.get("message") or ev.get("error") or ev)[:300])
+            elif t == "result" and isinstance(ev.get("result"), str):
+                last = ev["result"] or last
+                turns = max(turns, 1)
+            elif isinstance(ev.get("text"), str) and not t:
+                last = ev["text"] or last
     return {"turns": turns, "tool_calls": tools, "summary": last[-2000:], "errors": errors[-3:], "thread": thread}
 
 
@@ -523,7 +574,9 @@ def run_one(wave: str, wid: str, base: str, env: dict, limit_s: float, max_conti
         if continues:
             prompt += recap(log, continues)
         with open(log, "a") as out:
-            proc = subprocess.Popen(codex_cmd(worktree, folder, thread, read_status(wave, wid).get("model")), cwd=worktree, env=env,
+            cur_st = read_status(wave, wid)
+            agent_name = cur_st.get("agent") or DEFAULTS["agent"]
+            proc = subprocess.Popen(agent_cmd(agent_name, worktree, folder, thread, cur_st.get("model")), cwd=worktree, env=env,
                                     stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, text=True,
                                     start_new_session=True)
             proc.stdin.write(prompt)
@@ -872,8 +925,10 @@ def main() -> None:
     a.add_argument("--custom-kind", nargs="*", default=[], metavar="NAME=BRIEF.json",
                    help="a shared-code worker with a hand-written brief (kind, unlocks, task, acceptance)")
     a.add_argument("--concurrency", type=int, default=3)
+    a.add_argument("--agent", choices=list(SUPPORTED_AGENTS), default=DEFAULTS["agent"],
+                   help="headless coding agent CLI to dispatch (codex, claude, cursor, antigravity)")
     a.add_argument("--worker-model", default=DEFAULTS["model"],
-                   help="model the Codex worker runs on (smoke / judge requests in the prompt stay on the daily model)")
+                   help="model the worker agent runs on (smoke / judge requests in the prompt stay on the daily model)")
     a.set_defaults(fn=prepare)
     m = sub.add_parser("set-model", help="move workers to another worker model (takes effect at their next session)")
     m.add_argument("--wave", required=True)
