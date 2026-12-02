@@ -46,21 +46,37 @@ CUDA_ONLY_MARKERS = (
 )
 
 _CHILD_CALLABLE_RUNNER = r"""
-import copy, json, math, pickle, sys, time
+import copy, json, math, os, pickle, sys, time
 try:
     import numpy as np
 except ImportError:
     np = None
 
-def _to_jsonable(obj):
+req_path, resp_path = sys.argv[1], sys.argv[2]
+_work_dir = os.path.dirname(os.path.abspath(resp_path))
+_jit_dir = os.path.join(_work_dir, "jit_cache")
+os.makedirs(_jit_dir, exist_ok=True)
+os.environ.setdefault("TORCH_EXTENSIONS_DIR", os.path.join(_jit_dir, "torch_ext"))
+os.environ.setdefault("TRITON_CACHE_DIR", os.path.join(_jit_dir, "triton"))
+os.environ.setdefault("CUDA_CACHE_PATH", os.path.join(_jit_dir, "cuda"))
+os.environ["TMPDIR"] = _work_dir
+
+_npy_counter = [0]
+
+def _to_wire(obj):
     if hasattr(obj, "detach"):
         obj = obj.detach().cpu().numpy()
+    if np is not None and isinstance(obj, np.ndarray) and obj.dtype != object and obj.size >= 64:
+        fname = f"out_{_npy_counter[0]}.npy"
+        _npy_counter[0] += 1
+        np.save(os.path.join(_work_dir, fname), obj, allow_pickle=False)
+        return {"__dynbench_npy__": fname}
     if hasattr(obj, "tolist"):
-        return _to_jsonable(obj.tolist())
+        return _to_wire(obj.tolist())
     if isinstance(obj, (list, tuple)):
-        return [_to_jsonable(x) for x in obj]
+        return [_to_wire(x) for x in obj]
     if isinstance(obj, dict):
-        return {str(k): _to_jsonable(v) for k, v in obj.items()}
+        return {str(k): _to_wire(v) for k, v in obj.items()}
     if isinstance(obj, (bool, int, str)) or obj is None:
         return obj
     if isinstance(obj, float):
@@ -71,7 +87,6 @@ def _reply(path, payload):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, allow_nan=False)
 
-req_path, resp_path = sys.argv[1], sys.argv[2]
 with open(req_path, "rb") as f:
     req = pickle.load(f)
 
@@ -123,29 +138,46 @@ for idx, case in enumerate(cases):
     except Exception as exc:
         _reply(resp_path, {"ok": False, "tier": "runtime-error", "reason": f"case[{idx}] runtime error: {type(exc).__name__}: {exc}"})
         sys.exit(0)
-    outputs.append(_to_jsonable(out))
+    outputs.append(_to_wire(out))
     total_ms += elapsed_ms
 
 _reply(resp_path, {"ok": True, "outputs": outputs, "elapsed_ms": total_ms, "cuda_used": use_cuda})
 """
 
 _CHILD_PYTORCH_RUNNER = r"""
-import copy, json, math, pickle, sys, time
+import copy, json, math, os, pickle, sys, time
+
+req_path, resp_path = sys.argv[1], sys.argv[2]
+_work_dir = os.path.dirname(os.path.abspath(resp_path))
+_jit_dir = os.path.join(_work_dir, "jit_cache")
+os.makedirs(_jit_dir, exist_ok=True)
+os.environ.setdefault("TORCH_EXTENSIONS_DIR", os.path.join(_jit_dir, "torch_ext"))
+os.environ.setdefault("TRITON_CACHE_DIR", os.path.join(_jit_dir, "triton"))
+os.environ.setdefault("CUDA_CACHE_PATH", os.path.join(_jit_dir, "cuda"))
+os.environ["TMPDIR"] = _work_dir
+
 import torch
 try:
     import numpy as np
 except ImportError:
     np = None
 
-def _to_jsonable(obj):
+_npy_counter = [0]
+
+def _to_wire(obj):
     if hasattr(obj, "detach"):
         obj = obj.detach().cpu().numpy()
+    if np is not None and isinstance(obj, np.ndarray) and obj.dtype != object and obj.size >= 64:
+        fname = f"out_{_npy_counter[0]}.npy"
+        _npy_counter[0] += 1
+        np.save(os.path.join(_work_dir, fname), obj, allow_pickle=False)
+        return {"__dynbench_npy__": fname}
     if hasattr(obj, "tolist"):
-        return _to_jsonable(obj.tolist())
+        return _to_wire(obj.tolist())
     if isinstance(obj, (list, tuple)):
-        return [_to_jsonable(x) for x in obj]
+        return [_to_wire(x) for x in obj]
     if isinstance(obj, dict):
-        return {str(k): _to_jsonable(v) for k, v in obj.items()}
+        return {str(k): _to_wire(v) for k, v in obj.items()}
     if isinstance(obj, (bool, int, str)) or obj is None:
         return obj
     if isinstance(obj, float):
@@ -156,7 +188,6 @@ def _reply(path, payload):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, allow_nan=False)
 
-req_path, resp_path = sys.argv[1], sys.argv[2]
 with open(req_path, "rb") as f:
     req = pickle.load(f)
 
@@ -219,7 +250,7 @@ except Exception as exc:
     _reply(resp_path, {"ok": False, "tier": "runtime-error", "reason": f"runtime error: {type(exc).__name__}: {exc}"})
     sys.exit(0)
 
-_reply(resp_path, {"ok": True, "output": _to_jsonable(out), "elapsed_ms": elapsed_ms, "cuda_used": (device == "cuda")})
+_reply(resp_path, {"ok": True, "output": _to_wire(out), "elapsed_ms": elapsed_ms, "cuda_used": (device == "cuda")})
 """
 
 
@@ -311,16 +342,43 @@ def _ast_contract_check(code: str, mode: str, entrypoint: str, required_symbols:
     return True, "ast_ok"
 
 
+def _decode_wire(obj: Any, base_dir: Path) -> Any:
+    """Resolve binary ``.npy`` references written by the isolated child with zero pickle."""
+    if isinstance(obj, dict) and set(obj.keys()) == {"__dynbench_npy__"}:
+        if np is None:
+            raise ValueError("numpy required to read binary tensor IPC")
+        fname = obj["__dynbench_npy__"]
+        if not isinstance(fname, str) or not fname.endswith(".npy") or Path(fname).name != fname:
+            raise ValueError(f"unsafe npy filename: {fname!r}")
+        target = base_dir / fname
+        if target.is_symlink() or not target.is_file():
+            raise ValueError(f"missing or symlinked npy output: {fname!r}")
+        resolved = target.resolve()
+        if resolved.parent != base_dir.resolve():
+            raise ValueError(f"npy output escaped temp dir: {fname!r}")
+        arr = np.load(resolved, allow_pickle=False)
+        if not isinstance(arr, np.ndarray) or arr.dtype == object:
+            raise ValueError("object arrays are forbidden in binary tensor IPC")
+        return arr
+    if isinstance(obj, list):
+        return [_decode_wire(x, base_dir) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _decode_wire(v, base_dir) for k, v in obj.items()}
+    return obj
+
+
 def _run_isolated_child(runner_src: str, req: dict[str, Any], timeout_s: int = 60) -> dict[str, Any]:
     """Execute untrusted candidate code in a separate child process with close_fds=True.
 
-    The child's response is strictly deserialized as JSON (never pickle) so untrusted
-    candidate code cannot execute arbitrary code in the parent grader process.
+    The child's response is strictly deserialized as JSON + ``np.load(..., allow_pickle=False)``
+    binary ``.npy`` tensors (never pickle) so untrusted candidate code cannot execute arbitrary
+    code in the parent grader process.
     """
     with tempfile.TemporaryDirectory(prefix="kopt-cand-") as td:
-        req_p = Path(td) / "req.pkl"
-        resp_p = Path(td) / "resp.json"
-        runner_p = Path(td) / "runner.py"
+        base_dir = Path(td)
+        req_p = base_dir / "req.pkl"
+        resp_p = base_dir / "resp.json"
+        runner_p = base_dir / "runner.py"
         runner_p.write_text(runner_src, encoding="utf-8")
         with req_p.open("wb") as fh:
             pickle.dump(req, fh)
@@ -340,6 +398,10 @@ def _run_isolated_child(runner_src: str, req: dict[str, Any], timeout_s: int = 6
             return {"ok": False, "tier": "invalid-response", "reason": f"non-JSON child output: {type(exc).__name__}"}
         if not isinstance(parsed, dict):
             return {"ok": False, "tier": "invalid-response", "reason": "child output must be a JSON object"}
+        try:
+            parsed = _decode_wire(parsed, base_dir)
+        except Exception as exc:
+            return {"ok": False, "tier": "invalid-response", "reason": f"invalid binary tensor IPC: {type(exc).__name__}: {exc}"}
         return parsed
 
 

@@ -60,11 +60,13 @@ class HarnessSpec:
     # Make /input readable by container root only (needs DAC_READ_SEARCH), so a
     # process that drops to a non-root UID cannot read private references.
     private_input: bool = False
-    # Allow executing files from /tmp (program graders compile and run candidate binaries there); the default
-    # tmpfs is noexec. The candidate still runs as an unprivileged user with no network.
+    # Allow executing files from /tmp (program graders and CUDA/Triton JIT compile and load shared objects there);
+    # the default tmpfs is noexec. The candidate still runs as an unprivileged user with no network.
     tmp_exec: bool = False
     # Pass host NVIDIA GPUs into the container (--gpus all) when requested by CUDA kernel graders.
     gpus: bool = False
+    # Optional /tmp tmpfs size override in MiB (defaults to 1024 when gpus=True, 512 when tmp_exec=True, else 256).
+    tmpfs_mb: int | None = None
 
     def __post_init__(self) -> None:
         if not self.harness_id or not self.command or not _DIGEST_IMAGE.fullmatch(self.image):
@@ -248,8 +250,9 @@ class DockerRunner:
         if spec.gpus:
             command += ["--gpus", "all"]
         if spec.read_only_root:
-            command += ["--read-only", "--tmpfs",
-                        "/tmp:rw,exec,nosuid,size=512m" if spec.tmp_exec else "/tmp:rw,noexec,nosuid,size=256m"]
+            tmp_mb = spec.tmpfs_mb if spec.tmpfs_mb is not None else (1024 if spec.gpus else (512 if spec.tmp_exec else 256))
+            tmp_exec_flag = "exec" if (spec.tmp_exec or spec.gpus) else "noexec"
+            command += ["--read-only", "--tmpfs", f"/tmp:rw,{tmp_exec_flag},nosuid,size={tmp_mb}m"]
         for name in spec.env_passthrough:
             if name in os.environ:
                 command += ["-e", name]

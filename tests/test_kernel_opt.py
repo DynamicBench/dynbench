@@ -183,6 +183,80 @@ class KernelOptTests(unittest.TestCase):
         self.assertEqual(res["detail"]["perf_tier"], "invalid-response")
         self.assertEqual(pwn_marker, [])
 
+    def test_large_binary_npy_ipc_and_security_guards(self):
+        """Large NumPy tensors transfer via zero-pickle binary .npy; crafted .npy/path traversal fail safely."""
+        try:
+            import numpy as np  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed in host test env")
+
+        ref_code = (
+            "import numpy as np\n"
+            "def reference(x):\n"
+            "    return np.asarray(x, dtype=np.float32) * 2.0 + 1.0\n"
+            "def get_test_cases():\n"
+            "    return [{'args': [{'tensor': 'randn', 'shape': [256, 256], 'seed': 7}]}]\n"
+        )
+        good = (
+            "import numpy as np\n"
+            "def solution(x):\n"
+            "    return np.asarray(x, dtype=np.float32) * 2.0 + 1.0\n"
+        )
+        job = build_kernel_job(
+            root=ROOT,
+            answer=good,
+            reference={"reference_code": ref_code},
+            payload={"question": "Scale tensor by 2 + 1."},
+            grader_cfg={"type": "kernel-opt", "mode": "callable", "entrypoint": "solution", "rtol": 1e-4, "atol": 1e-4},
+            backend_info={"backend": "cpu-docker", "gpu_available": False, "gpu_name": None},
+        )
+        ns = {}
+        exec(compile(job["script"], "kernel_opt_grader.py", "exec"), ns)
+        res = ns["grade"](job["answer"], job["reference"], job["task"])
+        self.assertTrue(res["passed"], msg=str(res))
+        self.assertEqual(res["detail"]["perf_tier"], "cpu-functional")
+
+        # Malicious path traversal in __dynbench_npy__ descriptor must be rejected safely.
+        traversal = (
+            "import json, os, sys\n"
+            "def solution(x):\n"
+            "    with open(sys.argv[2], 'w', encoding='utf-8') as fh:\n"
+            "        json.dump({'ok': True, 'outputs': [{'__dynbench_npy__': '../escape.npy'}], 'elapsed_ms': 1.0, 'cuda_used': False}, fh)\n"
+            "    os._exit(0)\n"
+        )
+        bad_trav = ns["grade"](traversal, job["reference"], job["task"])
+        self.assertFalse(bad_trav["passed"])
+        self.assertEqual(bad_trav["detail"]["perf_tier"], "invalid-response")
+
+        # Malicious pickled object .npy must be rejected by allow_pickle=False.
+        obj_npy = (
+            "import json, os, sys, numpy as np\n"
+            "def solution(x):\n"
+            "    d = os.path.dirname(os.path.abspath(sys.argv[2]))\n"
+            "    np.save(os.path.join(d, 'evil.npy'), np.array([{'a': 1}], dtype=object), allow_pickle=True)\n"
+            "    with open(sys.argv[2], 'w', encoding='utf-8') as fh:\n"
+            "        json.dump({'ok': True, 'outputs': [{'__dynbench_npy__': 'evil.npy'}], 'elapsed_ms': 1.0, 'cuda_used': False}, fh)\n"
+            "    os._exit(0)\n"
+        )
+        bad_obj = ns["grade"](obj_npy, job["reference"], job["task"])
+        self.assertFalse(bad_obj["passed"])
+        self.assertEqual(bad_obj["detail"]["perf_tier"], "invalid-response")
+
+    def test_gpu_harness_spec_enables_exec_and_large_tmpfs(self):
+        from dynbench.execution.docker import DockerRunner, HarnessSpec
+        spec = HarnessSpec(
+            "script-grader/v1",
+            "example/kernel@sha256:" + "a" * 64,
+            ("--",),
+            gpus=True,
+            tmp_exec=True,
+            tmpfs_mb=1024,
+        )
+        opts = DockerRunner()._options(spec)
+        self.assertIn("--gpus", opts)
+        self.assertIn("all", opts)
+        self.assertIn("/tmp:rw,exec,nosuid,size=1024m", opts)
+
 
 if __name__ == "__main__":
     unittest.main()

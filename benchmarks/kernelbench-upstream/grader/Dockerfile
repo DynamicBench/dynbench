@@ -9,10 +9,10 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt \
     && rm -f /tmp/requirements.txt
 
-# PyTorch + OpenMP/CUDA map >4 GiB virtual address space; raise RLIMIT_AS and RLIMIT_FSIZE for tensor IPC.
+# PyTorch + OpenMP/CUDA/Triton JIT map large virtual address space and write binary .npy IPC tensors.
 # Use passive single-thread OpenMP on CPU to avoid CFS spinlock contention inside CPU-capped containers.
-ENV GRADER_MEMORY=17179869184
-ENV GRADER_FSIZE=134217728
+ENV GRADER_MEMORY=34359738368
+ENV GRADER_FSIZE=536870912
 ENV OMP_NUM_THREADS=1
 ENV OPENBLAS_NUM_THREADS=1
 ENV MKL_NUM_THREADS=1
