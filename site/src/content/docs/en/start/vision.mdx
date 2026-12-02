@@ -1,11 +1,11 @@
 ---
 title: Docs Overview & Map
-description: Structured multi-level documentation for DynBench covering Getting Started, Six-Layer Architecture, SOP Workflows, and Dynamic Tracks.
+description: Streamlined documentation map for DynBench covering Getting Started, Architecture & Extensions, Evaluation & Tracks, and Platforms & Contributing.
 ---
 
 import DocFlowchart from '../../../../components/DocFlowchart.astro';
 
-DynBench is built to **maintain a stable, extensible frontier evaluation pipeline and continuously track SOTA-Fail**. Documentation is organized into nested topic chapters and focused sub-documents, with tailored interactive flowcharts embedded directly on each core architecture and workflow page.
+DynBench is built to **maintain a stable, extensible frontier evaluation pipeline and continuously track SOTA-Fail and Evolving benchmarks**. Documentation is organized into four focused chapters with interactive flowcharts embedded across core architecture and workflow pages.
 
 ## System Map · Click Any Module to Open Its Sub-Doc
 
@@ -17,41 +17,41 @@ DynBench is built to **maintain a stable, extensible frontier evaluation pipelin
 	<div class="db-doc-branch">
 		<div class="db-doc-branch-title">1. Getting Started</div>
 		<ul>
-			<li><a href="../quickstart/">Quickstart</a> · 4-step isolated local run with visual flow</li>
-			<li><a href="../overview/">Install &amp; CLI Reference</a> · Subcommands and JSON output contracts</li>
-			<li><a href="../../arch/console/">Local Console</a> · Live local run observability</li>
+			<li><a href="../quickstart/">Quickstart</a> · Isolate keys, pull data on demand, and run your first benchmark</li>
+			<li><a href="../overview/">Install &amp; CLI Reference</a> · Core CLI commands and structured JSON output</li>
+			<li><a href="../../arch/console/">Local Console</a> · Read-only live dashboard and JSON API</li>
+			<li><a href="../../roadmap/changelog/">Changelog</a> · Public release history</li>
 		</ul>
 	</div>
 
 	<div class="db-doc-branch">
-		<div class="db-doc-branch-title">2. Core Six-Layer Architecture</div>
+		<div class="db-doc-branch-title">2. Architecture &amp; Extensions</div>
 		<ul>
-			<li><a href="../../arch/interfaces/">6-Layer Injection Spec</a> · Unified interfaces and extension points</li>
-			<li><a href="../../arch/composable-tasks/">Data &amp; Tasks</a> · <a href="../../arch/on-demand-data/">On-Demand Data &amp; Cache</a></li>
-			<li><a href="../../arch/harnesses/">Execution &amp; Harnesses</a> · Protocol &amp; Eval Methods · <a href="../../arch/kernel-opt/">Kernel Sandbox</a></li>
-			<li><a href="../../platform/desktop/">Platforms &amp; Isolation</a> · <a href="../../platform/cross-platform/">Cross-Platform</a> · <a href="../../platform/network/">Network</a></li>
-			<li><a href="../../arch/site-data-contract/">Data Contract &amp; Privacy Boundary</a> · Allowlist &amp; leak gates</li>
+			<li><a href="../../arch/interfaces/">6-Layer Injection Spec</a> · Typed contracts, <code>ContainerPool</code>, and Python API</li>
+			<li><a href="../../arch/composable-tasks/">Composable Tasks</a> · <a href="../../arch/on-demand-data/">On-Demand Data &amp; Cache</a></li>
+			<li><a href="../../arch/harnesses/">Harness Protocol &amp; Eval Methods</a> · <code>v1</code> / <code>v2</code> protocols, agent adapters, and stats</li>
+			<li><a href="../../arch/lite-environments/">Lite Profiles &amp; Equivalence</a> · Manifest + Oracle + No-op alignment gate</li>
+			<li><a href="../../arch/site-data-contract/">Data Contract &amp; Privacy Boundary</a> · Split JSON feeds and leak checks</li>
 		</ul>
 	</div>
 
 	<div class="db-doc-branch">
-		<div class="db-doc-branch-title">3. Workflows &amp; SOPs</div>
-		<ul>
-			<li><a href="../../arch/lifecycle-sop/">Lifecycle SOP</a> · 10-stage discovery-to-publish loop</li>
-			<li><a href="../../arch/onboarding-sop/">Onboarding SOP</a> · 5-step onboarding &amp; <a href="../../arch/adding-benchmarks/">Adding Benchmarks</a></li>
-			<li><a href="../../arch/verification-sop/">Verification SOP</a> · Static checks, model-free controls &amp; alignment</li>
-			<li><a href="../../arch/sota-fail-sop/">SOTA-Fail &amp; Pareto SOP</a> · Frontier pruning, tiered funnel &amp; frozen panels</li>
-			<li><a href="../../contribute/agent-native/">Agent Collaboration</a> · <a href="../../contribute/agents-guide/">AGENTS.md Guide</a></li>
-		</ul>
-	</div>
-
-	<div class="db-doc-branch">
-		<div class="db-doc-branch-title">4. Dynamic Tracks &amp; Catalogs</div>
+		<div class="db-doc-branch-title">3. Evaluation &amp; Tracks</div>
 		<ul>
 			<li><a href="../../tracks/">Tracks Overview</a> · <a href="../../tracks/sota-fail/">SOTA-Fail</a> &amp; <a href="../../tracks/evolving/">Evolving</a></li>
+			<li><a href="../../arch/sota-fail-sop/">SOTA-Fail &amp; Evolving SOP</a> · Tiered funnel, frozen panel, and sharded state machine</li>
+			<li><a href="../../arch/verification-sop/">Verification SOP</a> · Static contracts, model-free controls, and anchor alignment</li>
 			<li><a href="../../tracks/submissions/">Submissions &amp; Levels</a> · <a href="../../tracks/control/">Internal Control</a></li>
-			<li><a href="../../arch/catalog/">Onboarded Catalog</a> · <a href="../../arch/status/">Certify Records</a></li>
-			<li><a href="../../inventory/benchmarks/">Full Inventories</a> · <a href="../../roadmap/changelog/">Changelog</a></li>
+		</ul>
+	</div>
+
+	<div class="db-doc-branch">
+		<div class="db-doc-branch-title">4. Platforms &amp; Contributing</div>
+		<ul>
+			<li><a href="../../arch/onboarding-sop/">Onboarding SOP</a> · Intake, composed specs, custom kinds, and certify gate</li>
+			<li><a href="../../platform/desktop/">Unified Desktop Platform</a> · <a href="../../platform/network/">Restricted Network &amp; Isolation</a></li>
+			<li><a href="../../contribute/agent-native/">Contributing &amp; Agents</a> · <a href="../../contribute/agents-guide/">AGENTS.md Guide</a></li>
+			<li><a href="../../benchmarks/">Interactive Benchmarks Matrix</a> · <a href="../../arch/catalog/">Onboarded Catalog</a> · <a href="../../arch/status/">Certify Records</a></li>
 		</ul>
 	</div>
 </div>

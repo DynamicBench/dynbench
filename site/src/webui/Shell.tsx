@@ -37,8 +37,8 @@ const DOC_GROUPS: Record<Lang, { title: string; items: { label: string; href: st
 		{
 			title: '流程与 SOP',
 			items: [
-				{ label: '全链路自维护 SOP', href: 'arch/lifecycle-sop/' },
 				{ label: '基准接入 SOP', href: 'arch/onboarding-sop/' },
+				{ label: '三阶段验收 SOP', href: 'arch/verification-sop/' },
 				{ label: 'SOTA-Fail 构建 SOP', href: 'arch/sota-fail-sop/' },
 				{ label: '贡献与 Agent 扩展', href: 'contribute/agent-native/' },
 			],
@@ -66,8 +66,8 @@ const DOC_GROUPS: Record<Lang, { title: string; items: { label: string; href: st
 		{
 			title: 'Workflows & SOPs',
 			items: [
-				{ label: 'Lifecycle SOP', href: 'arch/lifecycle-sop/' },
 				{ label: 'Onboarding SOP', href: 'arch/onboarding-sop/' },
+				{ label: 'Verification SOP', href: 'arch/verification-sop/' },
 				{ label: 'SOTA-Fail SOP', href: 'arch/sota-fail-sop/' },
 				{ label: 'Contributing & Agents', href: 'contribute/agent-native/' },
 			],

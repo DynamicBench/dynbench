@@ -1,111 +1,81 @@
-# 统一桌面平台（Windows / macOS / Linux）
+# 统一桌面平台（Linux / Windows / macOS）
 
-目标：一套平台承载所有桌面 benchmark，而不是每个 benchmark 各带一个容器/虚拟机。
-所有 guest 都在测试机上的 pinned Docker 镜像里的 QEMU/KVM 虚拟机，同一时刻只运行一台。
+DynBench 采用一套统一的跨操作系统分层虚拟机架构承载所有桌面 GUI 基准，避免为每个基准重复维护独立的虚拟机镜像或交互脚本。同一台 KVM 宿主机上所有 guest 均运行在按 digest 锁定的容器化 QEMU/KVM 运行时中，并按需支持轻量替代档位（见 [轻量环境档位与等价门禁](../arch/lite_environments.md)）。
 
-## 三层结构
+## 1. 三层磁盘镜像结构
 
+```text
+base layer（每个操作系统一份，只读且 SHA-256 锁定）
+  └─ adapter layer（可选：为特定基准安装必需软件或环境微调，只读锁定）
+       └─ task overlay（每次运行新建的临时 qcow2 差分盘，任务结束即销毁）
 ```
-base layer（每个 OS 一个，只读、sha256 固定）
-  └─ adapter layer（可选：某个 benchmark 需要的额外软件/文件，只读）
-       └─ task overlay（每次运行新建的 qcow2，运行结束即删除）
-```
 
-| OS | base layer | 来源 | runtime 镜像 |
+| 操作系统 | `base layer` | 基础构建内容 | 锁定运行时镜像 |
 | --- | --- | --- | --- |
-| Windows | `win-base` | tiny11 2311（Windows 11 Pro 23H2 22631.2715）无人值守安装 + Python 3.10 + 与 WAA/OSWorld 兼容的 guest server（:5000） | `dockurr/windows@sha256:16fd7c39…` |
-| macOS | `mac-base` | Docker-OSX 安装的 macOS 15.8.2 Sequoia x86_64，完成设置助手，开启 Remote Login（仅 verifier 用的密钥 SSH） | `sickcodes/docker-osx@sha256:3a3c82c7…` |
-| Linux | `linux-base` | OSWorld 官方 Ubuntu 22.04 镜像（含 :5000 guest server） | `happysixd/osworld-docker@sha256:0e6497a9…` |
+| **Linux** | `linux-base` | OSWorld 官方 Ubuntu 22.04 桌面镜像（含 `:5000` guest server） | `happysixd/osworld-docker@sha256:0e6497a9…` |
+| **Windows** | `win-base` | 精简 Windows 11 无人值守安装 + Python 3.10 + WAA/OSWorld 兼容 guest server（`:5000`） | `dockurr/windows@sha256:16fd7c39…` |
+| **macOS** | `mac-base` | Docker-OSX macOS 15 x86_64 桌面镜像，开启仅限 verifier 使用的密钥 SSH | `sickcodes/docker-osx@sha256:3a3c82c7…` |
 
-已构建的 adapter layer：
+内置只读 `adapter layer`（由 `src/dynbench/platforms/recipes.py` 中的 `LayerRecipe` 子类可复现构建）：
 
-| adapter layer | parent | 加了什么 | 构建方式 |
-| --- | --- | --- | --- |
-| `win-desktop`（sha256 `b7a32ff6…`） | `win-base` | 把开机自启的 guest server 改成隐藏启动（`wscript.exe //B` + VBS，窗口样式 0），不再在桌面中央弹出抢焦点的 cmd 窗口；关闭控制台 QuickEdit（避免点击冻结服务）；清理用户文件 | `WinDesktopRecipe`（`src/dynbench/platforms/recipes.py`） |
-| `mac-desktop`（sha256 `2b188c91…`） | `mac-base` | 自动登录到 dynbench 桌面会话（`/etc/kcpassword` + `autoLoginUser`）、关闭睡眠/屏保、关闭窗口恢复并清空重启后要恢复的 App 列表、清掉安装期遗留的用户文件、把 docker-osx 必挂的 64 MiB BaseSystem 占位盘格式化为 FAT32 并设为不自动挂载 | `MacDesktopRecipe`（`src/dynbench/platforms/recipes.py`） |
+- **`win-desktop`**（基于 `win-base`）：通过 `WinDesktopRecipe` 将自启 guest server 改为无窗口后台启动、关闭控制台 QuickEdit（防止误点击阻塞服务）并清理安装残留；
+- **`mac-desktop`**（基于 `mac-base`）：通过 `MacDesktopRecipe` 配置桌面自动登录、关闭睡眠与窗口恢复、清理用户残留并屏蔽安装占位卷自动挂载；
+- Linux 桌面基准默认直接使用干净的 `linux-base`（或在支持容器档位时使用原生 `linux-container`）。
 
-层定义在 `configs/platforms/desktop.json`。其中宿主机路径写成两个环境变量，仓库里不带任何本机路径：
+## 2. 宿主机路径变量与构建工具
 
-| 变量 | 放什么 |
+层链与资源配置声明在 `configs/platforms/desktop.json`，宿主机路径完全通过环境变量注入，仓库内不保存任何本机路径：
+
+| 环境变量 | 用途 |
 | --- | --- |
-| `DYNBENCH_IMAGES` | 层磁盘（`layers/<name>/`）、macOS verifier 密钥（`keys/`）、官方 evaluator 缓存（`cache/`）、每次运行的 overlay（`runs/`） |
-| `DYNBENCH_NATIVE` | 上游 checkout：`WindowsAgentArena/`、`OSWorld/`（含它的 `.venv`） |
+| `DYNBENCH_IMAGES` | 存放只读基础层/适配层磁盘（`layers/`）、verifier 密钥（`keys/`）、官方评估器缓存（`cache/`）与单次运行临时盘（`runs/`） |
+| `DYNBENCH_NATIVE` | 存放上游官方评测框架检出目录（如 `WindowsAgentArena/`、`OSWorld/`） |
 
-在 KVM 宿主机上把两者写进仓库根目录的 `.env`（见 `.env.example`）或 shell 环境，shell 里的值优先，可以用 `~`。
-变量没设时，加载 WAA / OSWorld 任务会报错并指出是哪个变量；移植的 macOS 任务随仓库分发，不受影响。
+在宿主机 `.env` 或 shell 中配置上述变量后，通过 `scripts/desktop/build_base.py` 管理镜像层生命周期：
 
-构建/校验用 `scripts/desktop/build_base.py`：
+- `build <adapter-layer>`：在父层之上创建可写层并按 `LayerRecipe` 逐步执行（仅记录步骤名、命令哈希与返回码，密码经 stdin 传递且绝不落盘），完成后自动冻结；
+- `finalise <layer>`：计算 SHA-256、设为只读并写入 `layer.json`；
+- `boot-check <env>`：在临时 Overlay 上冷启动桌面并检查就绪状态与截图哈希；
+- `verify <layer>`：校验整条继承链存在、只读且哈希与声明一致。
 
-- `finalise <layer>`：冻结已构建的层（hash、只读、写 `layer.json`）；
-- `build <adapter-layer> --secret-file F --out R`：在 parent 上新建可写 overlay 作为该层磁盘，启动虚拟机，
-  按 `LayerRecipe` 子类逐步执行（只记录步骤名、命令 hash、返回码；sudo 密码只走 stdin，不记录），
-  关机后自动 finalise；
-- `boot-check <env> --out R`：在 task overlay 上开机，等到桌面就绪，检查桌面是否干净，保存截图 hash；
-- `verify <layer>`：检查整条链存在、只读、sha256 固定。
+## 3. 核心抽象与扩展方式
 
-macOS 环境默认使用 `mac-desktop`，Windows 环境默认使用 `win-desktop`；Linux 的 OSWorld 任务目前直接跑在 `linux-base` 上（官方镜像已是干净桌面，暂不需要 adapter layer）。
-三个平台使用同一个 agent loop（`dynbench-desktop-episode/v3`）：每步动作后先等待，再截图直到连续两帧相同（最长 8 秒），记录 `screen_changed`；给模型的历史包含动作、画面是否变化和截短的思路，思路本身不落盘。
-新增一个 adapter layer = 写一个 `LayerRecipe` 子类 + 在 `desktop.json` 里登记，不需要新的容器或镜像。
-
-## 类层次
-
-```
-DesktopEnvironment                      统一接口：start / observe / act / guest / stop / evidence
-  └─ QemuDockerVM                       overlay、QMP、端口、网络、证据记录、拆除
-       ├─ WindowsVM   (dockur/windows)  guest = HttpGuest(:5000)
+```text
+DesktopEnvironment                      统一生命周期接口：start / observe / act / guest / stop / evidence
+  └─ QemuDockerVM                       Overlay 管理、QMP 通道、网络隔离、证据采集与自动回收
        ├─ LinuxVM     (osworld-docker)  guest = HttpGuest(:5000)
+       ├─ WindowsVM   (dockur/windows)  guest = HttpGuest(:5000)
        └─ MacOSVM     (docker-osx)      guest = SshGuest(:10022)
 
-BenchmarkAdapter                        load / setup / grade / reset（预置非目标状态）
-  ├─ OfficialEvaluatorAdapter           在 sidecar 里调用 benchmark 官方 getters + metrics
-  │    ├─ WAAAdapter                    在 pinned windowsarena/winarena 镜像里跑官方 evaluator
-  │    └─ OSWorldAdapter                用 OSWorld 官方 venv 跑官方 evaluator
-  └─ PortedTaskAdapter                  DynBench 移植任务（setup/check 命令），macOS 使用
-
-LayerRecipe                             adapter layer 的构建步骤（在可写层磁盘上通过 verifier 通道执行）
-  └─ MacDesktopRecipe                   mac-desktop：自动登录 + 干净桌面
+BenchmarkAdapter                        load / setup / grade / reset
+  ├─ OfficialEvaluatorAdapter           在独立 sidecar 中调用上游官方 getters 与 metrics
+  │    ├─ OSWorldAdapter                调用 OSWorld 官方评估环境
+  │    └─ WAAAdapter                    调用锁定镜像内的 WAA 官方评估器
+  └─ PortedTaskAdapter                  基于受控 setup/check 命令的跨平台移植任务
 ```
 
-新增 benchmark = 写一个 `BenchmarkAdapter` 子类（必要时加一个 adapter layer），不需要新的容器体系。
+新增桌面基准只需实现一个 `BenchmarkAdapter` 子类（必要时补充对应的 `LayerRecipe` 适配层）并在 `desktop.json` 中登记，无需引入新的虚拟化栈。
 
-## 统一的观测、动作和记录
+## 4. 统一观测、动作、安全与双对照
 
-- 观测：只有 QMP `screendump` 截图（不给可访问性树，不给 guest shell）。
-- 动作：`click / double_click / right_click / type / key / scroll / wait / done / fail`，
-  通过 QMP 键盘和绝对坐标 tablet 在虚拟机外部注入，三个 OS 完全相同（`platforms/actions.py`）。
-- verifier 通道（HTTP guest server 或 SSH）只给 setup/判分使用，模型看不到。
-- 每个 episode 写一份 `dynbench-desktop-episode/v2` 记录：任务 hash、指令 hash、每步截图/提示/动作 hash、
-  requested/returned model、token 用量、verifier 结果、runtime 镜像 digest、层 sha256、Docker daemon 信息、
-  网络策略、拆除结果。不保存 API key、提示词、原始回答或截图。
+- **纯视觉观测**：模型仅接收通过 QMP `screendump` 采集的屏幕截图，不读取无障碍树，也不暴露 guest shell；
+- **统一外部动作注入**：`click`、`double_click`、`right_click`、`type`、`key`、`scroll`、`wait`、`done`、`fail` 均由 `platforms/actions.py` 经 QMP 虚拟键盘与绝对坐标指针在虚拟机外部注入；动作后自动等待画面稳定（连续两帧一致）并记录 `screen_changed`；
+- **隐藏 Verifier 通道**：HTTP guest server 或 SSH 通道仅向宿主机 setup 与判分器开放，对模型完全不可见；
+- **网络与端口隔离**：虚拟机容器接入专用隔离桥接网络，宿主机防火墙阻断其默认外网出站，端口仅绑定至本机回环地址，模型 API 统一由宿主机侧调用；
+- **正/负双对照门禁**：每道任务均验证负对照（无操作必须失败）与正对照（经 verifier 执行参考步骤必须通过，不可行任务以 `{"final_action": "fail"}` 为正对照）；
+- **脱敏运行存证**：每个 episode 记录任务哈希、指令哈希、每步截图与动作哈希、模型与用量、镜像 digest、层 SHA-256 与资源回收结果，绝不落盘 API Key、原始提示词或截图原文。
 
-## 判分可信度：两个对照
-
-每个任务都同时跑：
-
-- **负对照**（`negative_control`）：不做任何操作直接判分，必须失败；
-- **正对照**（`oracle_control`）：harness 通过 verifier 通道执行已知正确的命令，必须通过。
-
-两者都成立才说明 verifier 能区分成功与失败（`grader_controls_ok`）。对照不是模型成绩。
-若 golden image 已经处于目标状态（例如时区本来就是目标时区），用 adapter 的 `reset` 预置非目标状态。
-
-不可行任务（OSWorld / WAA 的 `infeasible`，以及移植任务里 `check: {"infeasible": true}`）按上游规则判分：
-只有最后一个动作是 `fail` 才得 1 分；可行任务以 `fail` 结束一律 0 分。这类任务的正对照是
-`{"final_action": "fail"}`，不执行命令，直接以 FAIL 结束 episode；负对照不做动作、以 `max_steps` 结束，必须失败。
-agent 默认最多 15 步，与 OSWorld、WAA 的默认值相同。
-
-## 网络
-
-虚拟机容器接在专用 bridge 网络 `dynbench-egress`（由 `scripts/host/setup_allowlist_proxy.sh` 创建）。宿主机 DOCKER-USER
-规则丢弃该网段的外网流量，只放行网关上的 allowlist 代理（guest 未配置使用）。模型 API 只由宿主机 harness 调用。
-端口只发布到 127.0.0.1。
-
-## 一条命令复跑
+## 5. 常用复测命令
 
 ```bash
-# 单个平台
-python3 scripts/desktop/run_desktop_task.py --env windows --adapter waa --task all \
-  --negative-control --oracle-control --model claude-sonnet --model gpt-mini \
-  --out results/acceptance/native-windows-unified
-# 全部平台（依次运行）+ 生成验收报告
-python3 scripts/acceptance/run_acceptance.py --rerun-desktop
+# 运行单个桌面平台任务及正/负对照
+python3 scripts/desktop/run_desktop_task.py \
+  --env linux --adapter osworld --task all \
+  --negative-control --oracle-control \
+  --model <model_id> --out .local/desktop-linux
+
+# 通过统一 bench 入口运行并指定环境档位（auto | lite | official）
+dynbench bench run --select osworld-linux --env-profile auto \
+  --config .local/models.toml --models <model_id> --limit 2 \
+  --journal .local/desktop.jsonl
 ```

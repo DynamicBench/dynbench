@@ -1,11 +1,11 @@
 ---
 title: 文档总览与架构导航
-description: DynBench 分层文档入口：按入门指南、评测框架六层架构、标准流程 SOP 与动态榜单体系浏览完整子文档。
+description: DynBench 分层文档入口：按入门上手、架构与扩展、评测与榜单、平台与贡献浏览全部核心文档。
 ---
 
 import DocFlowchart from '../../../components/DocFlowchart.astro';
 
-DynBench 致力于**长期维护一套稳定、可扩展的前沿评测与 SOTA-Fail 持续追踪体系**。本站文档按职责拆分为多层子文档，各核心架构与流程子页顶部均配有对应的交互流程图，点击节点即可在子文档间跳转。
+DynBench 致力于**长期维护一套统一、可扩展的前沿评测框架与 SOTA-Fail / Evolving 动态追踪体系**。本站文档按职责精简为四大章节，各核心架构与流程页顶部均配有交互流程图，点击节点即可在子文档间跳转。
 
 ## 系统全景 · 点击模块进入子文档
 
@@ -15,43 +15,43 @@ DynBench 致力于**长期维护一套稳定、可扩展的前沿评测与 SOTA-
 
 <div class="db-doc-tree">
 	<div class="db-doc-branch">
-		<div class="db-doc-branch-title">一 · 入门与上手</div>
+		<div class="db-doc-branch-title">一 · 入门上手</div>
 		<ul>
-			<li><a href="../quickstart/">快速开始</a> · 4 步隔离凭据并跑通首个基准（含流程图）</li>
-			<li><a href="../overview/">安装与命令速查</a> · CLI 子命令与 JSON 输出约定</li>
-			<li><a href="../../arch/console/">本地控制台</a> · 本机运行态可视化监控</li>
+			<li><a href="../quickstart/">快速开始</a> · 隔离凭据、按需拉取并跑通首个基准</li>
+			<li><a href="../overview/">安装与命令速查</a> · 核心 CLI 子命令与 JSON 输出约定</li>
+			<li><a href="../../arch/console/">本地实时控制台</a> · 本机只读看板与 JSON 接口</li>
+			<li><a href="../../roadmap/changelog/">更新日志</a> · 公开版本核心变更记录</li>
 		</ul>
 	</div>
 
 	<div class="db-doc-branch">
-		<div class="db-doc-branch-title">二 · 评测框架与六层架构</div>
+		<div class="db-doc-branch-title">二 · 架构与扩展</div>
 		<ul>
-			<li><a href="../../arch/interfaces/">六层注入接口与扩展规范</a> · 总协议与扩展点</li>
-			<li><a href="../../arch/composable-tasks/">数据与任务层</a> · <a href="../../arch/on-demand-data/">按需数据与缓存管理</a></li>
-			<li><a href="../../arch/harnesses/">执行与 Harness 层</a> · 注入协议与评测方法 · <a href="../../arch/kernel-opt/">算子沙箱</a></li>
-			<li><a href="../../platform/desktop/">跨平台环境与隔离</a> · <a href="../../platform/cross-platform/">跨平台边界</a> · <a href="../../platform/network/">隔离构建</a></li>
-			<li><a href="../../arch/site-data-contract/">公私配置与数据边界</a> · 白名单汇总与泄漏门禁</li>
+			<li><a href="../../arch/interfaces/">六层注入接口与扩展规范</a> · 正交契约、<code>ContainerPool</code> 与 Python API</li>
+			<li><a href="../../arch/composable-tasks/">声明式组合题型</a> · <a href="../../arch/on-demand-data/">按需数据与缓存管理</a></li>
+			<li><a href="../../arch/harnesses/">Harness 注入协议与评测方法</a> · <code>v1</code> / <code>v2</code> 协议、主流 Agent 适配与统计检验</li>
+			<li><a href="../../arch/lite-environments/">轻量环境档位与等价门禁</a> · Manifest + Oracle + No-op 三重对齐</li>
+			<li><a href="../../arch/site-data-contract/">站点数据契约与公私配置边界</a> · 同构 JSON Feed 与防泄漏门禁</li>
 		</ul>
 	</div>
 
 	<div class="db-doc-branch">
-		<div class="db-doc-branch-title">三 · 标准操作流程（SOP）</div>
+		<div class="db-doc-branch-title">三 · 评测与榜单</div>
 		<ul>
-			<li><a href="../../arch/lifecycle-sop/">全链路自维护 SOP</a> · 从发现到发刊的 10 阶段闭环</li>
-			<li><a href="../../arch/onboarding-sop/">基准接入 SOP</a> · 5 步标准接入与 <a href="../../arch/adding-benchmarks/">开发参考</a></li>
-			<li><a href="../../arch/verification-sop/">三阶段验收 SOP</a> · 静态契约、无模型对照与实测对齐</li>
-			<li><a href="../../arch/sota-fail-sop/">SOTA-Fail 与帕累托构建 SOP</a> · 前沿剪枝、阶梯筛题与冻结面板</li>
-			<li><a href="../../contribute/agent-native/">Agent 协作扩展</a> · <a href="../../contribute/agents-guide/">AGENTS.md 操作手册</a></li>
-		</ul>
-	</div>
-
-	<div class="db-doc-branch">
-		<div class="db-doc-branch-title">四 · 动态榜单与资产清单</div>
-		<ul>
-			<li><a href="../../tracks/">榜单体系总览</a> · <a href="../../tracks/sota-fail/">SOTA-Fail</a> 与 <a href="../../tracks/evolving/">Evolving</a></li>
+			<li><a href="../../tracks/">榜单总览</a> · <a href="../../tracks/sota-fail/">SOTA-Fail</a> 与 <a href="../../tracks/evolving/">Evolving</a></li>
+			<li><a href="../../arch/sota-fail-sop/">SOTA-Fail 与 Evolving 构建 SOP</a> · 阶梯筛题、冻结面板与分片动态状态机</li>
+			<li><a href="../../arch/verification-sop/">三阶段验收 SOP</a> · 静态契约、无模型对照与锚点模型对齐</li>
 			<li><a href="../../tracks/submissions/">提交与验证等级</a> · <a href="../../tracks/control/">内部校准集 · Control</a></li>
-			<li><a href="../../arch/catalog/">已接入的 Benchmark</a> · <a href="../../arch/status/">认证记录明细</a></li>
-			<li><a href="../../inventory/benchmarks/">全量资产清单</a> · <a href="../../roadmap/changelog/">更新日志</a></li>
+		</ul>
+	</div>
+
+	<div class="db-doc-branch">
+		<div class="db-doc-branch-title">四 · 平台与贡献</div>
+		<ul>
+			<li><a href="../../arch/onboarding-sop/">基准接入 SOP</a> · 自动 Intake、声明式组合、自定义题型与合并门禁</li>
+			<li><a href="../../platform/desktop/">统一桌面平台</a> · <a href="../../platform/network/">受限网络与隔离构建</a></li>
+			<li><a href="../../contribute/agent-native/">让 Agent 来扩展</a> · <a href="../../contribute/agents-guide/">AGENTS.md 操作手册</a></li>
+			<li><a href="../../benchmarks/">交互式基准接入矩阵</a> · <a href="../../arch/catalog/">已接入目录</a> · <a href="../../arch/status/">认证记录明细</a></li>
 		</ul>
 	</div>
 </div>

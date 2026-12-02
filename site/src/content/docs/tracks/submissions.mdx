@@ -25,13 +25,15 @@ import { Steps } from '@astrojs/starlight/components';
 
 Issue 里可以引用 agent 仓库的 commit 或镜像 digest，但平台不会据此自动执行提交者的代码；新 adapter、grader、执行镜像走单独审查。
 
-## 验证等级
+## 验证层级与等级
 
-| 等级 | 已确认的内容 | 展示方式 |
-| --- | --- | --- |
-| `self_reported` | 提交者自己声称的成绩 | 社区提交列表 |
-| `validated` | 格式、哈希、覆盖率和聚合一致 | 标“材料已校验”，不等于独立复现 |
-| `verified` | 在声明范围内独立重判或重跑，并做必要抽检 | 正式榜，显示核验范围与日期 |
+对外榜单严格区分两个验证层级（`verification_tier`），绝不混排：
+
+| 验证层级（`verification_tier`） | 对应等级（`verification_level`） | 已确认的内容 | 展示方式 |
+| --- | --- | --- | --- |
+| `community_reported` | `self_reported` | 提交者自报成绩 | 社区提交专区 |
+| `community_reported` | `validated` | 格式、哈希、覆盖率和聚合一致 | 标“社区提交 · 材料已校验”，不等于独立复现 |
+| `official_verified` | `verified` | 在声明范围内经维护者独立重判或复跑并完成抽检 | 正式主榜，显示核验范围与日期 |
 
 `verification_scope` 另记 `rescore`、`sample_rerun` 或 `full_rerun`：只重判不能证明输出确实由该模型生成。模型身份用 `identity_status` 单独记录，自定义 endpoint 复测不自动认证真实权重。
 
@@ -39,4 +41,4 @@ Issue 里可以引用 agent 仓库的 commit 或镜像 digest，但平台不会�
 
 按快照、榜单、工具与预算、评分协议分组排名，显示完成率、判分覆盖率和费用。缺项不会从分母里悄悄删掉；不完整的运行只展示分项。周榜对应固定周快照，月榜对应固定月队列。
 
-现在仓库里的提交校验由 `.github/workflows/submission.yml` 在 PR 上运行；Issue 侧的自动反馈还没接通，见[开发进度](../../roadmap/status/)。
+当前仓库的提交校验由 `.github/workflows/submission.yml` 在 PR 上自动运行，最新进展见[更新日志](../../roadmap/changelog/)。

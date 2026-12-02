@@ -1,38 +1,62 @@
-# On-Demand Benchmark Data Directory (`data/benchmarks/`)
+# 按需数据下载与缓存管理（`data/benchmarks/`）
 
-This directory is **gitignored** (except this `README.md`) and holds benchmark datasets,
-hash-pinned remote assets, and materialized task files downloaded **on demand** when you
-prepare or run a benchmark.
+除本说明文件外，`data/benchmarks/` 目录完全处于 `.gitignore` 忽略范围内，用于在评测或预检时**按需下载、物化并校验**选定基准的数据集与哈希锁定资产。
 
-## Why on-demand?
+## 1. 控制面与数据面边界
 
-DynBench keeps the git repository lightweight and license-clean:
-- The repository commits only lightweight benchmark definitions (`configs/benchmarks/entries/<id>.json`),
-  pinned revisions/hashes (`benchmarks/<id>/source.json`), and fetch recipes/scripts (`fetch.py` or `data_recipe`).
-- Raw benchmark payloads (parquets, images, audio, git repos, archives) are fetched into
-  `data/benchmarks/` on first use and verified against pinned SHA-256 digests.
+DynBench 严格分离轻量的代码控制面与庞大的原始评测数据面，避免 Git 仓库膨胀并确保严格遵守各上游基准的数据许可协议：
 
-## Commands
+| 平面 | 托管位置 | 存放内容 |
+| --- | --- | --- |
+| **控制面（Control Plane）** | GitHub 仓库（`configs/benchmarks/entries/`、`benchmarks/<id>/`） | 基准配置条目、声明式组合规则、`data_recipe` 拉取配方、不可变 `revision` 与 SHA-256 哈希清单 |
+| **数据面（Data Plane）** | Hugging Face（`DynamicBench/benchmark-slices` 与 `DynamicBench/sota-fail`）及各上游官方源 | 开源许可允许镜像的标准切片、Parquet 动态状态表，以及运行期按需拉取的大体积图文/音频/视频/归档资产 |
+| **本地缓存（Local Cache）** | `data/benchmarks/`（默认，可通过 `DYNBENCH_DATA_DIR` 重定向） | 按内容哈希去重存储的远端文件与本地物化的 `tasks.jsonl` |
+
+## 2. `data_recipe` 拉取配方类型
+
+`DataRecipe`（定义于 `src/dynbench/core/layer_contracts.py`）支持三类标准按需拉取驱动（`provider`）：
+
+| `provider` | 适用场景 | 工作机制 |
+| --- | --- | --- |
+| `hf-dataset` | Hugging Face 托管的标准数据集或 `DynamicBench/benchmark-slices` 切片 | 锁定不可变数据集 commit `revision` 与 `split`，按需流式下载并生成或校验本地任务文件 |
+| `asset` | 单个或多个远端文件（`hf://`、`https://`、`git+https://` 或压缩包成员） | 按内容 SHA-256 存入 `data/benchmarks/_assets/<sha256>`，支持 HTTP Range 精准抽取与多基准共享复用 |
+| `script` | 需要执行官方转换逻辑或特定抽样规则的上游数据集 | 调用仓库内受审构建脚本（`scripts/data/`），仅读取已固定哈希的上游快照并物化到 `data/benchmarks/<id>/tasks.jsonl` |
+
+## 3. 许可策略（`license_policy`）
+
+每个基准的 `data_recipe` 与 `source.json` 必须显式声明许可分类，并在校验门禁中强制执行：
+
+| 许可策略 | 适用范围 | 分发与入库规则 |
+| --- | --- | --- |
+| `permissive` | MIT、Apache-2.0、BSD、CC-BY-4.0、CDLA-Permissive 等宽松许可 | 允许在 Hugging Face 镜像标准切片，也支持直接从上游按需拉取 |
+| `copyleft` | GPL / AGPL / CC-BY-SA 等传染性许可 | 按原许可条款保留署名与同协议声明，隔离在按需数据面中按哈希拉取 |
+| `pointer_only` | 非商用（`CC-BY-NC-*`）、禁止衍生或未声明许可（`none-declared`）的上游基准 | GitHub 仓库与公开快照**严禁**存放原始题面与长文本答案，仅保存任务 ID、上游指针与 SHA-256 校验和，运行时在用户本地按需水合 |
+| `gated` | 需要上游授权或同意协议的受限数据集 | 运行时使用用户本地 `.env` 凭据直连上游拉取，公开镜像不转存原始文件 |
+
+## 4. 常用命令
 
 ```bash
-# Check what is downloaded vs. available on-demand
+# 查看所有或指定基准的本地缓存状态与按需配方覆盖情况
 dynbench data status
+dynbench data status --select all
 
-# Download & verify data for selected benchmarks (or a tag like t0-probe / upstream)
+# 仅下载并校验所选基准的数据与资产（支持 benchmark ID 或标签）
 dynbench data pull --select aime2026-upstream gpqa-diamond-upstream
 
-# Clean downloaded cache for specific benchmarks (never touches git-tracked files)
+# 清理指定基准的本地缓存（绝不会修改任何 Git 跟踪文件）
 dynbench data clean --select aime2026-upstream
 ```
 
-## Layout
+## 5. 目录结构与环境变量
 
-- `data/benchmarks/_assets/<sha256>` — content-addressed remote files (`hf://`, `https://`, `git+https://`) shared across benchmarks.
-- `data/benchmarks/<benchmark_id>/raw/` — raw downloaded archives or upstream snapshots for a benchmark's `data_recipe`.
-- `data/benchmarks/<benchmark_id>/tasks.jsonl` — on-demand materialized task file (when not committed in git).
+本地缓存目录结构：
 
-## Environment Variables
+- `data/benchmarks/_assets/<sha256>`：按内容寻址的共享远端文件，跨基准复用且免重复下载；
+- `data/benchmarks/<benchmark_id>/raw/`：上游压缩包或快照原始下载缓存；
+- `data/benchmarks/<benchmark_id>/tasks.jsonl`：未入库基准在本地按需物化生成的标准任务文件。
 
-- `DYNBENCH_DATA_DIR`: override the default `data/benchmarks/` location (e.g., to put datasets on a larger volume).
-- `DYNBENCH_DATA_PROXY`: optional HTTP(S) proxy used for dataset downloads (Hugging Face / GitHub) without affecting model API endpoints.
-- `HF_TOKEN`: sent only to `huggingface.co` for gated datasets.
+相关环境变量（写在 `.env` 或 shell 环境中）：
+
+- `DYNBENCH_DATA_DIR`：覆盖默认 `data/benchmarks/` 路径，便于将大体积媒体数据集存放到独立磁盘卷；
+- `DYNBENCH_DATA_PROXY`：仅用于数据集拉取（Hugging Face / GitHub / HTTPS）的代理地址，不影响模型 API 通道；
+- `HF_TOKEN`：访问受限 Hugging Face 数据集时使用，且仅作为非重定向请求头发送至 `huggingface.co`。

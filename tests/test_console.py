@@ -383,14 +383,23 @@ class RedactionTests(unittest.TestCase):
 
 
 class HelperTests(unittest.TestCase):
-    def test_real_product_plan_parses(self):
-        root = Path(__file__).parents[1]
-        plan = board.parse_plan((root / "docs/roadmap/product_plan.md").read_text(encoding="utf-8"))
-        self.assertEqual(sorted(s["id"] for s in plan["stages"]), list("ABCDEFG"))
+    def test_plan_parser_and_optional_files(self):
+        plan = board.parse_plan(PLAN)
+        self.assertEqual(sorted(s["id"] for s in plan["stages"]), ["A", "B"])
         items = [i for s in plan["stages"] for i in s["items"]]
-        self.assertGreater(len(items), 30)
+        self.assertEqual(len(items), 6)
         self.assertFalse([i["id"] for i in items if i["status"] == "unknown"])
         self.assertEqual(len({(s["id"], i["id"]) for s in plan["stages"] for i in s["items"]}), len(items))
+        # When roadmap docs are absent in a public checkout, Console.plan() falls back cleanly.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            make_repo(root)
+            (root / "docs/roadmap/product_plan.md").unlink()
+            (root / "docs/roadmap/implementation_status.md").unlink()
+            console = Console(root, Path(tmp) / "state", cache_seconds=0, names=[])
+            fallback = console.plan()
+            self.assertEqual(fallback["stages"], [])
+            self.assertEqual(fallback["checklist"], {"sections": [], "done": 0, "todo": 0})
 
     def test_tail_lines(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -246,6 +246,60 @@ nav.sidebar a[aria-current='page']:focus {
 	overflow-x: auto;
 }
 
+/* Interactive Architecture Mode Switcher */
+.df-mode-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.55rem 0.9rem;
+	margin-bottom: 0.7rem;
+	padding-bottom: 0.65rem;
+	border-bottom: 1px solid var(--sl-color-hairline);
+}
+
+.df-mode-pills {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.28rem;
+	padding: 3px;
+	border-radius: 10px;
+	background: var(--sl-color-gray-6);
+}
+
+:root[data-theme='light'] .df-mode-pills {
+	background: var(--sl-color-gray-6);
+}
+
+.df-mode-btn {
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--sl-color-gray-2);
+	padding: 0.28rem 0.68rem;
+	font-size: 0.77rem;
+	font-weight: 640;
+	cursor: pointer;
+	line-height: 1.3;
+	transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.df-mode-btn:hover {
+	color: var(--sl-color-white);
+}
+
+.df-mode-btn.is-active {
+	background: var(--db-flow-node);
+	color: var(--sl-color-accent);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.df-mode-note {
+	font-size: 0.76rem;
+	color: var(--sl-color-gray-3);
+	line-height: 1.4;
+}
+
 .db-flow-svg {
 	width: 100%;
 	min-width: 0;
@@ -267,6 +321,27 @@ nav.sidebar a[aria-current='page']:focus {
 	fill: var(--sl-color-gray-3);
 }
 
+.df-bus-bar {
+	stroke: var(--db-flow-edge);
+	stroke-width: 1.6;
+	stroke-opacity: 0.55;
+}
+
+.df-bus-node {
+	fill: var(--db-flow-edge);
+}
+
+.df-bus-node.df-accent {
+	fill: var(--sl-color-accent);
+}
+
+.df-conduit,
+.df-node,
+.df-layer-node,
+.df-rail-spine {
+	transition: opacity 0.25s ease, filter 0.22s ease;
+}
+
 .df-rail-band {
 	fill: color-mix(in srgb, var(--sl-color-gray-6) 55%, transparent);
 	stroke: var(--sl-color-hairline);
@@ -278,6 +353,92 @@ nav.sidebar a[aria-current='page']:focus {
 	stroke-width: 2.2;
 	stroke-dasharray: 6 6;
 	animation: df-dash-flow 1.4s linear infinite;
+}
+
+.df-arch-bypass {
+	stroke: var(--sl-color-accent);
+	stroke-width: 2.3;
+	stroke-linecap: round;
+	stroke-dasharray: 6 5;
+	animation: df-dash-flow 1.3s linear infinite;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.25s ease;
+}
+
+.df-motion-beads {
+	pointer-events: none;
+}
+
+.df-spine-beads {
+	display: none;
+}
+
+/* Mode-driven composition visibility & highlighting */
+.db-doc-flow[data-variant='architecture'][data-flow-mode='env'] .df-beads-full,
+.db-doc-flow[data-variant='architecture'][data-flow-mode='agent'] .df-beads-full {
+	display: inline;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='sandbox'] .df-beads-sandbox {
+	display: inline;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] .df-beads-qa {
+	display: inline;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] .df-bypass-qa {
+	opacity: 1;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='sandbox'] .df-bypass-sandbox {
+	opacity: 1;
+}
+
+/* QA mode: bypass Layer 04 (container) & Layer 05 (environment) */
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] [data-layer='container'],
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] [data-layer='environment'] {
+	opacity: 0.26;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] .df-drop-bead[data-layer='container'],
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] .df-drop-bead[data-layer='environment'] {
+	display: none;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] [data-seg='2-3'],
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] [data-seg='3-4'],
+.db-doc-flow[data-variant='architecture'][data-flow-mode='qa'] [data-seg='4-5'] {
+	opacity: 0.2;
+}
+
+/* Sandbox mode: bypass Layer 05 (environment) */
+.db-doc-flow[data-variant='architecture'][data-flow-mode='sandbox'] [data-layer='environment'] {
+	opacity: 0.26;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='sandbox'] .df-drop-bead[data-layer='environment'] {
+	display: none;
+}
+
+.db-doc-flow[data-variant='architecture'][data-flow-mode='sandbox'] [data-seg='3-4'],
+.db-doc-flow[data-variant='architecture'][data-flow-mode='sandbox'] [data-seg='4-5'] {
+	opacity: 0.2;
+}
+
+/* Agent mode: emphasize Layer 03 (harness) injection */
+.db-doc-flow[data-variant='architecture'][data-flow-mode='agent'] .df-layer-node[data-layer='harness'] rect {
+	stroke: var(--sl-color-accent);
+	stroke-width: 2.2;
+	filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sl-color-accent) 45%, transparent));
+}
+
+/* Env & Desktop mode: subtly accent Layers 04 & 05 */
+.db-doc-flow[data-variant='architecture'][data-flow-mode='env'] .df-layer-node[data-layer='container'] rect,
+.db-doc-flow[data-variant='architecture'][data-flow-mode='env'] .df-layer-node[data-layer='environment'] rect {
+	stroke: rgba(255, 255, 255, 0.45);
+	stroke-width: 1.5;
 }
 
 .df-flow-line {
@@ -444,6 +605,9 @@ nav.sidebar a[aria-current='page']:focus {
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
+	}
+	.df-motion-beads {
+		display: none !important;
 	}
 }
 

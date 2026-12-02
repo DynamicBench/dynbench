@@ -50,27 +50,20 @@ REPO = json.loads((ROOT / "configs" / "inventory.json").read_text(encoding="utf-
 DOCS = {
     "README.md": ("start/overview", "安装与命令速查", "安装、模型配置和全部 CLI 命令的入口。"),
     "QUICKSTART.md": ("start/quickstart", "快速开始", "从零安装、隔离密钥、按需拉取数据并跑通首个基准。"),
-    "docs/arch/interfaces.md": ("arch/interfaces", "六层注入接口与扩展规范", "六层可插拔注入契约、全部子命令与 Python API 用法。"),
-    "docs/arch/composable_tasks.md": ("arch/composable-tasks", "声明式组合题型与资产注入", "一套 composed 题型覆盖多模态、多轮与自定义判分的声明式规范。"),
-    "docs/arch/adding_benchmarks.md": ("arch/adding-benchmarks", "接入 Benchmark 开发参考", "新增数据集或新增题型插件的开发步骤与契约。"),
-    "docs/arch/console.md": ("arch/console", None, "dynbench console：本机实时查看接入状态与评测运行。"),
-    "docs/arch/harnesses.md": ("arch/harnesses", "Harness 注入协议与评测方法", "容器与外部 Agent Bundle 热插拔、Stdio/MCP、六元组协议指纹、ATIF 轨迹与统计检验。"),
-    "docs/arch/kernel_optimization.md": ("arch/kernel-opt", "算子优化评测与沙箱", "kernel-opt 题型的双阶段编译、正确性校验与性能加速比评测规范。"),
-    "docs/arch/lite_environments.md": ("arch/lite-environments", "轻量环境档位与等价门禁", "正式环境与轻量替代档位（Manifest + Oracle + No-op 三重对齐门禁）。"),
-    "docs/arch/site_data_contract.md": ("arch/site-data-contract", "站点数据契约与公私配置边界", "静态 JSON feed 动态加载机制、公开仓库与本地私密配置的严格边界。"),
-    "data/benchmarks/README.md": ("arch/on-demand-data", "按需数据下载与缓存管理", "非侵入式按需拉取选定 benchmark 数据与隔离缓存管理。"),
-    "docs/arch/intake.md": ("arch/intake", "自动接入流水线", "发现、检查上游、agent 声明式映射、转换、校验和暂存。"),
-    "docs/arch/onboarding_sop.md": ("arch/onboarding-sop", "基准接入 SOP", "人或子代理接入、对齐、测试一个 benchmark 的固定步骤与验收（certify）。"),
-    "docs/arch/verification_sop.md": ("arch/verification-sop", "三阶段验收 SOP", "接入后离线校验、确定性对照与真实小样本端到端验收流程。"),
-    "docs/arch/sota_fail_sop.md": ("arch/sota-fail-sop", "SOTA-Fail 与帕累托构建 SOP", "帕累托前沿剪枝、阶梯难度漏斗、冻结面板复测与归档审核流程。"),
-    "docs/arch/lifecycle_sop.md": ("arch/lifecycle-sop", "全链路自维护 SOP", "探索、跟踪、预检、分发、接入、认证、精简校准与统计实验的 10 阶段闭环。"),
+    "docs/arch/interfaces.md": ("arch/interfaces", "六层注入接口与扩展规范", "六层可插拔注入契约、ContainerPool、全部子命令与 Python API 用法。"),
+    "docs/arch/composable_tasks.md": ("arch/composable-tasks", "声明式组合题型与资产注入", "一套 composed 题型覆盖多模态、多轮工具、MCP 与容器沙箱的声明式规范。"),
+    "docs/arch/console.md": ("arch/console", "本地实时控制台", "dynbench console：本机只读实时查看接入状态与评测运行。"),
+    "docs/arch/harnesses.md": ("arch/harnesses", "Harness 注入协议与评测方法", "容器注入 v1、Stdio v2、主流 Coding Agent 适配器、技能同步、六元组指纹与统计检验。"),
+    "docs/arch/lite_environments.md": ("arch/lite-environments", "轻量环境档位与等价门禁", "官方基线与轻量替代档位的 Manifest + Oracle + No-op 三重对齐门禁。"),
+    "docs/arch/site_data_contract.md": ("arch/site-data-contract", "站点数据契约与公私配置边界", "静态与实时同构 JSON Feed、缓存策略及防泄漏门禁。"),
+    "data/benchmarks/README.md": ("arch/on-demand-data", "按需数据下载与缓存管理", "GitHub 控制面与 Hugging Face 数据面边界、data_recipe 配方与许可策略。"),
+    "docs/arch/onboarding_sop.md": ("arch/onboarding-sop", "基准接入 SOP", "人类与 Agent 接入、重锁、校验并认证一个 benchmark 的标准流程与合并门禁。"),
+    "docs/arch/verification_sop.md": ("arch/verification-sop", "三阶段验收 SOP", "接入后离线校验、无模型对照、独立交叉评审与锚点模型对齐验收流程。"),
+    "docs/arch/sota_fail_sop.md": ("arch/sota-fail-sop", "SOTA-Fail 与 Evolving 构建 SOP", "帕累托前沿标定、阶梯筛题漏斗、冻结多 SOTA 面板、分片动态状态机与社区分级验证。"),
     "AGENTS.md": ("contribute/agents-guide", "Agent 自动化操作手册", "面向 AI Agent 的非交互 JSON CLI、MCP 服务与安全操作边界。"),
-    "docs/platform/desktop_platform.md": ("platform/desktop", None, "一套分层虚拟机平台承载 Windows、macOS、Linux 桌面任务。"),
-    "docs/platform/cross_platform_benchmarks.md": ("platform/cross-platform", None, "模型 API 与操作系统环境是两回事：哪些结果能证明什么。"),
-    "docs/platform/network.md": ("platform/network", "受限网络与隔离构建", "容器无网评测、allowlist 构建代理与数据拉取网络隔离规范。"),
-    "docs/roadmap/implementation_status.md": ("roadmap/status", "已验证功能状态", "已完成、已实测和待推进事项。"),
-    "docs/roadmap/benchmark_survey.md": ("roadmap/survey", "公开基准调研参考", "官方模型报告里的 benchmark 调研与选型参考。"),
-    "CHANGELOG.md": ("roadmap/changelog", "更新日志", "每个版本的变化。"),
+    "docs/platform/desktop_platform.md": ("platform/desktop", "统一桌面平台", "一套三层只读镜像与临时 Overlay 虚拟化平台承载 Linux、Windows、macOS 桌面任务。"),
+    "docs/platform/network.md": ("platform/network", "受限网络与隔离构建", "容器无网评测、数据/构建网络通道隔离与受限网络故障排查。"),
+    "CHANGELOG.md": ("roadmap/changelog", "更新日志", "公开版本的核心功能演进与接口变更记录。"),
     "results/history/report.md": ("results/history", None, "MMLU-Pro 公开逐题输出的重新判分与历史共同失败候选。"),
 }
 
@@ -584,11 +577,11 @@ def inventory(catalog: list[dict], entries: dict, desktop: dict) -> dict:
 
 
 def console_snapshot(status: list[dict], stages: dict) -> dict:
-    """What the Console page shows without `dynbench console`: the lifecycle funnel and the roadmap parsed from
-    docs/roadmap/product_plan.md and implementation_status.md. Dispatch workers and runs live in the state
-    directory and are never published; the page shows the dispatch queue from the tracker instead."""
-    plan = board.parse_plan(sanitize((ROOT / "docs/roadmap/product_plan.md").read_text(encoding="utf-8")))
-    checklist = board.checklist((ROOT / "docs/roadmap/implementation_status.md").read_text(encoding="utf-8"))
+    """What the Console page shows without `dynbench console`: the lifecycle funnel and optional roadmap snapshot."""
+    plan_path = ROOT / "docs/roadmap/product_plan.md"
+    status_path = ROOT / "docs/roadmap/implementation_status.md"
+    plan = board.parse_plan(sanitize(plan_path.read_text(encoding="utf-8"))) if plan_path.is_file() else {"stages": []}
+    checklist = board.checklist(status_path.read_text(encoding="utf-8")) if status_path.is_file() else {"sections": [], "done": 0, "todo": 0}
     return {"funnel": board.funnel(stages, status), "plan": plan, "checklist": checklist}
 
 
@@ -700,9 +693,10 @@ def catalog_page(data: dict) -> str:
         "## 题型插件\n\n" + table(["题型", "判分方式", "条目数"], kinds, "llr") +
         "\n## 条目\n\n" + table(["ID", "题型", "来源", "题数", "许可", "固定版本", "抽样", "链接"], rows, "lllrllll") +
         "\n`upstream` 为固定版本的上游切片；`authored-fixture` 是手写小题，只证明流程；"
-        "`ported` 是移植到新平台的任务。目前都是小切片，不是完整 benchmark。"
-        f"新增条目见[接入 benchmark]({rel_site_url('arch/catalog', 'arch/adding-benchmarks')})、"
-        f"[自动接入流水线]({rel_site_url('arch/catalog', 'arch/intake')})和[接入 SOP]({rel_site_url('arch/catalog', 'arch/onboarding-sop')})。\n"
+        "`ported` 是移植到新平台的任务。支持按领域、状态与题型筛选的交互式列表请访问"
+        f"[在线接入矩阵]({rel_site_url('arch/catalog', 'benchmarks')})；"
+        f"新增条目流程见[基准接入 SOP]({rel_site_url('arch/catalog', 'arch/onboarding-sop')})与"
+        f"[三阶段验收 SOP]({rel_site_url('arch/catalog', 'arch/verification-sop')})。\n"
     )
 
 
@@ -942,12 +936,8 @@ def todo_page(data: dict) -> str:
 
 # slug -> (title, description, page builder); page_titles() also reads this.
 GENERATED = {
-    "roadmap": ("待办清单", "按项目目标列出还要做的事，以及具体 benchmark 和 harness 的待办。", todo_page),
-    "arch/catalog": ("已接入的 benchmark", "catalog.json 中的全部条目、题型插件、来源与固定版本。", catalog_page),
+    "arch/catalog": ("已接入的 benchmark", "catalog 中的全部条目、题型插件、来源与固定版本。", catalog_page),
     "arch/status": ("认证记录明细", "每个已接入 benchmark 的 certify 记录：状态、日期、smoke 结果、许可和上游跟踪。总览见站点的接入状态页。", status_page),
-    "results/acceptance": ("实测记录", "插件入口、稳定性和桌面平台的真实运行结果。", acceptance_page),
-    "inventory/benchmarks": ("Benchmark 清单", "按任务类型列出已接入和计划接入的 benchmark，以及它们对模型和 harness 的能力需求。",
-                             inventory_benchmarks_page),
     "inventory/harnesses": ("Harness 清单", "按使用场景列出 harness：协议、能交给模型的输入和可执行的动作。", inventory_harnesses_page),
     "inventory/environments": ("环境与镜像", "桌面 backbone，以及判分、harness、任务和虚拟机镜像。",
                                inventory_environments_page),
@@ -957,6 +947,22 @@ GENERATED = {
 def generated_pages(data: dict) -> list[Path]:
     return [write_page(slug, build(data), title=title, description=description, editUrl=False)
             for slug, (title, description, build) in GENERATED.items()]
+
+
+def prune_stale_generated_md(written: list[Path]) -> int:
+    """Remove stale generated `.md` files under DOCS_OUT (never touches hand-written `.mdx`)."""
+    keep = {p.resolve() for p in written}
+    removed = 0
+    for existing in list(DOCS_OUT.rglob("*.md")):
+        if existing.resolve() not in keep:
+            existing.unlink()
+            removed += 1
+    for directory in sorted((p for p in DOCS_OUT.rglob("*") if p.is_dir()), reverse=True):
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+    return removed
 
 
 def shell_text(text: str) -> str:
@@ -1220,8 +1226,9 @@ def main() -> int:
         name = "public.json" if lang == "zh" else f"public.{lang}.json"
         (DATA_OUT / name).write_text(json.dumps(built, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     pages = port_docs() + generated_pages(data)
+    pruned = prune_stale_generated_md(pages)
     print(
-        f"site sync: {len(pages)} pages, {len(written_feeds['files'])} feeds + "
+        f"site sync: {len(pages)} pages (pruned {pruned} stale), {len(written_feeds['files'])} feeds + "
         f"{written_feeds['detail_count']} details -> {PUBLIC_DATA_OUT.relative_to(ROOT)}/"
     )
     return 0
