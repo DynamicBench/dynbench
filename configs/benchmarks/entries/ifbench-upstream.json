@@ -5,25 +5,31 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/ifbench-upstream/source.json",
-    "tasks": "benchmarks/ifbench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/ifbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/ifbench-upstream/fetch.py",
+      "sha256": "83856840c68655700e1ba395d35431da6255deb7d33fc4e429bf5b7dd975a879"
+    },
+    "default_limit": 10,
+    "host_needs": [
+      "docker"
+    ],
+    "certify_tasks": [
+      "ifbench-000",
+      "ifbench-041",
+      "ifbench-065",
+      "ifbench-133",
+      "ifbench-144",
+      "ifbench-183",
+      "ifbench-229",
+      "ifbench-257",
+      "ifbench-280",
+      "ifbench-284"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "git+https://github.com/allenai/IFBench@488918665d53f867fa908a293769ec6e71e74aec#data/IFBench_test.jsonl",
-          "sha256": "d2ada7da94a38cfe406351614c4e686846ed2da6d1b339db95fa5ead19554a4a"
-        }
-      },
       "inputs": {
-        "template": "{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "prompt",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}"
       },
       "interaction": {
         "type": "single"
@@ -34,17 +40,21 @@
       "grader": {
         "type": "script",
         "script": {
-          "source": "file:benchmarks/_shared/ifeval_grader.py",
-          "sha256": "67faf9e26d997d964b9bd79c1d47b9fe59dc6a3741a710e06983ecc61d1b3533"
-        }
+          "source": "file:benchmarks/ifbench-upstream/grader.py",
+          "sha256": "5819d7f28270cc0a1de7084facad72191a29e4085082b9016ba059a207a3bd48"
+        },
+        "image": {
+          "build": "benchmarks/ifbench-upstream/grader"
+        },
+        "timeout": 30
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "instruction",
       "composed",
-      "text"
+      "text",
+      "docker"
     ]
   },
   "upstream": {

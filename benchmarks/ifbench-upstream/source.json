@@ -1,11 +1,24 @@
 {
   "benchmark_id": "ifbench-upstream",
+  "repository": "https://github.com/allenai/IFBench",
   "location": "git+https://github.com/allenai/IFBench",
   "revision": "488918665d53f867fa908a293769ec6e71e74aec",
-  "license": "Apache-2.0",
+  "license": "Apache-2.0 (code) / ODC-BY-1.0 (data)",
   "asset_file": "data/IFBench_test.jsonl",
   "asset_sha256": "d2ada7da94a38cfe406351614c4e686846ed2da6d1b339db95fa5ead19554a4a",
-  "tasks_count": 1,
-  "tasks_sha256": "8d726ef38a6ff8fc133d440ac7d15e950ff96a067492d832864d5d3cce7404f3",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection": {
+    "rule": "All 300 prompts from upstream data/IFBench_test.jsonl covering all 58 out-of-distribution verifiable instruction constraints; zero rows dropped.",
+    "rows": 300,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/ifbench-upstream/fetch.py",
+  "grader": {
+    "script": "benchmarks/ifbench-upstream/grader.py",
+    "script_sha256": "5819d7f28270cc0a1de7084facad72191a29e4085082b9016ba059a207a3bd48",
+    "image_context": "benchmarks/ifbench-upstream/grader",
+    "upstream_verifier_commit": "488918665d53f867fa908a293769ec6e71e74aec",
+    "metric": "prompt_level_strict (with prompt_level_loose and instruction-level metrics recorded in detail)"
+  },
+  "tasks_count": 300,
+  "tasks_sha256": "83856840c68655700e1ba395d35431da6255deb7d33fc4e429bf5b7dd975a879"
 }
