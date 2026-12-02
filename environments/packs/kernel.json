@@ -1,0 +1,21 @@
+{
+  "schema": "dynbench-env-pack/v1",
+  "id": "kernel",
+  "description": "GPU/CPU kernel compilation and Triton CPU-interpret precheck pack (build-essential, cmake, ninja-build, triton).",
+  "target_os": "linux",
+  "apt_packages": [
+    "build-essential",
+    "cmake",
+    "ninja-build"
+  ],
+  "pip_packages": [
+    "triton"
+  ],
+  "env": {
+    "MAX_JOBS": "4",
+    "TRITON_CACHE_DIR": "/tmp/triton-cache"
+  },
+  "setup_commands": [
+    "mkdir -p /tmp/triton-cache && chmod 1777 /tmp/triton-cache"
+  ]
+}

@@ -886,6 +886,20 @@ def _is_valid_remote_macos_backend(val: str) -> bool:
     return False
 
 
+def _is_valid_remote_gpu_backend(value: str) -> bool:
+    """Validate explicit remote GPU runner specs (remote-gpu-runner, remote:<url>, ssh/https, modal:/runpod:)."""
+    val = value.strip()
+    if not val or any(ch.isspace() or ord(ch) < 32 for ch in val):
+        return False
+    low = val.lower()
+    if low == "remote-gpu-runner":
+        return True
+    if low.startswith(("modal:", "runpod:")):
+        rest = val.split(":", 1)[1].strip()
+        return bool(rest)
+    return _is_valid_remote_macos_backend(val)
+
+
 def resolve_host_execution_plan(
     spec: ComposableEnvSpec,
     *,
@@ -895,6 +909,7 @@ def resolve_host_execution_plan(
     has_kvm: bool | None = None,
     has_gpu: bool | None = None,
     desktop_backend: str | None = None,
+    gpu_backend: str | None = None,
 ) -> dict[str, Any]:
     """Compute a unified multi-OS execution plan for a single Linux KVM host (or macOS/Windows host).
 
@@ -950,6 +965,82 @@ def resolve_host_execution_plan(
 
     # 1. Linux CLI / Code / SWE / Harbor / GPU
     if spec.target_os == "linux":
+        if spec.gpus:
+            cfg_gpu = (
+                gpu_backend
+                if gpu_backend is not None
+                else os.environ.get("DYNBENCH_GPU_BACKEND", "")
+            ).strip()
+            cfg_gpu_low = cfg_gpu.lower()
+
+            # 1a. Remote GPU runner (works from any host, including CPU-only Linux or macOS)
+            if cfg_gpu and _is_valid_remote_gpu_backend(cfg_gpu):
+                return {
+                    **base_plan,
+                    "backend": "remote-gpu-runner",
+                    "strategy": "remote-gpu-dispatch",
+                    "runtime": "RemoteGPURunner",
+                    "configured_backend": cfg_gpu,
+                    "runnable": True,
+                    "gpu_timing_valid": True,
+                    "eval_mode": "gpu_remote",
+                    "missing_requirements": [],
+                    "docker_flags": [],
+                    "reason": None,
+                    "notes": [
+                        "Dispatches CUDA/Triton kernel execution and timing to the configured remote GPU backend.",
+                        "Local host does not require a physical NVIDIA GPU.",
+                    ],
+                }
+
+            # 1b. Explicit CPU-only kernel precheck (nvcc compile gate + TRITON_INTERPRET=1)
+            if cfg_gpu_low in ("cpu-kernel-precheck", "compile-only", "triton-interpret"):
+                missing = [] if eff_docker else ["docker"]
+                runnable = not missing
+                return {
+                    **base_plan,
+                    "backend": "cpu-kernel-precheck",
+                    "strategy": "cpu-compile-and-triton-interpret",
+                    "runtime": "ContainerPool" if spec.network == "none" else "DockerRunner",
+                    "configured_backend": cfg_gpu,
+                    "runnable": runnable,
+                    "gpu_timing_valid": False,
+                    "eval_mode": "cpu_precheck",
+                    "missing_requirements": missing,
+                    "docker_flags": [],
+                    "docker_env": {
+                        "TRITON_INTERPRET": "1",
+                        "DYNBENCH_KERNEL_MODE": "cpu_precheck",
+                    },
+                    "reason": None if runnable else "CPU kernel precheck requires Docker on this host.",
+                    "notes": [
+                        "Runs nvcc static compilation checks and Triton CPU-interpreter functional verification without a GPU.",
+                        "GPU performance/speedup metrics (e.g. fast_p) are disabled; never mix cpu_precheck results into GPU speed leaderboards.",
+                    ],
+                }
+
+            # 1c. Unrecognized explicit gpu_backend
+            if cfg_gpu and cfg_gpu_low not in ("local", "docker-local", "docker-nvidia"):
+                return {
+                    **base_plan,
+                    "backend": "unsupported",
+                    "strategy": "unsupported-gpu-backend",
+                    "runtime": "DockerRunner",
+                    "configured_backend": cfg_gpu,
+                    "runnable": False,
+                    "gpu_timing_valid": False,
+                    "missing_requirements": ["supported-gpu-backend"],
+                    "docker_flags": [],
+                    "reason": (
+                        f"unsupported gpu_backend {cfg_gpu!r} for linux GPU workload "
+                        "(supported: None/'docker-nvidia', 'remote-gpu-runner' / 'ssh://...' / 'https://...' / 'modal:...' / 'runpod:...', "
+                        "or 'cpu-kernel-precheck')"
+                    ),
+                    "notes": [
+                        "Configure DYNBENCH_GPU_BACKEND or --gpu-backend to a supported backend.",
+                    ],
+                }
+
         missing: list[str] = []
         if not eff_docker:
             missing.append("docker")
@@ -960,8 +1051,14 @@ def resolve_host_execution_plan(
         reason = None
         if missing:
             reason = f"Host is missing required capabilities for linux execution: {', '.join(missing)}"
+        extra: dict[str, Any] = {}
+        if spec.gpus:
+            extra["gpu_timing_valid"] = eff_gpu
+            if not eff_gpu:
+                extra["fallback_backends"] = ["remote-gpu-runner", "cpu-kernel-precheck"]
         return {
             **base_plan,
+            **extra,
             "backend": "docker-local",
             "strategy": "local-buildkit-container",
             "runtime": "ContainerPool" if spec.network == "none" else "DockerRunner",
@@ -970,8 +1067,15 @@ def resolve_host_execution_plan(
             "docker_flags": docker_flags,
             "reason": reason,
             "notes": [
-                "Images are composed locally via BuildKit with zero external DynBench registry.",
+                "Images are composed locally via BuildKit (or reuse GHCR prebuilt bases when configured).",
                 *(["Passes --gpus all for NVIDIA CUDA workloads."] if spec.gpus else []),
+                *(
+                    [
+                        "No local NVIDIA GPU detected: set --gpu-backend remote-gpu-runner (or DYNBENCH_GPU_BACKEND=ssh://...) for full GPU timing, or --gpu-backend cpu-kernel-precheck for nvcc compile & TRITON_INTERPRET=1 checks."
+                    ]
+                    if (spec.gpus and not eff_gpu)
+                    else []
+                ),
             ],
         }
 
