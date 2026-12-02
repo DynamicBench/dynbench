@@ -283,6 +283,8 @@ def add_env(commands) -> None:
     comp.add_argument("--desktop-backend", default=None,
                       help="optional desktop backend override (e.g. docker-linux, docker-kvm-linux, docker-kvm-macos, remote-macos-runner)")
     comp.add_argument("--gpus", action="store_true", help="enable GPU passthrough for CUDA/GPU workloads")
+    comp.add_argument("--gpu-backend", default=None,
+                      help="optional GPU backend override (e.g. docker-nvidia, remote-gpu-runner, ssh://<host>, cpu-kernel-precheck)")
     comp.add_argument("--prebuilt-base-registry", default=None,
                       help="optional registry prefix (e.g. ghcr.io/dynamicbench) to reuse prebuilt Layer A base images")
     comp.add_argument("--render", action="store_true", help="print deterministic Dockerfile, spec_hash, and image_tag")
@@ -340,6 +342,7 @@ def run_env(args) -> int:
             result["plan"] = resolve_host_execution_plan(
                 spec,
                 desktop_backend=getattr(args, "desktop_backend", None),
+                gpu_backend=getattr(args, "gpu_backend", None),
             )
         if args.build:
             result["image"] = builder.ensure_built(spec)

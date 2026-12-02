@@ -43,7 +43,7 @@ class ComposableEnvTests(unittest.TestCase):
             {b.id for b in bases},
             {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux"},
         )
-        self.assertEqual({p.id for p in packs}, {"media", "code", "science", "browser"})
+        self.assertEqual({p.id for p in packs}, {"media", "code", "science", "browser", "kernel"})
 
         for base in bases:
             self.assertEqual(base.schema, BASE_SCHEMA)
@@ -393,13 +393,48 @@ class ComposableEnvTests(unittest.TestCase):
                 True,
             )
 
-            # GPU linux blocked
+            # GPU linux blocked by default without local GPU, but surfaces explicit fallback options
             p_gpu = resolve_host_execution_plan(
-                ComposableEnvSpec(base="cuda-12.4", target_os="linux", gpus=True),
+                ComposableEnvSpec(base="cuda-12.4", packs=("kernel",), target_os="linux", gpus=True),
                 **host,
             )
             self.assertIs(p_gpu["runnable"], False)
             self.assertIn("gpu", p_gpu["missing_requirements"])
+            self.assertEqual(p_gpu["fallback_backends"], ["remote-gpu-runner", "cpu-kernel-precheck"])
+
+            # Explicit CPU-only kernel precheck mode works without a GPU (nvcc + TRITON_INTERPRET=1)
+            p_gpu_precheck = resolve_host_execution_plan(
+                ComposableEnvSpec(base="cuda-12.4", packs=("kernel",), target_os="linux", gpus=True),
+                gpu_backend="cpu-kernel-precheck",
+                **host,
+            )
+            self.assertIs(p_gpu_precheck["runnable"], True)
+            self.assertEqual(p_gpu_precheck["backend"], "cpu-kernel-precheck")
+            self.assertIs(p_gpu_precheck["gpu_timing_valid"], False)
+            self.assertEqual(p_gpu_precheck["docker_env"]["TRITON_INTERPRET"], "1")
+
+            # Remote GPU runner works from CPU-only Linux or macOS hosts
+            p_gpu_remote = resolve_host_execution_plan(
+                ComposableEnvSpec(base="cuda-12.4", packs=("kernel",), target_os="linux", gpus=True),
+                gpu_backend="ssh://gpu-box.internal",
+                host_os="darwin",
+                host_arch="arm64",
+                has_docker=False,
+                has_kvm=False,
+                has_gpu=False,
+            )
+            self.assertIs(p_gpu_remote["runnable"], True)
+            self.assertEqual(p_gpu_remote["backend"], "remote-gpu-runner")
+            self.assertIs(p_gpu_remote["gpu_timing_valid"], True)
+
+            # Invalid gpu_backend fails closed
+            p_gpu_bad = resolve_host_execution_plan(
+                ComposableEnvSpec(base="cuda-12.4", target_os="linux", gpus=True),
+                gpu_backend="bogus-gpu",
+                **host,
+            )
+            self.assertIs(p_gpu_bad["runnable"], False)
+            self.assertEqual(p_gpu_bad["backend"], "unsupported")
 
             # Windows KVM blocked without /dev/kvm
             p_win = resolve_host_execution_plan(
@@ -448,7 +483,7 @@ class ComposableEnvTests(unittest.TestCase):
             {b["id"] for b in listed["bases"]},
             {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux"},
         )
-        self.assertEqual({p["id"] for p in listed["packs"]}, {"media", "code", "science", "browser"})
+        self.assertEqual({p["id"] for p in listed["packs"]}, {"media", "code", "science", "browser", "kernel"})
 
         rc, out = run_cli([
             "env", "compose",

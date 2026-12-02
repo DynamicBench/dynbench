@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       bases:
-        description: Comma-separated base IDs or 'default' (python-3.12-slim,ubuntu-24.04,desktop-linux)
+        description: Comma-separated base IDs or 'default' (python-3.12-slim,ubuntu-24.04,desktop-linux,cuda-12.4)
         required: false
         default: default
         type: string
@@ -72,7 +72,7 @@ jobs:
           force = os.environ["FORCE_REBUILD"].lower() == "true"
           raw_bases = os.environ["INPUT_BASES"].strip()
           if not raw_bases or raw_bases == "default":
-              base_ids = ["python-3.12-slim", "ubuntu-24.04", "desktop-linux"]
+              base_ids = ["python-3.12-slim", "ubuntu-24.04", "desktop-linux", "cuda-12.4"]
           else:
               base_ids = [b.strip() for b in raw_bases.split(",") if b.strip()]
 
@@ -181,6 +181,11 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
+      - name: Free runner disk space for large CUDA base
+        if: startsWith(matrix.base, 'cuda-')
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
@@ -208,8 +213,8 @@ jobs:
           file: build-ctx/Dockerfile
           platforms: linux/${{ matrix.arch }}
           outputs: type=image,name=${{ matrix.repo }},push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=base-${{ matrix.base }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=base-${{ matrix.base }}-${{ matrix.arch }}
+          cache-from: ${{ startsWith(matrix.base, 'cuda-') && '' || format('type=gha,scope=base-{0}-{1}', matrix.base, matrix.arch) }}
+          cache-to: ${{ startsWith(matrix.base, 'cuda-') && '' || format('type=gha,mode=max,scope=base-{0}-{1}', matrix.base, matrix.arch) }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.licenses=Apache-2.0
