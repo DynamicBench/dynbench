@@ -1,11 +1,29 @@
 {
   "benchmark_id": "swe-bench-pro-upstream",
-  "location": "hf://datasets/ScaleAI/SWE-bench_Pro",
-  "revision": "2d52cb3df914a3fcf80c7f66738b3a88ae37fc50",
-  "license": "Apache-2.0",
-  "asset_file": "data/hard/test-00000-of-00001.parquet",
-  "asset_sha256": "abe9b2280ae470ae5742698979855e40ecc5c83c7aa6c679afb4ee964e951d3c",
-  "tasks_count": 1,
-  "tasks_sha256": "740fdee366f38016927a2b3d62d590361a840725da3f0f3e255fb52d8d2af4d8",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "location": "git+https://github.com/scaleapi/SWE-bench_Pro-os",
+  "hf_mirror": "hf://datasets/ScaleAI/SWE-bench_Pro@2d52cb3df914a3fcf80c7f66738b3a88ae37fc50",
+  "revision": "66f92766bba642462d4bbe5479e83f91f9211862",
+  "release_tag": "v2.0.0",
+  "license": "MIT",
+  "license_note": "SWE-bench Pro evaluation harness and Harbor task specs are MIT-licensed; underlying repository source, patches, and tests remain subject to their respective upstream open-source licenses. Committed tasks.jsonl is strictly pointer-only (task IDs, git tree hashes, instruction SHA-256 digests, and pinned OCI image digests).",
+  "tasks_root": "v2/tasks",
+  "tasks_count": 642,
+  "hard51_count": 51,
+  "dropped_count": 0,
+  "repositories": {
+    "NodeBB/NodeBB": 38,
+    "ansible/ansible": 82,
+    "element-hq/element-web": 52,
+    "flipt-io/flipt": 78,
+    "future-architect/vuls": 58,
+    "gravitational/teleport": 68,
+    "internetarchive/openlibrary": 82,
+    "navidrome/navidrome": 52,
+    "protonmail/webclients": 55,
+    "qutebrowser/qutebrowser": 73,
+    "tutao/tutanota": 4
+  },
+  "selection_rule": "Full 642-task validated public SWE-bench Pro V2 (v2.0.0) Harbor release from scaleapi/SWE-bench_Pro-os (v2/tasks/) across 11 repositories (Go, Python, JavaScript, TypeScript). Every prebuilt GHCR image (ghcr.io/scaleapi/swe-bench_pro-v2:<instance_id>) is pinned to its immutable linux/amd64 OCI manifest digest.",
+  "tasks_sha256": "89562fb8f93bad887c49bf0b92b8817ccecf9a31817de89c6b155b52ae819767",
+  "build_script": "scripts/data/build_swe_bench_pro.py"
 }
