@@ -1,0 +1,87 @@
+{
+  "benchmark_id": "aethercode-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/aethercode-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 400,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "aethercode:60166",
+          "aethercode:60150",
+          "aethercode:60185",
+          "aethercode:60173",
+          "aethercode:60162"
+        ],
+        "controls": 15,
+        "failed": [],
+        "tasks": 400,
+        "tasks_sampled": 5
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/m-a-p/AetherCode",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "CC-BY-4.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "b7c01e30cc297af6996b9b1c7e881b81029671be467bcec39585a9dc6165e263",
+    "source": "719c218eebdedc9fa1d5782b23dc068fad01af46f9ba3037e16e56d8f43b69ac",
+    "tasks": "610f0c49e818e0602a9b9190d33a5379492c6c8c109ec3334f76c62aa2cd6945"
+  },
+  "run": {
+    "certified_at": "2026-12-02T19:42:28Z",
+    "controls_limit": 5,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

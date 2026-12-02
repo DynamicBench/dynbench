@@ -1,0 +1,62 @@
+{
+  "aethercode:60166": [
+    {
+      "name": "canonical_cpp17_solution",
+      "answer": "#include <bits/stdc++.h>\nusing namespace std;\nstatic const long long MOD = 1000000007LL;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int T;\n    if (!(cin >> T)) return 0;\n    while (T--) {\n        int n;\n        cin >> n;\n        vector<long long> a(n);\n        vector<int> pos;\n        for (int i = 0; i < n; ++i) {\n            cin >> a[i];\n            if (a[i] > 1) pos.push_back(i);\n        }\n        if (pos.empty()) {\n            cout << (n % MOD) << '\\n';\n            continue;\n        }\n        __int128 prod = 1;\n        bool big = false;\n        long long lim = 2LL * n + 5;\n        for (int idx : pos) {\n            prod *= a[idx];\n            if (prod > lim) {\n                big = true;\n                break;\n            }\n        }\n        if (big) {\n            long long lead = pos.front();\n            long long trail = n - 1 - pos.back();\n            long long p = 1;\n            for (int idx : pos) p = (p * (a[idx] % MOD)) % MOD;\n            cout << ((lead + trail + p) % MOD) << '\\n';\n        } else {\n            int k = (int)pos.size();\n            vector<long long> dp(k + 1, 0);\n            for (int j = 1; j <= k; ++j) {\n                long long p = 1;\n                long long best = 0;\n                for (int i = j - 1; i >= 0; --i) {\n                    p *= a[pos[i]];\n                    long long ones_before = (i == 0) ? pos[0] : (pos[i] - pos[i - 1] - 1);\n                    long long cand = dp[i] + ones_before + p;\n                    if (cand > best) best = cand;\n                }\n                dp[j] = best;\n            }\n            long long trail = n - 1 - pos.back();\n            cout << ((dp[k] + trail) % MOD) << '\\n';\n        }\n    }\n    return 0;\n}\n",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "#include <iostream>\nint main() { std::cout << \"0\\n\"; return 0; }\n",
+      "expected": false
+    }
+  ],
+  "aethercode:60150": [
+    {
+      "name": "canonical_cpp17_solution",
+      "answer": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int N;\n    if (!(cin >> N)) return 0;\n    unordered_map<string, vector<string>> names, nicks;\n    names.reserve(N * 2);\n    nicks.reserve(N * 2);\n    string s;\n    for (int i = 0; i < N; ++i) {\n        cin >> s;\n        names[s.substr(0, 4)].push_back(s);\n    }\n    for (int i = 0; i < N; ++i) {\n        cin >> s;\n        nicks[s.substr(0, 4)].push_back(s);\n    }\n    if (names.size() != nicks.size()) {\n        cout << \"NO\\n\";\n        return 0;\n    }\n    for (auto &kv : names) {\n        auto it = nicks.find(kv.first);\n        if (it == nicks.end() || it->second.size() != kv.second.size()) {\n            cout << \"NO\\n\";\n            return 0;\n        }\n    }\n    cout << \"YES\\n\";\n    for (auto &kv : names) {\n        const auto &a = kv.second;\n        const auto &b = nicks[kv.first];\n        for (size_t i = 0; i < a.size(); ++i) {\n            cout << a[i] << ' ' << b[i] << '\\n';\n        }\n    }\n    return 0;\n}\n",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "#include <iostream>\nint main() { std::cout << \"0\\n\"; return 0; }\n",
+      "expected": false
+    }
+  ],
+  "aethercode:60185": [
+    {
+      "name": "canonical_cpp17_solution",
+      "answer": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int T;\n    if (!(cin >> T)) return 0;\n    while (T--) {\n        int n;\n        cin >> n;\n        int m = 3 * n;\n        vector<int> a(m), b(m);\n        for (int i = 0; i < m; ++i) cin >> a[i] >> b[i];\n        vector<int> ord_b(m), ord_a(m);\n        iota(ord_b.begin(), ord_b.end(), 0);\n        iota(ord_a.begin(), ord_a.end(), 0);\n        sort(ord_b.begin(), ord_b.end(), [&](int i, int j) {\n            return tie(b[i], a[i], i) < tie(b[j], a[j], j);\n        });\n        sort(ord_a.begin(), ord_a.end(), [&](int i, int j) {\n            return tie(a[i], b[i], i) < tie(a[j], b[j], j);\n        });\n        vector<char> used(m, 0);\n        priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;\n        int ptr = 0;\n        vector<array<int, 3>> ans;\n        ans.reserve(n);\n        bool ok = true;\n        for (int u : ord_b) {\n            if (used[u]) continue;\n            used[u] = 1;\n            while (ptr < m && a[ord_a[ptr]] <= b[u]) {\n                int v = ord_a[ptr++];\n                if (!used[v]) pq.push({b[v], v});\n            }\n            int picks[2];\n            int got = 0;\n            while (got < 2 && !pq.empty()) {\n                auto [bv, v] = pq.top();\n                pq.pop();\n                if (!used[v]) {\n                    used[v] = 1;\n                    picks[got++] = v;\n                }\n            }\n            if (got < 2) {\n                ok = false;\n                break;\n            }\n            ans.push_back({u + 1, picks[0] + 1, picks[1] + 1});\n        }\n        if (!ok) {\n            cout << \"No\\n\";\n        } else {\n            cout << \"Yes\\n\";\n            for (auto &t : ans) {\n                cout << t[0] << ' ' << t[1] << ' ' << t[2] << '\\n';\n            }\n        }\n    }\n    return 0;\n}\n",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "#include <iostream>\nint main() { std::cout << \"0\\n\"; return 0; }\n",
+      "expected": false
+    }
+  ],
+  "aethercode:60173": [
+    {
+      "name": "canonical_cpp17_solution",
+      "answer": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i < m; ++i) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n    for (int i = 1; i <= n; ++i) {\n        sort(adj[i].begin(), adj[i].end());\n        adj[i].erase(unique(adj[i].begin(), adj[i].end()), adj[i].end());\n    }\n    vector<int> p(n);\n    for (int i = 0; i < n; ++i) cin >> p[i];\n\n    vector<int> unvis_deg(n + 1);\n    for (int i = 1; i <= n; ++i) unvis_deg[i] = (int)adj[i].size();\n    vector<char> vis(n + 1, 0);\n    auto mark = [&](int x) {\n        vis[x] = 1;\n        for (int v : adj[x]) unvis_deg[v]--;\n    };\n\n    vector<int> st;\n    st.reserve(n);\n    vector<pair<int, int>> added;\n    mark(p[0]);\n    st.push_back(p[0]);\n    for (int i = 1; i < n; ++i) {\n        int w = p[i];\n        bool placed = false;\n        while (!st.empty()) {\n            int top = st.back();\n            if (binary_search(adj[top].begin(), adj[top].end(), w)) {\n                st.push_back(w);\n                mark(w);\n                placed = true;\n                break;\n            }\n            if (unvis_deg[top] > 0) {\n                added.push_back({top, w});\n                st.push_back(w);\n                mark(w);\n                placed = true;\n                break;\n            }\n            st.pop_back();\n        }\n        if (!placed) {\n            st.push_back(w);\n            mark(w);\n        }\n    }\n    cout << added.size() << '\\n';\n    for (auto &[u, v] : added) cout << u << ' ' << v << '\\n';\n    return 0;\n}\n",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "#include <iostream>\nint main() { std::cout << \"0\\n\"; return 0; }\n",
+      "expected": false
+    }
+  ],
+  "aethercode:60162": [
+    {
+      "name": "canonical_cpp17_solution",
+      "answer": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m, k;\n    if (!(cin >> n >> m >> k)) return 0;\n    vector<int> eu(m), ev(m), ec(m), et(m);\n    vector<vector<pair<int, int>>> adj(n + 1);\n    vector<unordered_map<int, int>> cnt(n + 1);\n    for (int i = 0; i < m; ++i) {\n        cin >> eu[i] >> ev[i] >> ec[i] >> et[i];\n        adj[eu[i]].push_back({i, ev[i]});\n        adj[ev[i]].push_back({i, eu[i]});\n        cnt[eu[i]][et[i]]++;\n        cnt[ev[i]][et[i]]++;\n    }\n    vector<char> edge_done(m, 0), in_q(n + 1, 0);\n    queue<int> q;\n    for (int u = 1; u <= n; ++u) {\n        if (cnt[u].size() == 1) {\n            in_q[u] = 1;\n            q.push(u);\n        }\n    }\n    vector<pair<int, int>> ops;\n    ops.reserve(n);\n    while (!q.empty()) {\n        int u = q.front();\n        q.pop();\n        if (cnt[u].empty()) continue;\n        int col = cnt[u].begin()->first;\n        ops.push_back({u, col});\n        for (auto &[e, v] : adj[u]) {\n            if (edge_done[e]) continue;\n            edge_done[e] = 1;\n            auto it = cnt[v].find(et[e]);\n            if (it != cnt[v].end()) {\n                if (--(it->second) == 0) cnt[v].erase(it);\n            }\n            if (cnt[v].size() == 1 && !in_q[v]) {\n                in_q[v] = 1;\n                q.push(v);\n            }\n        }\n        cnt[u].clear();\n    }\n    for (int i = 0; i < m; ++i) {\n        if (!edge_done[i] && ec[i] != et[i]) {\n            cout << -1 << '\\n';\n            return 0;\n        }\n    }\n    reverse(ops.begin(), ops.end());\n    cout << ops.size() << '\\n';\n    for (auto &[u, c] : ops) cout << u << ' ' << c << '\\n';\n    return 0;\n}\n",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "#include <iostream>\nint main() { std::cout << \"0\\n\"; return 0; }\n",
+      "expected": false
+    }
+  ]
+}

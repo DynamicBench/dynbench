@@ -6,25 +6,23 @@
     "provenance": "upstream",
     "source": "benchmarks/aethercode-upstream/source.json",
     "tasks": "benchmarks/aethercode-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "default_limit": 5,
     "host_needs": [
       "docker"
     ],
+    "certify_tasks": [
+      "aethercode:60166",
+      "aethercode:60150",
+      "aethercode:60185",
+      "aethercode:60173",
+      "aethercode:60162"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/m-a-p/AetherCode@54cf241935630d97700addba57807ddc7bca9040/v1_2024/test-00000-of-00041.parquet",
-          "sha256": "c2bc5ecc090d65575f96ac3f8d34d76db268474d64a7954a9bfc7818da482dc8",
-          "row_groups": [
-            0
-          ]
-        }
-      },
       "inputs": {
-        "template": "{question}\n\nWrite a complete Python 3 program reading from standard input and writing to standard output. Return your solution inside a single ```python code block.",
+        "template": "{question}\n\nWrite a complete C++17 program reading from standard input and writing to standard output. Return your solution inside a single ```cpp code block.",
         "fields": {
           "question": {
-            "asset": "dataset",
+            "asset": "shard",
             "row": "payload.row",
             "column": "description",
             "sha256": "payload.question_sha256"
@@ -36,19 +34,21 @@
       },
       "answer": {
         "extract": "code",
-        "fence": "python"
+        "fence": "cpp"
       },
       "grader": {
         "type": "program",
-        "language": "python",
+        "language": "cpp",
         "compare": "tokens",
         "time_limit": 5,
-        "memory_mb": 1024
+        "memory_mb": 1024,
+        "image": {
+          "build": "benchmarks/aethercode-upstream/grader"
+        }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "code",
       "competitive",
       "docker",
