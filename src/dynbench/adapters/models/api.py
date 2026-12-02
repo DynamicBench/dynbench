@@ -174,6 +174,97 @@ def served_by(endpoint: ModelEndpoint, result: dict) -> str | None:
     return served
 
 
+def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024) -> dict:
+    """Assemble an OpenAI Chat Completions JSON response from a ``text/event-stream`` reply."""
+    total_bytes = 0
+    model: str | None = None
+    resp_id: str | None = None
+    content_parts: list[str] = []
+    refusal_parts: list[str] = []
+    finish_reason: str | None = None
+    usage: dict | None = None
+    tool_calls: dict[int, dict] = {}
+    saw_data = False
+
+    for raw_line in response:
+        total_bytes += len(raw_line)
+        if total_bytes > max_bytes:
+            raise ModelError("response_error")
+        line = raw_line.decode("utf-8", errors="replace").strip()
+        if not line or line.startswith(":"):
+            continue
+        if not line.startswith("data:"):
+            continue
+        payload = line[5:].strip()
+        if not payload:
+            continue
+        if payload == "[DONE]":
+            break
+        chunk = json.loads(payload)
+        if not isinstance(chunk, dict):
+            raise ModelError("response_error")
+        saw_data = True
+        if isinstance(chunk.get("error"), dict):
+            err_bytes = json.dumps(chunk["error"]).encode("utf-8", errors="replace")
+            if refusal_in(err_bytes):
+                raise ModelError("upstream_policy_refusal", retryable=False)
+            raise ModelError("api_error", retryable=True)
+        if chunk.get("model"):
+            model = str(chunk["model"])
+        if chunk.get("id"):
+            resp_id = str(chunk["id"])
+        if isinstance(chunk.get("usage"), dict):
+            usage = chunk["usage"]
+        for choice in chunk.get("choices") or ():
+            if not isinstance(choice, dict):
+                continue
+            if choice.get("index", 0) != 0:
+                continue
+            delta = choice.get("delta") or {}
+            if isinstance(delta.get("content"), str):
+                content_parts.append(delta["content"])
+            if isinstance(delta.get("refusal"), str):
+                refusal_parts.append(delta["refusal"])
+            for tc in delta.get("tool_calls") or ():
+                if not isinstance(tc, dict):
+                    continue
+                idx = int(tc.get("index", 0))
+                slot = tool_calls.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                if tc.get("id"):
+                    slot["id"] = str(tc["id"])
+                if tc.get("type"):
+                    slot["type"] = str(tc["type"])
+                fn = tc.get("function") or {}
+                if isinstance(fn.get("name"), str):
+                    slot["function"]["name"] += fn["name"]
+                if isinstance(fn.get("arguments"), str):
+                    slot["function"]["arguments"] += fn["arguments"]
+            if choice.get("finish_reason") is not None:
+                finish_reason = str(choice["finish_reason"])
+
+    if not saw_data:
+        raise ModelError("response_error")
+    message: dict = {"role": "assistant"}
+    if content_parts or (not refusal_parts and not tool_calls):
+        message["content"] = "".join(content_parts)
+    else:
+        message["content"] = None
+    if refusal_parts:
+        message["refusal"] = "".join(refusal_parts)
+    if tool_calls:
+        message["tool_calls"] = [tool_calls[i] for i in sorted(tool_calls)]
+    result: dict = {
+        "id": resp_id or "",
+        "object": "chat.completion",
+        "choices": [{"index": 0, "message": message, "finish_reason": finish_reason or "unknown"}],
+    }
+    if model is not None:
+        result["model"] = model
+    if usage is not None:
+        result["usage"] = usage
+    return result
+
+
 def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retries: int = 2,
               before_request: Callable[[], None] | None = None, modelrouter: bool = False,
               magpie: bool = False) -> dict:
@@ -185,12 +276,16 @@ def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retrie
                                          headers={"Content-Type": "application/json", "User-Agent": "dynbench/0.4", **headers}, method="POST")
         try:
             with opener.open(request, timeout=timeout) as response:
-                payload = response.read(16 * 1024 * 1024 + 1)
                 received = getattr(response, "headers", None) or {}
                 kept = {name: received.get(name) for name in KEPT_HEADERS if received.get(name)}
-            if len(payload) > 16 * 1024 * 1024:
-                raise ModelError("response_error")
-            result = json.loads(payload)
+                content_type = str(received.get("Content-Type") or "").lower()
+                if body.get("stream") and "text/event-stream" in content_type:
+                    result = _parse_openai_sse(response)
+                else:
+                    payload = response.read(16 * 1024 * 1024 + 1)
+                    if len(payload) > 16 * 1024 * 1024:
+                        raise ModelError("response_error")
+                    result = json.loads(payload)
             if not isinstance(result, dict):
                 raise ModelError("response_error")
             if modelrouter:
@@ -287,6 +382,9 @@ class APIModelAdapter:
                 body["reasoning_effort"] = spec.reasoning_effort
             if endpoint.thinking is not None:
                 body["thinking"] = {"type": endpoint.thinking}
+            if endpoint.stream:
+                body["stream"] = True
+                body["stream_options"] = {"include_usage": True}
         elif endpoint.protocol == "openai_responses":
             route = "/responses"
             single = len(messages) == 1 and messages[0]["role"] == "user" and isinstance(messages[0]["content"], str)
