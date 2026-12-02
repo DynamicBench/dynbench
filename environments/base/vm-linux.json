@@ -1,0 +1,32 @@
+{
+  "schema": "dynbench-env-base/v1",
+  "id": "vm-linux",
+  "description": "Unified Linux QEMU/KVM desktop VM runtime base (QEMU, OVMF UEFI, qemu-img overlay/snapshots, QMP, noVNC; mounts read-only linux-base qcow2 on demand).",
+  "from_image": "ubuntu:24.04",
+  "target_os": "linux-desktop",
+  "apt_packages": [
+    "tini",
+    "ca-certificates",
+    "curl",
+    "qemu-system-x86",
+    "qemu-utils",
+    "ovmf",
+    "socat",
+    "novnc",
+    "websockify",
+    "openssh-client",
+    "python3",
+    "python3-pip"
+  ],
+  "pip_packages": [],
+  "env": {
+    "DYNBENCH_VM_OS": "linux",
+    "DYNBENCH_LAYERS_DIR": "/layers",
+    "DYNBENCH_CTL_DIR": "/dynbench",
+    "NOVNC_PORT": "6080",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "setup_commands": [
+    "mkdir -p /workspace /layers /storage /dynbench"
+  ]
+}

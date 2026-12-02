@@ -41,7 +41,16 @@ class ComposableEnvTests(unittest.TestCase):
 
         self.assertEqual(
             {b.id for b in bases},
-            {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux", "android-emulator"},
+            {
+                "python-3.12-slim",
+                "ubuntu-24.04",
+                "cuda-12.4",
+                "desktop-linux",
+                "android-emulator",
+                "vm-linux",
+                "vm-windows",
+                "vm-macos",
+            },
         )
         self.assertEqual({p.id for p in packs}, {"media", "code", "science", "browser", "kernel"})
 
@@ -510,7 +519,16 @@ class ComposableEnvTests(unittest.TestCase):
         self.assertEqual(listed["schema"], "dynbench-env-catalog/v1")
         self.assertEqual(
             {b["id"] for b in listed["bases"]},
-            {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux", "android-emulator"},
+            {
+                "python-3.12-slim",
+                "ubuntu-24.04",
+                "cuda-12.4",
+                "desktop-linux",
+                "android-emulator",
+                "vm-linux",
+                "vm-windows",
+                "vm-macos",
+            },
         )
         self.assertEqual({p["id"] for p in listed["packs"]}, {"media", "code", "science", "browser", "kernel"})
 

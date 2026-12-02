@@ -12,10 +12,12 @@ base layer（每个操作系统一份，只读且 SHA-256 锁定）
 
 | 操作系统 | `base layer` | 基础构建内容 | 锁定运行时镜像 |
 | --- | --- | --- | --- |
-| **Linux** | `linux-base` | OSWorld 官方 Ubuntu 22.04 桌面镜像（含 `:5000` guest server） | `happysixd/osworld-docker@sha256:0e6497a9…` |
-| **Windows** | `win-base` | 精简 Windows 11 无人值守安装 + Python 3.10 + WAA/OSWorld 兼容 guest server（`:5000`） | `dockurr/windows@sha256:16fd7c39…` |
-| **macOS** | `mac-base` | Docker-OSX macOS 15 x86_64 桌面镜像，开启仅限 verifier 使用的密钥 SSH | `sickcodes/docker-osx@sha256:3a3c82c7…` |
+| **Linux** | `linux-base` | OSWorld 官方 Ubuntu 22.04 桌面镜像（含 `:5000` guest server） | `ghcr.io/dynamicbench/base-vm-linux` / `happysixd/osworld-docker@sha256:0e6497a9…` |
+| **Windows** | `win-base` | 精简 Windows 11 无人值守安装 + Python 3.10 + WAA/OSWorld 兼容 guest server（`:5000`） | `ghcr.io/dynamicbench/base-vm-windows` / `dockurr/windows@sha256:16fd7c39…` |
+| **macOS** | `mac-base` | Docker-OSX macOS 15 x86_64 桌面镜像，开启仅限 verifier 使用的密钥 SSH | `ghcr.io/dynamicbench/base-vm-macos` / `sickcodes/docker-osx@sha256:3a3c82c7…` |
 | **Android** | `android-base` | 开源 AOSP/AVD 系统镜像（按需拉取至 `${DYNBENCH_IMAGES}`）+ QuickBoot 快照 + 隐藏 ADB verifier 通道 | `ghcr.io/dynamicbench/base-android-emulator`（或轻量 `docker-redroid`） |
+
+> **内存快照秒级重置**：`QMPClient`（`save_snapshot` / `load_snapshot`）与 `QemuDockerVM`（`save_ready_snapshot` / `reset_to_snapshot`）支持在已登录空闲桌面态保存实时内存 + 磁盘快照，单题环境重置可从 60–120s 冷启动压缩至 2–5s。
 
 内置只读 `adapter layer`（由 `src/dynbench/platforms/recipes.py` 中的 `LayerRecipe` 子类可复现构建）：
 

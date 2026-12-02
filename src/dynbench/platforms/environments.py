@@ -329,6 +329,30 @@ class QemuDockerVM(DesktopEnvironment):
             raise EnvironmentError_("environment not started")
         self._driver.perform(action, shown)
 
+    def save_ready_snapshot(self, tag: str = "ready") -> dict:
+        """Save a live QEMU RAM+disk snapshot at the logged-in desktop state for fast task resets."""
+        if self._driver is None:
+            raise EnvironmentError_("environment not started")
+        t0 = self.clock()
+        output = self._driver.client.save_snapshot(tag)
+        return {"tag": tag, "elapsed_s": round(self.clock() - t0, 2), "output": output.strip()}
+
+    def reset_to_snapshot(self, tag: str = "ready", *, verify_guest: bool = True) -> dict:
+        """Restore a saved live QEMU RAM+disk snapshot (2-5s reset instead of cold OS boot)."""
+        if self._driver is None or self._guest is None:
+            raise EnvironmentError_("environment not started")
+        t0 = self.clock()
+        output = self._driver.client.load_snapshot(tag)
+        self._driver.screen = (0, 0)
+        if verify_guest:
+            deadline = t0 + min(self.boot_timeout, 120)
+            while not self._guest.ready():
+                self._assert_running()
+                if self.clock() > deadline:
+                    raise EnvironmentError_(f"guest verifier channel not ready after restoring snapshot {tag!r}")
+                self.sleep(1)
+        return {"tag": tag, "elapsed_s": round(self.clock() - t0, 2), "output": output.strip()}
+
     def guest_endpoint(self) -> tuple[str, int]:
         """Guest server address on the private Docker network (for official evaluators)."""
         if not self.container:

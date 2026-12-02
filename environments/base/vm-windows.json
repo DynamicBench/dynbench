@@ -1,0 +1,35 @@
+{
+  "schema": "dynbench-env-base/v1",
+  "id": "vm-windows",
+  "description": "Unified Windows 11 QEMU/KVM desktop VM runtime base (QEMU, OVMF UEFI, swtpm TPM 2.0, genisoimage, qemu-img overlay/snapshots, QMP, noVNC; mounts operator win-base qcow2 on demand).",
+  "from_image": "ubuntu:24.04",
+  "target_os": "windows-desktop",
+  "apt_packages": [
+    "tini",
+    "ca-certificates",
+    "curl",
+    "qemu-system-x86",
+    "qemu-utils",
+    "ovmf",
+    "swtpm",
+    "swtpm-tools",
+    "genisoimage",
+    "socat",
+    "novnc",
+    "websockify",
+    "python3",
+    "python3-pip"
+  ],
+  "pip_packages": [],
+  "env": {
+    "DYNBENCH_VM_OS": "windows",
+    "DYNBENCH_LAYERS_DIR": "/layers",
+    "DYNBENCH_CTL_DIR": "/dynbench",
+    "TPM_ENABLED": "1",
+    "NOVNC_PORT": "6080",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "setup_commands": [
+    "mkdir -p /workspace /layers /storage /dynbench /tmp/swtpm"
+  ]
+}

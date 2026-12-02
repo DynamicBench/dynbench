@@ -51,7 +51,7 @@ dynbench bench run --select osworld-linux --env-profile auto \
 
 为了避免维护庞大的外部预构建镜像仓库，DynBench 提供完全本地化、基于 BuildKit 内容哈希缓存的 4 层组合构建引擎（`src/dynbench/platforms/composable_env.py`）：
 
-1. **Layer A · 极简 OS 基座（`environments/base/`）**：`python-3.12-slim`、`ubuntu-24.04`、`cuda-12.4`、`desktop-linux`、`android-emulator`，统一内置 `tini` 与最小依赖。
+1. **Layer A · 极简 OS 基座（`environments/base/`）**：`python-3.12-slim`、`ubuntu-24.04`、`cuda-12.4`、`desktop-linux`、`vm-linux`、`vm-windows`、`vm-macos`、`android-emulator`（全部由 CI 预构建至 GHCR 并按 `spec_hash` 自动跳过未变更镜像），统一内置 `tini` 与最小依赖。
 2. **Layer B · 共享能力工具包（`environments/packs/`）**：`media`（新版加速 `ffmpeg` / `sox` / `imagemagick`）、`code`、`science`、`browser`、`kernel`（`cmake` / `ninja-build` / `triton` 算子编译与 CPU 预检），不同基准跨任务复用同一底层缓存并默认开启工程加速（如更快的媒体解码器与 `uv` 缓存），同时严格锁定上游基准自身版本与官方评分器。
 3. **Layer C · 基准专属适配层（`benchmark_overlay`）**：按需叠加单个基准特有的系统软件、依赖包或配置文件。
 4. **Layer D · 单题动态叠加层（`task_overlay`）**：针对“一题一环境”的场景，轻量任务直接挂载进常驻 `ContainerPool`，需独立软件环境的任务则在本地 BuildKit 之上增量叠薄层并按 `spec_hash` 复用。

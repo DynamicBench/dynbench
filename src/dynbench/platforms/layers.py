@@ -40,8 +40,8 @@ class LayerSpec:
     def __post_init__(self) -> None:
         if not _SAFE_NAME.fullmatch(self.name):
             raise ValueError(f"unsafe layer name {self.name!r}")
-        if self.os not in {"windows", "macos", "linux"}:
-            raise ValueError("layer os must be windows, macos or linux")
+        if self.os not in {"windows", "macos", "linux", "android"}:
+            raise ValueError("layer os must be windows, macos, linux or android")
         if self.kind not in {"base", "adapter"}:
             raise ValueError("layer kind must be base or adapter")
         if (self.kind == "base") != (self.parent is None):
@@ -77,6 +77,11 @@ class QemuImg:
     def info(self, path: Path) -> dict:
         out = self.runner([self.binary, "info", "--force-share", "--output", "json", str(path)])
         return json.loads(out.stdout)
+
+    def snapshots(self, path: Path) -> list[dict]:
+        """Return internal qcow2 live snapshots embedded in ``path`` (if any)."""
+        raw = self.info(path).get("snapshots") or []
+        return [dict(item) for item in raw if isinstance(item, dict)]
 
     def create_overlay(self, path: Path, backing_container_path: str, virtual_size: int) -> list[str]:
         # -u: the backing path is only valid inside the container, do not open it here.
