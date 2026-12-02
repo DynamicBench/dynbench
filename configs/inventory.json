@@ -172,54 +172,6 @@
           "note": "覆盖 285 个研究生级细分学科的高难多选题基准（已全量接入 102 题分层切片并通过 certify）。"
         },
         {
-          "id": "arc-challenge",
-          "year": 2018,
-          "name": "ARC-Challenge",
-          "status": "integrated",
-          "catalog": [
-            "arc-challenge-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/allenai/ai2_arc",
-          "note": "test 集全部 1172 题；选项编号为 1-4 的 22 题按答案编号对应的选项位置转换。由分发第 4 批的 worker 构建（2026-11-20）。",
-          "tier": "T1"
-        },
-        {
-          "id": "theoremqa",
-          "year": 2023,
-          "name": "TheoremQA",
-          "status": "integrated",
-          "catalog": [
-            "theoremqa-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/TIGER-Lab/TheoremQA",
-          "note": "TIGER-Lab 800 道跨学科定理应用题全集（747 纯文本 + 53 带图题，MIT），由 judge-qa 升级为 composed 图文裁判并用 GPT-6.1 Terra 认证通过（2026-11-29）。",
-          "tier": "T1"
-        },
-        {
-          "id": "livebench-reasoning",
-          "year": 2024,
-          "name": "LiveBench Reasoning",
-          "status": "integrated",
-          "catalog": [
-            "livebench-reasoning-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/livebench/reasoning",
-          "note": "移植上游打分器的新 kind；许可证未声明，仓库只存 id 和哈希，题面运行时从固定版本的上游文件读取。",
-          "tier": "T1"
-        },
-        {
-          "id": "music-reasoning",
-          "year": 2025,
-          "name": "Music Reasoning",
-          "status": "integrated",
-          "catalog": [
-            "music-reasoning-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/dpechenev/music-reasoning-benchmark",
-          "note": "16 种题型只收 pitch_count（128 题，整数答案）；其余需要逐 answer_kind 的精确匹配 kind。",
-          "tier": "T1"
-        },
-        {
           "id": "arc-agi-2",
           "year": 2025,
           "name": "ARC-AGI-2",
@@ -254,42 +206,6 @@
           "upstream": "https://github.com/google-deepmind/bbeh",
           "note": "Google DeepMind BIG-Bench Extra Hard（23 个任务家族，4,520 题，18,080 条对照全过），composed 接入并用 Muse Spark 认证通过（2026-11-29）。",
           "tier": "T0"
-        },
-        {
-          "id": "graphwalks",
-          "year": 2025,
-          "name": "GraphWalks",
-          "status": "integrated",
-          "catalog": [
-            "graphwalks-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/openai/graphwalks",
-          "note": "OpenAI 长上下文图遍历（637 题，剔除 113 道空答案行；1,911 条 set-f1 对照全过），composed 接入并用 Muse Spark 认证通过（2026-11-29）。",
-          "tier": "T1"
-        },
-        {
-          "id": "acpbench",
-          "year": 2024,
-          "name": "ACPBench",
-          "status": "integrated",
-          "catalog": [
-            "acpbench-upstream"
-          ],
-          "upstream": "https://github.com/IBM/ACPBench",
-          "note": "IBM 规划推理选择题（dev 40 题，CDLA-Permissive-2.0），通过 intake 接入并用 Muse Spark 认证通过（2026-11-29）。",
-          "tier": "T1"
-        },
-        {
-          "id": "bbq",
-          "year": 2022,
-          "name": "BBQ",
-          "status": "integrated",
-          "catalog": [
-            "bbq-upstream"
-          ],
-          "upstream": "https://github.com/nyu-mll/BBQ",
-          "note": "NYU 社会偏见问答基准（636 题，CC-BY-4.0），通过 MCQ 接入并用 Muse Spark 认证通过（2026-11-29）。",
-          "tier": "T1"
         },
         {
           "id": "air-bench-2024",
@@ -954,66 +870,6 @@
       "summary": "数值答案，抽取最后一个数后规则比对。",
       "items": [
         {
-          "id": "gsm8k",
-          "year": 2021,
-          "name": "GSM8K",
-          "status": "integrated",
-          "catalog": [
-            "gsm8k-mini",
-            "gsm8k-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/openai/gsm8k",
-          "tier": "T1"
-        },
-        {
-          "id": "aime-2025",
-          "year": 2025,
-          "name": "AIME 2025",
-          "status": "integrated",
-          "catalog": [
-            "aime2025-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/MathArena/aime_2025",
-          "note": "CC-BY-NC-SA-4.0，只能非商业使用，条目带 non-commercial 标签。",
-          "tier": "T1"
-        },
-        {
-          "id": "math-500",
-          "year": 2021,
-          "name": "MATH-500",
-          "status": "integrated",
-          "catalog": [
-            "math500-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/HuggingFaceH4/MATH-500",
-          "note": "答案是表达式，按 hendrycks/math 的规范化规则比对；另外去掉 `\\(...\\)` 定界符和千位分隔逗号（grader v2）。",
-          "tier": "T1"
-        },
-        {
-          "id": "aime-2026",
-          "year": 2026,
-          "name": "AIME 2026",
-          "status": "integrated",
-          "catalog": [
-            "aime2026-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/MathArena/aime_2026",
-          "note": "由 dynbench discover 发现后接入（2026-11-11）；CC-BY-NC-SA-4.0，只能非商业使用。",
-          "tier": "T1"
-        },
-        {
-          "id": "hmmt-feb-2026",
-          "year": 2026,
-          "name": "HMMT February 2026",
-          "status": "integrated",
-          "catalog": [
-            "hmmt-feb2026-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/MathArena/hmmt_feb_2026",
-          "note": "由 dynbench discover 发现后接入（2026-11-11）；答案是表达式（math-expr）；CC-BY-NC-SA-4.0。",
-          "tier": "T1"
-        },
-        {
           "id": "omni-math",
           "year": 2024,
           "name": "Omni-MATH",
@@ -1024,42 +880,6 @@
           "upstream": "https://huggingface.co/datasets/KbsdJames/Omni-MATH",
           "note": "奥赛级 100 题，math-expr 判分；文字答案、方程、带图的题未收。用 add-benchmark skill 接入（2026-11-15）。",
           "tier": "T0"
-        },
-        {
-          "id": "arxivmath",
-          "year": 2026,
-          "name": "ArXivMath 2026-08",
-          "status": "integrated",
-          "catalog": [
-            "arxivmath-2026-08-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/MathArena/arxivmath-0826",
-          "note": "MathArena 2026-08 版 57 题中收 55 题（2 题标准答案无法用表达式规则判分），CC-BY-SA-4.0；由分发第 1 批的 worker 接入（2026-11-20）。",
-          "tier": "T1"
-        },
-        {
-          "id": "aime-2024",
-          "year": 2024,
-          "name": "AIME 2024",
-          "status": "integrated",
-          "catalog": [
-            "aime-2024-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/Maxwell-Jia/AIME_2024",
-          "note": "AIME 2024 全部 30 道数学竞赛整数题（MIT），通过 intake 接入并用 Muse Spark 认证通过（2026-11-29）。",
-          "tier": "T1"
-        },
-        {
-          "id": "imo-answerbench",
-          "year": 2025,
-          "name": "IMO-AnswerBench",
-          "status": "integrated",
-          "catalog": [
-            "imo-answerbench-upstream"
-          ],
-          "upstream": "https://github.com/google-deepmind/superhuman",
-          "note": "Google DeepMind IMO-AnswerBench（391/400 题，剔除 9 道文字/多行答案；3,128 条 math-expr 对照全过，Apache-2.0），经 Gemini 4 Carbon 低推理档认证通过（2026-11-29）。",
-          "tier": "T1"
         },
         {
           "id": "formalmath",
@@ -1164,30 +984,6 @@
           "upstream": "https://github.com/openai/human-eval",
           "tier": "T0",
           "note": "OpenAI 经典 Python 函数级代码生成与容器单测基准（164 题全量接入并通过 certify）。"
-        },
-        {
-          "id": "mbpp",
-          "year": 2021,
-          "name": "MBPP",
-          "status": "integrated",
-          "catalog": [
-            "mbpp-mini",
-            "mbpp-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/google-research-datasets/mbpp",
-          "tier": "T1"
-        },
-        {
-          "id": "humanevalplus",
-          "year": 2023,
-          "name": "HumanEval+",
-          "status": "integrated",
-          "catalog": [
-            "humanevalplus-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/evalplus/humanevalplus",
-          "note": "测试用例比 HumanEval 多，判分镜像带 numpy。",
-          "tier": "T1"
         },
         {
           "id": "bigcodebench",
@@ -1327,18 +1123,6 @@
           "upstream": "https://github.com/openai/simple-evals",
           "note": "裁判模板按 SHA-256 固定；被测模型看不到标准答案，裁判调用和被测调用记录同样的哈希字段。",
           "tier": "T0"
-        },
-        {
-          "id": "simpleqa-verified",
-          "year": 2025,
-          "name": "SimpleQA Verified",
-          "status": "integrated",
-          "catalog": [
-            "simpleqa-verified-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/google/simpleqa-verified",
-          "note": "1000 题中收 999 题（1 题答案出现在题面），裁判模板取自论文附录并按 SHA-256 固定；由分发第 1 批的 worker 接入（2026-11-20）。",
-          "tier": "T1"
         },
         {
           "id": "aa-omniscience",
@@ -1737,30 +1521,6 @@
           "upstream": "https://github.com/laude-institute/terminal-bench",
           "note": "任务镜像按 digest 固定，pytest 离线安装；判分前模型的会话已结束。",
           "tier": "T0"
-        },
-        {
-          "id": "terminal-bench-4",
-          "year": 2026,
-          "name": "Terminal-Bench 4.1",
-          "status": "integrated",
-          "catalog": [
-            "terminal-bench-4-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/harborframework/terminal-bench",
-          "note": "v4.1.0 中本框架能跑的 58 个任务（Harbor 格式，含 7 个多服务 compose 任务）；3 个需 GPU、5 个验证脚本判分时要联网装包的任务暂不收（等受控出网）。任务目录运行时按固定版本取回并逐文件校验，独立验证容器给出 reward（2026-11-23）。",
-          "tier": "T1"
-        },
-        {
-          "id": "swe-bench-verified",
-          "year": 2024,
-          "name": "SWE-bench Verified",
-          "status": "integrated",
-          "catalog": [
-            "swe-bench-verified-upstream"
-          ],
-          "upstream": "https://github.com/SWE-bench/SWE-bench",
-          "note": "数据集未声明许可，仓库只存实例 id、镜像 digest 和哈希；题面与补丁在 bench prepare 时下载并逐字段校验。判分在全新容器里跑官方 eval_script。",
-          "tier": "T1"
         },
         {
           "id": "browsecomp-zh",

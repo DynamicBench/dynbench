@@ -21,8 +21,7 @@ from dynbench.core.models import TaskSpec
 from test_benchmarks import entry, handle
 
 ROOT = Path(__file__).parents[1]
-NEW = ("supergpqa-upstream", "aime2025-upstream", "math500-upstream", "ifeval-upstream",
-       "humanevalplus-upstream", "mmmu-pro-upstream")
+NEW = ("supergpqa-upstream", "omni-math-upstream", "ifeval-upstream", "mmmu-pro-upstream")
 PNG = b"\x89PNG\r\n\x1a\nfake"
 
 
@@ -44,13 +43,21 @@ class LatexTests(unittest.TestCase):
         self.assertEqual(extract_latex("FINAL: \\[x+1\\]."), "x+1")
         self.assertIsNone(extract_latex("no answer"))
 
-    def test_math500_controls_pass_on_the_whole_slice(self):
-        e = entry("math500-upstream")
+    def test_omni_math_controls_pass_on_the_whole_slice(self):
+        from types import SimpleNamespace
+        e = entry("omni-math-upstream")
         kind = get_kind("math-expr")
+        ctx = RunContext(ROOT, Path("/nonexistent"))
         records = kind.load(ROOT, e, 100)
-        rows = kind.controls(RunContext(ROOT, Path("/nonexistent")), e, records)
+        rows = kind.controls(ctx, e, records)
         self.assertEqual([r for r in rows if not r["ok"]], [])
-        self.assertEqual(sum(r["control"] == "upstream_solution" for r in rows), len(records))
+        self.assertEqual(len(records), 100)
+        # Keep the upstream_solution control branch covered via a synthetic record with a worked solution.
+        with_sol = SimpleNamespace(task=SimpleNamespace(task_id="math:sol", payload={"question": "Compute 1/2."}),
+                                   reference={"answer": "\\frac{1}{2}", "solution": "Clearly $\\boxed{0.5}$."})
+        sol_rows = kind.controls(ctx, e, [with_sol])
+        self.assertEqual([r for r in sol_rows if not r["ok"]], [])
+        self.assertEqual(sum(r["control"] == "upstream_solution" for r in sol_rows), 1)
 
 
 class InstructionTests(unittest.TestCase):
@@ -135,25 +142,28 @@ class SliceTests(unittest.TestCase):
         catalog = load_catalog(ROOT)
         entries = [entry(b) for b in NEW]
         self.assertTrue(all("default" not in e["tags"] for e in entries))
-        report = runner.validate(ROOT, catalog, entries, limit=1000)
+        checked = entries + [entry("mmlu_pro-upstream")]
+        report = runner.validate(ROOT, catalog, checked, limit=1000)
         for row in report["benchmarks"]:
             source = json.loads((ROOT / entry(row["benchmark_id"])["source"]).read_text())
             self.assertEqual((row["tasks"], row["tasks_sha256"]), (source["task_count"], source["tasks_sha256"]))
 
     def test_rule_controls_on_new_text_slices(self):
         ctx = RunContext(ROOT, Path("/nonexistent"))
-        for benchmark_id in ("supergpqa-upstream", "aime2025-upstream"):
+        for benchmark_id in ("supergpqa-upstream", "omni-math-upstream", "mmlu_pro-upstream"):
             e = entry(benchmark_id)
             kind = get_kind(e["task_kind"])
             self.assertTrue(all(r["ok"] for r in kind.controls(ctx, e, kind.load(ROOT, e, 1))))
 
-    def test_humanevalplus_keeps_tests_and_solution_private(self):
-        e = entry("humanevalplus-upstream")
-        kind = get_kind("code-numpy")
-        self.assertEqual(kind.requirements(ROOT, e)["images"], ["dynbench/python-code-grader-numpy:lock"])
+    def test_code_slice_keeps_tests_private_and_numpy_grader_pinned(self):
+        e = entry("humaneval")
+        kind = get_kind("code")
         for record in kind.load(ROOT, e, 100):
-            self.assertEqual(set(record.task.payload), {"prompt", "entry_point"})
-            self.assertTrue({"test", "canonical_solution"} <= set(record.reference))
+            self.assertTrue({"prompt", "entry_point"} <= set(record.task.payload))
+            self.assertNotIn("test", record.task.payload)
+            self.assertIn("test", record.reference)
+        self.assertEqual(get_kind("code-numpy").requirements(ROOT, {})["images"],
+                         ["dynbench/python-code-grader-numpy:lock"])
 
     def test_lock_tag_resolves_through_the_build_lock_only(self):
         name = "python-code-grader-numpy"

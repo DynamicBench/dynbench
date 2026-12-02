@@ -171,23 +171,37 @@ class NativeImageTests(unittest.TestCase):
         import tempfile
         from dynbench.environments import swe_native
         kind = get_kind("swe-patch")
-        e = entry("swe-bench-verified-upstream")
-        record = kind.load(ROOT, e, 1)[0]
         with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp) / "repo"
+            bench = tmp_root / "benchmarks" / "swe-synth"
+            bench.mkdir(parents=True)
+            task = {"task_id": "swe-synth:acme__widget-1", "benchmark_id": "swe-synth-upstream",
+                    "source_revision": "a" * 40,
+                    "payload": {"instance_id": "acme__widget-1", "repo": "acme/widget",
+                                "image": "swebench/sweb.eval.x86_64.acme_1776_widget-1@sha256:" + "c" * 64},
+                    "reference": {"log_parser": "parse_log_pytest", "sha256": {}}}
+            (bench / "tasks.jsonl").write_text(json.dumps(task) + "\n")
+            (bench / "source.json").write_text(json.dumps({"dataset": "https://huggingface.co/datasets/acme/swe-synth",
+                                                           "revision": "a" * 40, "file": "data/test.parquet",
+                                                           "sha256": "b" * 64}))
+            e = {"benchmark_id": "swe-synth-upstream", "task_kind": "swe-patch", "provenance": "upstream",
+                 "tasks": "benchmarks/swe-synth/tasks.jsonl", "source": "benchmarks/swe-synth/source.json"}
+            record = kind.load(tmp_root, e, 1)[0]
+            state = Path(tmp) / "state"
             calls = []
 
             def fake_run(cmd, **kwargs):
                 calls.append(cmd)
                 return subprocess.CompletedProcess(cmd, 0, b"aarch64\n" if cmd[1] == "info" else b"", b"")
-            ctx = RunContext(ROOT, Path(tmp), options={"docker_run": fake_run})
+            ctx = RunContext(tmp_root, state, options={"docker_run": fake_run})
             official = {"image": "o", "image_id": "sha256:" + "0" * 64, "platform": "linux/amd64", "source": "official"}
             with mock.patch.object(type(kind), "official_image", return_value=official):
                 self.assertEqual(kind.task_image(ctx, e, record)["source"], "official")
                 base = {"official_image": record.task.payload["image"], "arch": "arm64", "platform": "linux/arm64/v8",
                         "image_id": "sha256:" + "1" * 64, "tags": {"instance": "dynbench-swe/eval:x"}, "report_sha256": "r"}
-                swe_native.save_entry(Path(tmp), record.task.task_id, {**base, "aligned": False})
+                swe_native.save_entry(state, record.task.task_id, {**base, "aligned": False})
                 self.assertEqual(kind.task_image(ctx, e, record)["source"], "official")
-                swe_native.save_entry(Path(tmp), record.task.task_id, {**base, "aligned": True})
+                swe_native.save_entry(state, record.task.task_id, {**base, "aligned": True})
                 chosen = kind.task_image(ctx, e, record)
                 self.assertEqual((chosen["source"], chosen["platform"]), ("native-aligned", "linux/arm64/v8"))
                 self.assertFalse(kind.emulated(ctx, chosen["platform"]))

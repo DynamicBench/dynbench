@@ -1,4 +1,4 @@
-"""Validate the five-benchmark pilot catalog without making model requests."""
+"""Validate the three-benchmark pilot catalog without making model requests."""
 from __future__ import annotations
 
 import json
@@ -21,9 +21,9 @@ def main() -> int:
     catalog_path = ROOT / "configs/examples/benchmarks.pilot.json"
     catalog = load_json(catalog_path)
     entries = catalog.get("benchmarks", [])
-    if len(entries) != 5 or len({e.get("benchmark_id") for e in entries}) != 5:
-        raise ValueError("pilot catalog must contain five distinct benchmarks")
-    if len({e.get("harness") for e in entries}) != 5:
+    if len(entries) != 3 or len({e.get("benchmark_id") for e in entries}) != 3:
+        raise ValueError("pilot catalog must contain three distinct benchmarks")
+    if len({e.get("harness") for e in entries}) != 3:
         raise ValueError("each pilot benchmark must declare its own harness config")
     adapter = ContainerBenchmarkAdapter()
     report = []

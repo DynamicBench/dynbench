@@ -290,5 +290,161 @@ class OnDemandHFRecipeTests(unittest.TestCase):
             self.assertEqual(res["materialized_tasks"], 1)
 
 
+class DynamicSotaStateTests(unittest.TestCase):
+    def test_minhash_lsh_scales_above_2000_tasks_and_catches_near_duplicates(self) -> None:
+        from types import SimpleNamespace
+        from dynbench.selection.governance import TokenSimilarityIndex
+
+        tasks = [
+            SimpleNamespace(
+                problem_id=f"bench/t{i}",
+                question=f"unique math problem number {i} with distinct tokens alpha{i} beta{i} gamma{i} delta{i} epsilon{i}",
+                options=[],
+            )
+            for i in range(2050)
+        ]
+        # Add an intentional near-duplicate of t10 (differing by 1 token out of 13 -> Jaccard ~0.86)
+        tasks.append(
+            SimpleNamespace(
+                problem_id="bench/t10-dup",
+                question="unique math problem number 10 with distinct tokens alpha10 beta10 gamma10 delta10 epsilon10 extra",
+                options=[],
+            )
+        )
+        res = TokenSimilarityIndex().analyze(tasks, threshold=0.85)
+        self.assertEqual(res["strategy"], "normalized-exact-and-minhash-lsh-jaccard/v2")
+        pairs = {(p["left"], p["right"]) for p in res["near_pairs"]}
+        self.assertIn(("bench/t10", "bench/t10-dup"), pairs)
+
+    def test_dynamic_state_lifecycle_repin_graduation_hf_export_and_leaderboard_upsert(self) -> None:
+        from dynbench.selection.dynamic_state import SotaDynamicState, upsert_leaderboard_release
+        from dynbench.selection import bench_collection, pareto
+        from dynbench.submissions.validation import LocalSubmissionVerifier
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state_dir = root / "sota-state"
+            mgr = SotaDynamicState(state_dir)
+
+            base_rows = [
+                {
+                    "benchmark_id": "omni-math-upstream",
+                    "task_id": tid,
+                    "source_revision": "rev1",
+                    "tasks_file_sha256": "a" * 64,
+                    "prompt_sha256": "b" * 64,
+                    "task_protocol_hash": "c" * 64,
+                    "grader": "rule/v1",
+                    "model_config_id": m,
+                    "attempt": a,
+                    "passed": False,
+                    "status": "model_response",
+                }
+                for tid in ("t1", "t2")
+                for m in ("frontier-a", "frontier-b")
+                for a in (1, 2)
+            ]
+            verify_report = {
+                "flagged_for_audit": [{"benchmark_id": "omni-math-upstream", "task_id": "t2", "flag_reasons": ["protocol_error_present"]}],
+                "verified_candidates": [{"benchmark_id": "omni-math-upstream", "task_id": "t1"}],
+            }
+            r1 = mgr.ingest_bench_journals(base_rows, panel=["frontier-a", "frontier-b"], min_attempts=2, verify_report=verify_report)
+            self.assertEqual(r1["entered_candidates"], 1)
+            self.assertEqual(r1["skipped_verify_flagged"], 1)
+            self.assertEqual(r1["summary"]["counts_by_status"]["candidate"], 1)
+
+            # Verify bench_collection also filters flagged candidates
+            from dynbench.selection.screen import screen
+            scr = screen(base_rows, panel=["frontier-a", "frontier-b"], min_attempts=2)
+            cands = bench_collection.candidates_for_review(base_rows, scr, verify_report=verify_report)
+            self.assertEqual([c["task_id"] for c in cands], ["t1"])
+
+            # Verify pareto.build_archive_manifest populates non-null panel_attempts
+            jpath = root / "run.jsonl"
+            jpath.write_text("\n".join(json.dumps(r) for r in base_rows) + "\n", encoding="utf-8")
+            arch = pareto.build_archive_manifest([jpath], {"cost_model": "tokens"}, screened=scr)
+            self.assertEqual(arch["candidates"][0]["panel_attempts"], {"frontier-a": 2, "frontier-b": 2})
+
+            # Approve t1 -> active
+            rev_res = mgr.review_task("omni-math-upstream/t1", "approved", reviewer="alice", reason="verified valid")
+            self.assertEqual(rev_res["task"]["status"], "active")
+
+            # Upstream re-pin of t1 should extend lineage instead of crashing
+            repin_rows = [{**r, "source_revision": "rev2"} for r in base_rows if r["task_id"] == "t1"]
+            r2 = mgr.ingest_bench_journals(repin_rows, panel=["frontier-a", "frontier-b"], min_attempts=2)
+            self.assertEqual(r2["repinned_tasks"], 1)
+            self.assertEqual(len(mgr.load_tasks()["omni-math-upstream/t1"]["lineage"]), 2)
+
+            # Frontier model solves t1 in 2 independent attempts -> auto-graduates to Evolving!
+            solve_rows = [
+                {
+                    "benchmark_id": "omni-math-upstream",
+                    "task_id": "t1",
+                    "source_revision": "rev2",
+                    "tasks_file_sha256": "a" * 64,
+                    "prompt_sha256": "b" * 64,
+                    "task_protocol_hash": "c" * 64,
+                    "grader": "rule/v1",
+                    "model_config_id": "frontier-next",
+                    "attempt": a,
+                    "passed": True,
+                    "status": "model_response",
+                }
+                for a in (1, 2)
+            ]
+            r3 = mgr.ingest_bench_journals(solve_rows, confirm_passes=2)
+            self.assertEqual(r3["graduated_to_evolving"], 1)
+            self.assertEqual(r3["graduated_keys"], ["omni-math-upstream/t1"])
+            self.assertEqual(mgr.load_tasks()["omni-math-upstream/t1"]["status"], "graduated")
+
+            # Export HF dataset (Parquet + JSONL + manifest + README)
+            hf_out = root / "hf_sota"
+            exp = mgr.export_hf_dataset(hf_out)
+            self.assertTrue((hf_out / "tasks_state.jsonl").is_file())
+            self.assertTrue((hf_out / "manifest.json").is_file())
+            self.assertTrue((hf_out / "README.md").is_file())
+            if exp["parquet"]:
+                self.assertTrue((hf_out / "tasks_state.parquet").is_file())
+
+            # Leaderboard upsert & submission HF artifact pointer validation
+            rel_path = root / "sota-fail-abc.json"
+            rel_doc = {
+                "schema_version": 1,
+                "snapshot_id": "sota-fail-0123456789abcdef",
+                "content_hash": "d" * 64,
+                "track": "sota-fail",
+                "protocol_hash": "e" * 64,
+                "actual_size": 1,
+                "target_size": 1000,
+                "attempts_per_model": 1,
+                "panel": [{"config_id": "frontier-a"}],
+                "members": [{"problem_id": "omni-math-upstream/t1", "revision_hash": "f" * 64}],
+            }
+            rel_path.write_text(json.dumps(rel_doc), encoding="utf-8")
+            lb_path = root / "releases.json"
+            up = upsert_leaderboard_release(rel_path, lb_path, issue_id="2026-W49",
+                                            hf_dataset_uri="hf://datasets/DynamicBench/sota-fail@main")
+            self.assertEqual(up["issue"]["issue_id"], "2026-W49")
+            self.assertEqual(len(json.loads(lb_path.read_text())["collections"]["sota-fail"]["issues"]), 1)
+
+            bundle = {
+                "schema_version": 1,
+                "snapshot_id": rel_doc["snapshot_id"],
+                "protocol_hash": rel_doc["protocol_hash"],
+                "model": {"requested_model": "community-m1", "declared_revision": "v1", "family": "open"},
+                "attempts_per_task": 1,
+                "artifact_uri": "hf://datasets/someone/eval-trace@main/run.jsonl",
+                "artifact_sha256": "1" * 64,
+                "verification_tier": "community_reported",
+                "results": [
+                    {"problem_id": "omni-math-upstream/t1", "revision_hash": "f" * 64,
+                     "slot": 0, "status": "scored", "passed": True, "evidence_sha256": "2" * 64}
+                ],
+            }
+            val = LocalSubmissionVerifier().validate(bundle, rel_doc)
+            self.assertEqual(val["verification_tier"], "community_reported")
+            self.assertEqual(val["artifact_uri"], bundle["artifact_uri"])
+
+
 if __name__ == "__main__":
     unittest.main()

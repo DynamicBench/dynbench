@@ -148,6 +148,9 @@ def add_commands(commands):
     release = publish.add_parser("release")
     release.add_argument("--snapshot", type=Path, required=True)
     release.add_argument("--output-dir", type=Path, required=True)
+    release.add_argument("--update-leaderboard", type=Path, help="optional results/leaderboard/releases.json to register this published issue")
+    release.add_argument("--issue-id", help="optional issue identifier (e.g. 2026-W49) when registering on the leaderboard")
+    release.add_argument("--hf-uri", help="optional pinned hf://datasets/... URI for the published snapshot")
     package = publish.add_parser("package")
     package.add_argument("--output", type=Path, default=Path("dist/DynBench-github-source.zip"))
 
@@ -283,7 +286,15 @@ def execute(args) -> dict:
         if args.action == "site":
             return api.build_site(state, args.runs, args.output_dir)
         if args.action == "release":
-            return api.release(state, args.snapshot, args.output_dir)
+            res = api.release(state, args.snapshot, args.output_dir)
+            if getattr(args, "update_leaderboard", None):
+                res["leaderboard_update"] = api.upsert_leaderboard_release(
+                    Path(res["release"]),
+                    args.update_leaderboard,
+                    issue_id=getattr(args, "issue_id", None),
+                    hf_dataset_uri=getattr(args, "hf_uri", None),
+                )
+            return res
         return package_source(Path.cwd(), args.output)
     raise ValueError("Unknown operational command")
 

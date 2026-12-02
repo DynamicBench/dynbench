@@ -45,13 +45,13 @@ class RecordTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
-        self.root = repo(self.dir, "gsm8k-upstream")
+        self.root = repo(self.dir, "mmlu_pro-upstream")
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def offline(self):
-        return certify(self.root, RunContext(self.root, self.dir / "state"), "gsm8k-upstream")
+        return certify(self.root, RunContext(self.root, self.dir / "state"), "mmlu_pro-upstream")
 
     def test_certify_reports_a_fingerprint_and_how_it_ran(self):
         report = self.offline()
@@ -60,30 +60,30 @@ class RecordTests(unittest.TestCase):
         self.assertIsNone(report["run"]["judge"])
 
     def test_record_needs_smoke_current_files_and_controls(self):
-        current = fingerprint(self.root, "gsm8k-upstream")
+        current = fingerprint(self.root, "mmlu_pro-upstream")
         offline = self.offline()
-        self.assertIn("no certify record", record_problems(None, "gsm8k-upstream", current, "none")[0])
-        self.assertTrue(any("smoke is skipped" in p for p in record_problems(offline, "gsm8k-upstream", current, "none")))
-        self.assertEqual(record_problems(passing(offline), "gsm8k-upstream", current, "none"), [])
-        with (self.root / "benchmarks/gsm8k-upstream/tasks.jsonl").open("a") as stream:
+        self.assertIn("no certify record", record_problems(None, "mmlu_pro-upstream", current, "none")[0])
+        self.assertTrue(any("smoke is skipped" in p for p in record_problems(offline, "mmlu_pro-upstream", current, "none")))
+        self.assertEqual(record_problems(passing(offline), "mmlu_pro-upstream", current, "none"), [])
+        with (self.root / "benchmarks/mmlu-pro-upstream/tasks.jsonl").open("a") as stream:
             stream.write("\n")
-        stale = record_problems(passing(offline), "gsm8k-upstream", fingerprint(self.root, "gsm8k-upstream"), "none")
+        stale = record_problems(passing(offline), "mmlu_pro-upstream", fingerprint(self.root, "mmlu_pro-upstream"), "none")
         self.assertEqual(stale, ["record is stale: tasks changed since it was made; certify again"])
 
     def test_skipped_controls_pass_only_for_desktop(self):
         record = passing(self.offline())
         record["checks"] = [{**c, "status": "skipped"} if c["check"] == "controls" else c for c in record["checks"]]
         current = record["fingerprint"]
-        self.assertEqual(record_problems(record, "gsm8k-upstream", current, "desktop-vm"), [])
-        self.assertIn("pass --judge", record_problems(record, "gsm8k-upstream", current, "model-judge")[0])
+        self.assertEqual(record_problems(record, "mmlu_pro-upstream", current, "desktop-vm"), [])
+        self.assertIn("pass --judge", record_problems(record, "mmlu_pro-upstream", current, "model-judge")[0])
 
     def test_gate_accepts_a_current_record_and_rejects_a_missing_one(self):
         state = self.dir / "state"
-        self.assertFalse(run(self.root, state, ids=["gsm8k-upstream"])["ok"])
-        path = self.root / RECORDS_DIR / "gsm8k-upstream.json"
+        self.assertFalse(run(self.root, state, ids=["mmlu_pro-upstream"])["ok"])
+        path = self.root / RECORDS_DIR / "mmlu_pro-upstream.json"
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps(passing(self.offline())))
-        report = run(self.root, state, ids=["gsm8k-upstream"])
+        report = run(self.root, state, ids=["mmlu_pro-upstream"])
         self.assertTrue(report["ok"], report)
 
 

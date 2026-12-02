@@ -117,6 +117,21 @@
       "license": "MIT"
     },
     {
+      "id": "acpbench",
+      "name": "ACPBench",
+      "stage": "released",
+      "area": "knowledge",
+      "year": 2024,
+      "access": "public",
+      "kind": "mcq",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://github.com/IBM/ACPBench",
+      "location": "git+https://github.com/IBM/ACPBench",
+      "license": "CDLA-Permissive-2.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "aegis-safety-2",
       "name": "Nemotron Content Safety (Aegis 2.0)",
       "stage": "released",
@@ -424,6 +439,51 @@
       "location": "git+https://github.com/Aider-AI/polyglot-benchmark",
       "license": "none-declared",
       "reported_by": []
+    },
+    {
+      "id": "aime-2024",
+      "name": "AIME 2024",
+      "stage": "released",
+      "area": "math",
+      "year": 2024,
+      "access": "public",
+      "kind": "math",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/Maxwell-Jia/AIME_2024",
+      "location": "hf://datasets/Maxwell-Jia/AIME_2024",
+      "license": "MIT",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
+      "id": "aime-2025",
+      "name": "AIME 2025",
+      "stage": "released",
+      "area": "math",
+      "year": 2025,
+      "access": "public",
+      "kind": "composed",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/MathArena/aime_2025",
+      "location": "hf://datasets/MathArena/aime_2025",
+      "license": "CC-BY-NC-SA-4.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
+      "id": "aime-2026",
+      "name": "AIME 2026",
+      "stage": "released",
+      "area": "math",
+      "year": 2026,
+      "access": "public",
+      "kind": "composed",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/MathArena/aime_2026",
+      "location": "hf://datasets/MathArena/aime_2026",
+      "license": "CC-BY-NC-SA-4.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
       "id": "aiopslab",
@@ -831,6 +891,21 @@
       "license": "none-declared"
     },
     {
+      "id": "arc-challenge",
+      "name": "ARC-Challenge",
+      "stage": "released",
+      "area": "knowledge",
+      "year": 2018,
+      "access": "public",
+      "kind": "mcq",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/allenai/ai2_arc",
+      "location": "hf://datasets/allenai/ai2_arc",
+      "license": "cc-by-sa-4.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "arena-hard",
       "name": "Arena-Hard-Auto v2",
       "stage": "released",
@@ -896,6 +971,21 @@
       "license": "CC-BY-SA-4.0",
       "tier": "T1",
       "reported_by": []
+    },
+    {
+      "id": "arxivmath",
+      "name": "ArXivMath 2026-08",
+      "stage": "released",
+      "area": "math",
+      "year": 2026,
+      "access": "public",
+      "kind": "math-expr",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/MathArena/arxivmath-0826",
+      "location": "hf://datasets/MathArena/arxivmath-0826",
+      "license": "CC-BY-SA-4.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
       "id": "asb",
@@ -1320,6 +1410,21 @@
       "location": "hf://datasets/maveriq/bigbenchhard",
       "note": "经典 23 类困难推理基准（6,511 题，MIT），可与已接入的 BBEH（4,520 题）形成经典与前沿对照。",
       "tier": "T3"
+    },
+    {
+      "id": "bbq",
+      "name": "BBQ",
+      "stage": "released",
+      "area": "knowledge",
+      "year": 2022,
+      "access": "public",
+      "kind": "mcq",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://github.com/nyu-mll/BBQ",
+      "location": "git+https://github.com/nyu-mll/BBQ",
+      "license": "CC-BY-4.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
       "id": "beaver-sql",
@@ -5952,6 +6057,21 @@
       "reported_by": []
     },
     {
+      "id": "graphwalks",
+      "name": "GraphWalks",
+      "stage": "released",
+      "area": "knowledge",
+      "year": 2025,
+      "access": "public",
+      "kind": "composed",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/openai/graphwalks",
+      "location": "hf://datasets/openai/graphwalks",
+      "license": "MIT",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "gravity-bench-v1",
       "name": "Gravity-Bench-v1",
       "stage": "released",
@@ -6014,6 +6134,21 @@
       "stage": "released",
       "reported_by": [],
       "upstream": "https://huggingface.co/datasets/ScaleAI/gsm1k"
+    },
+    {
+      "id": "gsm8k",
+      "name": "GSM8K",
+      "stage": "released",
+      "area": "math",
+      "year": 2021,
+      "access": "public",
+      "kind": "math",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/openai/gsm8k",
+      "location": "hf://datasets/openai/gsm8k",
+      "license": "MIT",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
       "id": "gsm8k-platinum",
@@ -6435,6 +6570,21 @@
       "tier": "T1"
     },
     {
+      "id": "hmmt-feb-2026",
+      "name": "HMMT February 2026",
+      "stage": "released",
+      "area": "math",
+      "year": 2026,
+      "access": "public",
+      "kind": "composed",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/MathArena/hmmt_feb_2026",
+      "location": "hf://datasets/MathArena/hmmt_feb_2026",
+      "license": "CC-BY-NC-SA-4.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "holi-spatial",
       "name": "Holi-Spatial",
       "stage": "released",
@@ -6513,6 +6663,21 @@
       "reported_by": []
     },
     {
+      "id": "humanevalplus",
+      "name": "HumanEval+",
+      "stage": "released",
+      "area": "code",
+      "year": 2023,
+      "access": "public",
+      "kind": "code-numpy",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/evalplus/humanevalplus",
+      "location": "hf://datasets/evalplus/humanevalplus",
+      "license": "Apache-2.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "humanoidbench",
       "name": "HumanoidBench",
       "stage": "released",
@@ -6577,6 +6742,21 @@
       "license": "Apache-2.0",
       "tier": "T2",
       "reported_by": []
+    },
+    {
+      "id": "imo-answerbench",
+      "name": "IMO-AnswerBench",
+      "stage": "released",
+      "area": "math",
+      "year": 2025,
+      "access": "public",
+      "kind": "math-expr",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://github.com/google-deepmind/superhuman",
+      "location": "git+https://github.com/google-deepmind/superhuman",
+      "license": "Apache-2.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
       "id": "improofbench",
@@ -7601,6 +7781,21 @@
       "reported_by": []
     },
     {
+      "id": "livebench-reasoning",
+      "name": "LiveBench Reasoning",
+      "stage": "released",
+      "area": "knowledge",
+      "year": 2024,
+      "access": "public",
+      "kind": "livebench-reasoning",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/livebench/reasoning",
+      "location": "hf://datasets/livebench/reasoning",
+      "license": "none declared (ids and hashes only)",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "livecodebench-pro",
       "name": "LiveCodeBench Pro",
       "stage": "released",
@@ -8475,6 +8670,21 @@
       "reported_by": []
     },
     {
+      "id": "math-500",
+      "name": "MATH-500",
+      "stage": "released",
+      "area": "math",
+      "year": 2021,
+      "access": "public",
+      "kind": "math-expr",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/HuggingFaceH4/MATH-500",
+      "location": "hf://datasets/HuggingFaceH4/MATH-500",
+      "license": "MIT",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "math-perturb",
       "name": "MATH-Perturb",
       "area": "math",
@@ -8727,6 +8937,21 @@
       "stage": "released",
       "reported_by": [],
       "upstream": "https://huggingface.co/datasets/theatticusproject/maud"
+    },
+    {
+      "id": "mbpp",
+      "name": "MBPP",
+      "stage": "released",
+      "area": "code",
+      "year": 2021,
+      "access": "public",
+      "kind": "code",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/google-research-datasets/mbpp",
+      "location": "hf://datasets/google-research-datasets/mbpp",
+      "license": "CC-BY-4.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
       "id": "mbpp-plus",
@@ -10320,17 +10545,31 @@
       "reported_by": []
     },
     {
+      "id": "music-reasoning",
+      "name": "Music Reasoning",
+      "stage": "released",
+      "area": "knowledge",
+      "year": 2025,
+      "access": "public",
+      "kind": "math",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/dpechenev/music-reasoning-benchmark",
+      "location": "hf://datasets/dpechenev/music-reasoning-benchmark",
+      "license": "mit",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "music-reasoning-modes",
       "name": "Music Reasoning（其余 15 种题型）",
-      "stage": "onboarding",
+      "stage": "released",
       "area": "reasoning",
       "year": 2025,
       "access": "public",
       "kind": "composed",
       "priority": 3,
-      "catalog": [
-        "music-reasoning-upstream"
-      ],
+      "upstream": "https://huggingface.co/datasets/dpechenev/music-reasoning-benchmark",
+      "location": "hf://datasets/dpechenev/music-reasoning-benchmark",
       "note": "pitch_count 已接入；其余题型需要逐 answer_kind 的精确匹配 kind（大小写、逗号、顺序都有意义）。",
       "tier": "T3",
       "license": "none-declared",
@@ -13609,6 +13848,21 @@
       "reported_by": []
     },
     {
+      "id": "simpleqa-verified",
+      "name": "SimpleQA Verified",
+      "stage": "released",
+      "area": "factual",
+      "year": 2025,
+      "access": "public",
+      "kind": "judge-qa",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/google/simpleqa-verified",
+      "location": "hf://datasets/google/simpleqa-verified",
+      "license": "MIT",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "simplerenv",
       "name": "SimplerEnv",
       "stage": "released",
@@ -14358,6 +14612,21 @@
       "reported_by": []
     },
     {
+      "id": "swe-bench-verified",
+      "name": "SWE-bench Verified",
+      "stage": "released",
+      "area": "swe",
+      "year": 2024,
+      "access": "public",
+      "kind": "swe-patch",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://github.com/SWE-bench/SWE-bench",
+      "location": "hf://datasets/SWE-bench/SWE-bench_Verified",
+      "license": "none declared (ids and hashes only)",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "swe-chat",
       "name": "SWE-chat",
       "stage": "released",
@@ -14765,6 +15034,21 @@
       "tier": "T1"
     },
     {
+      "id": "terminal-bench-4",
+      "name": "Terminal-Bench 4.1",
+      "stage": "released",
+      "area": "swe",
+      "year": 2026,
+      "access": "public",
+      "kind": "harbor",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/harborframework/terminal-bench",
+      "location": "hf://datasets/harborframework/terminal-bench",
+      "license": "Apache-2.0",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
+    },
+    {
       "id": "terminal-bench-science",
       "name": "Terminal-Bench-Science",
       "stage": "released",
@@ -14852,6 +15136,21 @@
         "Harbor Datasets"
       ],
       "tier": "T2"
+    },
+    {
+      "id": "theoremqa",
+      "name": "TheoremQA",
+      "stage": "released",
+      "area": "knowledge",
+      "year": 2023,
+      "access": "public",
+      "kind": "composed",
+      "priority": 2,
+      "tier": "T1",
+      "upstream": "https://huggingface.co/datasets/TIGER-Lab/TheoremQA",
+      "location": "hf://datasets/TIGER-Lab/TheoremQA",
+      "license": "MIT",
+      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
       "id": "tir-bench",

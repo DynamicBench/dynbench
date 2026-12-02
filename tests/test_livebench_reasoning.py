@@ -125,9 +125,26 @@ class KindTests(unittest.TestCase):
 
 class CatalogEntryTests(unittest.TestCase):
     def test_entry_loads_and_is_hash_only(self):
-        e = entry("livebench-reasoning-upstream")
-        records = get_kind(e["task_kind"]).load(ROOT, e, 1000)
-        self.assertEqual(len(records), 197)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bench = root / "benchmarks" / "lb-synth"
+            bench.mkdir(parents=True)
+            tasks = [{"task_id": f"lb/q{i}", "benchmark_id": "lb-synth", "source_revision": "a" * 40,
+                      "payload": {"question_id": f"q{i}", "task": task_name},
+                      "reference": {"evaluator": ev, "sha256": {"question": sha(f"Q{i}"), "ground_truth": sha(f"A{i}")}}}
+                     for i, (task_name, ev) in enumerate((("zebra_puzzle", "zebra_puzzle"),
+                                                          ("web_of_lies_v2", "web_of_lies_v2"),
+                                                          ("spatial", "spatial")))]
+            (bench / "tasks.jsonl").write_text("".join(json.dumps(t) + "\n" for t in tasks))
+            (bench / "source.json").write_text(json.dumps({"dataset": "https://huggingface.co/datasets/livebench/reasoning",
+                                                           "revision": "a" * 40, "file": "data/test.parquet",
+                                                           "sha256": "b" * 64}))
+            e = {"benchmark_id": "lb-synth", "task_kind": "livebench-reasoning", "provenance": "upstream",
+                 "tasks": "benchmarks/lb-synth/tasks.jsonl", "source": "benchmarks/lb-synth/source.json"}
+            kind = get_kind(e["task_kind"])
+            kind.check_entry(root, e)
+            records = kind.load(root, e, 1000)
+        self.assertEqual(len(records), 3)
         self.assertTrue(all(set(r.task.payload) >= {"question_id", "task"} and "question" not in r.task.payload
                             for r in records))
 

@@ -74,7 +74,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_catalog_selection(self):
         catalog = load_catalog(ROOT)
-        self.assertEqual(len(select(catalog, None)), 8)
+        self.assertEqual(len(select(catalog, None)), 4)
         terminal = select(catalog, ["terminal"])
         self.assertIn("terminal-bench-upstream", [e["benchmark_id"] for e in terminal])
         self.assertTrue(all(e["task_kind"] in ("terminal", "harbor") for e in terminal))
@@ -177,16 +177,21 @@ class DesktopKindTests(unittest.TestCase):
 class RuleAndJudgeTests(unittest.TestCase):
     def test_rule_controls(self):
         ctx = RunContext(ROOT, Path("/nonexistent"))
-        for benchmark_id in ("mmlu_pro", "gsm8k-upstream"):
+        for benchmark_id in ("mmlu_pro", "omni-math-upstream"):
             e = entry(benchmark_id)
             kind = get_kind(e["task_kind"])
             rows = kind.controls(ctx, e, kind.load(ROOT, e, 1))
-            # gold, wrong, no final line, and the hedge controls (two options / two numbers, a decimal, a unit)
+            # gold, wrong, no final line, and the hedge controls
             self.assertTrue(len(rows) >= 5 and all(r["ok"] for r in rows), rows)
+        # Keep IntegerMath ("math" kind) controls covered via a synthetic record as well.
+        math_record = SimpleNamespace(task=SimpleNamespace(task_id="math:1", payload={"question": "What is 6 * 7?"}),
+                                      reference={"answer": "42"})
+        math_rows = get_kind("math").controls(ctx, {"benchmark_id": "math-synth"}, [math_record])
+        self.assertTrue(len(math_rows) >= 5 and all(r["ok"] for r in math_rows), math_rows)
 
     def test_single_shot_row_has_common_fields_and_no_text(self):
-        e = entry("gsm8k-upstream")
-        kind = get_kind("math")
+        e = entry("omni-math-upstream")
+        kind = get_kind("math-expr")
         record = kind.load(ROOT, e, 1)[0]
         model = handle(["work\nFINAL: " + record.reference["answer"]])
         row = kind.run_task(RunContext(ROOT, Path("/nonexistent")), e, record, model)
@@ -359,6 +364,28 @@ SWE_DATA = {"problem_statement": "The widget breaks on empty input.", "patch": "
 
 
 class SWETests(unittest.TestCase):
+    def setUp(self):
+        from dynbench.benchmarks.base import sha
+        from dynbench.benchmarks.kinds.swe import FIELDS
+        self._tmp = tempfile.TemporaryDirectory()
+        self.swe_root = Path(self._tmp.name)
+        bench = self.swe_root / "benchmarks" / "swe-synth"
+        bench.mkdir(parents=True)
+        hashes = {k: sha(SWE_DATA[k] if isinstance(SWE_DATA[k], str) else json.dumps(SWE_DATA[k])) for k in FIELDS}
+        task = {"task_id": "swe-synth:acme__widget-1", "benchmark_id": "swe-synth-upstream", "source_revision": "a" * 40,
+                "payload": {"instance_id": "acme__widget-1", "repo": "acme/widget",
+                            "image": "swebench/sweb.eval.x86_64.acme_1776_widget-1@sha256:" + "c" * 64},
+                "reference": {"log_parser": "parse_log_pytest", "sha256": hashes}}
+        (bench / "tasks.jsonl").write_text(json.dumps(task) + "\n")
+        (bench / "source.json").write_text(json.dumps({"dataset": "https://huggingface.co/datasets/acme/swe-synth",
+                                                       "revision": "a" * 40, "file": "data/test.parquet",
+                                                       "sha256": "b" * 64}))
+        self.swe_entry = {"benchmark_id": "swe-synth-upstream", "task_kind": "swe-patch", "provenance": "upstream",
+                          "tasks": "benchmarks/swe-synth/tasks.jsonl", "source": "benchmarks/swe-synth/source.json"}
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
     def test_upstream_log_and_resolution_rules(self):
         from dynbench.benchmarks.kinds.swe import offline_eval_script, parse_log_pytest, resolution, status_map
         status = status_map(SWE_LOG, "parse_log_pytest")
@@ -397,7 +424,7 @@ class SWETests(unittest.TestCase):
                 out = b"ok\n"
             return subprocess.CompletedProcess(cmd, code, out, b"")
 
-        return RunContext(ROOT, Path("/nonexistent"), options={"docker_run": fake_run, "max_steps": 3}), calls
+        return RunContext(self.swe_root, Path("/nonexistent"), options={"docker_run": fake_run, "max_steps": 3}), calls
 
     def _patched(self, data=SWE_DATA):
         from dynbench.benchmarks.kinds.swe import SWEPatchTask
@@ -406,9 +433,10 @@ class SWETests(unittest.TestCase):
                 mock.patch.object(SWEPatchTask, "materialized", return_value=data))
 
     def test_patch_is_collected_and_graded_in_a_fresh_container(self):
-        e = entry("swe-bench-verified-upstream")
+        e = self.swe_entry
         kind = get_kind("swe-patch")
-        record = kind.load(ROOT, e, 1)[0]
+        kind.check_entry(self.swe_root, e)
+        record = kind.load(self.swe_root, e, 1)[0]
         self.assertNotIn("problem_statement", record.task.payload)
         ctx, calls = self._ctx(b"diff --git a/src/w.py b/src/w.py\n+agent fix\n")
         model = handle(["```bash\nsed -i s/a/b/ src/w.py\n```", "DONE"])
@@ -436,9 +464,9 @@ class SWETests(unittest.TestCase):
         self.assertNotIn("empty input", json.dumps(row))
 
     def test_empty_or_unappliable_patch_never_resolves(self):
-        e = entry("swe-bench-verified-upstream")
+        e = self.swe_entry
         kind = get_kind("swe-patch")
-        record = kind.load(ROOT, e, 1)[0]
+        record = kind.load(self.swe_root, e, 1)[0]
         a, b = self._patched()
         with a, b:
             ctx, _ = self._ctx(b"")
@@ -460,9 +488,9 @@ class SWETests(unittest.TestCase):
         self.assertEqual(sum("/tmp/patch.diff" in " ".join(cmd) and cmd[1] == "exec" for cmd in calls), 3)
 
     def test_controls_and_leak_check(self):
-        e = entry("swe-bench-verified-upstream")
+        e = self.swe_entry
         kind = get_kind("swe-patch")
-        record = kind.load(ROOT, e, 1)[0]
+        record = kind.load(self.swe_root, e, 1)[0]
         a, b = self._patched()
         with a, b:
             ctx, _ = self._ctx(b"")
@@ -479,7 +507,7 @@ class SWETests(unittest.TestCase):
     def test_prepared_fields_are_checked_against_pinned_hashes(self):
         from dynbench.benchmarks.kinds.swe import FIELDS
         kind = get_kind("swe-patch")
-        record = kind.load(ROOT, entry("swe-bench-verified-upstream"), 1)[0]
+        record = kind.load(self.swe_root, self.swe_entry, 1)[0]
         self.assertEqual(set(record.reference["sha256"]), set(FIELDS))
         self.assertIn("@sha256:", record.task.payload["image"])
         with self.assertRaises(ValueError):
@@ -489,15 +517,15 @@ class SWETests(unittest.TestCase):
 class RunnerTests(unittest.TestCase):
     def test_journal_and_resume(self):
         catalog = load_catalog(ROOT)
-        entries = select(catalog, ["gsm8k-upstream"])
+        entries = select(catalog, ["mmlu_pro-upstream"])
         endpoint = ModelEndpoint("fake", "fake-model", "openai_compatible", url="https://example.invalid")
         with tempfile.TemporaryDirectory() as tmp:
             journal = Path(tmp) / "j.jsonl"
             ctx = RunContext(ROOT, Path(tmp))
-            with mock.patch.object(ModelHandle, "from_endpoint", return_value=handle(["FINAL: 18"])):
+            with mock.patch.object(ModelHandle, "from_endpoint", return_value=handle(["FINAL: F"])):
                 first = runner.run(ctx, catalog, entries, [endpoint], limit=2, journal=journal, log=lambda _: None)
             self.assertEqual(len(journal.read_text().splitlines()), 2)
-            self.assertEqual(first["models"][0]["per_benchmark"]["gsm8k-upstream"]["passed"], 1)
+            self.assertEqual(first["models"][0]["per_benchmark"]["mmlu_pro-upstream"]["passed"], 1)
             with mock.patch.object(ModelHandle, "from_endpoint", return_value=handle([ModelError("auth_error")])):
                 again = runner.run(ctx, catalog, entries, [endpoint], limit=3, journal=journal, resume_from=journal,
                                    log=lambda _: None)
@@ -509,7 +537,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_resume_retries_transient_failures_only(self):
         catalog = load_catalog(ROOT)
-        entries = select(catalog, ["gsm8k-upstream"])
+        entries = select(catalog, ["mmlu_pro-upstream"])
         endpoint = ModelEndpoint("fake", "fake-model", "openai_compatible", url="https://example.invalid")
         with tempfile.TemporaryDirectory() as tmp:
             journal = Path(tmp) / "j.jsonl"
@@ -517,7 +545,7 @@ class RunnerTests(unittest.TestCase):
             with mock.patch.object(ModelHandle, "from_endpoint",
                                    return_value=handle([ModelError("rate_limited"), ModelError("auth_error")])):
                 runner.run(ctx, catalog, entries, [endpoint], limit=2, journal=journal, log=lambda _: None)
-            with mock.patch.object(ModelHandle, "from_endpoint", return_value=handle(["FINAL: 18"])):
+            with mock.patch.object(ModelHandle, "from_endpoint", return_value=handle(["FINAL: F"])):
                 again = runner.run(ctx, catalog, entries, [endpoint], limit=2, journal=journal, resume_from=journal,
                                    log=lambda _: None)
             rows = again["models"][0]["results"]

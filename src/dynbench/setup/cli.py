@@ -60,9 +60,22 @@ def add_sota(commands) -> None:
         sub.add_argument("--min-attempts", type=int, default=1)
         sub.add_argument("--controls", type=Path)
         sub.add_argument("--frozen-panel", type=Path)
+        sub.add_argument("--verify", type=Path, help="sota verify JSON report; flagged candidates are automatically excluded")
         if name == "collect":
             sub.add_argument("--target-size", type=int, default=1000)
             sub.add_argument("--max-family-share", type=float, default=.05)
+    sync = actions.add_parser("sync-state", help="Update sharded >1,000-task SOTA-Fail / Evolving state from bench run journals & optionally export HF Parquet tables")
+    sync.add_argument("--journal", type=Path, action="append", required=True)
+    sync.add_argument("--sota-state-dir", type=Path, help="sharded dynamic state directory (default: <state_dir>/sota-state)")
+    sync.add_argument("--panel", nargs="+")
+    sync.add_argument("--min-attempts", type=int, default=1)
+    sync.add_argument("--controls", type=Path)
+    sync.add_argument("--frozen-panel", type=Path)
+    sync.add_argument("--verify", type=Path, help="optional sota verify JSON report")
+    sync.add_argument("--confirm-passes", type=int, default=2, help="independent passing attempts needed to graduate an active task to Evolving")
+    sync.add_argument("--export-hf-dir", type=Path, help="optional staging directory to write Hugging Face Parquet + JSONL tables")
+    sync.add_argument("--hf-org", default="DynamicBench")
+    sync.add_argument("--hf-repo", default="sota-fail")
     st = actions.add_parser("stats", help="Binary + continuous metrics, pass@k / pass^k, Pareto frontier, judge bias and temporal split")
     st.add_argument("--journal", type=Path, action="append", required=True)
     st.add_argument("--cutoff", help="YYYY-MM-DD model knowledge cutoff for pre/post-cutoff contamination split")
@@ -190,11 +203,31 @@ def run_sota(args) -> int:
             args.output.write_text(text, encoding="utf-8")
         print(text, end="")
         return 0
+    if args.sota_command == "sync-state":
+        from ..selection.dynamic_state import SotaDynamicState
+        verify_report = json.loads(args.verify.read_text(encoding="utf-8")) if getattr(args, "verify", None) else None
+        state_root = getattr(args, "sota_state_dir", None) or (args.state_dir / "sota-state")
+        mgr = SotaDynamicState(state_root)
+        result = mgr.ingest_bench_journals(
+            rows,
+            panel=args.panel,
+            min_attempts=args.min_attempts,
+            controls=controls,
+            verify_report=verify_report,
+            confirm_passes=args.confirm_passes,
+        )
+        if getattr(args, "export_hf_dir", None):
+            result["hf_export"] = mgr.export_hf_dataset(
+                args.export_hf_dir, hf_org=args.hf_org, hf_repo=args.hf_repo
+            )
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
     if args.sota_command in ("candidates", "collect"):
         from ..selection import bench_collection
+        verify_report = json.loads(args.verify.read_text(encoding="utf-8")) if getattr(args, "verify", None) else None
         if args.sota_command == "candidates":
             report = screen(rows, panel=args.panel, min_attempts=args.min_attempts, controls=controls)
-            result = bench_collection.candidates_for_review(rows, report)
+            result = bench_collection.candidates_for_review(rows, report, verify_report=verify_report)
         else:
             from ..selection.screen import benchmark_facts
             facts = benchmark_facts(data_root() / "configs" / "sources.json")
@@ -203,7 +236,7 @@ def run_sota(args) -> int:
                                             min_attempts=args.min_attempts, controls=controls,
                                             families=families,
                                             target_size=args.target_size, max_family_share=args.max_family_share,
-                                            frozen_panel=panel_info)
+                                            frozen_panel=panel_info, verify_report=verify_report)
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0
     from ..selection.screen import benchmark_facts
@@ -425,7 +458,7 @@ def run_image(args) -> int:
     root = data_root()
     ctx = RunContext(root, args.state_dir)
     results = []
-    for entry in select(load_catalog(root), args.select or ["swe-bench-verified-upstream"]):
+    for entry in select(load_catalog(root), args.select or ["terminal-bench-upstream"]):
         if entry["task_kind"] != "swe-patch":
             raise ValueError(f"{entry['benchmark_id']}: only swe-patch benchmarks can be internalized so far")
         kind = get_kind("swe-patch")

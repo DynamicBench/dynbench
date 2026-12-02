@@ -186,9 +186,9 @@ class PipelineTests(unittest.TestCase):
         root = self.state / "repo"
         (root / "configs" / "benchmarks" / "entries").mkdir(parents=True)
         shutil.copy(ROOT / "configs/benchmarks/catalog.json", root / "configs/benchmarks/catalog.json")
-        shutil.copy(ROOT / "configs/benchmarks/entries/gsm8k-upstream.json", root / "configs/benchmarks/entries/")
+        shutil.copy(ROOT / "configs/benchmarks/entries/omni-math-upstream.json", root / "configs/benchmarks/entries/")
         (root / "configs/sources.json").write_text(json.dumps({"schema_version": 1, "sources": []}))
-        shutil.copytree(ROOT / "benchmarks/gsm8k-upstream", root / "benchmarks/gsm8k-upstream")
+        shutil.copytree(ROOT / "benchmarks/omni-math-upstream", root / "benchmarks/omni-math-upstream")
         done = pipeline.integrate(root, self.state, self.cid)
         self.assertEqual(done["status"], "integrated")
         self.assertTrue((root / "configs/benchmarks/entries/lab-x-intake.json").exists())

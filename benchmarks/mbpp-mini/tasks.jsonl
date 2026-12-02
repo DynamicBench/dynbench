@@ -1,2 +1,0 @@
-{"task_id":"mbpp-mini-001","benchmark_id":"mbpp-mini","source_revision":"fixture-v1","payload":{"prompt":"Write a function square(n) that returns n squared.","entry_point":"square"},"reference":{"tests":["assert square(3) == 9","assert square(-2) == 4"]}}
-{"task_id":"mbpp-mini-002","benchmark_id":"mbpp-mini","source_revision":"fixture-v1","payload":{"prompt":"Write a function join_words(words) that joins words with a single space.","entry_point":"join_words"},"reference":{"tests":["assert join_words(['a', 'b']) == 'a b'","assert join_words([]) == ''"]}}

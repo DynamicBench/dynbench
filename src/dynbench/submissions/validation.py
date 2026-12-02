@@ -20,8 +20,17 @@ def sha(value):
 
 class LocalSubmissionVerifier:
     def validate(self, bundle: dict, snapshot: dict) -> dict:
-        fields = {"schema_version", "snapshot_id", "protocol_hash", "model", "attempts_per_task", "results"}
-        keys(bundle, fields, fields)
+        required_fields = {"schema_version", "snapshot_id", "protocol_hash", "model", "attempts_per_task", "results"}
+        optional_fields = {"artifact_uri", "artifact_sha256", "verification_tier"}
+        keys(bundle, required_fields | optional_fields, required_fields)
+        if "artifact_uri" in bundle or "artifact_sha256" in bundle:
+            uri = bundle.get("artifact_uri")
+            if not isinstance(uri, str) or not (uri.startswith("hf://datasets/") or uri.startswith("https://")):
+                raise ValueError("artifact_uri must be an hf://datasets/ or https:// reference")
+            sha(bundle.get("artifact_sha256"))
+        tier = bundle.get("verification_tier", "community_reported")
+        if tier not in {"community_reported", "official_verified"}:
+            raise ValueError(f"Unsupported verification_tier: {tier!r}")
         fp_meta = snapshot.get("frozen_panel")
         fp_hash = snapshot.get("frozen_panel_sha256") or (fp_meta.get("panel_hash") if isinstance(fp_meta, dict) else None)
         expected_proto = snapshot.get("protocol_hash") or fp_hash or snapshot.get("content_hash")
@@ -69,10 +78,13 @@ class LocalSubmissionVerifier:
         expected = len(members)*attempts
         return {"submission_id": "submission-" + digest(bundle)[:24], "snapshot_id": snapshot["snapshot_id"],
                 "protocol_hash": expected_proto, "model": bundle["model"], "attempts_per_task": attempts,
-                "verification_level": "self_reported", "official_leaderboard_eligible": False,
+                "verification_level": "self_reported", "verification_tier": "community_reported",
+                "official_leaderboard_eligible": False,
                 "expected_attempts": expected, "valid_attempts": successes+failures, "successes": successes,
                 "failures": failures, "unscored": unscored, "errors": errors, "not_run": expected-len(seen),
                 "coverage": (successes+failures)/expected if expected else 0,
+                **({"artifact_uri": bundle["artifact_uri"], "artifact_sha256": bundle["artifact_sha256"]}
+                   if "artifact_uri" in bundle else {}),
                 "bundle_sha256": digest(bundle), "paid_model_calls": 0}
 
 

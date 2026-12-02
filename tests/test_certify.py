@@ -39,8 +39,8 @@ class CertifyTests(unittest.TestCase):
         return {c["check"]: c["status"] for c in report["checks"]}
 
     def test_a_good_rule_benchmark_passes_every_offline_check(self):
-        root = repo(self.dir, "gsm8k-upstream")
-        report = self.run_certify(root, "gsm8k-upstream")
+        root = repo(self.dir, "mmlu_pro-upstream")
+        report = self.run_certify(root, "mmlu_pro-upstream")
         self.assertEqual(report["status"], "pass-with-skips")
         self.assertEqual(report["skipped"], ["smoke"])
         self.assertEqual(self.checks(report)["controls"], "pass")
@@ -48,13 +48,13 @@ class CertifyTests(unittest.TestCase):
         self.assertEqual(validate["detail"], 100)  # every task, not default_limit
 
     def test_tampered_tasks_untracked_upstream_and_missing_entry_fail(self):
-        root = repo(self.dir, "gsm8k-upstream")
-        path = root / "configs/benchmarks/entries/gsm8k-upstream.json"
+        root = repo(self.dir, "mmlu_pro-upstream")
+        path = root / "configs/benchmarks/entries/mmlu_pro-upstream.json"
         body = json.loads(path.read_text())
         path.write_text(json.dumps({**body, "upstream": None}))
-        with (root / "benchmarks/gsm8k-upstream/tasks.jsonl").open("a") as stream:
+        with (root / "benchmarks/mmlu-pro-upstream/tasks.jsonl").open("a") as stream:
             stream.write("\n")  # changes the hash recorded in source.json
-        report = self.run_certify(root, "gsm8k-upstream")
+        report = self.run_certify(root, "mmlu_pro-upstream")
         self.assertEqual(report["status"], "fail")
         self.assertEqual(set(report["failed"]), {"files", "upstream"})
         self.assertEqual(self.run_certify(root, "no-such-benchmark")["failed"], ["entry", "catalog"])
@@ -68,12 +68,12 @@ class CertifyTests(unittest.TestCase):
         self.assertIn("controls", report["skipped"])
 
     def test_a_grader_that_accepts_a_wrong_gold_fails_controls(self):
-        root = repo(self.dir, "gsm8k-upstream")
-        tasks = root / "benchmarks/gsm8k-upstream/tasks.jsonl"
+        root = repo(self.dir, "mmlu_pro-upstream")
+        tasks = root / "benchmarks/mmlu-pro-upstream/tasks.jsonl"
         rows = [json.loads(l) for l in tasks.read_text().splitlines()]
-        rows[0]["reference"]["answer"] = "not a number"
+        rows[0]["reference"]["answer"] = "not a letter"
         tasks.write_text("".join(json.dumps(r) + "\n" for r in rows))
-        report = self.run_certify(root, "gsm8k-upstream")
+        report = self.run_certify(root, "mmlu_pro-upstream")
         self.assertEqual(self.checks(report)["controls"], "fail")
 
 
