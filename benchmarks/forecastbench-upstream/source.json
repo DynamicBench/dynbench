@@ -1,11 +1,52 @@
 {
   "benchmark_id": "forecastbench-upstream",
   "location": "hf://datasets/forecastingresearch/forecastbench-datasets",
-  "revision": "58fc550debdd3870b0d0813fcefa7b8d650972fe",
+  "revision": "66847496ab0d37682ff8730b09cf537c1662f38d",
   "license": "CC-BY-SA-4.0",
-  "asset_file": "datasets/question_sets/2024-07-21-llm.json",
-  "asset_sha256": "c90a2ccc13343f2717b50959d20b5171131ef048261289ec131684e42fb12381",
-  "tasks_count": 1,
-  "tasks_sha256": "2971c862a5e8eaad6023b8cc4691f40603dbeb60e07d59701450dc4fc4f69a2d",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "tournament_date": "2025-11-23",
+  "assets": {
+    "question_set": {
+      "path": "datasets/question_sets/2025-11-23-llm.json",
+      "sha256": "784ac0f8c7b0a87270f0302b8bee5680a0bce9b1cc041c3d6f5d7ab58cc84960"
+    },
+    "resolution_set": {
+      "path": "datasets/resolution_sets/2025-11-23_resolution_set.json",
+      "sha256": "19d04364b6a88a8879c6380d0acae85a94ac164266dec60248fa9b8f6bff2a7d"
+    }
+  },
+  "selection": {
+    "rule": "Most recent ForecastBench v2 single-question tournament (2025-11-23-llm.json, 500 questions across all 9 official sources, 0 legacy combo questions) whose complete 5-horizon cycle (7d, 30d, 90d, 180d, 365d through 2026-11-23) has resolved. Keeps every binary-resolved (question, resolution_date) pair (resolved == True and resolved_to in {0.0, 1.0}); drops only unresolved long-horizon market questions. Deterministically interleaved round-robin across the 9 official sources (alternating market and dataset sources).",
+    "upstream_questions": 500,
+    "upstream_resolution_entries": 1433,
+    "resolved_tasks": 1326,
+    "unique_resolved_questions": 365,
+    "dropped": 107,
+    "dropped_breakdown": {
+      "unresolved": 107,
+      "nonbinary_or_na": 0,
+      "orphan": 0
+    },
+    "outcome_balance": {
+      "positive_1.0": 565,
+      "negative_0.0": 761
+    },
+    "source_counts": {
+      "manifold": 29,
+      "acled": 250,
+      "polymarket": 69,
+      "fred": 238,
+      "metaculus": 14,
+      "yfinance": 245,
+      "infer": 11,
+      "dbnomics": 245,
+      "wikipedia": 225
+    }
+  },
+  "alignment": {
+    "prompt_variant": "ZERO_SHOT_WITH_FREEZE_VALUES (official active ForecastBench variant; substitutes {resolution_date} and {forecast_due_date}, appends non-N/A market_info_resolution_criteria to background, includes freeze_datetime value and explanation)",
+    "grader": "Deterministic number grader with abs_tol=0.49 (|p - y| <= 0.49, equivalent to binary Brier score (p - y)^2 <= 0.2401 < 0.25 coin-flip threshold; p=0.5 fails, opposite outcome fails, gold and calibrated correct probabilities pass)"
+  },
+  "built_by": "benchmarks/forecastbench-upstream/fetch.py",
+  "tasks_count": 1326,
+  "tasks_sha256": "4bcb4ca368b5aafd9d1e88bc1535f5e4f98ec11436a7d1c16f17408f1f02b794"
 }

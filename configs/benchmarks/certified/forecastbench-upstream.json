@@ -1,0 +1,78 @@
+{
+  "benchmark_id": "forecastbench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/forecastbench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 1326,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 9282,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/forecastingresearch/forecastbench-datasets",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "CC-BY-SA-4.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "9ecf3ba523baeb87aaf0de2f7776542e6e00b6f049bcca7a65e49dc25a183558",
+    "source": "46819b077a0c87847d5b1a204456b61e2bcf3839b912e162356881766eb79ae9",
+    "tasks": "4bcb4ca368b5aafd9d1e88bc1535f5e4f98ec11436a7d1c16f17408f1f02b794"
+  },
+  "run": {
+    "certified_at": "2026-12-02T18:37:56Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "muse-spark"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

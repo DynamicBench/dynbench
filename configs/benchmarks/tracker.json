@@ -8185,23 +8185,6 @@
       "reported_by": []
     },
     {
-      "id": "longmemeval",
-      "name": "LongMemEval",
-      "stage": "released",
-      "area": "long-context",
-      "year": 2025,
-      "access": "public",
-      "kind": "composed",
-      "priority": 1,
-      "upstream": "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned",
-      "location": "hf://datasets/xiaowu0162/longmemeval-cleaned",
-      "note": "500 道面向对话 Agent 长期跨会话记忆的基准（信息提取、多会话推理、时间更新、知识覆写与拒答，MIT），走 composed。",
-      "tasks": 500,
-      "license": "mit",
-      "tier": "T0",
-      "reported_by": []
-    },
-    {
       "id": "longproc",
       "name": "LongProc",
       "stage": "released",
