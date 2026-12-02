@@ -309,8 +309,14 @@ def run_env(args) -> int:
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
         base_id = args.base or (
-            "desktop-linux"
+            "vm-linux"
+            if args.target_os == "linux-desktop" and (getattr(args, "desktop_backend", None) or "").strip().lower() == "docker-kvm-linux"
+            else "desktop-linux"
             if args.target_os == "linux-desktop"
+            else "vm-windows"
+            if args.target_os == "windows-desktop"
+            else "vm-macos"
+            if args.target_os == "macos-desktop"
             else "android-emulator"
             if args.target_os == "android-emulator"
             else "python-3.12-slim"

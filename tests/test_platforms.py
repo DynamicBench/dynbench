@@ -770,5 +770,45 @@ class EpisodeTests(unittest.TestCase):
         self.assertTrue(env.stopped)
 
 
+class LiveSnapshotTests(unittest.TestCase):
+    def test_qmp_live_snapshots_and_tag_validation(self):
+        from dynbench.platforms.qmp import QMPError
+
+        sent = []
+        client = QMPClient("/tmp/unused.sock")
+        client._file = io.StringIO()
+
+        def fake_command(name, **arguments):
+            sent.append((name, arguments))
+            return ""
+
+        client.command = fake_command
+        client.save_snapshot("ready-desktop")
+        client.load_snapshot("ready-desktop")
+        client.delete_snapshot("ready-desktop")
+        client.list_snapshots()
+        self.assertEqual(
+            [a["command-line"] for _, a in sent],
+            ["savevm ready-desktop", "loadvm ready-desktop", "delvm ready-desktop", "info snapshots"],
+        )
+        for bad in ("", "ready; rm -rf /", "../bad", "tag with space"):
+            with self.assertRaises(QMPError):
+                client.save_snapshot(bad)
+
+    def test_android_layer_and_qemu_img_snapshots(self):
+        layer = LayerSpec(name="android-base", os="android", kind="base", directory="/tmp/android-base")
+        self.assertEqual(layer.os, "android")
+
+        def fake_runner(cmd):
+            return subprocess.CompletedProcess(
+                cmd, 0,
+                stdout=json.dumps({"virtual-size": 1024, "snapshots": [{"name": "ready", "vm-state-size": 512}]}),
+                stderr="",
+            )
+
+        snaps = QemuImg(runner=fake_runner).snapshots(Path("/tmp/disk.qcow2"))
+        self.assertEqual(snaps[0]["name"], "ready")
+
+
 if __name__ == "__main__":
     unittest.main()

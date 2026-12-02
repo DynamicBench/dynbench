@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       bases:
-        description: Comma-separated base IDs or 'default' (python-3.12-slim,ubuntu-24.04,desktop-linux,android-emulator,cuda-12.4)
+        description: Comma-separated base IDs or 'default' (all 8 bases)
         required: false
         default: default
         type: string
@@ -72,7 +72,16 @@ jobs:
           force = os.environ["FORCE_REBUILD"].lower() == "true"
           raw_bases = os.environ["INPUT_BASES"].strip()
           if not raw_bases or raw_bases == "default":
-              base_ids = ["python-3.12-slim", "ubuntu-24.04", "desktop-linux", "android-emulator", "cuda-12.4"]
+              base_ids = [
+                  "python-3.12-slim",
+                  "ubuntu-24.04",
+                  "desktop-linux",
+                  "android-emulator",
+                  "vm-linux",
+                  "vm-windows",
+                  "vm-macos",
+                  "cuda-12.4",
+              ]
           else:
               base_ids = [b.strip() for b in raw_bases.split(",") if b.strip()]
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import struct
 import time
@@ -17,6 +18,14 @@ import zlib
 from pathlib import Path
 
 from .actions import Action, text_to_keystrokes
+
+_SAFE_SNAPSHOT_TAG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+
+def validate_snapshot_tag(tag: str) -> str:
+    if not isinstance(tag, str) or not _SAFE_SNAPSHOT_TAG.fullmatch(tag):
+        raise QMPError(f"unsafe VM snapshot tag {tag!r}")
+    return tag
 
 
 class QMPError(RuntimeError):
@@ -102,6 +111,35 @@ class QMPClient:
 
     def screendump(self, guest_path: str) -> None:
         self.command("screendump", filename=guest_path)
+
+    # -- live memory + disk snapshots (2-5s task reset across Linux/Windows/macOS VMs) --
+    def hmp(self, command_line: str) -> str:
+        out = self.command("human-monitor-command", **{"command-line": command_line})
+        return str(out or "")
+
+    def save_snapshot(self, tag: str) -> str:
+        safe = validate_snapshot_tag(tag)
+        out = self.hmp(f"savevm {safe}")
+        if "error" in out.lower():
+            raise QMPError(f"savevm {safe} failed: {out.strip()}")
+        return out
+
+    def load_snapshot(self, tag: str) -> str:
+        safe = validate_snapshot_tag(tag)
+        out = self.hmp(f"loadvm {safe}")
+        if "error" in out.lower() or "could not find" in out.lower():
+            raise QMPError(f"loadvm {safe} failed: {out.strip()}")
+        return out
+
+    def delete_snapshot(self, tag: str) -> str:
+        safe = validate_snapshot_tag(tag)
+        out = self.hmp(f"delvm {safe}")
+        if "error" in out.lower():
+            raise QMPError(f"delvm {safe} failed: {out.strip()}")
+        return out
+
+    def list_snapshots(self) -> str:
+        return self.hmp("info snapshots")
 
 
 class QMPDriver:
