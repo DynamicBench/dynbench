@@ -5,46 +5,74 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/hle-upstream/source.json",
-    "tasks": "benchmarks/hle-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/hle-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/hle-upstream/fetch.py",
+      "sha256": "2f2bd44a6f023fad26c6a2ddbb1cf88163e366550f4a76932f3082c56845b97c"
+    },
+    "default_limit": 5,
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/cais/hle@5a81a4c7271a2a2a312b9a690f0c2fde837e4c29/data/test-00000-of-00001.parquet",
-          "sha256": "6d0ee0602e8aea6b159509577e884f48ecac7b8e3f6822a35f51335a446c726a",
-          "row_groups": [
-            0
-          ]
-        }
-      },
       "inputs": {
-        "template": "{question}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "question",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "system": "Your response should be in the following format:\nExplanation: {your explanation for your answer choice}\nAnswer: {your chosen answer}\nConfidence: {your confidence score between 0% and 100% for your answer}",
+        "template": "{question}",
+        "images": [
+          "payload.images"
+        ]
       },
       "interaction": {
         "type": "single"
       },
       "answer": {
-        "extract": "final-line"
+        "extract": "whole"
       },
       "grader": {
-        "type": "choice"
+        "type": "judge",
+        "max_tokens": 4096,
+        "template": {
+          "source": "file:benchmarks/hle-upstream/judge_prompt.txt",
+          "sha256": "1bd63cff93e42e7c44761de491ccbffbcbef9019d0047cc4d6ac246b52af0efd"
+        },
+        "fields": {
+          "question": "payload.question",
+          "correct_answer": "reference.correct_answer"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "knowledge",
+      "reasoning",
+      "multimodal",
       "composed",
-      "text"
-    ]
+      "text",
+      "image"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    },
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "Official CAIS HLE LLM judge (centerforaisafety/hle hle_eval/run_judge_results.py) grading both exactMatch and multipleChoice responses against ground-truth correct_answer"
+      }
+    }
   },
   "upstream": {
     "family": "hle",
