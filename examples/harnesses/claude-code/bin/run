@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run Claude Code non-interactively on /task/instruction.md in the task working directory.
+# Uses only ANTHROPIC_BASE_URL / ANTHROPIC_API_KEY / ANTHROPIC_MODEL injected by DynBench.
+set -eu
+H=/opt/dynbench-harness
+export PATH="$H/bin:$PATH"
+export HOME="$(mktemp -d)"
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+
+: "${ANTHROPIC_BASE_URL:?ANTHROPIC_BASE_URL is required}"
+: "${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY is required}"
+: "${ANTHROPIC_MODEL:?ANTHROPIC_MODEL is required}"
+
+CLAUDE_BIN=$(command -v claude)
+# The task container is the sandbox: it has no network except the model gateway.
+exec "$CLAUDE_BIN" -p \
+  --dangerously-skip-permissions \
+  --output-format stream-json \
+  --model "$ANTHROPIC_MODEL" \
+  "$(cat /task/instruction.md)"

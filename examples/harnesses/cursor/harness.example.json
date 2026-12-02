@@ -1,0 +1,10 @@
+{
+  "schema": "dynbench-injected-harness/v1",
+  "comment": "Build with `docker build -t dynbench/cursor-bundle:local examples/harnesses/cursor`, then put the printed image ID below.",
+  "harness_id": "cursor/v1",
+  "image": "dynbench/cursor-bundle@sha256:REPLACE_WITH_IMAGE_ID",
+  "api_protocol": "dual",
+  "config": {"cli": "cursor-agent -p", "output_format": "json"},
+  "max_seconds": 1800,
+  "credential": "gateway-key"
+}

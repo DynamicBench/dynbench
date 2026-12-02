@@ -1,0 +1,10 @@
+{
+  "schema": "dynbench-injected-harness/v1",
+  "comment": "Build with `docker build -t dynbench/claude-code-bundle:local examples/harnesses/claude-code`, then put the printed image ID below.",
+  "harness_id": "claude-code/v1",
+  "image": "dynbench/claude-code-bundle@sha256:REPLACE_WITH_IMAGE_ID",
+  "api_protocol": "anthropic",
+  "config": {"cli": "claude -p", "permission_mode": "bypassPermissions"},
+  "max_seconds": 1800,
+  "credential": "gateway-key"
+}

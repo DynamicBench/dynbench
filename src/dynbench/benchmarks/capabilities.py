@@ -56,7 +56,7 @@ HARNESSES = {
     "terminal-loop": {"protocol": "bash-block-per-turn/v1", "model": ("text",), "actions": ("shell",)},
     "desktop-loop": {"protocol": "screenshot-action/v3", "model": ("text", "image"), "actions": ("gui",)},
     "container-agent": {"protocol": "harness/v1", "model": ("text",), "actions": ("shell",)},
-    "coding-cli": {"protocol": "codex/v1, claude-code/v1", "model": ("text",), "actions": ("shell",)},
+    "coding-cli": {"protocol": "codex/v1, claude-code/v1, cursor/v1, antigravity/v1", "model": ("text",), "actions": ("shell",)},
 }
 
 

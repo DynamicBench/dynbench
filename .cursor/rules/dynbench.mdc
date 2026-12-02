@@ -1,0 +1,27 @@
+---
+description: DynBench repository conventions, non-interactive CLI rules, and developer skills
+alwaysApply: true
+---
+
+# DynBench Agent Rules (Generated — do not edit by hand)
+
+Read `AGENTS.md` first for all non-interactive CLI commands, credential safety rules, and
+repository guardrails. Never commit `.env`, `.local/`, raw benchmark datasets, or API keys;
+always reference keys via `key_env`.
+
+## Repository Developer Skills
+
+Single source of truth lives under `skills/<name>/SKILL.md` and is synced to `.claude/skills/`,
+`.codex/skills/`, `.agents/skills/`, `.cursor/skills/`, and this rule via
+`python scripts/harness/sync_agent_skills.py`:
+
+- **`add-benchmark`** (`skills/add-benchmark/SKILL.md`, mirrored at `.cursor/skills/add-benchmark/SKILL.md`): Onboard one benchmark into DynBench (intake, composed, hand-built kind, or re-pin) on its own branch, ending in a passing paid certify record and the merge gate. Use when asked to add, onboard, integrate or re-pin a benchmark, or when a worker is given a benchmark id/location and a budget.
+- **`sota-fail-screen`** (`skills/sota-fail-screen/SKILL.md`, mirrored at `.cursor/skills/sota-fail-screen/SKILL.md`): Run DynBench's cost-optimal SOTA-Fail and Evolving screening pipeline from tiered cascade filtering and frozen multi-SOTA panel confirmation through false-negative verification, sharded dynamic state sync, and maintainer-gated release publishing. Use when screening benchmarks for SOTA-Fail candidates or updating Evolving state.
+- **`verify-benchmark`** (`skills/verify-benchmark/SKILL.md`, mirrored at `.cursor/skills/verify-benchmark/SKILL.md`): Independently verify an onboarded DynBench benchmark across static contracts, license and pointer-only compliance, positive/negative controls, zero-leak isolation, and alignment parity. Use when auditing a benchmark PR or running an L3 review before certification or SOTA-Fail inclusion.
+
+## Core Verification Commands
+
+- Unit tests: `python -m pytest -q`
+- Schema & capability contracts: `python scripts/ci/check_contracts.py`
+- Skill mirror parity check: `python scripts/harness/sync_agent_skills.py --check`
+- Benchmark merge gate: `python scripts/ci/certify_changed.py --base dev`

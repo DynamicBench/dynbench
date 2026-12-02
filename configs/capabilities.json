@@ -88,7 +88,7 @@
       "kinds": []
     },
     "coding-cli": {
-      "protocol": "codex/v1, claude-code/v1",
+      "protocol": "codex/v1, claude-code/v1, cursor/v1, antigravity/v1",
       "model": [
         "text"
       ],

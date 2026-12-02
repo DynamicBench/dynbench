@@ -1,0 +1,9 @@
+#!/bin/sh
+# Verify that cursor-agent is runnable inside the task container and report its version.
+H=/opt/dynbench-harness/bin
+export PATH="$H:$PATH"
+CURSOR_BIN=$(command -v cursor-agent 2>/dev/null || true)
+[ -n "$CURSOR_BIN" ] && [ -x "$CURSOR_BIN" ] || { echo '{"error": "missing cursor-agent binary"}'; exit 1; }
+v=$("$CURSOR_BIN" --version 2>/dev/null | head -n1) || { echo '{"error": "cursor-agent --version failed"}'; exit 1; }
+[ -n "$v" ] || { echo '{"error": "empty cursor-agent version"}'; exit 1; }
+printf '{"name": "cursor", "version": "%s"}\n' "$(echo "$v" | sed 's/[^A-Za-z0-9 ._-]//g')"

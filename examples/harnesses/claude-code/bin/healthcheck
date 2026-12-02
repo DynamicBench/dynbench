@@ -1,0 +1,9 @@
+#!/bin/sh
+# Verify that the Claude Code CLI is runnable inside the task container and report its version.
+H=/opt/dynbench-harness/bin
+export PATH="$H:$PATH"
+CLAUDE_BIN=$(command -v claude 2>/dev/null || true)
+[ -n "$CLAUDE_BIN" ] && [ -x "$CLAUDE_BIN" ] || { echo '{"error": "missing claude binary"}'; exit 1; }
+v=$("$CLAUDE_BIN" --version 2>/dev/null | head -n1) || { echo '{"error": "claude --version failed"}'; exit 1; }
+[ -n "$v" ] || { echo '{"error": "empty claude version"}'; exit 1; }
+printf '{"name": "claude-code", "version": "%s"}\n' "$(echo "$v" | sed 's/[^A-Za-z0-9 ._-]//g')"

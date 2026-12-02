@@ -35,7 +35,54 @@ SCHEMA = "dynbench-injected-harness/v1"
 _DIGEST = re.compile(r"^[A-Za-z0-9._/:-]+@sha256:[0-9a-f]{64}$|^sha256:[0-9a-f]{64}$")
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,100}\Z")
 CREDENTIALS = {"gateway-key", "host-key"}
-ENV_NAMES = ("OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL")
+API_PROTOCOLS = {"openai", "anthropic", "gemini", "dual"}
+ENV_NAMES = (
+    "OPENAI_BASE_URL",
+    "OPENAI_API_KEY",
+    "OPENAI_MODEL",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_MODEL",
+    "GEMINI_BASE_URL",
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "DYNBENCH_MODEL_BASE_URL",
+    "DYNBENCH_MODEL_API_KEY",
+    "DYNBENCH_MODEL_NAME",
+)
+_PROTOCOL_ENVS: dict[str, tuple[str, ...]] = {
+    "openai": ("OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL"),
+    "anthropic": ("ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"),
+    "gemini": ("GEMINI_BASE_URL", "GEMINI_API_KEY", "GEMINI_MODEL"),
+    "dual": (
+        "OPENAI_BASE_URL",
+        "OPENAI_API_KEY",
+        "OPENAI_MODEL",
+        "ANTHROPIC_BASE_URL",
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_MODEL",
+        "DYNBENCH_MODEL_BASE_URL",
+        "DYNBENCH_MODEL_API_KEY",
+        "DYNBENCH_MODEL_NAME",
+    ),
+}
+
+
+def build_harness_env(api_protocol: str, *, base_url: str, api_key: str, model_name: str) -> dict[str, str]:
+    """Map host model/gateway credentials into the env vars declared by ``api_protocol``."""
+    if api_protocol not in API_PROTOCOLS:
+        raise ValueError(f"api_protocol must be one of {sorted(API_PROTOCOLS)}")
+    url = base_url.rstrip("/")
+    env: dict[str, str] = {}
+    if api_protocol in {"openai", "dual"}:
+        env.update({"OPENAI_BASE_URL": url, "OPENAI_API_KEY": api_key, "OPENAI_MODEL": model_name})
+    if api_protocol in {"anthropic", "dual"}:
+        env.update({"ANTHROPIC_BASE_URL": url, "ANTHROPIC_API_KEY": api_key, "ANTHROPIC_MODEL": model_name})
+    if api_protocol == "gemini":
+        env.update({"GEMINI_BASE_URL": url, "GEMINI_API_KEY": api_key, "GEMINI_MODEL": model_name})
+    if api_protocol == "dual":
+        env.update({"DYNBENCH_MODEL_BASE_URL": url, "DYNBENCH_MODEL_API_KEY": api_key, "DYNBENCH_MODEL_NAME": model_name})
+    return env
 
 
 def _sha(data: str | bytes) -> str:
@@ -51,6 +98,8 @@ class InjectedHarness:
     health_timeout: int = 60
     # How the agent reaches the model: a temporary gateway key (default) or, opt-in, the host key.
     credential: str = "gateway-key"
+    # Model wire protocol exposed inside the task container: openai (default), anthropic, gemini, or dual.
+    api_protocol: str = "openai"
 
     def __post_init__(self):
         if not _SAFE_ID.fullmatch(self.harness_id):
@@ -59,6 +108,8 @@ class InjectedHarness:
             raise ValueError("Injected harness image must be pinned by digest")
         if self.credential not in CREDENTIALS:
             raise ValueError(f"credential must be one of {sorted(CREDENTIALS)}")
+        if self.api_protocol not in API_PROTOCOLS:
+            raise ValueError(f"api_protocol must be one of {sorted(API_PROTOCOLS)}")
         if not isinstance(self.config, dict):
             raise ValueError("config must be an object")
         if not 1 <= int(self.max_seconds) <= 24 * 3600 or not 1 <= int(self.health_timeout) <= 600:
@@ -82,7 +133,7 @@ class InjectedHarness:
 
     def describe(self) -> dict:
         return {"harness_id": self.harness_id, "harness_image": self.image, "harness_config_sha256": self.config_sha256,
-                "credential": self.credential, "max_seconds": self.max_seconds}
+                "credential": self.credential, "api_protocol": self.api_protocol, "max_seconds": self.max_seconds}
 
 
 Docker = Callable[..., subprocess.CompletedProcess]

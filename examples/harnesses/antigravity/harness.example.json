@@ -1,0 +1,10 @@
+{
+  "schema": "dynbench-injected-harness/v1",
+  "comment": "Build with `docker build -t dynbench/antigravity-bundle:local examples/harnesses/antigravity`, then put the printed image ID below.",
+  "harness_id": "antigravity/v1",
+  "image": "dynbench/antigravity-bundle@sha256:REPLACE_WITH_IMAGE_ID",
+  "api_protocol": "dual",
+  "config": {"cli": "agy run", "output_format": "json"},
+  "max_seconds": 1800,
+  "credential": "gateway-key"
+}
