@@ -5,36 +5,34 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/screenspot-pro-upstream/source.json",
-    "tasks": "benchmarks/screenspot-pro-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/screenspot-pro-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/screenspot-pro-upstream/fetch.py",
+      "sha256": "e3b975b8b3d457cf82f6693692202c0ec764f6ac50e58c3f1cde763bc6e55452"
+    },
+    "default_limit": 5,
+    "certify_tasks": [
+      "screenspot-pro:illustrator_windows_0",
+      "screenspot-pro:vscode_macos_0",
+      "screenspot-pro:autocad_windows_0",
+      "screenspot-pro:matlab_macos_0",
+      "screenspot-pro:excel_macos_0",
+      "screenspot-pro:linux_common_linux_0",
+      "screenspot-pro:windows_common_windows_0",
+      "screenspot-pro:macos_common_macos_0",
+      "screenspot-pro:blender_windows_0",
+      "screenspot-pro:inventor_windows_60"
+    ],
     "composition": {
-      "assets": {
-        "annotations": {
-          "source": "hf://datasets/likaixin/ScreenSpot-Pro@210e78d3844251110bff86c95835ebd37a6930fa/annotations/illustrator_windows.json",
-          "sha256": "facaa40c50f8a6aecbbc35266666d1df764c2a41b2c0327a37283497250cab46"
-        },
-        "screenshot_0": {
-          "source": "hf://datasets/likaixin/ScreenSpot-Pro@210e78d3844251110bff86c95835ebd37a6930fa/images/illustrator_windows/screenshot_2024-11-29_17-39-25.png",
-          "sha256": "5b75fc36b9cb83d4d27b4d2465169f2a0f430f32c35f3bccec0157229b07b134"
-        }
-      },
       "inputs": {
         "template": "You are given a GUI screenshot (resolution [width, height] = {img_size}). Locate the UI element for the instruction:\n{instruction}\n\nReply with pixel coordinates (x, y) or bounding box [x1, y1, x2, y2] on the last line in the format:\nFINAL: (x, y)",
         "fields": {
-          "instruction": {
-            "asset": "annotations",
-            "row": "payload.row",
-            "column": "instruction",
-            "sha256": "payload.instruction_sha256"
-          },
-          "img_size": {
-            "asset": "annotations",
-            "row": "payload.row",
-            "column": "img_size"
-          }
+          "instruction": "payload.instruction",
+          "img_size": "payload.img_size"
         },
         "images": [
-          "payload.image_asset"
+          "screenshot"
         ]
       },
       "interaction": {
@@ -49,7 +47,6 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "multimodal",
       "composed",
       "image",

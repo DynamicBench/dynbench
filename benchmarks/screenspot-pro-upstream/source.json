@@ -3,11 +3,34 @@
   "location": "hf://datasets/likaixin/ScreenSpot-Pro",
   "revision": "210e78d3844251110bff86c95835ebd37a6930fa",
   "license": "MIT",
-  "asset_file": "annotations/illustrator_windows.json",
-  "asset_sha256": "facaa40c50f8a6aecbbc35266666d1df764c2a41b2c0327a37283497250cab46",
-  "media_file": "images/illustrator_windows/screenshot_2024-11-29_17-39-25.png",
-  "media_sha256": "5b75fc36b9cb83d4d27b4d2465169f2a0f430f32c35f3bccec0157229b07b134",
-  "tasks_count": 1,
-  "tasks_sha256": "3d5938da110f33b9fb5e8195b92b95cb33ea1ba451b078012d2238dad5190956",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "manifest": "benchmarks/screenspot-pro-upstream/manifest.json",
+  "manifest_sha256": "184a9e3e72c28e35c1f49f4114e5431a567edbc1893d1d2749752446d71d7994",
+  "upstream_files": {
+    "annotations_count": 26,
+    "images_count": 1581,
+    "images_delivery": "on-demand per-task payload._assets.screenshot pinned by Git LFS SHA-256 (3.38 GB total; fetched lazily per executed task)"
+  },
+  "selection": {
+    "rule": "all 1,581 official ScreenSpot-Pro GUI grounding tasks across all 26 professional software annotation files (6 groups: Dev 299, CAD 261, Creative 341, Scientific 254, Office 230, OS 196; 604 icon + 977 text)",
+    "groups": {
+      "Dev": 299,
+      "CAD": 261,
+      "Creative": 341,
+      "Scientific": 254,
+      "Office": 230,
+      "OS": 196
+    },
+    "ui_types": {
+      "icon": 604,
+      "text": 977
+    },
+    "rows": 1581,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "protocol": "Official ScreenSpot-Pro point-in-box GUI grounding (eval_screenspot_pro.py eval_sample_positive_gt): reference.answer is pixel bbox [x1, y1, x2, y2]; composed bbox grader verifies gx1 <= x <= gx2 and gy1 <= y <= gy2 for (x, y) click predictions (mathematically equivalent to normalized [x1/W, y1/H, x2/W, y2/H] containment) and IoU >= 0.5 for 4-coordinate [x1, y1, x2, y2] box predictions."
+  },
+  "built_by": "benchmarks/screenspot-pro-upstream/fetch.py",
+  "tasks_count": 1581,
+  "tasks_sha256": "e3b975b8b3d457cf82f6693692202c0ec764f6ac50e58c3f1cde763bc6e55452"
 }

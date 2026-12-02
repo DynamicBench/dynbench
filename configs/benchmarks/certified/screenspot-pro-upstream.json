@@ -1,0 +1,92 @@
+{
+  "benchmark_id": "screenspot-pro-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/screenspot-pro-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 1581,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "screenspot-pro:illustrator_windows_0",
+          "screenspot-pro:vscode_macos_0",
+          "screenspot-pro:autocad_windows_0",
+          "screenspot-pro:matlab_macos_0",
+          "screenspot-pro:excel_macos_0",
+          "screenspot-pro:linux_common_linux_0",
+          "screenspot-pro:windows_common_windows_0",
+          "screenspot-pro:macos_common_macos_0",
+          "screenspot-pro:blender_windows_0",
+          "screenspot-pro:inventor_windows_60"
+        ],
+        "controls": 30,
+        "failed": [],
+        "tasks": 1581,
+        "tasks_sampled": 10
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/likaixin/ScreenSpot-Pro",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "9404d350f3957ff3712859b10feb0ede4b6b9d7d595f52f83f73f6f6cfd4f572",
+    "source": "404433535c78bee76dbfd0193a11f55d5af1aafc5e25d34596da8c088ba33284",
+    "tasks": "e3b975b8b3d457cf82f6693692202c0ec764f6ac50e58c3f1cde763bc6e55452"
+  },
+  "run": {
+    "certified_at": "2026-12-02T18:45:29Z",
+    "controls_limit": 10,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "muse-spark"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
