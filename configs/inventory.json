@@ -456,7 +456,7 @@
             "baxbench-upstream"
           ],
           "upstream": "https://github.com/logic-star-ai/baxbench",
-          "note": "ETH Zurich / LogicStar（ICML 2025）后端应用安全编码基准（392 题，覆盖 6 门语言 14 个主流 Web 后端框架），同时跑功能测试与真实安全漏洞利用测试（sec_pass@k）。",
+          "note": "全量官方后端安全编程基准：覆盖 28/28 官方场景 × 7 个 Python/Node.js 框架（Flask/FastAPI/aiohttp/Django/Express/Fastify/Koa，共 196 题，MIT），由锁定离线 Docker 评分镜像同时执行官方功能测试与 CWE 漏洞利用测试（`sec_pass`，零裁判）并通过认证。",
           "tier": "T0"
         },
         {

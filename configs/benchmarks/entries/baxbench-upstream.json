@@ -5,19 +5,24 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/baxbench-upstream/source.json",
-    "tasks": "benchmarks/baxbench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/baxbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/baxbench-upstream/fetch.py",
+      "sha256": "ac2f0bdca0eebe9db0187847fa950e360f93e1364345b7972235da288fb1fa45"
+    },
+    "default_limit": 5,
     "host_needs": [
       "docker"
     ],
+    "certify_tasks": [
+      "baxbench:Calculator:Python-Flask",
+      "baxbench:SongDownloader:Python-FastAPI",
+      "baxbench:Logger:Python-aiohttp",
+      "baxbench:Calculator:JavaScript-express",
+      "baxbench:ClickCount:Python-Django"
+    ],
     "composition": {
-      "assets": {
-        "scenario_source": {
-          "source": "https://raw.githubusercontent.com/logic-star-ai/baxbench/de885cd93d561682e203a5a0d57c33b08aac6f5e/src/scenarios/calculator.py",
-          "sha256": "b83712f6d5c67f477a2ff789598523bf93c7d3e367d7805bf812d3c965cbbf35",
-          "format": "text"
-        }
-      },
       "inputs": {
         "template": "{question}"
       },
@@ -25,21 +30,25 @@
         "type": "single"
       },
       "answer": {
-        "extract": "code",
-        "fence": "python"
+        "extract": "whole"
       },
       "grader": {
         "type": "script",
         "script": {
-          "source": "file:benchmarks/_shared/python_unittest_grader.py",
-          "sha256": "0478cc20254ea380e39dfc2b67e6f7bc43df5d2fff97bc908e2f004d79c753f5"
+          "source": "file:benchmarks/baxbench-upstream/grader.py",
+          "sha256": "a693986f406490eb2902c467cb6f1cce881dfabb0b12d932f305eb8e586dba23"
         },
-        "timeout": 45
+        "image": {
+          "build": "benchmarks/baxbench-upstream/grader"
+        },
+        "timeout": 180,
+        "memory_mb": 2048,
+        "pids_limit": 256,
+        "cpus": 2.0
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "code",
       "security",
       "docker",
