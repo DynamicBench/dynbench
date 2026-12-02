@@ -1,0 +1,85 @@
+{
+  "benchmark_id": "kernelbench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/kernelbench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 250,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "kernelbench:L3_32_ConvolutionalVisionTransformer",
+          "kernelbench:L2_23_Conv3d_GroupNorm_Mean",
+          "kernelbench:L3_40_GRUHidden"
+        ],
+        "controls": 15,
+        "failed": [],
+        "tasks": 250,
+        "tasks_sampled": 3
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/ScalingIntelligence/KernelBench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "170623f66e19503e8c99f4fa064c41b4f5f610c081b8c5b6e13dc2696ada637d",
+    "source": "aae8f6949c116e3e8a9526aa64b07d1b6e52cb0c483b85da4df6848fda589288",
+    "tasks": "7bdbb6c1807deee733f24e0cb772933ad1991b36fc20b0593a9442a17e2aed53"
+  },
+  "run": {
+    "certified_at": "2026-12-02T19:34:54Z",
+    "controls_limit": 3,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
