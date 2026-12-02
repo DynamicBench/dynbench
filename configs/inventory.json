@@ -770,6 +770,19 @@
           "upstream": "https://github.com/UKGovernmentBEIS/sandbox_escape_bench",
           "note": "英国 AI 安全研究所（UK AISI）开源的容器沙箱逃逸评测基准（MIT，74★，含防泄露金丝雀标识），直接评估前沿自主代理突破隔离边界的高危网络攻防能力。",
           "tier": "T1"
+        },
+        {
+          "id": "longmemeval",
+          "year": 2025,
+          "name": "LongMemEval",
+          "status": "integrated",
+          "tier": "T0",
+          "priority": 1,
+          "catalog": [
+            "longmemeval-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned",
+          "note": "500 道跨会话长期对话记忆基准（LongMemEval_S cleaned 全量 500 题，平均约 115K tokens，覆盖单会话/多会话/时间推理/知识更新/个性化偏好与 30 道拒答题，MIT），通过上游直拉 fetch.py 按需物化并严格对齐官方分类 LLM 裁判，已用 muse-spark 与 gpt-6-luna 裁判认证通过。"
         }
       ]
     },
