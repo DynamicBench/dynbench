@@ -182,7 +182,7 @@ def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retrie
         if before_request:
             before_request()
         request = urllib.request.Request(url, data=json.dumps(body).encode(),
-                                         headers={"Content-Type": "application/json", **headers}, method="POST")
+                                         headers={"Content-Type": "application/json", "User-Agent": "dynbench/0.4", **headers}, method="POST")
         try:
             with opener.open(request, timeout=timeout) as response:
                 payload = response.read(16 * 1024 * 1024 + 1)
