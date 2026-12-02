@@ -1,0 +1,52 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "aime-2026-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/aime-2026-upstream/source.json",
+    "tasks": "benchmarks/aime-2026-upstream/tasks.jsonl",
+    "default_limit": 10,
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/MathArena/aime_2026@d61f486805306e6e6b5913504c07763a99e1b112/data/train-00000-of-00001.parquet",
+          "sha256": "ae72853349a46c5f08666feb42db2d09fb4ac4fd4768c726b29702df21c7768e"
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nSolve the problem carefully. Every AIME answer is an integer from 0 to 999. Put your final integer answer inside \\boxed{{}}.",
+        "fields": {
+          "question": {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "problem",
+            "sha256": "payload.question_sha256"
+          }
+        }
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "boxed"
+      },
+      "grader": {
+        "type": "number"
+      }
+    },
+    "tags": [
+      "upstream",
+      "math",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "aime-2026",
+    "location": "hf://datasets/MathArena/aime_2026",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-SA-4.0"
+  }
+}
