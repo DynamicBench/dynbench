@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
       - environments/base/**
+      - environments/vm/**
       - src/dynbench/platforms/composable_env.py
       - .github/workflows/base-images.yml
   workflow_dispatch:
@@ -207,13 +208,20 @@ jobs:
         run: |
           mkdir -p build-ctx
           python - <<'PY'
-          import os
+          import os, shutil
           from pathlib import Path
-          from dynbench.platforms.composable_env import ComposableEnvSpec
-          spec = ComposableEnvSpec(base=os.environ["MATRIX_BASE"], target_os=os.environ["MATRIX_TARGET_OS"])
-          Path("build-ctx/Dockerfile").write_text(spec.render_dockerfile(Path(".")), encoding="utf-8")
+          from dynbench.platforms.composable_env import ComposableEnvSpec, load_base
+          root = Path(".")
+          base = load_base(root, os.environ["MATRIX_BASE"])
+          spec = ComposableEnvSpec(base=base.id, target_os=os.environ["MATRIX_TARGET_OS"])
+          Path("build-ctx/Dockerfile").write_text(spec.render_dockerfile(root), encoding="utf-8")
+          for rel_src in sorted(base.copy_files):
+              src = (root / rel_src).resolve()
+              dst = Path("build-ctx") / rel_src
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src, dst)
           PY
-          head -n 30 build-ctx/Dockerfile
+          head -n 35 build-ctx/Dockerfile
       - name: Build and push arch image by digest
         id: build
         uses: docker/build-push-action@v6

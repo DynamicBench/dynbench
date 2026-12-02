@@ -67,6 +67,11 @@ class ComposableEnvTests(unittest.TestCase):
         self.assertIn("tini", load_base(ROOT, "python-3.12-slim").apt_packages)
         self.assertIn("ffmpeg", load_pack(ROOT, "media").apt_packages)
         self.assertIn("ripgrep", load_pack(ROOT, "code").apt_packages)
+        for vm_id in ("vm-linux", "vm-windows", "vm-macos"):
+            vm_base = load_base(ROOT, vm_id)
+            self.assertIn("environments/vm/dynbench-vm-entry.sh", vm_base.copy_files)
+            df = ComposableEnvSpec(base=vm_id, target_os=vm_base.target_os).render_dockerfile(ROOT)
+            self.assertIn('COPY ["environments/vm/dynbench-vm-entry.sh", "dynbench-vm-entry.sh"]', df)
         self.assertIn("math-verify", load_pack(ROOT, "science").pip_packages)
         self.assertIn("playwright", load_pack(ROOT, "browser").pip_packages)
 

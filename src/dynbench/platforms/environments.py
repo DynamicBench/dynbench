@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from .actions import Action
-from .guest import GuestChannel, HttpGuest, SshGuest
+from .guest import AdbGuest, CommandResult, GuestChannel, HttpGuest, SshGuest
 from .layers import DiskChain, LayerSpec, layer_from_dict
 from .paths import expand_path
-from .qmp import QMPClient, QMPDriver
+from .qmp import QMPClient, QMPDriver, validate_snapshot_tag
 
 _DIGEST_IMAGE = re.compile(r"^[A-Za-z0-9._/:-]+@sha256:[0-9a-f]{64}$")
 _SAFE_RUN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
@@ -207,10 +207,28 @@ class QemuDockerVM(DesktopEnvironment):
             argv += ["-v", f"{host}:{container}:{mode}"]
         # options["runtime_env_extra"] lets a probe/run override runtime knobs (e.g. VMX=Y)
         env = {**self.runtime_env(), **{str(k): str(v) for k, v in self.options.get("runtime_env_extra", {}).items()}}
+        if self._uses_dynbench_vm_entry():
+            env.setdefault("DYNBENCH_VM_OS", self.os_name)
+            env.setdefault("DISK_PATH", f"{self.storage_mount}/{self.disk_filename}")
+            env.setdefault("RAM_SIZE", f"{self.resources.ram_gb}G")
+            env.setdefault("CPU_CORES", str(self.resources.cpus))
+            env.setdefault("QMP_SOCK", f"{CTL_DIR}/qmp.sock")
+            if self.extra_qemu_args:
+                env.setdefault("EXTRA_QEMU_ARGS", " ".join(self.extra_qemu_args))
         for key, value in sorted(env.items()):
             argv += ["-e", f"{key}={value}"]
         argv.append(self.image)
+        if self._uses_dynbench_vm_entry():
+            argv.append("/usr/local/bin/dynbench-vm-entry")
         return argv
+
+    def _uses_dynbench_vm_entry(self) -> bool:
+        mode = str(self.options.get("runtime_mode") or "").strip().lower()
+        if mode == "dynbench":
+            return True
+        if mode == "upstream":
+            return False
+        return "ghcr.io/dynamicbench/base-vm-" in self.image
 
     def container_port(self, key: str) -> int:
         return {"guest": self.guest_service_port, "viewer": self.viewer_port}[key]
@@ -587,7 +605,220 @@ class ContainerDesktop(DesktopEnvironment):
         return dict(self._evidence)
 
 
-ENVIRONMENT_CLASSES = {"windows": WindowsVM, "macos": MacOSVM, "linux": LinuxVM}
+_ANDROID_KEYEVENTS: dict[str, int] = {
+    "home": 3,
+    "back": 4,
+    "ret": 66,
+    "enter": 66,
+    "return": 66,
+    "tab": 61,
+    "spc": 62,
+    "space": 62,
+    "backspace": 67,
+    "del": 112,
+    "delete": 112,
+    "esc": 111,
+    "escape": 111,
+    "up": 19,
+    "down": 20,
+    "left": 21,
+    "right": 22,
+    "pgup": 92,
+    "pgdn": 93,
+}
+
+
+def _android_escape_text(text: str) -> str:
+    """Escape text for ``adb shell input text`` (spaces -> %s, shell metachars quoted)."""
+    import shlex
+    return shlex.quote(text.replace(" ", "%s"))
+
+
+class AndroidEnvironment(DesktopEnvironment):
+    """Unified Dockerized Android mobile-agent environment (KVM AVD or pure-container Redroid).
+
+    * ``backend="kvm"`` (default): runs open-source Android AVD under Docker + ``/dev/kvm``,
+      supporting QuickBoot snapshot save/load (2-4s episode reset) and hidden ADB verifier access.
+    * ``backend="redroid"``: runs native-kernel Redroid container (no QEMU overhead, requires Linux
+      ``binder_linux``) for high-concurrency mobile benchmarking once aligned via the Equivalence Gate.
+    """
+
+    os_name = "android"
+    adb_port = 5555
+
+    def __init__(self, *, name: str, image: str, backend: str = "kvm", resources: Resources | None = None,
+                 network: NetworkPolicy | None = None, boot_timeout: int = 300, options: dict | None = None,
+                 docker: DockerRun | None = None, sleep: Callable = time.sleep, clock: Callable = time.monotonic,
+                 guest_factory=None, **_ignored):
+        if backend not in {"kvm", "redroid"}:
+            raise ValueError(f"unsupported AndroidEnvironment backend {backend!r} (expected 'kvm' or 'redroid')")
+        self.name = name
+        self.image = image
+        self.backend = backend
+        self.resources = resources or Resources(cpus=4, ram_gb=4, disk_gb=32)
+        self.network = network or NetworkPolicy()
+        self.boot_timeout = boot_timeout
+        self.options = dict(options or {})
+        self.docker = docker or _docker
+        self.sleep = sleep
+        self.clock = clock
+        self.guest_factory = guest_factory or (lambda port: AdbGuest("127.0.0.1", port))
+        self.container: str | None = None
+        self._guest: AdbGuest | None = None
+        self.screen = (0, 0)
+        self._evidence: dict = {}
+
+    def docker_run_argv(self, run_id: str) -> list[str]:
+        cname = f"dynbench-android-{run_id}"[:120]
+        argv = [
+            "docker", "run", "-d", "--name", cname,
+            "--label", f"dynbench=android-{self.backend}",
+            "--network", self.network.network,
+            "--cpus", str(self.resources.cpus),
+            "--memory", f"{self.resources.ram_gb}g",
+            "-p", f"127.0.0.1::{self.adb_port}",
+        ]
+        if self.backend == "kvm":
+            argv += ["--device", "/dev/kvm"]
+            avd_dir = self.options.get("avd_dir")
+            if avd_dir:
+                argv += ["-v", f"{expand_path(avd_dir)}:/var/cache/dynbench/avd:ro"]
+        else:
+            argv += ["--privileged"]
+        for k, v in sorted((self.options.get("env") or {}).items()):
+            argv += ["-e", f"{k}={v}"]
+        argv.append(self.image)
+        if self.backend == "redroid":
+            width = int(self.options.get("width", 1080))
+            height = int(self.options.get("height", 2400))
+            dpi = int(self.options.get("dpi", 420))
+            argv += [
+                f"androidboot.redroid_width={width}",
+                f"androidboot.redroid_height={height}",
+                f"androidboot.redroid_dpi={dpi}",
+                "androidboot.redroid_gpu_mode=guest",
+            ]
+        return argv
+
+    def start(self, run_id: str) -> dict:
+        if not _SAFE_RUN.fullmatch(run_id):
+            raise ValueError("unsafe run id")
+        started = self.clock()
+        argv = self.docker_run_argv(run_id)
+        done = self.docker(argv)
+        if done.returncode != 0:
+            raise EnvironmentError_(f"{self.name}: docker run failed: {(done.stderr or '')[-400:]}")
+        self.container = f"dynbench-android-{run_id}"[:120]
+        mapped = self.docker(["docker", "port", self.container, f"{self.adb_port}/tcp"])
+        port = int((mapped.stdout or "").strip().splitlines()[0].rsplit(":", 1)[1])
+        self._guest = self.guest_factory(port)
+        deadline = started + self.boot_timeout
+        while self.clock() < deadline:
+            if self._guest.ready():
+                break
+            self.sleep(2)
+        else:
+            raise EnvironmentError_(f"{self.name}: adb guest not ready after {self.boot_timeout}s")
+        from .x11 import decode_png
+        png = self._guest.screencap()
+        self.screen = decode_png(png)[:2]
+        self._evidence = {
+            "environment": self.name,
+            "os": self.os_name,
+            "backend": self.backend,
+            "image": self.image,
+            "container": self.container,
+            "adb_port": port,
+            "boot_seconds": round(self.clock() - started, 1),
+            "screen": list(self.screen),
+            "guest_channel": self._guest.describe(),
+        }
+        return dict(self._evidence)
+
+    def observe(self, max_width: int | None = None):
+        if self._guest is None:
+            raise EnvironmentError_("environment not started")
+        from .x11 import shrink
+        png, screen, shown = shrink(self._guest.screencap(), max_width)
+        self.screen = screen
+        return png, screen, shown
+
+    def act(self, action: Action, shown: tuple[int, int]) -> None:
+        if self._guest is None:
+            raise EnvironmentError_("environment not started")
+        gw, gh = self.screen
+        if action.kind in {"click", "double_click", "triple_click", "right_click", "scroll"}:
+            x = min(max(0, gw - 1), int(action.x * gw / max(1, shown[0])))
+            y = min(max(0, gh - 1), int(action.y * gh / max(1, shown[1])))
+            if action.kind == "scroll":
+                dy = -350 if (action.amount or 3) > 0 else 350
+                y2 = max(0, min(gh - 1, y + dy))
+                res = self._guest.run(f"input swipe {x} {y} {x} {y2} 250", timeout=30)
+            elif action.kind == "right_click":
+                res = self._guest.run(f"input swipe {x} {y} {x} {y} 600", timeout=30)
+            else:
+                taps = {"double_click": 2, "triple_click": 3}.get(action.kind, 1)
+                res = CommandResult(0, "")
+                for _ in range(taps):
+                    res = self._guest.run(f"input tap {x} {y}", timeout=30)
+                    if res.returncode != 0:
+                        break
+            if res.returncode != 0:
+                raise EnvironmentError_(f"android action {action.kind} failed: {res.stderr[:200]}")
+        elif action.kind == "type":
+            res = self._guest.run(f"input text {_android_escape_text(action.text or '')}", timeout=30)
+            if res.returncode != 0:
+                raise EnvironmentError_(f"android type failed: {res.stderr[:200]}")
+        elif action.kind == "key":
+            for k in action.keys:
+                code = _ANDROID_KEYEVENTS.get(k.lower())
+                if code is not None:
+                    res = self._guest.run(f"input keyevent {code}", timeout=30)
+                    if res.returncode != 0:
+                        raise EnvironmentError_(f"android key {k} failed: {res.stderr[:200]}")
+        elif action.kind == "wait":
+            self.sleep(2.0)
+
+    def save_ready_snapshot(self, tag: str = "ready") -> dict:
+        if self._guest is None:
+            raise EnvironmentError_("environment not started")
+        if self.backend != "kvm":
+            raise EnvironmentError_("AVD snapshots require backend='kvm' (Redroid containers reset via fresh container)")
+        safe = validate_snapshot_tag(tag)
+        res = self._guest.emu("avd", "snapshot", "save", safe)
+        if res.returncode != 0:
+            raise EnvironmentError_(f"avd snapshot save {safe} failed: {res.stderr[:200]}")
+        return {"tag": safe, "backend": self.backend, "output": res.stdout.strip()}
+
+    def reset_to_snapshot(self, tag: str = "ready") -> dict:
+        if self._guest is None:
+            raise EnvironmentError_("environment not started")
+        if self.backend != "kvm":
+            raise EnvironmentError_("AVD snapshots require backend='kvm'")
+        safe = validate_snapshot_tag(tag)
+        res = self._guest.emu("avd", "snapshot", "load", safe)
+        if res.returncode != 0:
+            raise EnvironmentError_(f"avd snapshot load {safe} failed: {res.stderr[:200]}")
+        return {"tag": safe, "backend": self.backend, "output": res.stdout.strip()}
+
+    @property
+    def guest(self) -> GuestChannel:
+        if self._guest is None:
+            raise EnvironmentError_("environment not started")
+        return self._guest
+
+    def stop(self) -> dict:
+        if self.container:
+            self.docker(["docker", "rm", "-f", "-v", self.container])
+            self._evidence["removed"] = True
+            self.container = None
+        return dict(self._evidence)
+
+    def evidence(self) -> dict:
+        return dict(self._evidence)
+
+
+ENVIRONMENT_CLASSES = {"windows": WindowsVM, "macos": MacOSVM, "linux": LinuxVM, "android": AndroidEnvironment}
 
 
 def kvm_available() -> bool:
@@ -612,6 +843,8 @@ def choose_backend(spec: dict, *, kvm: bool | None = None, tart: bool | None = N
                 return "tart"
         if backend == "container":
             return "container"
+        if backend == "redroid":
+            return "redroid"
     raise EnvironmentError_(f"no desktop backend for this host among {spec.get('backends', ['vm'])} (KVM: {kvm})")
 
 
@@ -622,6 +855,23 @@ def load_layers(config: dict) -> dict[str, LayerSpec]:
 def environment_from_config(config: dict, env_name: str, *, top_layer: str | None = None, **overrides):
     """Build an environment from ``configs/platforms/desktop.json``."""
     spec = config["environments"][env_name]
+    if spec.get("os") == "android":
+        backend = overrides.pop("backend", None) or choose_backend(spec)
+        eff_backend = "kvm" if backend == "vm" else backend
+        image = overrides.pop("image", None) or (
+            spec.get("redroid", {}).get("image") if eff_backend == "redroid"
+            else config["runtimes"][spec["runtime"]]["image"]
+        )
+        return AndroidEnvironment(
+            name=env_name,
+            image=image,
+            backend=eff_backend,
+            resources=Resources(**spec.get("resources", {})),
+            network=NetworkPolicy(network=spec.get("network", "dynbench-egress")),
+            boot_timeout=spec.get("boot_timeout", 300),
+            options=spec.get("options", {}),
+            **{k: v for k, v in overrides.items() if k in ("docker", "sleep", "clock", "guest_factory")},
+        )
     backend = overrides.pop("backend", None) or choose_backend(spec)
     if backend == "tart":
         from .tart import TartMacDesktop
