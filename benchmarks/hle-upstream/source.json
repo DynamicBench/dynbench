@@ -5,7 +5,23 @@
   "license": "MIT",
   "asset_file": "data/test-00000-of-00001.parquet",
   "asset_sha256": "6d0ee0602e8aea6b159509577e884f48ecac7b8e3f6822a35f51335a446c726a",
-  "tasks_count": 1,
-  "tasks_sha256": "bb7d6c273673104a2831c87bf974cdba6491d657fa77312ddfde86b3120f550d",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "eval_repo": "https://github.com/centerforaisafety/hle",
+  "eval_revision": "22ed3074b1e7b134bcbc09028d0ba320839b0655",
+  "eval_files": [
+    "hle_eval/run_model_predictions.py",
+    "hle_eval/run_judge_results.py"
+  ],
+  "selection": {
+    "rule": "All 2,500 test questions from cais/hle (1,909 exactMatch + 591 multipleChoice; 2,158 text-only + 342 multimodal image); zero rows dropped.",
+    "upstream_tasks": 2500,
+    "rows": 2500,
+    "exact_match_rows": 1909,
+    "multiple_choice_rows": 591,
+    "multimodal_image_rows": 342,
+    "text_only_rows": 2158,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/hle-upstream/fetch.py",
+  "tasks_count": 2500,
+  "tasks_sha256": "2f2bd44a6f023fad26c6a2ddbb1cf88163e366550f4a76932f3082c56845b97c"
 }
