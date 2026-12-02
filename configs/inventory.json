@@ -964,6 +964,19 @@
           "upstream": "https://github.com/trishullab/PutnamBench",
           "note": "640 道 Putnam 大学生数学竞赛形式化证明题（Lean 4 / Isabelle / Coq），等共享 lean-proof 检查器容器建成后接入。",
           "tier": "T1"
+        },
+        {
+          "id": "aime-2026",
+          "year": 2026,
+          "name": "AIME 2026",
+          "status": "integrated",
+          "tier": "T0",
+          "priority": 2,
+          "catalog": [
+            "aime-2026-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/MathArena/aime_2026",
+          "note": "MathArena 收录的 2026 年美国数学邀请赛（AIME I + II）全量 30 道整数竞赛题（答案 0–999，CC-BY-NC-SA-4.0）；采用 composed 纯哈希指针按需拉取与 \\boxed{} 精确数值判分。"
         }
       ]
     },

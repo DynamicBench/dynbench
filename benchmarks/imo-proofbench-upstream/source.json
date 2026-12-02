@@ -1,11 +1,20 @@
 {
   "benchmark_id": "imo-proofbench-upstream",
+  "repository": "https://github.com/google-deepmind/superhuman",
   "location": "git+https://github.com/google-deepmind/superhuman",
   "revision": "9b620a92886b3a7655b30ddcfe36e725e9596509",
-  "license": "Apache-2.0",
+  "path": "imobench/proofbench_v2.csv",
   "asset_file": "imobench/proofbench_v2.csv",
   "asset_sha256": "aa8b813dbd4068137e3d165e5da228f6e0e1cc85a91c37883e1791b954e43af0",
-  "probe_mode": "t0-ondemand-hash-pinned",
-  "tasks_count": 1,
-  "tasks_sha256": "8ec47e4e98a01bf558e725199d1e8e201a3262c7a8ab100915b93a353ecd7ed0"
+  "license": "Apache-2.0 and CC-BY-4.0",
+  "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "selection": {
+    "rule": "All 60 IMO-ProofBench v2 proof problems (30 Basic + 30 Advanced) from imobench/proofbench_v2.csv; zero rows dropped.",
+    "upstream_tasks": 60,
+    "rows": 60,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/imo-proofbench-upstream/fetch.py",
+  "tasks_count": 60,
+  "tasks_sha256": "f68dae0d608182873410998df009005551e90d7770189460bdebd1876a13cf8b"
 }

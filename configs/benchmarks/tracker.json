@@ -471,21 +471,6 @@
       "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
     },
     {
-      "id": "aime-2026",
-      "name": "AIME 2026",
-      "stage": "released",
-      "area": "math",
-      "year": 2026,
-      "access": "public",
-      "kind": "composed",
-      "priority": 2,
-      "tier": "T0",
-      "upstream": "https://huggingface.co/datasets/MathArena/aime_2026",
-      "location": "hf://datasets/MathArena/aime_2026",
-      "license": "CC-BY-NC-SA-4.0",
-      "note": "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。"
-    },
-    {
       "id": "aiopslab",
       "name": "AIOpsLab",
       "stage": "released",

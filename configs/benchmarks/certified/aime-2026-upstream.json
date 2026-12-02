@@ -1,0 +1,79 @@
+{
+  "benchmark_id": "aime-2026-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/aime-2026-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 30,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 120,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/MathArena/aime_2026",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "non-commercial",
+        "license": "CC-BY-NC-SA-4.0",
+        "note": "release may ship ids and hashes only"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "035d30c77c49a7094a311c0b1a34ad2358caa6db0756511ebda01ae1607bbf80",
+    "source": "1d02297392da23e7cebce8b13038c781c652a176cbeda2e452cedd2c0d3d0b01",
+    "tasks": "6eaf0be8f00d7e23762d2f1ee7e9f4fb13c4ea1c3ceeba569f9c5339bff16ec3"
+  },
+  "run": {
+    "certified_at": "2026-12-02T18:07:28Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "auto-gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

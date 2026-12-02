@@ -1,0 +1,21 @@
+{
+  "asset_file": "data/train-00000-of-00001.parquet",
+  "asset_sha256": "ae72853349a46c5f08666feb42db2d09fb4ac4fd4768c726b29702df21c7768e",
+  "benchmark_id": "aime-2026-upstream",
+  "built_by": "scripts/data/build_aime_2026.py",
+  "license": "CC-BY-NC-SA-4.0",
+  "license_policy": "pointer_only",
+  "location": "hf://datasets/MathArena/aime_2026",
+  "revision": "d61f486805306e6e6b5913504c07763a99e1b112",
+  "selection": {
+    "dropped": {},
+    "rows": 30,
+    "rows_scanned": 30,
+    "strategy": "full upstream train split (all 30 AIME 2026 problems, problem_idx 1..30; all answers verified clean integers in 0..999)"
+  },
+  "split": "train",
+  "task_count": 30,
+  "tasks_count": 30,
+  "tasks_sha256": "6eaf0be8f00d7e23762d2f1ee7e9f4fb13c4ea1c3ceeba569f9c5339bff16ec3",
+  "upstream_rows": 30
+}

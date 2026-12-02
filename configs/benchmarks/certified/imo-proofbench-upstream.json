@@ -1,0 +1,80 @@
+{
+  "benchmark_id": "imo-proofbench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/imo-proofbench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 60,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 8,
+        "failed": [],
+        "tasks": 60,
+        "tasks_sampled": 4
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/google-deepmind/superhuman",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0 and CC-BY-4.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "2483e7b47bef62acb6e4238fa23e6ad70f28631cc1ecead5bd58744dfaf35faa",
+    "source": "5a0064c77221fd04c8b093a9e5f24f03de16fd9103f69c3a790f51a20cf4fe11",
+    "tasks": "f68dae0d608182873410998df009005551e90d7770189460bdebd1876a13cf8b"
+  },
+  "run": {
+    "certified_at": "2026-12-02T18:14:04Z",
+    "controls_limit": 4,
+    "judge": "gpt-6-luna",
+    "limit": 2,
+    "models": [
+      "muse-spark"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
