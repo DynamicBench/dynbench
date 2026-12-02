@@ -1,0 +1,44 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "terminal-bench-4-upstream",
+    "task_kind": "harbor",
+    "provenance": "upstream",
+    "source": "benchmarks/terminal-bench-4-upstream/source.json",
+    "tasks": "benchmarks/terminal-bench-4-upstream/tasks.jsonl",
+    "default_limit": 2,
+    "host_needs": [
+      "docker"
+    ],
+    "harbor": {
+      "dataset": "hf://datasets/harborframework/terminal-bench",
+      "revision": "c113b65be3040328e8d56a1361d90556d39ede4d",
+      "agent_network": "none",
+      "verifier_network": "none",
+      "offline_reviewed": {
+        "terminal-bench-4:cumulative-layout-shift": "Baseline dependencies are baked into the image; pnpm install runs only when git diff detects agent edits to package.json or pnpm-lock.yaml.",
+        "terminal-bench-4:live-database-cutover": "Baseline pins are baked into /appvenv; pip install runs only when the agent modifies /app/api/requirements.txt.",
+        "terminal-bench-4:nextjs-performance": "Baseline node_modules are baked into /opt/app-deps; npm ci runs only when package.json or package-lock.json differs from the baked copy."
+      }
+    },
+    "tags": [
+      "upstream",
+      "terminal",
+      "agent",
+      "harbor",
+      "docker"
+    ],
+    "certify_tasks": [
+      "terminal-bench-4:cargo-flight-dispatch",
+      "terminal-bench-4:interleaved-vigenere",
+      "terminal-bench-4:sound-change-cascade"
+    ]
+  },
+  "upstream": {
+    "family": "terminal-bench-4",
+    "location": "hf://datasets/harborframework/terminal-bench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

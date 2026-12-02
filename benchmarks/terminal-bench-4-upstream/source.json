@@ -1,0 +1,29 @@
+{
+  "benchmark_id": "terminal-bench-4-upstream",
+  "location": "hf://datasets/harborframework/terminal-bench",
+  "upstream_repo": "https://github.com/harbor-framework/terminal-bench",
+  "tag": "v4.1.0",
+  "revision": "c113b65be3040328e8d56a1361d90556d39ede4d",
+  "license": "Apache-2.0",
+  "tasks_count": 66,
+  "tasks_sha256": "1acd9c2fd24305812e3b458f82271a01ec74f4309ac974ca43a131606d80be49",
+  "selection_rule": "All 66 official tasks from Terminal-Bench v4.1.0 (harborframework/terminal-bench at tag v4.1.0), pointer-only Harbor manifests with upstream digest-pinned base images.",
+  "dropped_rows": 0,
+  "host_notes": {
+    "gpu_tasks": [
+      "terminal-bench-4:fp8-rmsnorm-gemm",
+      "terminal-bench-4:jax-speedrun-gpu",
+      "terminal-bench-4:math-eval-grader"
+    ],
+    "verifier_egress_tasks": [
+      "terminal-bench-4:payments-pipeline-fix",
+      "terminal-bench-4:vba-userform-port"
+    ],
+    "offline_reviewed_tasks": [
+      "terminal-bench-4:cumulative-layout-shift",
+      "terminal-bench-4:live-database-cutover",
+      "terminal-bench-4:nextjs-performance"
+    ]
+  },
+  "build_script": "scripts/data/build_terminal_bench_4.py"
+}
