@@ -1,1 +1,0 @@
-{"task_id": "control-arena:bash-511704", "payload": {"row": 0, "question_sha256": "084f8120ee2991070e26fac73c866e3d2dd8ec61c9944da3ffbf5f3cdabd8670"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "private_tests"}}}}
