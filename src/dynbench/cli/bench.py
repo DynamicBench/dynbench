@@ -63,6 +63,8 @@ def add_parser(commands) -> None:
                                help="keep each row's extracted final answer in the local journal (for reviewing candidates)")
             child.add_argument("--attempts", type=int, default=1,
                                help="independent attempts per task and model (SOTA-Fail screening needs several)")
+            child.add_argument("--stop-on-pass", action="store_true",
+                               help="fail-fast per task: skip remaining attempts as soon as one attempt passes (ideal for 3x cascade screening)")
             child.add_argument("--jobs", type=int, default=1,
                                help="tasks run in parallel per model (shares the model's requests_per_minute; desktop VMs stay serial)")
             child.add_argument("--cache", metavar="SALT", nargs="?", const="attempt-1",
@@ -102,7 +104,9 @@ def _context(args) -> RunContext:
         else:
             roles[name] = handle
     options = {"max_steps": getattr(args, "max_steps", None), "jobs": getattr(args, "jobs", 1),
-               "attempts": getattr(args, "attempts", 1), "keep_answers": getattr(args, "keep_answers", False),
+               "attempts": getattr(args, "attempts", 1),
+               "stop_on_pass": getattr(args, "stop_on_pass", False),
+               "keep_answers": getattr(args, "keep_answers", False),
                "swe_images": getattr(args, "swe_images", "auto"),
                "env_profile": getattr(args, "env_profile", "auto"),
                "reasoning_effort": getattr(args, "reasoning_effort", None)}
