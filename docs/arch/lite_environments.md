@@ -72,4 +72,9 @@ dynbench env compose --base ubuntu-24.04 --pack media --pack science --render
 # 检查当前宿主机的统一多 OS 执行规划或本地构建
 dynbench env compose --base desktop-linux --pack browser --target-os linux-desktop --plan
 dynbench env compose --base ubuntu-24.04 --pack media --build
+
+# 优先复用 CI 预构建的 GHCR 极简 Base（无需 Docker Hub 账号，离线自动回退本地全量构建）
+dynbench env compose --base ubuntu-24.04 --pack media --prebuilt-base-registry ghcr.io/dynamicbench --build
 ```
+
+CI 侧通过 `.github/workflows/base-images.yml` 利用公开仓库免费的原生 `ubuntu-24.04`（`amd64`）与 `ubuntu-24.04-arm`（`arm64`）运行器，仅在 `environments/base/*.json` 的 `spec_hash` 发生变化时自动重建并推送多架构极简 Base 至 `ghcr.io/dynamicbench/base-<id>:spec-<hash16>`（使用内置 `GITHUB_TOKEN`，无需注册 Docker Hub 账号），同时将锁定的 `base-images-manifest.json` 发布到滚动 GitHub Release `base-images`。

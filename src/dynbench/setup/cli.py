@@ -283,6 +283,8 @@ def add_env(commands) -> None:
     comp.add_argument("--desktop-backend", default=None,
                       help="optional desktop backend override (e.g. docker-linux, docker-kvm-linux, docker-kvm-macos, remote-macos-runner)")
     comp.add_argument("--gpus", action="store_true", help="enable GPU passthrough for CUDA/GPU workloads")
+    comp.add_argument("--prebuilt-base-registry", default=None,
+                      help="optional registry prefix (e.g. ghcr.io/dynamicbench) to reuse prebuilt Layer A base images")
     comp.add_argument("--render", action="store_true", help="print deterministic Dockerfile, spec_hash, and image_tag")
     comp.add_argument("--plan", action="store_true", help="print unified multi-OS host execution plan JSON")
     comp.add_argument("--build", action="store_true", help="build the composed image locally via BuildKit")
@@ -319,7 +321,7 @@ def run_env(args) -> int:
             target_os=args.target_os,
             gpus=bool(args.gpus),
         )
-        builder = LocalImageBuilder(root)
+        builder = LocalImageBuilder(root, prebuilt_base_registry=getattr(args, "prebuilt_base_registry", None))
         digest_hex = spec.spec_hash(root)
         result = {
             "schema": "dynbench-env-compose/v1",
@@ -329,6 +331,7 @@ def run_env(args) -> int:
             "gpus": spec.gpus,
             "spec_hash": digest_hex,
             "image_tag": builder.image_tag(spec),
+            "prebuilt_base_tag": spec.prebuilt_base_tag(root),
         }
         want_render = bool(args.render) or (not args.plan and not args.build)
         if want_render:

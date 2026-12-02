@@ -714,6 +714,48 @@ class ComposableEnvTests(unittest.TestCase):
             self.assertIs(p_mac_arm64["runnable"], False)
             self.assertIn("x86_64", p_mac_arm64["missing_requirements"])
 
+    def test_prebuilt_base_registry_reuse_and_offline_fallback(self):
+        spec = ComposableEnvSpec(base="ubuntu-24.04", packs=("media",))
+        tag = spec.prebuilt_base_tag(ROOT, registry="ghcr.io/dynamicbench")
+        self.assertTrue(tag.startswith("ghcr.io/dynamicbench/base-ubuntu-24.04:spec-"))
+
+        # Rendering with prebuilt_base_ref uses it as FROM and skips Layer A apt/setup while keeping Layer B pack
+        df_pre = spec.render_dockerfile(ROOT, prebuilt_base_ref=tag)
+        self.assertIn(f"FROM {tag}", df_pre)
+        self.assertNotIn("apt-get install -y --no-install-recommends ca-certificates", df_pre)
+        self.assertIn("ffmpeg", df_pre)
+
+        # When manifest inspect succeeds, LocalImageBuilder builds on top of the prebuilt GHCR base
+        rendered_seen: list[str] = []
+        manifest_ok = {"val": True}
+        built_tags: set[str] = set()
+
+        def fake_docker(cmd, **kwargs):
+            if cmd[:3] == ["docker", "manifest", "inspect"]:
+                return subprocess.CompletedProcess(cmd, 0 if manifest_ok["val"] else 1, stdout="", stderr="")
+            if cmd[:3] == ["docker", "image", "inspect"]:
+                if cmd[-1] in built_tags:
+                    return subprocess.CompletedProcess(cmd, 0, stdout=FAKE_DIGEST + "\n", stderr="")
+                return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="no image")
+            if cmd[:2] == ["docker", "build"]:
+                df_file = Path(cmd[cmd.index("-f") + 1])
+                rendered_seen.append(df_file.read_text(encoding="utf-8"))
+                built_tags.add(cmd[cmd.index("-t") + 1])
+                return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
+            raise AssertionError(f"unexpected cmd: {cmd}")
+
+        builder = LocalImageBuilder(ROOT, run=fake_docker, prebuilt_base_registry="ghcr.io/dynamicbench")
+        ref1 = builder.ensure_built(spec)
+        self.assertEqual(ref1, f"dynbench/env@{FAKE_DIGEST}")
+        self.assertIn(f"FROM {tag}", rendered_seen[-1])
+
+        # Offline fallback: when manifest inspect fails, gracefully builds Layer A locally from ubuntu:24.04
+        built_tags.clear()
+        manifest_ok["val"] = False
+        ref2 = builder.ensure_built(spec)
+        self.assertEqual(ref2, f"dynbench/env@{FAKE_DIGEST}")
+        self.assertIn("FROM ubuntu:24.04", rendered_seen[-1])
+
 
 if __name__ == "__main__":
     unittest.main()

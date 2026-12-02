@@ -1,0 +1,328 @@
+name: Base images
+
+# Builds minimal Layer A base images (environments/base/*.json) natively on free GitHub-hosted
+# linux/amd64 (ubuntu-24.04) and linux/arm64 (ubuntu-24.04-arm) runners and publishes them to GHCR
+# (ghcr.io/<owner>/base-<id>) using built-in GITHUB_TOKEN (no Docker Hub account needed).
+#
+# Before building, the `plan` job computes each base's deterministic ComposableEnvSpec spec_hash
+# and checks whether `ghcr.io/<owner>/base-<id>:spec-<hash16>` already exists. Unchanged bases are
+# skipped automatically in ~1s. After publishing, the rolling `base-images` GitHub Release is
+# updated with `base-images-manifest.json`, SHA-256 checksums, and rendered Dockerfiles.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - environments/base/**
+      - src/dynbench/platforms/composable_env.py
+      - .github/workflows/base-images.yml
+  workflow_dispatch:
+    inputs:
+      bases:
+        description: Comma-separated base IDs or 'default' (python-3.12-slim,ubuntu-24.04,desktop-linux)
+        required: false
+        default: default
+        type: string
+      force_rebuild:
+        description: Rebuild even when spec-<hash16> already exists in GHCR
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: base-images
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      build_matrix: ${{ steps.plan.outputs.build_matrix }}
+      merge_matrix: ${{ steps.plan.outputs.merge_matrix }}
+      all_bases: ${{ steps.plan.outputs.all_bases }}
+      has_builds: ${{ steps.plan.outputs.has_builds }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --no-build-isolation --no-deps -e .
+      - name: Log in to GHCR (built-in GITHUB_TOKEN)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - id: plan
+        name: Compute spec hashes and skip already-published bases
+        env:
+          OWNER_LOWER: ${{ github.repository_owner }}
+          INPUT_BASES: ${{ inputs.bases || 'default' }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from dynbench.platforms.composable_env import ComposableEnvSpec, load_base
+
+          root = Path(".")
+          owner = os.environ["OWNER_LOWER"].lower()
+          force = os.environ["FORCE_REBUILD"].lower() == "true"
+          raw_bases = os.environ["INPUT_BASES"].strip()
+          if not raw_bases or raw_bases == "default":
+              base_ids = ["python-3.12-slim", "ubuntu-24.04", "desktop-linux"]
+          else:
+              base_ids = [b.strip() for b in raw_bases.split(",") if b.strip()]
+
+          arch_runners = {
+              "amd64": "ubuntu-24.04",
+              "arm64": "ubuntu-24.04-arm",
+          }
+
+          build_entries = []
+          merge_entries = []
+          all_bases = []
+
+          for bid in base_ids:
+              base = load_base(root, bid)
+              spec = ComposableEnvSpec(base=bid, target_os=base.target_os)
+              full_hash = spec.spec_hash(root)
+              short_hash = full_hash[:16]
+              repo = f"ghcr.io/{owner}/base-{bid}"
+              spec_tag = f"{repo}:spec-{short_hash}"
+              arches = ["amd64"] if bid.startswith("cuda-") else ["amd64", "arm64"]
+
+              exists = False
+              existing_digest = ""
+              if not force:
+                  probe = subprocess.run(
+                      ["docker", "manifest", "inspect", "--verbose", spec_tag],
+                      capture_output=True, text=True, check=False,
+                  )
+                  if probe.returncode == 0:
+                      raw_out = probe.stdout.strip()
+                      # Confirm all required arches are present in the published manifest
+                      has_all_arches = all(f'"architecture": "{a}"' in raw_out for a in arches)
+                      if has_all_arches:
+                          exists = True
+                          head_probe = subprocess.run(
+                              ["docker", "buildx", "imagetools", "inspect", spec_tag, "--format", "{{json .Manifest.Digest}}"],
+                              capture_output=True, text=True, check=False,
+                          )
+                          if head_probe.returncode == 0:
+                              existing_digest = head_probe.stdout.strip().strip('"')
+
+              rec = {
+                  "base": bid,
+                  "target_os": base.target_os,
+                  "repo": repo,
+                  "spec_hash": full_hash,
+                  "spec_short": short_hash,
+                  "spec_tag": spec_tag,
+                  "arches": arches,
+                  "needs_build": not exists,
+                  "existing_digest": existing_digest,
+              }
+              all_bases.append(rec)
+              print(f"[plan] {bid}: spec-{short_hash} needs_build={not exists} arches={arches}")
+
+              if not exists:
+                  merge_entries.append({
+                      "base": bid,
+                      "repo": repo,
+                      "spec_hash": full_hash,
+                      "spec_short": short_hash,
+                      "spec_tag": spec_tag,
+                      "arches": ",".join(arches),
+                  })
+                  for arch in arches:
+                      build_entries.append({
+                          "base": bid,
+                          "target_os": base.target_os,
+                          "repo": repo,
+                          "spec_hash": full_hash,
+                          "spec_short": short_hash,
+                          "arch": arch,
+                          "runner": arch_runners[arch],
+                      })
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"build_matrix={json.dumps({'include': build_entries})}\n")
+              out.write(f"merge_matrix={json.dumps({'include': merge_entries})}\n")
+              out.write(f"all_bases={json.dumps(all_bases)}\n")
+              out.write(f"has_builds={'true' if build_entries else 'false'}\n")
+          PY
+
+  build-arch:
+    needs: plan
+    if: needs.plan.outputs.has_builds == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.build_matrix) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --no-build-isolation --no-deps -e .
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Render deterministic Dockerfile
+        env:
+          MATRIX_BASE: ${{ matrix.base }}
+          MATRIX_TARGET_OS: ${{ matrix.target_os }}
+        run: |
+          mkdir -p build-ctx
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from dynbench.platforms.composable_env import ComposableEnvSpec
+          spec = ComposableEnvSpec(base=os.environ["MATRIX_BASE"], target_os=os.environ["MATRIX_TARGET_OS"])
+          Path("build-ctx/Dockerfile").write_text(spec.render_dockerfile(Path(".")), encoding="utf-8")
+          PY
+          head -n 30 build-ctx/Dockerfile
+      - name: Build and push arch image by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: build-ctx
+          file: build-ctx/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ matrix.repo }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=base-${{ matrix.base }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=base-${{ matrix.base }}-${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=Apache-2.0
+            org.dynbench.base_id=${{ matrix.base }}
+            org.dynbench.spec_hash=${{ matrix.spec_hash }}
+      - name: Export digest file
+        run: |
+          mkdir -p digests
+          digest="${{ steps.build.outputs.digest }}"
+          echo "${digest}" > "digests/${{ matrix.base }}--${{ matrix.arch }}.digest"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: digest-${{ matrix.base }}-${{ matrix.arch }}
+          path: digests/
+          retention-days: 1
+
+  merge-and-release:
+    needs: [plan, build-arch]
+    if: always() && needs.plan.result == 'success' && (needs.build-arch.result == 'success' || needs.build-arch.result == 'skipped')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --no-build-isolation --no-deps -e .
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Download built digests (if any)
+        if: needs.plan.outputs.has_builds == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded-digests
+          pattern: digest-*
+          merge-multiple: true
+      - name: Merge multi-arch manifests and generate base-images-manifest.json
+        env:
+          ALL_BASES_JSON: ${{ needs.plan.outputs.all_bases }}
+          MERGE_JSON: ${{ needs.plan.outputs.merge_matrix }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, subprocess, time
+          from pathlib import Path
+          from dynbench.platforms.composable_env import ComposableEnvSpec
+
+          all_bases = json.loads(os.environ["ALL_BASES_JSON"])
+          merge_items = json.loads(os.environ["MERGE_JSON"]).get("include", [])
+          digest_dir = Path("downloaded-digests")
+          out_dir = Path("release-assets")
+          out_dir.mkdir(parents=True, exist_ok=True)
+
+          merged_digests = {}
+          for item in merge_items:
+              bid = item["base"]
+              repo = item["repo"]
+              spec_tag = item["spec_tag"]
+              latest_tag = f"{repo}:latest"
+              arches = [a for a in item["arches"].split(",") if a]
+              sources = []
+              for arch in arches:
+                  dfile = digest_dir / f"{bid}--{arch}.digest"
+                  dval = dfile.read_text(encoding="utf-8").strip()
+                  sources.append(f"{repo}@{dval}")
+              cmd = ["docker", "buildx", "imagetools", "create", "-t", spec_tag, "-t", latest_tag, *sources]
+              print("Running:", " ".join(cmd))
+              subprocess.run(cmd, check=True)
+              insp = subprocess.run(
+                  ["docker", "buildx", "imagetools", "inspect", spec_tag, "--format", "{{json .Manifest.Digest}}"],
+                  capture_output=True, text=True, check=True,
+              )
+              merged_digests[bid] = insp.stdout.strip().strip('"')
+
+          manifest_entries = {}
+          for rec in all_bases:
+              bid = rec["base"]
+              digest = merged_digests.get(bid) or rec.get("existing_digest") or ""
+              if not digest:
+                  insp = subprocess.run(
+                      ["docker", "buildx", "imagetools", "inspect", rec["spec_tag"], "--format", "{{json .Manifest.Digest}}"],
+                      capture_output=True, text=True, check=False,
+                  )
+                  if insp.returncode == 0:
+                      digest = insp.stdout.strip().strip('"')
+              spec = ComposableEnvSpec(base=bid, target_os=rec["target_os"])
+              df_path = out_dir / f"Dockerfile.base-{bid}"
+              df_path.write_text(spec.render_dockerfile(Path(".")), encoding="utf-8")
+              manifest_entries[bid] = {
+                  "base_id": bid,
+                  "target_os": rec["target_os"],
+                  "spec_hash": rec["spec_hash"],
+                  "spec_tag": rec["spec_tag"],
+                  "digest": digest,
+                  "pinned_ref": f"{rec['repo']}@{digest}" if digest else rec["spec_tag"],
+                  "arches": rec["arches"],
+                  "rebuilt_in_this_run": rec["needs_build"],
+              }
+
+          manifest = {
+              "schema": "dynbench-base-images/v1",
+              "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "repository": os.environ.get("GITHUB_REPOSITORY", ""),
+              "commit": os.environ.get("GITHUB_SHA", ""),
+              "bases": manifest_entries,
+          }
+          mpath = out_dir / "base-images-manifest.json"
+          mbytes = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+          mpath.write_bytes(mbytes)
+          sha = hashlib.sha256(mbytes).hexdigest()
+          (out_dir / "base-images-manifest.json.sha256").write_text(f"{sha}  base-images-manifest.json\n", encoding="utf-8")
+          print(json.dumps(manifest, indent=2, ensure_ascii=False))
+          PY
+      - name: Publish rolling base-images GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view base-images -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload base-images release-assets/* --clobber -R "${{ github.repository }}"
+          else
+            gh release create base-images release-assets/* \
+              -R "${{ github.repository }}" \
+              --title "DynBench Prebuilt Base Images (GHCR Manifest)" \
+              --notes "Rolling manifest of multi-arch (\`amd64\` + \`arm64\`) minimal Layer A base images published to GHCR (\`ghcr.io/dynamicbench/base-*\`). Rebuilt automatically only when a base's deterministic \`spec_hash\` changes."
+          fi
