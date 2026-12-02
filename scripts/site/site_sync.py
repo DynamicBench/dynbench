@@ -268,7 +268,7 @@ def count_lines(path: str) -> int:
 
 # --- Onboarding status: certify records against the files on this branch -----------------------------------
 # The rules live in src/dynbench/benchmarks/board.py (standard library only), shared with `dynbench console`;
-# tests/test_site_status.py checks they agree with dynbench.benchmarks.certify and gate.
+# tests/test_site.py checks they agree with dynbench.benchmarks.certify and gate.
 
 RECORDS, REVIEWS, COVERAGE, TRACKER = board.RECORDS, board.REVIEWS, board.COVERAGE, board.TRACKER
 LEVELS, COVERAGE_LABELS, STATE_ORDER, AREAS = board.LEVELS, board.COVERAGE_LABELS, board.STATE_ORDER, board.AREAS

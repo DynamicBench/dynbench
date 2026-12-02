@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -57,6 +59,17 @@ class PilotTests(unittest.TestCase):
         model = load_config(ROOT / "configs/examples/models.example.toml", ["deepseek-flash"])[0]
         self.assertEqual(model.key_env, "DEEPSEEK_API_KEY")
         self.assertIn("DEEPSEEK_API_KEY=", (ROOT / ".env.example").read_text())
+
+
+class BenchmarkPilotTests(unittest.TestCase):
+    def test_catalog_validates_three_benchmarks(self):
+        completed = subprocess.run([sys.executable, "scripts/ci/validate_benchmark_pilot.py"], cwd=ROOT,
+                                   check=True, capture_output=True, text=True)
+        report = json.loads(completed.stdout)
+        self.assertEqual(len(report["benchmarks"]), 3)
+        self.assertEqual({row["benchmark_id"] for row in report["benchmarks"]}, {"mmlu_pro", "humaneval", "humaneval-mini"})
+        self.assertEqual({row["tasks"] for row in report["benchmarks"]}, {2})
+        self.assertEqual(len({row["harness_id"] for row in report["benchmarks"]}), 3)
 
 
 if __name__ == "__main__":

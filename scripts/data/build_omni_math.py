@@ -35,11 +35,19 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts/data"))
 sys.path.insert(0, str(ROOT / "src"))
-from build_upstream_slices import write  # noqa: E402
 from dynbench.benchmarks.kinds.latex import MathExpression  # noqa: E402
 from dynbench.core.io import file_digest  # noqa: E402
+
+
+def write(name: str, records: list[dict], source: dict) -> None:
+    out = ROOT / "benchmarks" / name
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "tasks.jsonl").write_text("".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n"
+                                             for r in records), encoding="utf-8")
+    (out / "source.json").write_text(json.dumps({**source, "tasks_sha256": file_digest(out / "tasks.jsonl"),
+                                                 "task_count": len(records)}, indent=2, sort_keys=True) + "\n",
+                                     encoding="utf-8")
 
 BENCHMARK_ID = "omni-math-upstream"
 ROWS = 100

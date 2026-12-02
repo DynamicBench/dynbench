@@ -4,7 +4,7 @@ Shared by ``scripts/site/site_sync.py`` (the published status page, built before
 ``dynbench console`` (the live view), so both say the same thing. Standard library only, and loadable by file
 path: site_sync imports it with ``importlib`` and passes its own ``load`` (which translates configs for the
 English site). The certify rules mirror ``dynbench.benchmarks.certify.fingerprint`` and
-``gate.record_problems``; tests/test_site_status.py checks both give the same answers.
+``gate.record_problems``; tests/test_site.py checks both give the same answers.
 
 Also parses the roadmap documents (``docs/roadmap/product_plan.md`` section 三, ``implementation_status.md``)
 into stages and items for the console's plan view.

@@ -292,7 +292,7 @@ def integrate(root: Path, state_dir: Path, cid: str, *, catalog: Path | None = N
     index = json.loads(index_path.read_text(encoding="utf-8"))
     folder = entries_dir(index_path, index)
     if folder is None:
-        raise ValueError(f"{index_path} has no entries_dir; run scripts/data/split_catalog.py first")
+        raise ValueError(f"{index_path} has no entries_dir configured")
     if any(e["benchmark_id"] == bid for e in load_catalog(root, index_path)["benchmarks"]):
         raise ValueError(f"{bid} is already in the catalog")
     target, entry_file = root / "benchmarks" / bid, folder / f"{bid}.json"
