@@ -1528,6 +1528,19 @@
           ],
           "upstream": "https://huggingface.co/datasets/jamessyx/PathMMU",
           "note": "ECCV 2024 专家级病理多模态视觉问答标杆（33,428 题、CC-BY-ND-4.0）；已通过 HF 审批并按需接入 PubMed.test_tiny 切片与 HTTP Range 单图抽取。"
+        },
+        {
+          "id": "vision-deepresearch",
+          "year": 2026,
+          "name": "Vision-DeepResearch (VDR-Bench)",
+          "status": "integrated",
+          "tier": "T0",
+          "priority": 2,
+          "catalog": [
+            "vision-deepresearch-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/Osilly/VDR-Bench",
+          "note": "ICML 2026 长程多模态深度研究完整基准 VDR-Bench（2,000 题、3 难度档与 10 领域、CC-BY-NC-SA-4.0），采用按需拉取与纯指针哈希校验接入，支持单轮/原生搜索及外部 `--harness` 多轮视觉裁剪搜索评测，并对齐官方 `eval_runner.py` 裁判提示词。"
         }
       ]
     },
