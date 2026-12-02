@@ -2168,6 +2168,11 @@
         "os": "macos",
         "title": "macOS",
         "note": "Docker-OSX（OpenCore）跑 x86 macOS，任务为移植版本。"
+      },
+      {
+        "os": "android",
+        "title": "Android",
+        "note": "Docker 化 Android AVD（/dev/kvm + QuickBoot 快照）与 Redroid 轻量化容器，支持移动端 GUI 与 ADB 验证。"
       }
     ],
     "extend": "新系统按同样的分层加入：一个只读 base layer、可选 adapter layer、一个运行时镜像，再在 desktop.json 登记环境与资源。Android 模拟器、浏览器沙箱这类环境也按这个形状接入。",

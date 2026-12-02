@@ -18,6 +18,10 @@
     "waa-client": {
       "image": "windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440",
       "role": "official Windows Agent Arena client package (evaluator side only; its bundled Win11 VM is not used)"
+    },
+    "android-emulator": {
+      "image": "ghcr.io/dynamicbench/base-android-emulator@sha256:13c1d9a657b15b3d08136555c5873866a44ff5efb6a05fdde4c231de7bde9f37",
+      "role": "Dockerized Android AVD + ADB runtime for mobile OS agents (AndroidWorld, MobileWorld)"
     }
   },
   "layers": {
@@ -52,6 +56,12 @@
       "kind": "base",
       "directory": "${DYNBENCH_IMAGES}/layers/linux-base",
       "description": "OSWorld official Ubuntu 22.04 desktop image (Ubuntu.qcow2 from the OSWorld HF release) with its guest server on :5000"
+    },
+    "android-base": {
+      "os": "android",
+      "kind": "base",
+      "directory": "${DYNBENCH_IMAGES}/layers/android-base",
+      "description": "Android AVD QuickBoot base snapshot directory (API 33 Pixel 6, ADB verifier channel on :5555)"
     }
   },
   "environments": {
@@ -112,6 +122,26 @@
       "boot_timeout": 900,
       "options": {
         "disk_size": "50G"
+      }
+    },
+    "android": {
+      "os": "android",
+      "backends": ["vm", "redroid"],
+      "runtime": "android-emulator",
+      "default_layer": "android-base",
+      "redroid": {
+        "image": "redroid/redroid:14.0.0-latest"
+      },
+      "resources": {
+        "cpus": 4,
+        "ram_gb": 4,
+        "disk_gb": 32
+      },
+      "boot_timeout": 300,
+      "options": {
+        "width": 1080,
+        "height": 2400,
+        "dpi": 420
       }
     }
   },

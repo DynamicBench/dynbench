@@ -125,6 +125,52 @@ class Sandbox:
         subprocess.run([self.docker, "rm", "-f", self.name], capture_output=True, timeout=60)
 
 
+class CompositeToolHost:
+    """Combines multiple tool hosts (e.g. ``WebHost`` + ``Sandbox`` / ``McpHost``) into one ``tools`` episode."""
+
+    def __init__(self, hosts: list[tuple[str, object]]):
+        self.hosts = list(hosts)
+        self._tool_map: dict[str, object] = {}
+
+    def _refresh_tools(self) -> list[dict]:
+        merged: list[dict] = []
+        self._tool_map.clear()
+        for label, host in self.hosts:
+            for spec in host.request({"op": "tools"}).get("tools", []):
+                name = spec["name"]
+                if name in self._tool_map:
+                    raise ValueError(f"duplicate tool name {name!r} across composite hosts (collision at {label!r})")
+                self._tool_map[name] = host
+                merged.append(spec)
+        return merged
+
+    def request(self, message: dict) -> dict:
+        op = message.get("op")
+        if op == "tools":
+            return {"tools": self._refresh_tools()}
+        if op == "call":
+            if not self._tool_map:
+                self._refresh_tools()
+            name = message.get("name")
+            target = self._tool_map.get(name)
+            if target is None:
+                return {"ok": False, "error": f"unknown tool: {name}"}
+            return target.request(message)
+        if op == "state":
+            combined = {}
+            for label, host in self.hosts:
+                combined[label] = host.request({"op": "state"}).get("state")
+            return {"state": combined}
+        return {"ok": False, "error": f"unknown op: {op}"}
+
+    def close(self) -> None:
+        for _, host in reversed(self.hosts):
+            try:
+                host.close()
+            except Exception:
+                pass
+
+
 def simulate_user(ctx, instruction: str, template: str, messages: list[dict], max_tokens: int):
     """The next user turn from the ``user_simulator`` role, or None when it has no model configured."""
     handle = ctx.role("user_simulator")

@@ -432,37 +432,49 @@ class Composed(TaskKind):
     def _sandbox(self, ctx, entry, record, comp, tag: str):
         from ...compose import tools as T
         from ...compose.runners import image
-        interaction = comp["interaction"]
-        if interaction.get("web"):
-            from ...compose.web import WebHost
-            return WebHost(interaction["web"], ctx.state_dir)
-        if interaction.get("mcp_servers"):
-            from ...compose.mcp import McpHost, McpServer
-            import uuid
-            nonce = uuid.uuid4().hex[:8]
-            servers = []
-            try:
-                for spec in interaction["mcp_servers"]:
-                    ref = ctx.runner.resolved_ref(image(ctx, spec["image"], entry["benchmark_id"]))
-                    servers.append(McpServer(spec["name"], ref, spec["command"], spec.get("env", {}),
-                                             "dynbench-mcp-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{spec['name']}{nonce}")[:16],
-                                             state_tool=spec.get("state_tool"),
-                                             network=spec.get("network", "none"),
-                                             network_name=spec.get("network_name", "dynbench-egress")))
-            except Exception:
-                for server in servers:
-                    server.close()
-                raise
-            return McpHost(servers)
         import uuid
-        nonce = uuid.uuid4().hex[:8]
-        script = asset_store.read_text(self._fetch(ctx, "interaction.environment", interaction["environment"]))
-        assets = self._assets(entry, record)
-        data = {name: self._value(ctx, assets, name) for name in interaction.get("data", [])}
-        task = {"environment": record.task.payload.get("environment", {}), "assets": data}
-        # A locally built image's name@<id> does not resolve under the containerd store; local_ref gives what does.
-        ref = ctx.runner.resolved_ref(image(ctx, interaction.get("image"), entry["benchmark_id"]))
-        return T.Sandbox(ref, script, task, "dynbench-tools-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{nonce}")[:16])
+        interaction = comp["interaction"]
+        hosts: list[tuple[str, object]] = []
+        try:
+            if interaction.get("web"):
+                from ...compose.web import WebHost
+                hosts.append(("web", WebHost(interaction["web"], ctx.state_dir)))
+            if interaction.get("mcp_servers"):
+                from ...compose.mcp import McpHost, McpServer
+                nonce = uuid.uuid4().hex[:8]
+                servers = []
+                try:
+                    for spec in interaction["mcp_servers"]:
+                        ref = ctx.runner.resolved_ref(image(ctx, spec["image"], entry["benchmark_id"]))
+                        servers.append(McpServer(spec["name"], ref, spec["command"], spec.get("env", {}),
+                                                 "dynbench-mcp-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{spec['name']}{nonce}")[:16],
+                                                 state_tool=spec.get("state_tool"),
+                                                 network=spec.get("network", "none"),
+                                                 network_name=spec.get("network_name", "dynbench-egress")))
+                except Exception:
+                    for server in servers:
+                        server.close()
+                    raise
+                hosts.append(("mcp", McpHost(servers)))
+            if interaction.get("environment"):
+                nonce = uuid.uuid4().hex[:8]
+                script = asset_store.read_text(self._fetch(ctx, "interaction.environment", interaction["environment"]))
+                assets = self._assets(entry, record)
+                data = {name: self._value(ctx, assets, name) for name in interaction.get("data", [])}
+                task = {"environment": record.task.payload.get("environment", {}), "assets": data}
+                # A locally built image's name@<id> does not resolve under the containerd store; local_ref gives what does.
+                ref = ctx.runner.resolved_ref(image(ctx, interaction.get("image"), entry["benchmark_id"]))
+                hosts.append(("environment", T.Sandbox(ref, script, task, "dynbench-tools-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{nonce}")[:16])))
+        except Exception:
+            for _, h in reversed(hosts):
+                try:
+                    h.close()
+                except Exception:
+                    pass
+            raise
+        if len(hosts) == 1:
+            return hosts[0][1]
+        return T.CompositeToolHost(hosts)
 
     def _grade_episode(self, ctx, entry, record, comp, result: dict) -> dict:
         """Grade a tools or agent episode (``trace``, ``state``, ``final_text``) with the composition's grader."""
