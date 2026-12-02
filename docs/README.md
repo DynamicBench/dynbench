@@ -1,6 +1,6 @@
 # DynBench 文档目录
 
-所有文档按角色与层级组织；面向外部用户与贡献者的现行规范均同步至 [在线文档站](https://dynbench-site.vercel.app/start/vision/)（配套 10 套交互流程图）。
+所有文档按角色与层级组织；面向外部用户与贡献者的现行规范均同步至 [在线文档站](https://dynamicbench.vercel.app/start/vision/)（配套 10 套交互流程图）。
 
 ## 一 · 入门与快速上手
 

@@ -35,6 +35,8 @@ jobs:
     # Private machine names for site_sync's rewrite and leak check; unset, only generic checks run.
     env:
       DYNBENCH_PRIVATE_NAMES: ${{ secrets.DYNBENCH_PRIVATE_NAMES }}
+      SITE_URL: https://dynamicbench.github.io
+      SITE_BASE: /dynbench
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

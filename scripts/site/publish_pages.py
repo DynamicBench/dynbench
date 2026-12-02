@@ -213,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="Target static hosting provider (default: vercel)")
     ap.add_argument("--target-repo", help="GitHub repo in OWNER/NAME form (required when --provider github)")
     ap.add_argument("--project", default="dynbench-site", help="Project/site name for Vercel/Netlify/Cloudflare")
-    ap.add_argument("--site-url", default="https://dynbench-site.vercel.app", help="Public origin URL")
+    ap.add_argument("--site-url", default="https://dynamicbench.vercel.app", help="Public origin URL")
     ap.add_argument("--base", default=None, help="URL base path (default: / for Vercel/Netlify/CF; /<repo> for GitHub Project Pages)")
     ap.add_argument("--branch", default="gh-pages", help="Target Pages branch when --provider github")
     ap.add_argument("--create-public", action="store_true", help="Create the target public GitHub repo if it does not exist")

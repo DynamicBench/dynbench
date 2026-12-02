@@ -1,6 +1,6 @@
 # DynBench docs site
 
-Astro + Starlight documentation and live React WebUI for DynBench (deployed at https://dynbench-site.vercel.app/).
+Astro + Starlight documentation and live React WebUI for DynBench (deployed at https://dynamicbench.vercel.app/).
 
 ## Run it locally
 
