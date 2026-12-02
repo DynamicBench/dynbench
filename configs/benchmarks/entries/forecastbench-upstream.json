@@ -5,43 +5,16 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/forecastbench-upstream/source.json",
-    "tasks": "benchmarks/forecastbench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/forecastbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/forecastbench-upstream/fetch.py",
+      "sha256": "4bcb4ca368b5aafd9d1e88bc1535f5e4f98ec11436a7d1c16f17408f1f02b794"
+    },
+    "default_limit": 10,
     "composition": {
-      "assets": {
-        "questions": {
-          "source": "hf://datasets/forecastingresearch/forecastbench-datasets@58fc550debdd3870b0d0813fcefa7b8d650972fe/datasets/question_sets/2024-07-21-llm.json",
-          "sha256": "c90a2ccc13343f2717b50959d20b5171131ef048261289ec131684e42fb12381",
-          "format": "json",
-          "key": "questions"
-        },
-        "resolutions": {
-          "source": "hf://datasets/forecastingresearch/forecastbench-datasets@58fc550debdd3870b0d0813fcefa7b8d650972fe/datasets/resolution_sets/2024-07-21_resolution_set.json",
-          "sha256": "b8f3d1e920a6e2a166f41313ed894ed24a1445cfed5d78a77ab7c18127d4a234",
-          "format": "json",
-          "key": "resolutions"
-        }
-      },
       "inputs": {
-        "template": "Forecasting Question (due 2024-07-21):\n{question}\n\nBackground:\n{background}\n\nResolution Criteria:\n{criteria}\n\nOutput a single probability between 0.0 and 1.0 on the last line in the format:\nFINAL: <probability>",
-        "fields": {
-          "question": {
-            "asset": "questions",
-            "row": "payload.row",
-            "column": "question",
-            "sha256": "payload.question_sha256"
-          },
-          "background": {
-            "asset": "questions",
-            "row": "payload.row",
-            "column": "background"
-          },
-          "criteria": {
-            "asset": "questions",
-            "row": "payload.row",
-            "column": "resolution_criteria"
-          }
-        }
+        "template": "You are an expert superforecaster, familiar with the work of Tetlock and others. Make a prediction of the probability that the following question will resolve as Yes (1.0) rather than No (0.0). You MUST give a single decimal probability estimate between 0.0 and 1.0 under all circumstances.\n\nForecast Due Date (Today's Date): {forecast_due_date}\nTarget Resolution Date: {resolution_date}\nSource: {source} ({question_type})\n\nQuestion:\n{question}\n\nQuestion Background:\n{background}\n\nResolution Criteria:\n{resolution_criteria}\n\nReference Value on {freeze_datetime}: {freeze_datetime_value} ({freeze_datetime_value_explanation})\n\nProvide your reasoning concisely, then output your final probability estimate (a single decimal number between 0.0 and 1.0) on the last line in the exact format:\nFINAL: <probability>"
       },
       "interaction": {
         "type": "single"
@@ -51,13 +24,14 @@
       },
       "grader": {
         "type": "number",
-        "abs_tol": 0.49
+        "abs_tol": 0.49,
+        "percent_as_fraction": true
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "factual",
+      "forecasting",
       "composed",
       "text"
     ]
