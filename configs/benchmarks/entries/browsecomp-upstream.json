@@ -5,21 +5,34 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/browsecomp-upstream/source.json",
-    "tasks": "benchmarks/browsecomp-upstream/tasks.jsonl",
-    "tasks_count": 1,
-    "tasks_sha256": "fc1f1df80581c1c58fea5812715fecca3d4fc0478ab39ca26b3c90155af31293",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/browsecomp-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/browsecomp-upstream/fetch.py",
+      "sha256": "477a70a2c6dee09782e03b174426b77cfad8d12c86198d02827f412385069bc5"
+    },
+    "default_limit": 5,
+    "certify_tasks": [
+      "browsecomp:0000",
+      "browsecomp:0001",
+      "browsecomp:0005",
+      "browsecomp:0007"
+    ],
     "tags": [
       "upstream",
       "composed",
       "agent",
       "factual",
-      "t0-probe"
+      "web",
+      "text"
     ],
     "roles": {
       "judge": {
         "protocol": "single-request text",
-        "note": "Independent LLM judge verifying BrowseComp final answer equivalence against decrypted gold."
+        "needs": [
+          "text"
+        ],
+        "note": "Official OpenAI BrowseComp LLM judge (openai/simple-evals browsecomp_eval.py GRADER_TEMPLATE) verifying extracted_final_answer equivalence against in-memory XOR-decrypted gold."
       }
     },
     "composition": {
@@ -40,20 +53,24 @@
             "sha256": "reference.sha256.question"
           }
         },
-        "template": "{question}\n\nProvide a clear, concise final answer."
+        "template": "{question}\n\nYour response should be in the following format:\nExplanation: {{your explanation for your final answer}}\nExact Answer: {{your succinct, final answer}}\nConfidence: {{your confidence score between 0% and 100% for your answer}}"
+      },
+      "interaction": {
+        "type": "single"
       },
       "answer": {
         "extract": "whole"
       },
       "grader": {
         "type": "judge",
+        "max_tokens": 4096,
         "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+          "source": "file:benchmarks/browsecomp-upstream/judge_prompt.txt",
+          "sha256": "1bd63cff93e42e7c44761de491ccbffbcbef9019d0047cc4d6ac246b52af0efd"
         },
         "fields": {
           "question": "payload.question",
-          "target": "reference.answer"
+          "correct_answer": "reference.answer"
         },
         "verdict": {
           "format": "json",
@@ -71,7 +88,7 @@
   "upstream": {
     "family": "browsecomp",
     "location": "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv",
-    "observer": "http-head",
+    "observer": "https-file",
     "adapter": "composed-on-demand",
     "license": "MIT"
   }
