@@ -1,11 +1,26 @@
 {
   "benchmark_id": "browsecomp-upstream",
   "dataset": "openai/simple-evals (browse_comp_test_set.csv)",
+  "upstream_url": "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv",
+  "eval_repo": "https://github.com/openai/simple-evals",
+  "eval_commit": "5e623c2b400af62a1278e23595f95b0853d7fe8a",
+  "eval_file": "browsecomp_eval.py",
   "license": "MIT",
-  "note": "Canary-XOR encrypted CSV stays encrypted on disk and in data/benchmarks/_assets; decrypted in memory at runtime via composed xor_decrypt.",
   "revision": "7b24471cd5b3",
+  "asset_file": "browse_comp_test_set.csv",
+  "asset_sha256": "7b24471cd5b3eb2a46830a14802b5c029ea62f488ff75a0f88af7923d1454abf",
   "sha256": "7b24471cd5b3eb2a46830a14802b5c029ea62f488ff75a0f88af7923d1454abf",
-  "tasks_count": 1,
-  "tasks_sha256": "fc1f1df80581c1c58fea5812715fecca3d4fc0478ab39ca26b3c90155af31293",
-  "upstream_url": "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv"
+  "judge_prompt": "benchmarks/browsecomp-upstream/judge_prompt.txt",
+  "judge_prompt_sha256": "1bd63cff93e42e7c44761de491ccbffbcbef9019d0047cc4d6ac246b52af0efd",
+  "selection": {
+    "rule": "All 1,266 XOR-encrypted BrowseComp test tasks from browse_comp_test_set.csv across all 10 problem topics; zero rows dropped.",
+    "upstream_tasks": 1266,
+    "rows": 1266,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/browsecomp-upstream/fetch.py",
+  "tasks_count": 1266,
+  "tasks_sha256": "477a70a2c6dee09782e03b174426b77cfad8d12c86198d02827f412385069bc5",
+  "interaction_note": "Runs with interaction.type='single' matching OpenAI simple-evals/browsecomp_eval.py (closed-book or model-native search API mode), and cleanly supports external open-web search agents via --harness (dynbench-harness/v2). DynBench's composed WebHost (src/dynbench/compose/web.py) enforces deny-by-default egress with an explicit domain allowlist (no '*' wildcard) and requires per-task solution_calls controls, so it cannot cover BrowseComp's unrestricted open-web search scope without breaking offline certification.",
+  "note": "Anti-contamination pointer-only layout: zero decrypted plaintext is committed in git or written to data/benchmarks/browsecomp-upstream/tasks.jsonl. The upstream CSV stays XOR-encrypted on disk (both in raw/ and data/benchmarks/_assets/) and is decrypted strictly in memory at runtime via composed xor_decrypt with per-row SHA-256 verification."
 }
