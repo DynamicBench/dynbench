@@ -282,52 +282,41 @@ class FrozenPanelCliTests(unittest.TestCase):
     def test_stop_on_pass_fail_fast_attempts(self):
         import tempfile
         from pathlib import Path
+        from unittest import mock
         from dynbench.benchmarks import runner
-        from dynbench.benchmarks.base import ModelHandle, RunContext
-        from dynbench.core.config import ModelEndpoint
-        from dynbench.core.models import ModelResponse
+        from dynbench.benchmarks.base import RunContext
+        from dynbench.benchmarks.catalog import load_catalog, select
 
-        calls = []
+        root = Path(__file__).resolve().parents[1]
+        catalog = load_catalog(root)
+        entries = select(catalog, ["mmlu_pro"])
 
-        class StubAdapter:
-            def chat(self, messages, spec):
-                calls.append(len(calls))
-                # Task 0 passes on attempt 0 (should skip attempts 1 & 2!)
-                # Task 1 fails all 3 attempts (should run all 3!)
-                prompt = str(messages)
-                if len(calls) == 1:
-                    return ModelResponse(text="\\boxed{A}", finish_reason="stop", model_id="stub")
-                return ModelResponse(text="\\boxed{WRONG}", finish_reason="stop", model_id="stub")
+        endpoint = mock.Mock(config_id="stub")
+        endpoint.identity.return_value = {}
+        handle = mock.Mock(endpoint=endpoint)
+        handle.describe.return_value = {"model_config_id": "stub"}
+
+        seen_per_task: dict[str, int] = {}
+        first_tid: list[str] = []
+
+        def fake_run_task(self, ctx, entry, record, model):
+            tid = record.task.task_id
+            if not first_tid:
+                first_tid.append(tid)
+            seen_per_task[tid] = seen_per_task.get(tid, 0) + 1
+            return {
+                "benchmark_id": entry["benchmark_id"],
+                "task_id": tid,
+                "model_config_id": model.endpoint.config_id,
+                "passed": True if tid == first_tid[0] else False,
+                "status": "scored",
+            }
 
         with tempfile.TemporaryDirectory() as tmp:
-            ep = ModelEndpoint(config_id="stub", model_name="stub", url="http://127.0.0.1", key_env="NONE")
-            handle = ModelHandle(ep, StubAdapter(), fingerprint="fp")
-            ctx = RunContext(Path(__file__).resolve().parents[1], Path(tmp),
-                             options={"attempts": 3, "stop_on_pass": True, "jobs": 1})
-            # Patch kind.run_task to return deterministic pass/fail per task
-            seen_per_task = {}
+            ctx = RunContext(root, Path(tmp), options={"attempts": 3, "stop_on_pass": True, "jobs": 1})
+            with mock.patch("dynbench.benchmarks.base.TaskKind.run_task", fake_run_task), \
+                    mock.patch.object(runner.ModelHandle, "from_endpoint", return_value=handle):
+                report = runner.run(ctx, catalog, entries, [endpoint], limit=2, log=lambda *a: None)
 
-            def fake_run(c, entry, record, h):
-                tid = record.task.task_id
-                seen_per_task[tid] = seen_per_task.get(tid, 0) + 1
-                # First task passes on 1st call; second task fails all 3
-                is_first = tid == sorted(seen_per_task.keys())[0] or len(seen_per_task) == 1
-                return {
-                    "benchmark_id": entry["benchmark_id"],
-                    "task_id": tid,
-                    "model_config_id": h.endpoint.config_id,
-                    "passed": True if (is_first and seen_per_task[tid] == 1) else False,
-                    "status": "scored",
-                }
-
-            from dynbench.benchmarks.base import get_kind
-            orig = get_kind("mcq").run_task
-            get_kind("mcq").run_task = fake_run
-            try:
-                report = runner.run(ctx, [handle], ["mmlu_pro"], limit=2)
-            finally:
-                get_kind("mcq").run_task = orig
-
-            counts = sorted(seen_per_task.values())
-            self.assertEqual(counts, [1, 3])
-            self.assertEqual(len(report["models"][0]["results"]), 4)
+        self.assertEqual(sorted(seen_per_task.values()), [1, 3])
+        self.assertEqual(len(report["models"][0]["results"]), 4)
