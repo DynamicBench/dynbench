@@ -3,9 +3,37 @@
   "location": "hf://datasets/m-a-p/AetherCode",
   "revision": "54cf241935630d97700addba57807ddc7bca9040",
   "license": "CC-BY-4.0",
-  "asset_file": "v1_2024/test-00000-of-00041.parquet",
-  "asset_sha256": "c2bc5ecc090d65575f96ac3f8d34d76db268474d64a7954a9bfc7818da482dc8",
-  "probe_mode": "t0-docker-program-ondemand",
-  "tasks_count": 1,
-  "tasks_sha256": "e6af0a5d0f5b73d55123a558ec4feb12053191dfcd2eb55fb628a1fb3344f292"
+  "splits": {
+    "v1_2024": {
+      "included": 400,
+      "shards": 41,
+      "total_compressed_bytes": 12737762718,
+      "total_uncompressed_bytes": 20187500547,
+      "special_judge_testlib_cpp": 281,
+      "standard_token_compare": 119
+    },
+    "v1_2025": {
+      "included": 0,
+      "dropped": 56,
+      "reason": "Upstream private held-out leaderboard split without public test_cases column or checkers; cannot be deterministically graded locally."
+    }
+  },
+  "selection": {
+    "rule": "All 400 problems from v1_2024 across all 41 SHA-256-pinned Parquet shards (12.74 GB compressed, fetched lazily per shard on demand). All 56 v1_2025 problems are dropped because upstream withholds test_cases for the private leaderboard split. First 5 rows are shard-0 certify_tasks spanning standard and custom C++ testlib.h special judges.",
+    "rows": 400,
+    "dropped": 56
+  },
+  "pointer_only": true,
+  "built_by": "benchmarks/aethercode-upstream/build_manifest.py",
+  "grader": {
+    "image_context": "benchmarks/aethercode-upstream/grader",
+    "language": "C++17 (g++ -O2 -std=c++17)",
+    "testlib_repo": "https://github.com/MikeMirzayanov/testlib",
+    "testlib_commit": "4f3df1d02ff0d5c8c29195b3c7dbec6db45118df",
+    "testlib_sha256": "70683174e7e4d99a5ee46d47aa4fa2d12fc85631443181a12a2e5023152397f0",
+    "testlib_license": "MIT",
+    "notes": "Compiles and runs each task's official C++ testlib.h special judge (281/281 verified to compile cleanly with g++ -O1 -std=c++17 + precompiled testlib.h/bits/stdc++.h PCH and 1-line readLong(int,int) compatibility overload for id=60157) or standard token comparator (119 tasks) offline in Docker with privilege separation (candidate uid 52004, checker uid 52003 via run_bounded.py without CAP_KILL), raised RLIMIT_STACK (up to 512 MiB for deep recursive DFS up to n=3e5), and per-problem time_limit (min 2s, max 40s) and memory_mb (512..2048 MB) overrides."
+  },
+  "tasks_count": 400,
+  "tasks_sha256": "610f0c49e818e0602a9b9190d33a5379492c6c8c109ec3334f76c62aa2cd6945"
 }
