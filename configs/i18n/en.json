@@ -1384,6 +1384,7 @@
     "真实 Ubuntu 桌面 GUI 多步操作环境（Docker/VM 截图-动作闭环，已接入 osworld-linux 入口）。": "Real Ubuntu desktop GUI multi-step environment (screenshot-action loop via osworld-linux entry).",
     "ECCV 2024 专家级病理多模态视觉问答标杆（33,428 题、CC-BY-ND-4.0）；已通过 HF 审批并按需接入 PubMed.test_tiny 切片与 HTTP Range 单图抽取。": "ECCV 2024 expert-level pathology multimodal VQA benchmark (33,428 questions, CC-BY-ND-4.0); HF access approved and onboarded on demand via PubMed.test_tiny slice and HTTP Range single-image extraction.",
     "已记录为 T1 候选基准，当前仅保留追踪记录、暂未接入执行目录。": "Recorded as a T1 candidate benchmark; tracked only and not onboarded into the execution catalog.",
-    "特级追踪（Special 0）：上游未公开或私有真值的旗舰基准，仅持续跟踪动态，待上游开放后再转入 T0 接入": "Special 0 (track-only): flagship benchmarks whose upstream data or ground truth is private/unreleased; tracked continuously and promoted to T0 once publicly accessible"
+    "特级追踪（Special 0）：上游未公开或私有真值的旗舰基准，仅持续跟踪动态，待上游开放后再转入 T0 接入": "Special 0 (track-only): flagship benchmarks whose upstream data or ground truth is private/unreleased; tracked continuously and promoted to T0 once publicly accessible",
+    "MathArena 收录的 2026 年美国数学邀请赛（AIME I + II）全量 30 道整数竞赛题（答案 0–999，CC-BY-NC-SA-4.0）；采用 composed 纯哈希指针按需拉取与 \\boxed{} 精确数值判分。": "Full 30 integer competition problems from AIME 2026 (I + II, answers 0–999, CC-BY-NC-SA-4.0) curated by MathArena; onboarded as a composed hash-only pointer slice with exact \\boxed{} numeric grading."
   }
 }
