@@ -34,6 +34,8 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=None, help="optional per-benchmark task limit for pilots")
     ap.add_argument("--judge", default=None, help="optional judge model config_id")
     ap.add_argument("--max-output-tokens", type=int, default=4096)
+    ap.add_argument("--initial-filter", type=Path, default=None,
+                    help="optional task-filter JSON applied to stage 1 (for resuming mid-cascade after a prior stage)")
     ap.add_argument("--fail-align-after", default=None,
                     help="optional stage model config_id after which to emit a fail-alignment audit plan")
     args = ap.parse_args()
@@ -43,7 +45,7 @@ def main() -> int:
         raise SystemExit("--stages must list at least one model config_id")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    task_filter: Path | None = None
+    task_filter: Path | None = args.initial_filter
     summary: list[dict] = []
 
     for idx, model_id in enumerate(stages, start=1):
