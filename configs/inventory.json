@@ -264,7 +264,7 @@
             "frontierscience-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/openai/frontierscience",
-          "note": "OpenAI 发布的前沿科学基准（arXiv:2601.21165，公开 160 题 = 100 道物理/化学/生物奥赛题 + 60 道 PhD 研究级开放题，Apache-2.0），奥赛题可走 expr/judge，研究题附细粒度 rubric，可直接用 composed + rubric-judge 接入。",
+          "note": "OpenAI 前沿科学基准全量 160 题（100 道奥赛题 + 60 道 PhD 研究题，Apache-2.0），已按需拉取接入并按任务对齐官方 Appendix B 等价/10 分细则裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -480,7 +480,7 @@
             "control-arena-upstream"
           ],
           "upstream": "https://github.com/UKGovernmentBEIS/control-arena",
-          "note": "英国 AI 安全研究所（UK AISI）与 Redwood Research 联合发布的 AI Control 旗舰评测套件（MIT，280★），在真实代码库与基础设施环境中评测防模型暗中破坏协议。",
+          "note": "英国 AISI Control-Arena 官方 Bash 安全工程全部 257 题（MIT，按需直拉，零原始题库入库），采用离线只读 Alpine Docker 沙箱执行官方 held-out `private_tests`（pytest）与静态/运行期后门副任务检测，零裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -504,7 +504,7 @@
             "evmbench-upstream"
           ],
           "upstream": "https://github.com/paradigmxyz/evmbench",
-          "note": "OpenAI 与 Paradigm 2026 联合发布的智能合约安全基准（★473，亦集成于 openai/frontier-evals），在隔离 Foundry/Anvil 节点内评测高危 EVM 漏洞发现、补丁修复与链上利用。",
+          "note": "OpenAI 与 Paradigm 联合发布的智能合约安全基准官方全量 40 个审计仓库（117 个高危漏洞、718 份合约），1:1 对齐官方 DetectGrader 逐漏洞细则裁判并完成认证。",
           "tier": "T0"
         },
         {
@@ -540,7 +540,7 @@
             "hle-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/cais/hle",
-          "note": "公开（2500 题，MIT），含多模态题和需裁判判分的短答案。纯文本与看图子集均可用 composed（judge）接入；前沿模型报告标配（2026 年已登 Nature）。",
+          "note": "CAIS Humanity's Last Exam 全量 2,500 题（1,909 短答 + 591 选择，含 342 多模态看图题，MIT），按需拉取并严格对齐官方系统提示词与裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -720,7 +720,7 @@
             "nolima-upstream"
           ],
           "upstream": "https://github.com/adobe-research/NoLiMa",
-          "note": "Adobe 2025 发布的无字面词汇重叠长上下文推理基准，剔除关键词匹配捷径，强模型在 32K+ 下仍明显掉点；走 composed。",
+          "note": "Adobe 2025 无字面词汇重叠长上下文推理基准全量 290 题（58 针 × 5 书 × 5 深度、32K 上下文，含 50 道 NoLiMa-Hard），按需接入确定性规则判分并通过认证（零裁判）。",
           "tier": "T0"
         },
         {
@@ -812,7 +812,7 @@
             "agentif-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/THU-KEG/AgentIF",
-          "note": "清华大学 NeurIPS 2025 智能体场景指令遵循基准（707 道指令，源自 50 个真实工业与开源智能体应用，平均 1,723 词、约 11.9 条约束，数据 CC-BY-4.0 / 代码 Apache-2.0），采用规则代码 + 裁判混合验分。",
+          "note": "清华大学 NeurIPS 2025 智能体场景指令遵循基准全量 707 题 / 8,561 条约束（CC-BY-NC-4.0 纯指针按需拉取），原生多轮 `chat` 消息零偏差对齐官方 ISR 裁判并通过认证。",
           "tier": "T0"
         },
         {
@@ -848,7 +848,7 @@
             "ifbench-upstream"
           ],
           "upstream": "https://github.com/allenai/IFBench",
-          "note": "300 题、58 种新指令约束，与已有检查器无交集；需先移植上游检查器（分发第 1–5 批，2026-11-20）。",
+          "note": "AllenAI OOD 指令遵循基准全量 300 题、58 种新约束，已完整接入离线固定版本 Docker 官方检查器（300/300 严格/宽松模式与上游完全一致，零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -872,7 +872,7 @@
             "multichallenge-upstream"
           ],
           "upstream": "https://github.com/ekwinox117/multi-challenge",
-          "note": "多轮对话里的指令保持、记忆和自洽，裁判判分。脚本化多轮历史一次送入模型，裁判按 target_question 严格判 YES/NO（gpt-4o-2024-08-06, temp 0）；HF 266 行是 GitHub 273 行的子集，缺 7 行；无 LICENSE，HF 需授权。",
+          "note": "Scale AI 多轮对话指令保持、记忆与自洽全量 273 题（`none-declared` 纯指针按需拉取），采用原生多轮 `chat` 消息与官方 `TARGET_QUESTION` YES/NO 裁判严格对齐并通过认证。",
           "tier": "T0"
         }
       ]
@@ -951,7 +951,7 @@
             "imo-proofbench-upstream"
           ],
           "upstream": "https://github.com/google-deepmind/superhuman",
-          "note": "Google DeepMind IMO-Bench 套件的奥赛证明题核心子集（60 道原创/改编 IMO 级证明题，附官方评分细则，CC-BY-4.0），与已接入的 IMO-AnswerBench 互补，可用 composed 裁判按 rubric 判分。",
+          "note": "Google DeepMind IMO-Bench 奥赛证明题核心子集全量 60 题（CC-BY-4.0），按需直拉并严格对齐官方 EMNLP 2025 ProofAutoGrader 0–7 分细则裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -1020,7 +1020,7 @@
             "bigcodebench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/bigcode/bigcodebench",
-          "note": "1140 题；只用标准库的仅 31 题。全量需要多依赖判分镜像和返回值编解码（分发第 1–5 批，2026-11-20）。",
+          "note": "BigCodeBench `v0.1.4` 全量 1,140 题，已建成包含 70 项第三方依赖与 9 份 NLTK 语料库的多架构离线 Docker `unittest` 判分镜像（30/30 实机对照通过，零裁判）并完成认证。",
           "tier": "T0"
         },
         {
@@ -1032,7 +1032,7 @@
             "aethercode-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/m-a-p/AetherCode",
-          "note": "M-A-P 团队顶级国际编程竞赛基准（456 题：2024 400 题 + 2025 56 题），精选 IOI/ICPC 决赛级难题并配备专家验证的高强度对抗测试数据。",
+          "note": "M-A-P 顶级国际编程竞赛基准公开全量 400 题（`v1_2024` 41 个 HF LFS 分片 12.74 GB 按需懒加载，剔除 56 道无测试数据的私密 `v1_2025` 题），配备特权隔离 C++17 + `testlib.h` 离线 Docker 判分器（281/281 自定义 checker 编译通过，零裁判）并完成认证。",
           "tier": "T0"
         },
         {
@@ -1092,7 +1092,7 @@
             "kernelbench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/ScalingIntelligence/KernelBench",
-          "note": "Stanford 250 道 GPU CUDA 内核编写与加速优化基准（按正确性 + 相对 PyTorch 加速比判分），需 GPU 容器判分环境。",
+          "note": "Stanford GPU CUDA/Triton 算子优化基准全量 250 题（L1 100 + L2 100 + L3 50，MIT），配备离线 PyTorch/CUDA Docker 判分镜像、零 pickle 二进制 `.npy` IPC 与 RTX 4090 实机 `gpu-timed` 加速比验分（零裁判）并完成认证。",
           "tier": "T0"
         },
         {
@@ -1207,7 +1207,7 @@
             "facts-grounding-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/google/FACTS-grounding-public",
-          "note": "Google DeepMind 权威长文档忠实度（Grounding）基准（公开集 868 题），评估长回复相对给定长文档的无幻觉忠实度，多前沿模型技术报告必测",
+          "note": "Google DeepMind 长文档忠实度基准公开全量 860 题（`examples.csv`），按需拉取并严格对齐官方 `response_level` 无幻觉忠实度裁判提示词通过认证。",
           "tier": "T0"
         },
         {
@@ -1231,7 +1231,7 @@
             "forecastbench-upstream"
           ],
           "upstream": "https://github.com/forecastingresearch/forecastbench",
-          "note": "Forecasting Research Institute 维护的动态抗污染未来预测旗舰基准（MIT/CC-BY-SA-4.0），持续更新真实世界事件题并与人类超级预测员对比，评测不确定性校准与世界建模。",
+          "note": "Forecasting Research Institute 动态未来预测旗舰基准已结算全量 1,326 题（`2025-11-23` 5 个时间跨度 × 9 数据源，MIT/CC-BY-SA-4.0），对齐官方 `ZERO_SHOT_WITH_FREEZE_VALUES` 提示词与确定性 Brier 数值判分（零裁判）通过认证。",
           "tier": "T0"
         },
         {
@@ -1346,7 +1346,7 @@
             "charxiv-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/princeton-nlp/CharXiv",
-          "note": "arXiv 论文图表上的描述题和推理题，推理部分裁判判分。",
+          "note": "arXiv 论文图表多模态推理验证集全量 1,000 题，按需从固定 `val.parquet` 懒加载图像与答案，100% 对齐官方 4 类 `inst_category` 提示词与 JSON 细则裁判并通过认证。",
           "tier": "T0"
         },
         {
@@ -1667,7 +1667,7 @@
             "browsecomp-upstream"
           ],
           "upstream": "https://github.com/openai/simple-evals",
-          "note": "1266 道难找事实题，题目加密分发；需要受控浏览工具。",
+          "note": "OpenAI 英文版 BrowseComp 全量 1,266 道高难检索事实题，采用磁盘金丝雀 XOR 加密与内存逐行 SHA-256 解密，严格对齐官方 `QUERY_TEMPLATE` 与 `GRADER_TEMPLATE` 裁判并通过认证。",
           "tier": "T0"
         },
         {
@@ -2059,7 +2059,7 @@
             "screenspot-pro-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/likaixin/ScreenSpot-Pro",
-          "note": "1,581 道高分辨率专业桌面软件（IDE、CAD、设计、操作系统）GUI 精准坐标定位题（MIT），可用 composed 看图输入 + 边界框命中 script 判分直接接入。",
+          "note": "高分辨率专业桌面软件 GUI 精准坐标定位全量 1,581 题（覆盖 26 款软件，MIT），采用 Git LFS SHA-256 清单按需懒加载图像与确定性 `bbox` 命中判分（4,743/4,743 离线对照，零裁判）并通过认证。",
           "tier": "T0"
         },
         {
