@@ -70,7 +70,7 @@ export function Goals({ summary }: { summary: Summary }) {
 				</p>
 			</div>
 			<p className="section-foot">
-				<a href={link('roadmap/', lang)}>{t.allTodos(summary.counts.todos)}</a>
+				<a href={link('roadmap/changelog/', lang)}>{t.allTodos(summary.counts.todos)}</a>
 			</p>
 		</section>
 	);

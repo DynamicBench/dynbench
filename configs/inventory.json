@@ -2062,8 +2062,8 @@
           "summary": "宿主直接调用模型 API，回答交给题型插件判分。",
           "evidence": [
             {
-              "label": "实测记录",
-              "slug": "results/acceptance"
+              "label": "三阶段验收 SOP",
+              "slug": "arch/verification-sop"
             }
           ]
         }
@@ -2093,8 +2093,8 @@
           "summary": "每轮从回答里取一个 bash 代码块，在任务容器里执行，把输出喂回去。",
           "evidence": [
             {
-              "label": "实测记录",
-              "slug": "results/acceptance"
+              "label": "三阶段验收 SOP",
+              "slug": "arch/verification-sop"
             }
           ]
         },
@@ -2246,8 +2246,8 @@
         "judge"
       ],
       "docs": [
-        "arch/adding-benchmarks",
-        "inventory/benchmarks",
+        "arch/onboarding-sop",
+        "arch/interfaces",
         "inventory/harnesses",
         "arch/catalog"
       ],
@@ -2279,7 +2279,7 @@
       "docs": [
         "inventory/environments",
         "platform/desktop",
-        "platform/cross-platform",
+        "platform/network",
         "arch/harnesses"
       ],
       "done": [
@@ -2343,7 +2343,7 @@
       "docs": [
         "contribute/agent-native",
         "tracks/submissions",
-        "arch/adding-benchmarks"
+        "arch/onboarding-sop"
       ],
       "done": [
         "题型注册表与 catalog 契约，`bench validate` 和 `bench controls` 离线自检",

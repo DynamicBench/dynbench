@@ -1,99 +1,58 @@
-# 本地控制台
+# 本地实时控制台（`dynbench console`）
 
-`dynbench console` 在本机起一个只读的网页控制台，把开发进度、benchmark 接入状态、分发出去的接入 worker 和评测运行放在一页里，每 5 秒刷新。
-站点上的「控制台」页面（`/DynBench/console/`）是同一个页面：发布的站点没有接口，只显示构建时的快照；由 `dynbench console` 提供时自动切到实时数据。
+`dynbench console` 在本机回环地址启动一个零外部依赖的只读 WebUI 控制台，将基准接入漏斗、认证状态、本地评测运行日志与并行接入任务汇总在同一界面，并支持每 5 秒自动增量刷新。
 
-## 运行
+线上文档站的「控制台」页面（`/console/`）复用同一套前端代码：静态部署时展示构建期快照，由 `dynbench console` 托管时自动切换至实时 JSON 接口。
+
+## 1. 启动方式
 
 ```bash
-dynbench console                                  # http://localhost:4330/DynBench/console/
-dynbench console --state-dir .local --port 4330   # 指定状态目录和端口
-dynbench console --no-build                       # 不重新构建站点，直接用 site/dist
+dynbench console                                  # 默认启动于 http://localhost:4330/DynBench/console/
+dynbench console --state-dir .local --port 4330   # 指定本地状态目录与监听端口
+dynbench console --no-build                       # 跳过站点重建，直接托管已有的 site/dist
 ```
 
-- 在仓库 checkout 里运行（需要 `site/`）。站点没构建或比源文件旧时，先跑 `npm ci`（没装依赖时）和 `npm run build`；没有 npm 时只提供 JSON 接口。
-- 默认只绑定本机回环地址。接口不鉴权，`--host` 设成对外的地址会把它暴露给整个网络，命令会给出警告。
-- 只读：不写仓库，也不写状态目录；除 GET/HEAD 外的请求一律 405。
-- 返回的所有文本都去掉了密钥（`sk-…`、`Bearer …`、`hf_…`、`ghp_…`、`*_API_KEY=…` 等）和 `DYNBENCH_PRIVATE_NAMES` 里的名字。
+安全与运行约束：
 
-## 页面
+- **默认仅绑定回环地址**：接口不设鉴权，默认仅监听 `localhost`；若通过 `--host` 暴露到外部网卡，命令行会给出明确安全警告；
+- **严格只读**：绝不修改仓库文件或状态目录，除 `GET` / `HEAD` 外的全部 HTTP 方法均返回 `405`；
+- **强制实时脱敏**：全部日志、报告与接口响应在输出前都会自动抹除 API Key（`sk-*`、`Bearer *`、`hf_*`、`ghp_*`、`*_API_KEY=*` 等）以及 `DYNBENCH_PRIVATE_NAMES` 中声明的私密名称。
 
-| 分区 | 内容 | 快照模式 |
-|---|---|---|
-| 总览 | KPI 卡片、接入漏斗（已发现 → 仅论文 → 已发布数据 → 接入中 → 已接入 → 认证通过，点击跳到对应阶段）、验证等级与测试覆盖、正在进行的 worker 和评测、最近动态（提交、certify、worker 状态变化、运行） | KPI、漏斗、certify 动态 |
-| Benchmark | 按生命周期阶段或可分发状态排的看板，点卡片看详情（条目、certify 状态、接入 worker）；benchmark × 模型通过矩阵（来源可选覆盖汇总或运行日志） | 看板、覆盖汇总矩阵 |
-| 分发 | 批次汇总条（各状态数量、会话、续接、工具调用、用时）和当前批次的 worker 看板（排队中 / 运行中 / 认证中 / 完成 / 失败 / 受阻），卡片显示 benchmark、agent、模型、用时、轮次、工具调用、最后一条消息和 certify 结果；点开看实时日志、交回报告和 worker 笔记。下面是分发队列和历史轮次 | 只有分发队列 |
-| 评测运行 | 每次运行的进度、通过 / 失败 / 未评分、缓存命中，展开看每个 benchmark × 模型 | 不显示 |
-| 开发计划 | [已验证功能状态](../roadmap/implementation_status.md)的进度与勾选清单 | 显示 |
+## 2. 页面视图
 
-状态都同时用文字标出，不只靠颜色；浅色、深色主题和中英文都支持（计划条目和仓库说明保持中文原文）。
+| 视图分区 | 实时模式内容 | 静态快照模式 |
+| --- | --- | --- |
+| **总览** | 核心 KPI、接入生命周期漏斗（点击直接跳转）、认证等级与覆盖分布、活跃任务与近期动态 | KPI、漏斗与认证动态 |
+| **基准矩阵** | 按阶段或分发状态分组的看板，点击卡片懒加载单基准详情；`benchmark × model` 通过率矩阵 | 看板与覆盖汇总矩阵 |
+| **并行任务** | 并行接入批次汇总与单任务卡片（排队 / 运行 / 认证 / 完成 / 失败 / 受阻），支持查看实时脱敏日志尾部、交回报告与工作笔记 | 仅展示可分发队列 |
+| **评测运行** | 本地每次运行的进度、通过 / 失败 / 未评分与缓存命中计数，支持按 `benchmark × model` 展开 | 不展示本地运行记录 |
 
-## 接口
+页面支持浅色 / 深色主题与中英双语切换，所有状态均同时使用清晰文字与图标标识。
 
-都是 GET，返回 JSON，按请求现算，缓存约 2 秒。
+## 3. 只读 JSON 接口
 
-| 路径 | 内容 |
-|---|---|
-| `/api/overview` | 计数、漏斗、仓库 HEAD / 分支 / 最近 20 个提交、最近动态 |
-| `/api/benchmarks?lang=zh\|en` | 和站点状态页同一套规则（`dynbench.benchmarks.board`）算出的 certify 状态、等级、覆盖、生命周期、可分发状态（`dispatch_of`，同 `bench queue`），每个 benchmark 的接入 worker，以及运行日志里的 benchmark × 模型矩阵 |
-| `/api/dispatch` | 批次和 worker；没有 `wave.json` 的旧目录（`round-1` …）作为历史轮次，带 `summary.md` 和交回报告列表 |
-| `/api/dispatch/<wave>/<worker>/log?tail=200` | worker 日志的最后 N 行，codex 事件整理成一行一条，已去密钥 |
-| `/api/dispatch/<wave>/<name>/report` | worker 的 `report.md`（或 `last_message.md`），旧轮次里的 `<name>.md` |
-| `/api/dispatch/<wave>/<worker>/notes` | worker 的 `worker-notes.md`（调度器从 worktree 复制过来），已去密钥 |
-| `/api/runs` | `<state>/service-runs/*/`（`dynbench serve` 的 `start_run` 写的 journal、request、report）和 `<state>/journals/*.jsonl` |
-| `/api/plan` | 计划阶段与条目、勾选清单计数 |
+全部接口均为 `GET` 请求，返回带 `ETag` 头的 JSON（支持 `If-None-Match` 返回 `304 Not Modified`），内部短周期缓存约 2 秒：
 
-运行的状态：有 `report.json` 为完成；没有时，两分钟内 journal 或日志有写入（或目录里 `pid` 文件的进程还活着）为运行中；日志里有 Traceback 为失败；否则为「已停止写入」。`passed: null` 记为未评分，不算失败。
+| 路径 | 返回内容 |
+| --- | --- |
+| `/api/manifest` | 同构站点清单（`dynbench-site-manifest/v1`，`mode: "live"`） |
+| `/api/site/overview?lang=zh\|en` | 首页与总览聚合指标、漏斗与近期仓库提交 |
+| `/api/benchmarks/index?lang=zh\|en` | 轻量基准索引（规则与 `site_sync.py` 共享自 `dynbench.benchmarks.board`） |
+| `/api/benchmarks/<id>` | 单个基准的完整条目、认证记录、已测模型与活跃任务状态 |
+| `/api/matrix` | `benchmark × model` 通过矩阵（覆盖汇总 + 本地实时日志） |
+| `/api/leaderboard?lang=zh\|en` | 动态榜单状态与候选摘要 |
+| `/api/dispatch` | 本地并行接入批次与各任务运行状态 |
+| `/api/dispatch/<batch>/<worker>/log?tail=200` | 最近 N 行脱敏后的执行事件日志 |
+| `/api/dispatch/<batch>/<name>/report` | 脱敏后的交回报告或汇总 Markdown |
+| `/api/runs` | `<state>/service-runs/*/` 与 `<state>/journals/*.jsonl` 评测运行聚合 |
 
-## 分发状态约定
+运行状态判定规则：目录存在 `report.json` 记为 `finished`；近期有日志写入或关联进程存活记为 `running`；日志包含未捕获异常堆栈记为 `failed`；其余记为 `stopped`。结果行中的 `passed: null` 始终统计为「未评分（`unscored`）」，绝不计入模型失败。
 
-调度器写这些文件，控制台只读。缺字段或未知状态都能显示。
+## 4. 状态目录约定与核心源码
 
-`<state>/dispatch/<wave>/wave.json`：
+并行调度器将批次状态写入 `<state>/dispatch/<batch>/batch.json`（或 `wave.json`）与 `<state>/dispatch/<batch>/<id>/status.json`，控制台仅以只读方式解析。若状态目录不存在，所有列表返回空数组而非报错。
 
-```json
-{"schema": "dynbench-dispatch-wave/v1", "wave": "wave-6", "created_at": "2026-11-29T16:11:14Z",
- "agent": "codex", "agent_version": "0.172.0", "model": "<worker-model>", "concurrency": 3,
- "base": "dev@<sha>", "workers": ["aa-lcr"], "kind_workers": ["browsing"]}
-```
-
-`<state>/dispatch/<wave>/<id>/status.json`：
-
-```json
-{"schema": "dynbench-dispatch-worker/v1", "wave": "wave-6", "id": "aa-lcr",
- "kind": "benchmark | shared-kind | research", "benchmark": "aa-lcr", "final_id": "aa-lcr-upstream",
- "branch": "onboard/aa-lcr-w6", "worktree": "<path>", "agent": "codex", "model": "<worker-model>",
- "state": "queued | running | certifying | done | failed | blocked",
- "started_at": "ISO or null", "updated_at": "ISO", "finished_at": "ISO or null", "exit_code": null,
- "turns": 0, "tool_calls": 0, "commits": [{"sha": "…", "subject": "…"}],
- "certify": {"result": "pass | pass-with-skips | fail | null", "at": null, "record": null},
- "gate": {"result": "ok | fail | null"}, "requests": {"model": null},
- "summary": "last agent message (<= 2000 chars)", "blocked_on": null, "log": "codex.jsonl", "report": "report.md",
- "continues": 0, "errors": ["last error messages"], "pid": 12345, "thread": "<codex thread id>"}
-```
-
-同目录还有 `brief.json`、`prompt.md`、`codex.jsonl`（`codex exec --json` 的事件，一行一个）、`last_message.md`、`report.md`、`worker-notes.md`。
-
-- `continues`：调度器在新的 Codex 会话里续接 worker 的次数（共 `continues + 1` 个会话），卡片上显示为「续接」；批次汇总里合计会话、续接、轮次、工具调用、提交和累计用时。
-- `errors`：最近几条错误，抽屉里列出；`pid` 用来判断进程是否还在（运行中但进程不在时标出）。
-- `worker-notes.md` 在抽屉的「笔记」页显示，打开时每 10 秒刷新。
-
-分发脚本（`scripts/dispatch/codex_wave.py`，见 [onboarding_sop.md](onboarding_sop.md)「Automated waves」）还会写：
-`continues`（续接的新会话数）、`errors`（最近的 Codex 错误）、`pid`；收回（`harvest --apply`）后写
-`harvested: {"at", "action", "log"}`。worker 的 `.local/worker-notes.md` 每次续接前复制为同目录的 `worker-notes.md`；
-波次目录下 `harvest.md` / `harvest.json` 记录收回结果和所有「需要帮助」。
-
-- 有 `harvested` 的 worker 卡片显示「已收回」和处理方式；`harvest.json`（`{at, applied, rows: [{id, state, action, log, help_needed}]}`）
-  在分发页的「收回结果」里显示，需要帮助的事项单独列在最上面；`harvest.md` 由「完整收回报告」打开
-  （`/api/dispatch/<wave>/harvest/report`）。
-
-- `wave.json` 里列出但还没有目录的 worker 显示为排队中。
-- `turns`、`tool_calls` 或 `summary` 缺失时从 `codex.jsonl` 统计（`turn.started`、完成的 `command_execution` / `file_change` / `mcp_tool_call`、最后一条 `agent_message`）。
-- 运行中或认证中、但 `updated_at` 超过 10 分钟没变的 worker 标为「超过 10 分钟没有更新」。
-
-## 代码
-
-- `src/dynbench/service/console.py`：聚合、去密钥、HTTP 服务（标准库）。
-- `src/dynbench/benchmarks/board.py`：certify 状态、等级、覆盖、生命周期、漏斗和计划解析，`scripts/site/site_sync.py` 也用它生成 `public.json`，两边结论一致。
-- `site/src/webui/console/`：React 页面；`snapshot.ts` 从 `public.json` 生成快照，`live.ts` 检测并轮询接口。
-- 测试：`tests/test_console.py`。
+- 核心服务：`src/dynbench/service/console.py`
+- 共享状态与 Feed 规则：`src/dynbench/benchmarks/board.py`、`src/dynbench/benchmarks/feeds.py`
+- 前端页面：`site/src/webui/console/`
+- 单元测试：`tests/test_console.py`

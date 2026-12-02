@@ -1,45 +1,32 @@
 # DynBench 文档目录
 
-所有文档按角色与层级组织；面向外部用户与贡献者的现行规范均同步至 [在线文档站](https://dynamicbench.vercel.app/start/vision/)（配套 10 套交互流程图）。
+所有公开技术文档均按使用阶段与架构职责精简整理，并自动同步至 [DynBench 在线文档站](https://dynamicbench.vercel.app/start/vision/)。
 
-## 一 · 入门与快速上手
+## 一 · 入门上手
 
-- [README](../README.md)：项目概览、30 秒零费用上手与核心命令
-- [QUICKSTART](../QUICKSTART.md)：本地完整演练（隔离密钥、按需拉取、容器自检与文档预览）
-- [AGENTS.md](../AGENTS.md)：面向 AI Coding Agent 的非交互 CLI 与 MCP 指南
-- [CONTRIBUTING.md](../CONTRIBUTING.md) · [SECURITY.md](../SECURITY.md)：贡献规范与安全边界
+- [项目总览与命令速查](../README.md)：项目定位、30 秒零费用验证与核心命令
+- [快速开始](../QUICKSTART.md)：安装、凭据隔离、按需拉取数据、统一评测与 SOTA-Fail 筛选
+- [本地控制台](arch/console.md)：`dynbench console` 实时看板与只读 JSON API
+- [更新日志](../CHANGELOG.md)：公开版本变更记录
 
-## 二 · 评测框架与六层架构
+## 二 · 架构与扩展
 
-- [六层注入接口与扩展规范](arch/interfaces.md)：数据、模型、Harness、容器、环境、评分器的统一契约
-- **数据与任务层**
-  - [声明式组合题型与资产注入](arch/composable_tasks.md)
-  - [按需数据下载与缓存管理](../data/benchmarks/README.md)
-- **执行与 Harness 层**
-  - [Harness 注入协议与评测方法](arch/harnesses.md)（已合并容器协议、外部 Bundle 热插拔、Stdio/MCP、ATIF 轨迹与统计检验）
-  - [算子优化评测与 GPU 沙箱](arch/kernel_optimization.md)
-- **跨平台环境与隔离**
-  - [统一桌面平台](platform/desktop_platform.md)
-  - [跨平台验收边界](platform/cross_platform_benchmarks.md)
-  - [轻量环境档位与等价门禁](arch/lite_environments.md)
-  - [受限网络与隔离构建](platform/network.md)
-- **数据边界与控制台**
-  - [站点数据契约与公私配置边界](arch/site_data_contract.md)
-  - [本地控制台](arch/console.md)
+- [六层注入接口与扩展规范](arch/interfaces.md)：数据、模型、Harness、容器底座、任务环境与评分器的统一契约、`ContainerPool` 与 Python API
+- [声明式组合题型与资产注入](arch/composable_tasks.md)：使用 `composed` 声明式配置覆盖多模态、多轮工具、MCP、Sidecar 与 Harbor 任务
+- [按需数据下载与缓存管理](../data/benchmarks/README.md)：GitHub 控制面与 Hugging Face 数据面边界、`data_recipe` 配方与许可策略
+- [Harness 注入协议与评测方法](arch/harnesses.md)：容器注入 `v1`（多协议映射）、Stdio `v2`、主流 Coding Agent 适配器、技能同步与统计评测方法
+- [轻量环境档位与等价门禁](arch/lite_environments.md)：官方基线与轻量替代档位的 Manifest + Oracle + No-op 三重等价对齐规范
+- [站点数据契约与公私配置边界](arch/site_data_contract.md)：静态与实时同构 JSON Feed、缓存策略及防泄漏门禁
 
-## 三 · 标准操作流程（SOP）
+## 三 · 评测与榜单
 
-- **基准接入与维护**
-  - [全链路自维护 SOP](arch/lifecycle_sop.md)（10 阶段演进闭环）
-  - [基准接入 SOP](arch/onboarding_sop.md)（人类与 Agent 共用流程）
-  - [接入新 Benchmark 开发参考](arch/adding_benchmarks.md)
-  - [自动发现与 Intake 流水线](arch/intake.md)
-- **验收与 SOTA-Fail**
-  - [三阶段验收 SOP](arch/verification_sop.md)（V1 静态契约 → V2 无模型对照 → V3 实测与对齐）
-  - [SOTA-Fail 分层构建与帕累托筛题 SOP](arch/sota_fail_sop.md)
+- [SOTA-Fail 与 Evolving 构建 SOP](arch/sota_fail_sop.md)：阶梯筛题漏斗、冻结多 SOTA 面板、假阴性审计、分片动态状态机与社区分级验证
+- [三阶段验收 SOP](arch/verification_sop.md)：静态契约与对照门禁、独立评审审查与锚点模型对齐核验
 
-## 四 · 状态、报告与归档
+## 四 · 平台与贡献
 
-- [已验证功能状态](roadmap/implementation_status.md) · [更新日志](../CHANGELOG.md)
-- [T0 探针实测报告](reports/t0_probe_verification.md) · [公开基准调研参考](roadmap/benchmark_survey.md)
-- `docs/archive/`：历史规划草案、单题调研笔记与已合并旧版文档归档（不纳入公开文档站主导航）
+- [基准接入 SOP](arch/onboarding_sop.md)：新增基准（自动 Intake / 声明式组合 / 自定义题型 / 上游重锁）的标准流程与合并门禁
+- [统一桌面平台](platform/desktop_platform.md)：Linux / Windows / macOS 三层只读镜像与临时 Overlay 虚拟化平台
+- [受限网络与隔离构建](platform/network.md)：离线评测隔离、镜像构建代理配置与常见故障排查
+- [AGENTS.md](../AGENTS.md)：面向 AI Coding Agent 的非交互 JSON CLI、MCP 服务与安全操作边界
+- [贡献指南](../CONTRIBUTING.md) · [安全策略](../SECURITY.md)

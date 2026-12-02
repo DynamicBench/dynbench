@@ -16,7 +16,7 @@ DynBench 想让“接一个新 benchmark”变成一次普通的 PR：人或 cod
 | 新的 agent 或 harness | 自己的镜像，只遵守 `harness/v1` | `dynbench harness validate`、`pilot harness` |
 | 新模型 | 本地 TOML 配置，key 只放 `.env` | `dynbench doctor`、小规模 `bench run` |
 
-题型插件的接口见[添加 benchmark](../../arch/adding-benchmarks/)，harness 协议见 [Harness 与运行器](../../arch/harnesses/)。
+题型插件与接入契约见[基准接入 SOP](../../arch/onboarding-sop/)，harness 协议见 [Harness 注入协议与评测方法](../../arch/harnesses/)。
 
 ## agent 接入一个数据集的步骤
 
@@ -34,13 +34,13 @@ DynBench 想让“接一个新 benchmark”变成一次普通的 PR：人或 cod
 
 </Steps>
 
-文本、代码、看图选择题可以交给自动接入流水线：`dynbench intake register <位置>` 后 `dynbench intake run`，由便宜模型写声明式映射，转换和检查都由代码完成。完整步骤见[接入 SOP](../../arch/onboarding-sop/)和[自动接入流水线](../../arch/intake/)。
+文本、代码、看图选择题可以交给自动接入流水线：`dynbench intake register <位置>` 后 `dynbench intake run`，由轻量模型草拟声明式映射，转换和检查均由代码完成。完整步骤见[基准接入 SOP](../../arch/onboarding-sop/)与[三阶段验收 SOP](../../arch/verification-sop/)。
 
 这几步不需要维护者的机器或凭证，CI 会在 PR 上重跑第 4 步的离线部分。
 
 ## 内置 Skill 与 Agent 指南
 
-仓库已经内置标准 Agent 操作手册（[Agent 自动化操作手册](../agents-guide/)）与可复用的接入 Skill（`.claude/skills/add-benchmark/SKILL.md`），完整封装了 [接入 SOP](../../arch/onboarding-sop/) 与 [全链路自维护 SOP](../../arch/lifecycle-sop/)，支持多个子代理按分支并行接入不同 benchmark 并自动产出 `bench certify` 验收记录。
+仓库内置标准 Agent 操作手册（[Agent 自动化操作手册](../agents-guide/)）与三套单一真相源技能（`skills/add-benchmark/SKILL.md`、`skills/verify-benchmark/SKILL.md`、`skills/sota-fail-screen/SKILL.md`），通过 `scripts/harness/sync_agent_skills.py` 自动同步至 Claude Code、Codex、Antigravity 与 Cursor 四个编码智能体目录，完整封装了 [基准接入 SOP](../../arch/onboarding-sop/)、[三阶段验收 SOP](../../arch/verification-sop/) 与 [SOTA-Fail 构建 SOP](../../arch/sota-fail-sop/)。
 
 | 能力 / Skill | 做什么 |
 | --- | --- |

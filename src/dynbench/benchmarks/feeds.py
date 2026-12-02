@@ -1468,7 +1468,7 @@ def build_hooks_catalog(
             "judge", "06", "Judge 与评分器 Hook", "Judge & Grader Hooks", "--judge · --role · grader.type",
             "支持确定性规则、容器隔离执行、批量 LLM 裁判与多模态 MLLM 视觉裁判的任意插拔与组合。",
             "Pluggable deterministic rules, isolated container executors, batch LLM judges, and multimodal MLLM vision judges.",
-            "arch/adding-benchmarks/", judge_adapters,
+            "arch/onboarding-sop/", judge_adapters,
         ),
     ]
 

@@ -1,9 +1,39 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ui, type Lang } from '../i18n/ui';
 import { link } from './data';
 import type { HookLayer, OverviewFeed, RecipeSlot, ShowcaseRecipe } from './dataClient';
 import { ArrowRightIcon, CheckIcon, CopyIcon } from './Icons';
 import { PeekingMascot } from './PeekingMascot';
+
+interface HotSwapPreset {
+	key: string;
+	adapterId: string;
+	labelZh: string;
+	labelEn: string;
+	contract: string;
+	badge?: string;
+}
+
+const HOTSWAP_PRESETS: Record<string, HotSwapPreset[]> = {
+	harness: [
+		{ key: 'claude-code', adapterId: 'external-harness-inject', labelZh: 'Claude Code', labelEn: 'Claude Code', contract: '--harness bundles/claude-code/bundle.json', badge: 'Agent' },
+		{ key: 'codex', adapterId: 'external-harness-inject', labelZh: 'Codex', labelEn: 'Codex', contract: '--harness bundles/codex/bundle.json', badge: 'Agent' },
+		{ key: 'cursor', adapterId: 'external-harness-inject', labelZh: 'Cursor', labelEn: 'Cursor', contract: '--harness bundles/cursor/bundle.json', badge: 'Agent' },
+		{ key: 'antigravity', adapterId: 'external-harness-inject', labelZh: 'Antigravity', labelEn: 'Antigravity', contract: '--harness bundles/antigravity/bundle.json', badge: 'Agent' },
+	],
+	container: [
+		{ key: 'container-pool', adapterId: 'layered-runtime-base', labelZh: 'ContainerPool', labelEn: 'ContainerPool', contract: 'ContainerPool · LayeredImageSpec', badge: 'Pool' },
+	],
+};
+
+interface SelectedAdapterState {
+	layerId: string;
+	adapterId: string;
+	presetKey?: string;
+	displayZh?: string;
+	displayEn?: string;
+	contractOverride?: string;
+}
 
 interface ArchetypePreset {
 	id: string;
@@ -205,7 +235,7 @@ const LAYERS: LayerStyle[] = [
 ];
 
 const SHORT_ADAPTER_ZH: Record<string, string> = {
-	'hf-pinned': 'HF 按需源',
+	'hf-pinned': 'HF Dataset',
 	'git-sparse': 'Git 稀疏源',
 	'https-pinned': 'HTTPS 直链',
 	'range-archive': 'Range 归档',
@@ -235,7 +265,7 @@ const SHORT_ADAPTER_ZH: Record<string, string> = {
 };
 
 const SHORT_ADAPTER_EN: Record<string, string> = {
-	'hf-pinned': 'HF On-Demand',
+	'hf-pinned': 'HF Dataset',
 	'git-sparse': 'Git Sparse',
 	'https-pinned': 'HTTPS Pinned',
 	'range-archive': 'HTTP Range Zip',
@@ -394,11 +424,15 @@ export function SignatureRail({
 	const defaultRecipe = recipeForArchetype(ARCHETYPES[3]) || showcases[0];
 	const [activeRecipe, setActiveRecipe] = useState<ShowcaseRecipe | undefined>(defaultRecipe);
 	const [expandedLayerId, setExpandedLayerId] = useState<string | null>(null);
-	const [selectedAdapter, setSelectedAdapter] = useState<{ layerId: string; adapterId: string } | null>(null);
-	const [swapTick, setSwapTick] = useState(0);
+	const [selectedAdapter, setSelectedAdapter] = useState<SelectedAdapterState | null>(null);
+	const [dockedLayerId, setDockedLayerId] = useState<string | null>(null);
 	const [revealed, setRevealed] = useState(false);
+	const [reducedMotion, setReducedMotion] = useState(false);
+	const [autoTour, setAutoTour] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const wrapRef = useRef<HTMLDivElement>(null);
+	const dockTimerRef = useRef<number | null>(null);
+	const userInteractedRef = useRef(false);
 
 	useEffect(() => {
 		if (!activeRecipe && defaultRecipe) setActiveRecipe(defaultRecipe);
@@ -406,14 +440,25 @@ export function SignatureRail({
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
-		if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-			setRevealed(true);
-			return;
+		const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+		const applyMotion = (reduce: boolean) => {
+			setReducedMotion(reduce);
+			if (reduce) {
+				setAutoTour(false);
+				setRevealed(true);
+			}
+		};
+		applyMotion(Boolean(mq?.matches));
+		const onChange = (e: MediaQueryListEvent) => applyMotion(e.matches);
+		mq?.addEventListener?.('change', onChange);
+
+		if (mq?.matches) {
+			return () => mq?.removeEventListener?.('change', onChange);
 		}
 		const el = wrapRef.current;
 		if (!el || typeof IntersectionObserver === 'undefined') {
 			setRevealed(true);
-			return;
+			return () => mq?.removeEventListener?.('change', onChange);
 		}
 		const obs = new IntersectionObserver(
 			(entries) => {
@@ -425,7 +470,74 @@ export function SignatureRail({
 			{ threshold: 0.15 },
 		);
 		obs.observe(el);
-		return () => obs.disconnect();
+		return () => {
+			obs.disconnect();
+			mq?.removeEventListener?.('change', onChange);
+		};
+	}, []);
+
+	// Start gentle auto-tour once revealed if user hasn't interacted yet and reduced-motion is off
+	useEffect(() => {
+		if (interactive && revealed && !reducedMotion && !userInteractedRef.current) {
+			setAutoTour(true);
+		}
+	}, [interactive, revealed, reducedMotion]);
+
+	const pauseTour = useCallback(() => {
+		userInteractedRef.current = true;
+		setAutoTour(false);
+	}, []);
+
+	const applyArchetype = useCallback(
+		(arch: ArchetypePreset) => {
+			const fromShow = showcases.find((r) => r.id === arch.recipeId);
+			const fromAdapter = Object.values(adapterRecipes).find((r) => r.id === arch.recipeId);
+			const rec = fromShow || fromAdapter || showcases[0];
+			setActiveArchetypeId(arch.id);
+			if (rec) setActiveRecipe(rec);
+			setSelectedAdapter(
+				arch.activateExternalHarness
+					? {
+							layerId: 'harness',
+							adapterId: 'external-harness-inject',
+							presetKey: 'claude-code',
+							displayZh: 'Claude Code',
+							displayEn: 'Claude Code',
+							contractOverride: '--harness bundles/claude-code/bundle.json',
+						}
+					: null,
+			);
+		},
+		[showcases, adapterRecipes],
+	);
+
+	// Auto-tour cycles gently through the 4 archetypes every 4.5s
+	useEffect(() => {
+		if (!interactive || !revealed || !autoTour || reducedMotion || expandedLayerId) return;
+		const id = window.setInterval(() => {
+			setActiveArchetypeId((curId) => {
+				const idx = ARCHETYPES.findIndex((a) => a.id === curId);
+				const next = ARCHETYPES[(idx + 1) % ARCHETYPES.length];
+				applyArchetype(next);
+				return next.id;
+			});
+		}, 4500);
+		return () => window.clearInterval(id);
+	}, [interactive, revealed, autoTour, reducedMotion, expandedLayerId, applyArchetype]);
+
+	useEffect(() => {
+		return () => {
+			if (dockTimerRef.current !== null) window.clearTimeout(dockTimerRef.current);
+		};
+	}, []);
+
+	const triggerDockPulse = useCallback((layerId: string) => {
+		if (dockTimerRef.current !== null) window.clearTimeout(dockTimerRef.current);
+		setDockedLayerId(layerId);
+		dockTimerRef.current = window.setTimeout(() => {
+			setDockedLayerId((cur) => (cur === layerId ? null : cur));
+			dockTimerRef.current = null;
+		}, 700);
 	}, []);
 
 	const slotById = useMemo(
@@ -447,7 +559,7 @@ export function SignatureRail({
 	const activeContract = useMemo(() => {
 		if (!activeRecipe) return 'dynbench bench run';
 		if (selectedAdapter) {
-			return CLEAN_CONTRACT[selectedAdapter.adapterId] || activeRecipe.run_cmd;
+			return selectedAdapter.contractOverride || CLEAN_CONTRACT[selectedAdapter.adapterId] || activeRecipe.run_cmd;
 		}
 		const harnessSlot = slotById.harness;
 		if (harnessSlot?.active && harnessSlot.adapters[0]) {
@@ -459,24 +571,40 @@ export function SignatureRail({
 
 	if (!activeRecipe) return null;
 
-	const activeIndices = LAYERS.map((l, idx) => (slotById[l.id]?.active ? idx : -1)).filter((i) => i >= 0);
+	const isLayerActive = (layerId: string) =>
+		Boolean(slotById[layerId]?.active || selectedAdapter?.layerId === layerId);
 
-	// Smooth main rail + C-style upward bypass arch over skipped slots
+	const activeIndices = LAYERS.map((l, idx) => (isLayerActive(l.id) ? idx : -1)).filter((i) => i >= 0);
+
+	const lastX = SLOT_XS[5] + HALF;
+	const checkCx = lastX + 68;
+
+	// Smooth main rail + C-style upward bypass arch over skipped slots + continuous trajectory for payload beads
 	const intakeEndX = SLOT_XS[0] - HALF - 6;
 	const railPaths: { d: string; archMid?: { x: number; y: number } }[] = [];
+	const continuousParts: string[] = [
+		`M 36 ${RAIL_Y}`,
+		`C 92 ${RAIL_Y}, 110 ${RAIL_Y}, ${intakeEndX} ${RAIL_Y}`,
+	];
+
 	if (activeIndices.length > 0) {
 		const first = activeIndices[0];
 		if (first === 0) {
 			railPaths.push({ d: `M ${intakeEndX} ${RAIL_Y} L ${SLOT_XS[0] - HALF} ${RAIL_Y}` });
+			continuousParts.push(`L ${SLOT_XS[0] - HALF} ${RAIL_Y}`);
 		} else {
 			const x2 = SLOT_XS[first] - HALF;
 			const midX = (intakeEndX + x2) / 2;
 			const peakY = RAIL_Y - 78;
+			const arch = `C ${intakeEndX + 28} ${RAIL_Y}, ${midX - 54} ${peakY}, ${midX} ${peakY} C ${midX + 54} ${peakY}, ${x2 - 28} ${RAIL_Y}, ${x2} ${RAIL_Y}`;
 			railPaths.push({
-				d: `M ${intakeEndX} ${RAIL_Y} C ${intakeEndX + 28} ${RAIL_Y}, ${midX - 54} ${peakY}, ${midX} ${peakY} C ${midX + 54} ${peakY}, ${x2 - 28} ${RAIL_Y}, ${x2} ${RAIL_Y}`,
+				d: `M ${intakeEndX} ${RAIL_Y} ${arch}`,
 				archMid: { x: midX, y: peakY },
 			});
+			continuousParts.push(arch);
 		}
+		continuousParts.push(`L ${SLOT_XS[first] + HALF} ${RAIL_Y}`);
+
 		for (let k = 0; k < activeIndices.length - 1; k++) {
 			const a = activeIndices[k];
 			const b = activeIndices[k + 1];
@@ -484,42 +612,91 @@ export function SignatureRail({
 			const x2 = SLOT_XS[b] - HALF;
 			if (b === a + 1) {
 				railPaths.push({ d: `M ${x1} ${RAIL_Y} L ${x2} ${RAIL_Y}` });
+				continuousParts.push(`L ${x2} ${RAIL_Y}`);
 			} else {
 				const midX = (x1 + x2) / 2;
 				const peakY = RAIL_Y - 78;
+				const arch = `C ${x1 + 30} ${RAIL_Y}, ${midX - 56} ${peakY}, ${midX} ${peakY} C ${midX + 56} ${peakY}, ${x2 - 30} ${RAIL_Y}, ${x2} ${RAIL_Y}`;
 				railPaths.push({
-					d: `M ${x1} ${RAIL_Y} C ${x1 + 30} ${RAIL_Y}, ${midX - 56} ${peakY}, ${midX} ${peakY} C ${midX + 56} ${peakY}, ${x2 - 30} ${RAIL_Y}, ${x2} ${RAIL_Y}`,
+					d: `M ${x1} ${RAIL_Y} ${arch}`,
 					archMid: { x: midX, y: peakY },
 				});
+				continuousParts.push(arch);
 			}
+			continuousParts.push(`L ${SLOT_XS[b] + HALF} ${RAIL_Y}`);
+		}
+
+		const lastActive = activeIndices[activeIndices.length - 1];
+		if (lastActive < 5) {
+			const x1 = SLOT_XS[lastActive] + HALF;
+			const midX = (x1 + lastX) / 2;
+			const peakY = RAIL_Y - 78;
+			const arch = `C ${x1 + 30} ${RAIL_Y}, ${midX - 56} ${peakY}, ${midX} ${peakY} C ${midX + 56} ${peakY}, ${lastX - 30} ${RAIL_Y}, ${lastX} ${RAIL_Y}`;
+			railPaths.push({
+				d: `M ${x1} ${RAIL_Y} ${arch}`,
+				archMid: { x: midX, y: peakY },
+			});
+			continuousParts.push(arch);
 		}
 	}
+
+	continuousParts.push(
+		`H ${lastX + 12} L ${lastX + 19} ${RAIL_Y - 11} L ${lastX + 27} ${RAIL_Y + 12} L ${lastX + 35} ${RAIL_Y - 4} L ${lastX + 41} ${RAIL_Y} H ${checkCx}`,
+	);
+	const continuousPathD = continuousParts.join(' ');
 
 	const expandedIdx = expandedLayerId ? LAYERS.findIndex((l) => l.id === expandedLayerId) : -1;
 	const expandedLayerColor = expandedIdx >= 0 ? LAYERS[expandedIdx].color : 'var(--db-primary)';
 	const pointerLeftPct = expandedIdx >= 0 ? (SLOT_XS[expandedIdx] / 1160) * 100 : 50;
 
 	const handleSelectArchetype = (arch: ArchetypePreset) => {
-		const rec = recipeForArchetype(arch);
-		setActiveArchetypeId(arch.id);
-		if (rec) setActiveRecipe(rec);
-		setSelectedAdapter(arch.activateExternalHarness ? { layerId: 'harness', adapterId: 'external-harness-inject' } : null);
-		setSwapTick((v) => v + 1);
+		pauseTour();
+		applyArchetype(arch);
 	};
 
 	const handleToggleLayer = (lid: string) => {
 		if (!interactive) return;
+		pauseTour();
 		setExpandedLayerId((cur) => (cur === lid ? null : lid));
 	};
 
-	const handlePickAdapter = (layerId: string, adapterId: string) => {
-		setSelectedAdapter({ layerId, adapterId });
+	const handlePickAdapter = (
+		layerId: string,
+		adapterId: string,
+		preset?: HotSwapPreset,
+	) => {
+		pauseTour();
+		setSelectedAdapter(
+			preset
+				? {
+						layerId,
+						adapterId,
+						presetKey: preset.key,
+						displayZh: preset.labelZh,
+						displayEn: preset.labelEn,
+						contractOverride: preset.contract,
+					}
+				: { layerId, adapterId },
+		);
 		setActiveArchetypeId('custom');
 		const target = adapterRecipes[adapterId];
 		if (target) {
 			setActiveRecipe(target);
-			setSwapTick((v) => v + 1);
 		}
+		triggerDockPulse(layerId);
+	};
+
+	const handleToggleTour = () => {
+		if (reducedMotion) return;
+		setAutoTour((cur) => {
+			const next = !cur;
+			if (next) {
+				setExpandedLayerId(null);
+			} else {
+				userInteractedRef.current = true;
+			}
+			return next;
+		});
 	};
 
 	const currentArchetype = ARCHETYPES.find((a) => a.id === activeArchetypeId);
@@ -530,13 +707,12 @@ export function SignatureRail({
 
 	const copyCmd = () => {
 		if (!activeRecipe.run_cmd) return;
+		pauseTour();
 		navigator.clipboard?.writeText(activeRecipe.run_cmd);
 		setCopied(true);
 		window.setTimeout(() => setCopied(false), 1500);
 	};
 
-	const lastX = SLOT_XS[5] + HALF;
-	const checkCx = lastX + 68;
 	const ribbonSpecs = [
 		{ y: RAIL_Y - 48, color: 'var(--db-n4)', w: 1.7, op: 0.7 },
 		{ y: RAIL_Y - 24, color: 'var(--db-n4)', w: 1.7, op: 0.8 },
@@ -552,27 +728,64 @@ export function SignatureRail({
 			{/* Top Archetype Switcher — Categorized by General Task Type, Not Single Benchmarks */}
 			{interactive && (
 				<div className="sig-presets">
-					<div className="sig-preset-tabs" role="tablist" aria-label={t.home.injScenarioLabel}>
-						{ARCHETYPES.map((arch) => {
-							const isCurrent = activeArchetypeId === arch.id;
-							return (
-								<button
-									key={arch.id}
-									type="button"
-									role="tab"
-									aria-selected={isCurrent}
-									className={`sig-preset-btn${isCurrent ? ' active' : ''}`}
-									onClick={() => handleSelectArchetype(arch)}
-								>
-									{lang === 'zh' ? arch.zh : arch.en}
-								</button>
-							);
-						})}
+					<div className="sig-preset-controls">
+						<div
+							className="sig-preset-tabs"
+							role="tablist"
+							aria-label={t.home.injScenarioLabel}
+							onMouseEnter={pauseTour}
+							onFocus={pauseTour}
+						>
+							{ARCHETYPES.map((arch) => {
+								const isCurrent = activeArchetypeId === arch.id;
+								return (
+									<button
+										key={arch.id}
+										type="button"
+										role="tab"
+										aria-selected={isCurrent}
+										className={`sig-preset-btn${isCurrent ? ' active' : ''}`}
+										onClick={() => handleSelectArchetype(arch)}
+									>
+										{lang === 'zh' ? arch.zh : arch.en}
+									</button>
+								);
+							})}
+						</div>
+						{!reducedMotion && (
+							<button
+								type="button"
+								className={`sig-tour-btn${autoTour ? ' is-playing' : ''}`}
+								aria-pressed={autoTour}
+								aria-label={
+									autoTour
+										? lang === 'zh'
+											? '暂停自动演示'
+											: 'Pause auto tour'
+										: lang === 'zh'
+											? '开启自动演示'
+											: 'Start auto tour'
+								}
+								onClick={handleToggleTour}
+							>
+								<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+									{autoTour ? (
+										<>
+											<rect x="2" y="1.5" width="3" height="9" rx="0.8" />
+											<rect x="7" y="1.5" width="3" height="9" rx="0.8" />
+										</>
+									) : (
+										<path d="M2.5 1.8 L10.2 6 L2.5 10.2 Z" />
+									)}
+								</svg>
+								<span>{lang === 'zh' ? '自动演示' : 'Auto tour'}</span>
+							</button>
+						)}
 					</div>
 					<span className="sig-hint">
 						{lang === 'zh'
-							? '上方切换任务流程路径 · 点击下方任意层查看本层已接入能力与注入实现'
-							: 'Switch task flows above · click any layer below to see what is plugged in and how'}
+							? '上方切换任务流程路径 · 点击下方任意层热插拔组件与查看实现'
+							: 'Switch task flows above · click any layer below to hot-swap adapters & inspect'}
 					</span>
 				</div>
 			)}
@@ -582,13 +795,17 @@ export function SignatureRail({
 			)}
 
 			{/* Full-Width Unclipped 6-Layer Signature Rail with Flowing Data Animations */}
-			<div className="sig-svg-scroll">
+			<div className="sig-svg-scroll" onMouseEnter={pauseTour} onFocus={pauseTour}>
 				<svg
 					viewBox="0 0 1160 284"
 					className="sig-svg"
 					role="img"
 					aria-label={lang === 'zh' ? 'DynBench 六层可插拔评测装配线' : 'DynBench six-layer pluggable evaluation rail'}
 				>
+					<defs>
+						<path id="sig-active-path" d={continuousPathD} />
+					</defs>
+
 					{/* Subtle Swiss drafting vertical slot guides */}
 					<g className="sig-guides">
 						{SLOT_XS.map((x) => (
@@ -627,7 +844,7 @@ export function SignatureRail({
 					<g fill="none" strokeLinecap="round">
 						{railPaths.map((seg, i) => (
 							<g key={i}>
-								<path d={seg.d} stroke="var(--db-ink-strong)" strokeWidth={2.5} />
+								<path d={seg.d} stroke="var(--db-ink-strong)" strokeWidth={2.5} className="sig-rail-base" />
 								<path
 									d={seg.d}
 									stroke="var(--db-primary)"
@@ -667,8 +884,13 @@ export function SignatureRail({
 					{/* Floating External Harness Hot-Swap Callout Above 03 Harness — stays visible in BOTH standby (dashed) and active connected (solid)! */}
 					{(() => {
 						const extActive = selectedAdapter?.adapterId === 'external-harness-inject';
+						const extSub = extActive
+							? selectedAdapter?.presetKey
+								? `--harness ${selectedAdapter.presetKey}`
+								: '--harness bundle.json'
+							: 'codex · claude-code · cursor';
 						return (
-							<g className={interactive ? 'sig-clickable' : undefined} onClick={() => handleToggleLayer('harness')}>
+							<g className={`sig-ext-callout${interactive ? ' sig-clickable' : ''}${extActive ? ' is-active' : ''}`} onClick={() => handleToggleLayer('harness')}>
 								<rect
 									x={SLOT_XS[2] - 82}
 									y={14}
@@ -685,7 +907,7 @@ export function SignatureRail({
 									{lang === 'zh' ? '外部 Harness 注入' : 'External Harness'}
 								</text>
 								<text x={SLOT_XS[2]} y={47} textAnchor="middle" fontSize="9.5" fill={extActive ? 'rgba(255,255,255,0.85)' : 'var(--db-muted)'} fontFamily="var(--db-mono)">
-									{extActive ? '--harness bundle.json' : 'codex · claude-code · byo'}
+									{extSub}
 								</text>
 								<g stroke="var(--db-primary)" strokeWidth={1.5} fill="none" strokeLinecap="round">
 									<line
@@ -701,22 +923,24 @@ export function SignatureRail({
 						);
 					})()}
 
-					{/* 6 Flat Swiss Modular Slots */}
+					{/* 6 Flat Swiss Modular Slots — Stable React keys for zero-flash smooth CSS morphing */}
 					{LAYERS.map((layer, idx) => {
 						const cx = SLOT_XS[idx];
 						const bx = cx - HALF;
 						const by = RAIL_Y - HALF;
 						const slot = slotById[layer.id];
-						const isActive = Boolean(slot?.active);
+						const isActive = isLayerActive(layer.id);
 						const isHarness = layer.id === 'harness';
 						const isExpanded = expandedLayerId === layer.id;
+						const isDocked = dockedLayerId === layer.id;
 						const count = hooksById[layer.id]?.adapter_count ?? 0;
 
-						// If user explicitly picked an adapter in this layer, display THAT adapter's short name immediately!
-						const overrideAdapterId = selectedAdapter?.layerId === layer.id ? selectedAdapter.adapterId : null;
+						// If user explicitly picked an adapter or preset in this layer, display its name immediately!
+						const overrideSel = selectedAdapter?.layerId === layer.id ? selectedAdapter : null;
 						const activeAdapter = slot?.adapters?.[0];
-						const shortSub = overrideAdapterId
-							? shortAdapterName(overrideAdapterId, overrideAdapterId, lang)
+						const shortSub = overrideSel
+							? (lang === 'zh' ? overrideSel.displayZh : overrideSel.displayEn) ||
+								shortAdapterName(overrideSel.adapterId, overrideSel.adapterId, lang)
 							: activeAdapter
 								? shortAdapterName(activeAdapter.id, activeAdapter.name, lang)
 								: lang === 'zh'
@@ -725,8 +949,8 @@ export function SignatureRail({
 
 						return (
 							<g
-								key={`${layer.id}-${swapTick}`}
-								className={`sig-slot sig-slot-d${idx}${interactive ? ' sig-clickable' : ''}${isExpanded ? ' is-expanded' : ''}`}
+								key={layer.id}
+								className={`sig-slot sig-slot-d${idx}${interactive ? ' sig-clickable' : ''}${isActive ? ' is-active' : ' is-bypassed'}${isExpanded ? ' is-expanded' : ''}${isDocked ? ' is-docked' : ''}`}
 								onClick={() => handleToggleLayer(layer.id)}
 								role={interactive ? 'button' : undefined}
 								tabIndex={interactive ? 0 : undefined}
@@ -738,55 +962,54 @@ export function SignatureRail({
 									}
 								}}
 							>
-								{isExpanded && (
-									<rect
-										x={bx - 4}
-										y={by - 4}
-										width={BOX_W + 8}
-										height={BOX_H + 8}
-										rx={14}
-										fill="none"
-										stroke={layer.color}
-										strokeWidth={1.8}
-									/>
-								)}
+								<rect
+									x={bx - 4}
+									y={by - 4}
+									width={BOX_W + 8}
+									height={BOX_H + 8}
+									rx={14}
+									fill="none"
+									stroke={layer.color}
+									strokeWidth={1.8}
+									className="sig-slot-ring"
+								/>
 
-								{isActive ? (
-									<g className="sig-cartridge-in">
-										<rect x={bx} y={by} width={BOX_W} height={BOX_H} rx={12} fill={layer.color} />
-										<rect x={bx + 1} y={by + 1} width={BOX_W - 2} height={BOX_H - 2} rx={11} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
-										{isHarness && <rect x={cx - 12} y={by - 1.5} width={24} height={3.5} rx={1.5} fill="var(--db-primary)" />}
-										<circle cx={bx} cy={RAIL_Y} r={2.8} fill="var(--ui-bg)" stroke={layer.color} strokeWidth={1.5} />
-										<circle cx={bx + BOX_W} cy={RAIL_Y} r={2.8} fill="var(--ui-bg)" stroke={layer.color} strokeWidth={1.5} />
-										<LayerIcon id={layer.id} cx={cx} cy={RAIL_Y + 2} />
-										<rect x={bx + BOX_W - 21} y={by + 5} width={16} height={16} rx={5} fill="#FFFFFF" fillOpacity={0.94} />
-										<text x={bx + BOX_W - 13} y={by + 16.5} textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="var(--db-mono)" fill={layer.color}>
-											{count}
-										</text>
-									</g>
-								) : (
-									<g>
-										<rect
-											x={bx}
-											y={by}
-											width={BOX_W}
-											height={BOX_H}
-											rx={11}
-											fill="var(--ui-bg)"
-											fillOpacity={0.85}
-											stroke="var(--db-line)"
-											strokeWidth={1.5}
-											strokeDasharray="5 4"
-										/>
-										<rect x={bx + BOX_W - 21} y={by + 5} width={16} height={16} rx={5} fill="var(--db-tonal)" />
-										<text x={bx + BOX_W - 13} y={by + 16.5} textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="var(--db-mono)" fill="var(--db-muted)">
-											{count}
-										</text>
-										<text x={cx} y={RAIL_Y + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--db-muted)">
-											{lang === 'zh' ? '跳过' : 'Skip'}
-										</text>
-									</g>
-								)}
+								{/* Bypassed dashed frame */}
+								<g className="sig-slot-bypass">
+									<rect
+										x={bx}
+										y={by}
+										width={BOX_W}
+										height={BOX_H}
+										rx={11}
+										fill="var(--ui-bg)"
+										fillOpacity={0.85}
+										stroke="var(--db-line)"
+										strokeWidth={1.5}
+										strokeDasharray="5 4"
+									/>
+									<rect x={bx + BOX_W - 21} y={by + 5} width={16} height={16} rx={5} fill="var(--db-tonal)" />
+									<text x={bx + BOX_W - 13} y={by + 16.5} textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="var(--db-mono)" fill="var(--db-muted)">
+										{count}
+									</text>
+									<text x={cx} y={RAIL_Y + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--db-muted)">
+										{lang === 'zh' ? '跳过' : 'Skip'}
+									</text>
+								</g>
+
+								{/* Active docked cartridge */}
+								<g className="sig-slot-cartridge">
+									<rect x={bx} y={by} width={BOX_W} height={BOX_H} rx={12} fill={layer.color} />
+									<rect x={bx + 1} y={by + 1} width={BOX_W - 2} height={BOX_H - 2} rx={11} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
+									{isHarness && <rect x={cx - 12} y={by - 1.5} width={24} height={3.5} rx={1.5} fill="var(--db-primary)" />}
+									<circle cx={bx} cy={RAIL_Y} r={2.8} fill="var(--ui-bg)" stroke={layer.color} strokeWidth={1.5} />
+									<circle cx={bx + BOX_W} cy={RAIL_Y} r={2.8} fill="var(--ui-bg)" stroke={layer.color} strokeWidth={1.5} />
+									<LayerIcon id={layer.id} cx={cx} cy={RAIL_Y + 2} />
+									<rect x={bx + BOX_W - 21} y={by + 5} width={16} height={16} rx={5} fill="#FFFFFF" fillOpacity={0.94} />
+									<text x={bx + BOX_W - 13} y={by + 16.5} textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="var(--db-mono)" fill={layer.color}>
+										{count}
+									</text>
+								</g>
 
 								<text x={cx} y={RAIL_Y + HALF + 20} textAnchor="middle" fontSize="10.5" fontWeight="700" fontFamily="var(--db-mono)" fill="var(--db-muted)">
 									{layer.step}
@@ -800,34 +1023,107 @@ export function SignatureRail({
 									textAnchor="middle"
 									fontSize="11"
 									fontWeight={isActive ? '600' : '500'}
-									fill={isExpanded ? 'var(--db-primary)' : isActive ? 'var(--db-muted)' : 'var(--db-n5)'}
+									fill={isExpanded || isDocked ? 'var(--db-primary)' : isActive ? 'var(--db-muted)' : 'var(--db-n5)'}
+									className="sig-slot-sub"
 								>
 									{shortSub}
 								</text>
 							</g>
 						);
 					})}
+
+					{/* Continuous Sequential Payload Beads gliding along #sig-active-path */}
+					{!reducedMotion && continuousPathD && (
+						<g key={continuousPathD} className="sig-beads" aria-hidden="true">
+							{(['0s', '1.8s'] as const).map((begin) => (
+								<g key={begin} className="sig-bead">
+									<circle r={8.5} fill="var(--db-primary)" fillOpacity={0.22} />
+									<circle r={3.8} fill="var(--db-primary)" stroke="#FFFFFF" strokeWidth={1.6} />
+									<animateMotion dur="3.6s" begin={begin} repeatCount="indefinite">
+										<mpath href="#sig-active-path" />
+									</animateMotion>
+								</g>
+							))}
+						</g>
+					)}
 				</svg>
 			</div>
 
-			{/* Clean Borderless 2-Column Technical Anatomy Shelf: What We Plugged In + How Injection Works */}
+			{/* Clean Borderless 2-Column Technical Anatomy Shelf + Live Clickable Adapter Hot-Swap */}
 			{interactive && expandedLayerId && LAYER_ANATOMY[expandedLayerId] && (() => {
 				const layerMeta = LAYERS.find((l) => l.id === expandedLayerId)!;
 				const anatomy = LAYER_ANATOMY[expandedLayerId];
+				const presets = HOTSWAP_PRESETS[expandedLayerId] || [];
+				const activeSlotAdapterId = slotById[expandedLayerId]?.adapters?.[0]?.id;
 				return (
-					<div className="sig-shelf" style={{ '--shelf-accent': expandedLayerColor } as Record<string, string>} role="region" aria-label={lang === 'zh' ? layerMeta.zh : layerMeta.en}>
+					<div
+						className="sig-shelf"
+						style={{ '--shelf-accent': expandedLayerColor } as Record<string, string>}
+						role="region"
+						aria-label={lang === 'zh' ? layerMeta.zh : layerMeta.en}
+						onMouseEnter={pauseTour}
+					>
 						<span className="sig-shelf-pointer" style={{ left: `${pointerLeftPct}%` }} aria-hidden="true" />
 						<div className="sig-tray-head">
 							<div className="sig-tray-title">
 								<span className="sig-tray-step" style={{ color: expandedLayerColor }}>
 									{layerMeta.step}
 								</span>
-								<strong>{lang === 'zh' ? `${layerMeta.zh} 层 · 接入能力与实现机制` : `${layerMeta.en} Layer · Capabilities & Injection`}</strong>
+								<strong>{lang === 'zh' ? `${layerMeta.zh} 层 · 热插拔组件与实现机制` : `${layerMeta.en} Layer · Live Hot-Swap & Injection`}</strong>
 							</div>
 							<button type="button" className="sig-tray-close" onClick={() => setExpandedLayerId(null)}>
 								{lang === 'zh' ? '收起' : 'Collapse'}
 							</button>
 						</div>
+
+						{/* Live Clickable Adapter Hot-Swap Pills */}
+						{(presets.length > 0 || expandedAdapters.length > 0) && (
+							<div className="sig-hotswap-strip">
+								<div className="sig-hotswap-head">
+									<span className="sig-anatomy-label">
+										{lang === 'zh' ? '点击组件即刻热插拔到上方轨道' : 'Click any cartridge to hot-swap live on the rail'}
+									</span>
+								</div>
+								<div className="sig-swap-pills" role="group" aria-label={lang === 'zh' ? '可插拔组件列表' : 'Hot-swappable adapters'}>
+									{presets.map((preset) => {
+										const isPicked = selectedAdapter?.layerId === expandedLayerId && selectedAdapter?.presetKey === preset.key;
+										return (
+											<button
+												key={preset.key}
+												type="button"
+												className={`sig-swap-pill is-featured${isPicked ? ' is-selected' : ''}`}
+												aria-pressed={isPicked}
+												onClick={() => handlePickAdapter(expandedLayerId, preset.adapterId, preset)}
+											>
+												<span className="sig-swap-dot" aria-hidden="true" />
+												<span className="sig-swap-name">{lang === 'zh' ? preset.labelZh : preset.labelEn}</span>
+												{preset.badge && <span className="sig-swap-tag">{preset.badge}</span>}
+											</button>
+										);
+									})}
+									{expandedAdapters.map((ad) => {
+										const isPicked =
+											selectedAdapter?.layerId === expandedLayerId
+												? !selectedAdapter.presetKey && selectedAdapter.adapterId === ad.id
+												: activeSlotAdapterId === ad.id;
+										const isExt = ad.id === 'external-harness-inject';
+										return (
+											<button
+												key={ad.id}
+												type="button"
+												className={`sig-swap-pill${isExt ? ' is-featured' : ''}${isPicked ? ' is-selected' : ''}`}
+												aria-pressed={isPicked}
+												title={CLEAN_CONTRACT[ad.id] || ad.contract}
+												onClick={() => handlePickAdapter(expandedLayerId, ad.id)}
+											>
+												<span className="sig-swap-name">{shortAdapterName(ad.id, ad.name, lang)}</span>
+												{ad.count > 0 && <span className="sig-swap-count">{ad.count}</span>}
+											</button>
+										);
+									})}
+								</div>
+							</div>
+						)}
 
 						<div className="sig-anatomy-grid">
 							<div className="sig-anatomy-col">

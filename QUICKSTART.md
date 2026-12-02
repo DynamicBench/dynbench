@@ -1,18 +1,13 @@
-# 快速开始（Linux + Docker）
+# 快速开始
 
-本文是一台 Linux 机器上从零开始的完整流程，`scripts/acceptance/framework_acceptance.py`
-会在全新克隆里逐条执行这里的命令来验收。Windows / macOS / Docker Desktop
-适配暂不在这条主线上，见文末。
+本指南演示如何在本地安装 DynBench、隔离模型凭据、按需拉取目标基准与底座环境，并完成首次评测与 SOTA-Fail 筛选。所有核心命令均为非交互式并输出结构化 JSON，可供人类开发者与 AI Coding Agent 共用。
 
-## 0. 前提
+## 1. 环境准备与安装
 
-- Linux x86_64，Python ≥ 3.11，Docker Engine；当前用户在 `docker` 组里
-  （`docker info` 不需要 sudo 即可运行）。
-- 一次性（需要 root）：为 `model-api-only` 网络策略的 harness 安装出网白名单代理
-  和 `dynbench-egress` 网络：`sudo bash scripts/host/setup_allowlist_proxy.sh`。
-  只跑 CLI 评测和代码 grader 不需要这一步；`dynbench pilot doctor` 会告诉你缺什么。
+前提条件：
 
-## 1. 安装
+- Python 3.11 及以上版本；
+- Docker Engine / Docker Desktop（运行代码、终端、SWE 或容器化基准时需要，当前用户可直接执行 `docker info`）。
 
 ```bash
 python3 -m venv .venv
@@ -21,202 +16,139 @@ python -m pip install -e '.[data]'
 dynbench --help
 ```
 
-## 2. 跑通本地示例（不调用 API）
+## 2. 隔离密钥与模型发现
 
-```bash
-mkdir -p .local
-dynbench dataset import --manifest examples/manifest.json --limit 3 > .local/demo-suite.json
-DYNBENCH_DEMO_SUITE="$(python -c 'import json; print(json.load(open(".local/demo-suite.json"))["suite"])')"
-
-dynbench run --suite "$DYNBENCH_DEMO_SUITE" \
-  --config configs/examples/models.demo.toml \
-  --run-id demo-001 --attempts 2 --max-calls 12
-
-dynbench report --run-id demo-001 --output .local/reports/demo-001.md
-```
-
-报告里的模型输出是确定性模拟，只检查流水线，不是模型成绩。
-
-## 3. 配置 API
+所有 API Key 统一存放在本地 `.env` 文件中，配置文件仅引用环境变量名（`key_env`），严禁将真实密钥写入 TOML、命令行参数或提交至 Git 仓库。
 
 ```bash
 cp .env.example .env
 chmod 600 .env
-mkdir -p .local/configs && cp configs/examples/models.example.toml .local/configs/models.local.toml
+# 在 .env 中填入对应服务的环境变量，例如：
+# OPENAI_API_KEY=...
 ```
 
-在 `.env` 里填 `DEEPSEEK_API_KEY=...`。示例 TOML 里的 `deepseek-flash` 可直接使用；
-其他条目需要把 `model_name` 换成你的账号可用的模型，并填对应的 key。
-TOML 只写 key 的变量名（`key_env`），报告里不会出现 key。
-
-## 4. 第一次真实评测（MMLU-Pro）
+使用 `dynbench models scan` 自动探测目标端点 `/models` 的文本、视觉与工具调用能力，并生成本地模型配置文件：
 
 ```bash
-dynbench fetch --limit 3 > .local/suite.json
-DYNBENCH_SUITE="$(python -c 'import json; print(json.load(open(".local/suite.json"))["suite"])')"
-
-dynbench doctor --suite "$DYNBENCH_SUITE" \
-  --config .local/configs/models.local.toml --models deepseek-flash
-
-dynbench run --suite "$DYNBENCH_SUITE" \
-  --config .local/configs/models.local.toml --models deepseek-flash \
-  --run-id first-run --attempts 1 --max-output-tokens 2048 --max-calls 3
+dynbench models scan \
+  --url https://api.openai.com/v1 \
+  --key-env OPENAI_API_KEY \
+  --write-config .local/models.toml
 ```
 
-`doctor` 不发请求，只检查配置和 key 是否就位。
+如需限制探测范围，可追加 `--models <id1> <id2>`。对于返回 `upstream_policy_refusal` 或 `auth_error` 的模型，扫描报告会显式标注不可用原因。
 
-## 5. 查看结果
+## 3. 搜索基准与按需拉取
+
+DynBench 仓库仅提交轻量的基准配置、配方与哈希清单，不会将庞大的上游原始数据集存入 Git。使用 `bench search` 定位基准，并通过 `data pull` / `env pull` 仅下载当前需要运行的切片与容器镜像：
 
 ```bash
-dynbench select --run-id first-run
-dynbench report --run-id first-run --output .local/reports/first-run.md
-dynbench export --run-id first-run --output .local/reports/first-run.json
+# 按关键词搜索已接入的基准及其角色、模态与宿主机需求
+dynbench bench search mmlu swe terminal
+
+# 检查所选基准在当前宿主机上的可执行状态与缺失项
+dynbench setup --non-interactive \
+  --select supergpqa-upstream \
+  --url https://api.openai.com/v1 \
+  --key-env OPENAI_API_KEY
+
+# 按需拉取数据缓存（写入 gitignored 的 data/benchmarks/）
+dynbench data status --select supergpqa-upstream
+dynbench data pull --select supergpqa-upstream
+
+# 一次性准备共享判分镜像、按需数据与任务镜像
+dynbench env pull --select supergpqa-upstream --limit 2
 ```
 
-| 路径 | 内容 |
-| --- | --- |
-| `.local/reports/` | 报告与统计 |
-| `.local/runs/<run-id>/` | 运行配置与题集快照 |
-| `.local/state.sqlite` | 执行和评分记录 |
-| `.local/maintenance.sqlite` | 维护、审核和预算记录 |
+## 4. 离线校验与无模型对照
 
-同一命令可续跑，`--retry-errors` 重试故障，新的评测配置使用新 run ID。
-
-## 6. 五个 pilot benchmark
-
-目录在 `configs/examples/benchmarks.pilot.json`：MMLU-Pro、HumanEval、HumanEval-mini、
-MBPP-mini、GSM8K-mini（各 2 题），另附 MMLU-Pro / GSM8K / MBPP 的上游真实切片。
-每条都标了 `provenance`：`upstream` 是固定版本的公开数据，`authored-fixture`
-是手写小题，只用来检查流程。
+在发起任何付费模型请求之前，先执行离线校验与无模型正负对照，确保任务文件哈希、参考答案隔离以及判分器本身正确无误：
 
 ```bash
-dynbench pilot images      # 用仓库里的 Dockerfile 构建 harness/grader，写 .local/images.lock.json
-dynbench pilot doctor      # 检查 Docker、出网代理、镜像、目录；不发请求
-dynbench pilot validate    # 离线检查任务 hash 和答案隔离
-dynbench pilot fixture     # 确定性 fixture harness 在 Docker 里跑；只证明边界，不是模型分数
-dynbench pilot real --config .local/configs/models.local.toml --models deepseek-flash --limit 1
+# 校验配置契约、资产哈希与答案隔离（零 API 调用）
+dynbench bench validate --select supergpqa-upstream --limit 2
+
+# 运行无模型正负对照：错答/空答/含糊作答必须判失败，参考解必须判通过
+dynbench bench controls --select supergpqa-upstream --limit 2
 ```
 
-DeepSeek 按官方文档配置：`.env` 写 `DEEPSEEK_API_KEY`，base URL 用 `https://api.deepseek.com`。
-思考模式默认开启，思考 token 计入输出上限，建议 `--max-output-tokens` 用 4096（2048 常被截断，4096 下难的 MMLU-Pro 题仍有约 5% 被截断）；
-要关闭思考可用示例里的 `deepseek-flash-nothink`（`thinking = "disabled"`），更强的模型用 `deepseek-pro`。
+## 5. 统一运行评测与外部 Harness 注入
 
-`pilot real` 对每个 benchmark 调用真实模型，代码题交给无网络的 Docker grader 判分，
-并附带 grader 负对照（空提交、错误实现必须判失败）。报告写到 `.local/reports/`，
-只保存配置指纹、返回模型、token 用量、响应哈希和判分结果，不保存 key、提示词或原始回答。
-本机构建的镜像 ID 会和示例配置里的 digest 不同（Docker 构建不可逐位复现），
-报告会记录实际使用的 digest 和来源（`local-build-lock` 或 `config-pinned`）。
-
-## 6b. 全部 benchmark 的统一入口：`dynbench bench`
-
-每个能跑的 benchmark 是一个文件 `configs/benchmarks/entries/<id>.json`（由 `configs/benchmarks/catalog.json`
-索引）。每条写明 `task_kind`
-（怎么出题、怎么判分），同一套命令跑所有种类，结果行格式一样：
-
-| 种类 | 判分 | 例子 |
-| --- | --- | --- |
-| `mcq` / `math` | 规则匹配最后一行 `FINAL:` | MMLU-Pro、GSM8K |
-| `code` | 无网络 Docker 判分器跑隐藏测试 | HumanEval、MBPP |
-| `judge-qa` | 用 benchmark 自带的判分提示词让裁判模型判 | SimpleQA |
-| `terminal` | 模型在任务自己的容器里操作 shell，结束后在同一容器跑上游 pytest | Terminal-Bench |
-| `desktop` | 截图操作 KVM 虚拟机，结束后跑 benchmark 自带 verifier | WAA、OSWorld、移植 macOS 任务 |
+`dynbench bench run` 统一驱动所有题型，并支持并发限速（`--jobs`）、断点续跑（`--resume`）、本地缓存复放（`--cache`）及外部 Agent 热插拔（`--harness`）：
 
 ```bash
-dynbench bench validate --select all          # 离线检查，不发请求
-dynbench bench plan --select terminal         # 列出需要的镜像、裁判模型、虚拟机
-dynbench bench prepare --select terminal      # 一次性准备（构建任务镜像）
-dynbench bench controls --select terminal     # 不调模型：空操作必须判失败，参考解必须判通过
-dynbench bench run --config .local/configs/models.local.toml --models deepseek-flash \
-    --select default --max-output-tokens 4096 --journal .local/journals/run.jsonl --resume
-dynbench bench run ... --select judge --judge deepseek-pro   # SimpleQA 需要指定裁判模型
+# 运行标准基准（小样本快速验证建议先用 --limit 2）
+dynbench bench run \
+  --select supergpqa-upstream \
+  --config .local/models.toml \
+  --models <model_id> \
+  --limit 2 --jobs 4 --resume --cache v1 \
+  --journal .local/run.jsonl
+
+# 对需要裁判的基准（如 judge-qa / rubric-judge），显式绑定 --judge 或 --role judge=...
+dynbench bench run \
+  --select simpleqa-upstream \
+  --config .local/models.toml \
+  --models <model_id> \
+  --judge <judge_model_id> \
+  --limit 2 --journal .local/judge-run.jsonl
+
+# 注入外部容器 Agent Harness（如 mini-agent / codex / claude-code / cursor / antigravity）
+dynbench bench run \
+  --select terminal-bench-2-0-upstream \
+  --config .local/models.toml \
+  --models <model_id> \
+  --harness examples/harnesses/mini-agent/harness.example.json \
+  --limit 2 --journal .local/agent-run.jsonl
 ```
 
-`--select` 可以写 benchmark id、标签或 `all`，可重复；不写就跑标了 `default` 的 8 个。
-`--journal ... --resume` 每做完一题就追加一行，中断后重跑会跳过已完成的题，不重复花钱。
-新增 benchmark 的写法见 [adding_benchmarks.md](docs/arch/adding_benchmarks.md)。
-`dynbench pilot ...` 保留不变，内部走同一套插件。
+结果按行追加至 `--journal` 指定的 JSONL 文件中：`passed: null` 表示模型、Harness 或环境异常导致的未评分（`unscored`），不会被误算为模型失败；`--resume` 会自动跳过已完成行并重试未评分项。如需在本地保留提取后的最终答案以便复核，可追加 `--keep-answers`。
 
-## 6c. 按需数据缓存（`data/benchmarks/`）与帕累托低成本筛题
+## 6. SOTA-Fail 筛选与动态状态同步
 
-仓库仅保存轻量哈希清单与拉取配方，所有远程数据集（Parquet / JSONL / CSV / Harbor 目录）在调用时按需下载至 gitignored `data/benchmarks/` 并做 SHA-256 校验：
+完成多模型、多轮次（`--attempts N`）评测后，可冻结面板协议指纹并筛选全员未通过的 SOTA-Fail 候选：
 
 ```bash
-dynbench data status --select all
-dynbench data pull --select t0-probe
-dynbench data clean --select t0-probe
+# 1. 冻结多模型面板（锁定模型配置指纹、输出预算与尝试次数）
+dynbench sota panel \
+  --journal .local/run.jsonl \
+  --panel <model_a> <model_b> <model_c> \
+  --min-attempts 3 \
+  --output .local/panel.json
+
+# 2. 筛选 SOTA-Fail 候选与统计置信区间（自动过滤非同一协议的行）
+dynbench sota screen \
+  --journal .local/run.jsonl \
+  --frozen-panel .local/panel.json
+
+# 3. 同步至分片动态状态机并按需导出 Hugging Face Parquet 数据表
+dynbench sota sync-state \
+  --journal .local/run.jsonl \
+  --frozen-panel .local/panel.json \
+  --export-hf-dir .local/hf-sota-fail
 ```
 
-构建低成本 **SOTA-Fail** 候选集时，可先对小样本跑多模型试探，再用 `dynbench sota pareto` 基于能力-成本帕累托曲线生成 5 阶段级联筛题、裁判审计与人工审核归档方案（详见 [SOTA-Fail 与帕累托构建 SOP](docs/arch/sota_fail_sop.md)）：
+> 自动化流水线仅生成候选清单与待审归档包；正式审核（`dynbench review`）与版本发布需由维护者确认。
+
+## 7. 启动本地实时控制台与文档预览
+
+使用 `dynbench console` 可在本机回环地址启动只读 WebUI 看板，实时查看基准接入矩阵、评测运行日志与模型通过率：
 
 ```bash
-dynbench sota pareto --journal .local/journals/run.jsonl \
-  --target-tasks 1000 --panel-attempts 3 \
-  --judge judge-model \
-  --archive-out .local/sota_archive.json \
-  --output .local/pareto_plan.json
+dynbench console --state-dir .local --port 4330
 ```
 
-## 7. 自定义容器 harness
-
-Harness 配置必须使用固定 image digest。输入任务写入容器的
-`/input/task.json`，结果从 `/output/result.json` 或声明的 stdout 模式采集：
+如需本地预览或构建文档站（需 Node 22+）：
 
 ```bash
-dynbench harness validate --config configs/examples/harness.example.json
-dynbench harness run --config .local/configs/your-harness.json \
-  --task benchmarks/docker-python-smoke/task.json --run-id harness-001
+cd site && npm ci && npm run dev
 ```
 
-Codex 和 Claude Code 的统一入口分别是 `codex/v1` 与 `claude-code/v1`；
-完整协议和安全边界见 [Harness 文档](docs/arch/harnesses.md)。
+## 下一步阅读
 
-## 8. 接入别人的 agent / 任务
-
-别人的 agent 只要遵守 `harness/v1`（读 `/input/task.json`，写 `/output/result.json`，
-填 `answer` 或 `code` 字段），就能用同一套题和同一个 grader 评测。示例在
-`examples/byo-agent/`：它有自己的 Dockerfile，经出网白名单代理调用 DeepSeek。
-
-```bash
-docker build -t byo-agent:local examples/byo-agent      # 记下输出的 sha256:... 镜像 ID
-sed "s/byo-agent@sha256:REPLACE_WITH_LOCAL_IMAGE_ID/byo-agent@<镜像ID>/" examples/byo-agent/harness.json > .local/configs/byo-harness.json
-dynbench pilot harness --harness .local/configs/byo-harness.json --limit 1
-```
-
-agent 只拿到不含答案的题面；选择题和数学题按精确匹配判分，代码题交给 Docker grader。
-grader 把提交代码和测试放在两个不同的低权限用户进程里：提交代码读不到测试、
-写不了结果文件，也不能用“永远相等”的对象骗过断言。自检：
-
-```bash
-PYTHONPATH=src python scripts/acceptance/run_grader_adversarial.py   # 13 种攻击 x 2 题必须全被拒，正确解必须通过
-```
-
-换别人的任务集：写成同样的 JSONL（`payload` 给模型/agent，`reference` 只给 grader），
-加到 `configs/examples/benchmarks.pilot.json`，`dynbench pilot validate` 会检查答案隔离。
-`scripts/acceptance/run_grader_calibration.py` 用整套上游参考解校准 grader（参考解必须全过、错误解必须全挂）。
-
-
-## 9. 一键自检（全新克隆）
-
-```bash
-python scripts/acceptance/framework_acceptance.py --env-from .env --model deepseek-flash
-```
-
-它会把当前提交克隆到空目录，按本文第 1–6、8 步逐条执行（只从 `--env-from` 按变量名
-复制 key），再在新克隆里跑 `PYTHONPATH=src python -m unittest discover -s tests`，
-结果写入 `results/acceptance/framework-acceptance.json`。
-
-## 10. 本地预览文档站
-
-文档站与动态 WebUI 基于 Astro + Starlight，本地预览需要 Node 22+：
-
-```bash
-cd site && npm ci && npm run dev   # http://localhost:4321/DynBench/
-```
-
-构建、泄漏检查和生产发布说明见 [site/README.md](site/README.md)。
-
-## 多平台与桌面环境
-
-Linux 容器、macOS（含 Apple Silicon 自动仿真与 Tart VM）及 Windows 桌面底座的跨平台适配策略与边界说明见 [cross_platform_benchmarks.md](docs/platform/cross_platform_benchmarks.md) 与 [desktop_platform.md](docs/platform/desktop_platform.md)。
-
-[六层接口规范](docs/arch/interfaces.md) · [文档目录](docs/README.md) · [已验证功能状态](docs/roadmap/implementation_status.md)
+- [六层注入接口与扩展规范](docs/arch/interfaces.md)
+- [按需数据下载与缓存管理](data/benchmarks/README.md)
+- [Harness 注入协议与评测方法](docs/arch/harnesses.md)
+- [基准接入 SOP](docs/arch/onboarding_sop.md)
+- [SOTA-Fail 与 Evolving 构建 SOP](docs/arch/sota_fail_sop.md)
+- [文档目录](docs/README.md)

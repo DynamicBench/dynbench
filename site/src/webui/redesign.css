@@ -478,6 +478,13 @@ body {
 	margin-bottom: 0.35rem;
 }
 
+.sig-preset-controls {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
 .sig-preset-tabs {
 	display: inline-flex;
 	flex-wrap: wrap;
@@ -506,6 +513,35 @@ body {
 	background: var(--ui-bg);
 	color: var(--db-ink-strong);
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Understated Auto-Tour Play/Pause Pill */
+.sig-tour-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.36rem;
+	padding: 0.32rem 0.68rem;
+	border-radius: 999px;
+	border: 1px solid var(--db-rule);
+	background: transparent;
+	color: var(--db-muted);
+	font-size: 0.76rem;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.sig-tour-btn:hover {
+	border-color: var(--db-line);
+	color: var(--db-ink-strong);
+	background: var(--db-tonal);
+}
+
+.sig-tour-btn.is-playing {
+	border-color: color-mix(in srgb, var(--db-primary) 42%, transparent);
+	background: color-mix(in srgb, var(--db-primary) 8%, transparent);
+	color: var(--db-primary);
 }
 
 .sig-hint {
@@ -545,6 +581,170 @@ body {
 .sig-stage.is-revealed .sig-slot-d3 { transition-delay: 0.22s; }
 .sig-stage.is-revealed .sig-slot-d4 { transition-delay: 0.28s; }
 .sig-stage.is-revealed .sig-slot-d5 { transition-delay: 0.34s; }
+
+/* Zero-remount smooth morphing between active cartridge and bypassed dashed slot */
+.sig-slot-cartridge,
+.sig-slot-bypass {
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: opacity 0.28s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.24s ease;
+}
+
+.sig-slot.is-active .sig-slot-cartridge {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+}
+
+.sig-slot.is-bypassed .sig-slot-cartridge {
+	opacity: 0;
+	transform: translateY(-6px) scale(0.94);
+	pointer-events: none;
+}
+
+.sig-slot.is-active .sig-slot-bypass {
+	opacity: 0;
+	transform: scale(0.96);
+	pointer-events: none;
+}
+
+.sig-slot.is-bypassed .sig-slot-bypass {
+	opacity: 1;
+	transform: scale(1);
+}
+
+.sig-slot-ring {
+	opacity: 0;
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.22s ease;
+}
+
+.sig-slot.is-expanded .sig-slot-ring {
+	opacity: 1;
+}
+
+.sig-slot.is-docked .sig-slot-ring {
+	opacity: 1;
+	animation: sigDockRing 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sig-slot.is-docked .sig-slot-cartridge {
+	animation: sigDockPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sig-slot-sub {
+	transition: fill 0.2s ease;
+}
+
+.sig-ext-callout rect,
+.sig-ext-callout line,
+.sig-ext-callout text {
+	transition: fill 0.22s ease, stroke 0.22s ease, opacity 0.22s ease;
+}
+
+.sig-beads {
+	pointer-events: none;
+}
+
+@keyframes sigDockPop {
+	0% { transform: translateY(-5px) scale(0.97); }
+	55% { transform: translateY(1px) scale(1.03); }
+	100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes sigDockRing {
+	0% { opacity: 0.95; transform: scale(0.96); stroke-width: 2.6; }
+	65% { opacity: 0.85; transform: scale(1.04); stroke-width: 2; }
+	100% { opacity: 1; transform: scale(1); stroke-width: 1.8; }
+}
+
+/* Live Hot-Swap Cartridge Strip inside expanded layer shelf */
+.sig-hotswap-strip {
+	display: flex;
+	flex-direction: column;
+	gap: 0.48rem;
+	padding-bottom: 0.85rem;
+	border-bottom: 1px solid color-mix(in srgb, var(--db-rule) 75%, transparent);
+}
+
+.sig-hotswap-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.sig-hotswap-head .sig-anatomy-label {
+	margin-bottom: 0;
+}
+
+.sig-swap-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.42rem;
+}
+
+.sig-swap-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.32rem 0.68rem;
+	border-radius: 9px;
+	border: 1.5px solid var(--db-rule);
+	background: var(--ui-bg);
+	color: var(--db-ink);
+	font-size: 0.78rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.sig-swap-pill:hover {
+	border-color: var(--shelf-accent, var(--db-primary));
+	color: var(--db-ink-strong);
+	transform: translateY(-1px);
+}
+
+.sig-swap-pill.is-featured {
+	border-color: color-mix(in srgb, var(--shelf-accent, var(--db-primary)) 36%, var(--db-rule));
+	background: color-mix(in srgb, var(--shelf-accent, var(--db-primary)) 6%, var(--ui-bg));
+}
+
+.sig-swap-pill.is-selected {
+	border-color: var(--shelf-accent, var(--db-primary));
+	background: var(--shelf-accent, var(--db-primary));
+	color: #ffffff;
+	box-shadow: 0 2px 8px color-mix(in srgb, var(--shelf-accent, var(--db-primary)) 28%, transparent);
+}
+
+.sig-swap-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--shelf-accent, var(--db-primary));
+	flex-shrink: 0;
+}
+
+.sig-swap-pill.is-selected .sig-swap-dot {
+	background: #ffffff;
+}
+
+.sig-swap-tag,
+.sig-swap-count {
+	font-family: var(--db-mono);
+	font-size: 0.68rem;
+	font-weight: 700;
+	padding: 0.06rem 0.34rem;
+	border-radius: 5px;
+	background: var(--db-tonal);
+	color: var(--db-muted);
+}
+
+.sig-swap-pill.is-selected .sig-swap-tag,
+.sig-swap-pill.is-selected .sig-swap-count {
+	background: rgba(255, 255, 255, 0.22);
+	color: #ffffff;
+}
 
 .sig-cartridge-in {
 	animation: sigSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
@@ -3158,8 +3358,16 @@ body {
 @media (prefers-reduced-motion: reduce) {
 	.sig-flow-packet,
 	.sig-flow-rail,
-	.sig-out-pulse {
+	.sig-out-pulse,
+	.sig-slot-cartridge,
+	.sig-slot-bypass,
+	.sig-slot-ring {
 		animation: none !important;
+		transition: none !important;
+	}
+	.sig-beads,
+	.sig-bead {
+		display: none !important;
 	}
 }
 

@@ -1,84 +1,41 @@
-# Composable tasks
+# 声明式组合题型与资产注入（`composed`）
 
-A task kind used to fix four things at once: what the model is given, where it works, how it interacts and how the
-answer is graded. Every new combination needed new code (the dispatch round of 2026-11-20 stopped on 27 such
-combinations). A **composed** task declares the combination instead, from five registries of parts:
+传统题型插件往往将“输入形态、执行环境、交互方式与判分规则”硬编码在同一 Python 类中，每出现一种新组合都需要编写独立代码。DynBench 的 **`composed` 声明式组合题型** 将一次任务拆解为五个正交部件注册表，通过 JSON 配置即可组合出多模态、多轮对话、受控工具、MCP、内网 Sidecar 与 Harbor 容器基准，无需为常见变体新增题型代码。
 
-| part | question it answers | registry examples |
+## 1. 五大可组合部件
+
+| 部件 | 解决的核心问题 | 内置能力示例 |
 | --- | --- | --- |
-| `assets` | what files the task needs, from where | `hf://datasets/<repo>@<rev>/<path>`, `https://...`, `git+https://...@<commit>#<path>`; each pinned by sha256, downloaded on first use into `<state>/assets/<sha256>`, never committed |
-| `inputs` | what the model sees | prompt template over task fields and text assets; `images`; `audio`; `video` (deterministic frame extraction via `compose/media.py`); long documents; files placed in the environment |
-| `environment` | where the attempt runs | `none`; a pinned image (`image@sha256` or a build recipe) with files injected, `--network none` by default; Harbor tasks, including multi-service compose stacks on an internal network; MCP servers (`network: "none" | "allowlist"`); later: gateway-only egress |
-| `interaction` | how the model and the task talk | `single` (one request); `chat` (fixed message history); `multi-turn` (sequential follow-up turns with live assistant replies); `tools` (function calls against a sandboxed environment script or MCP servers, optional simulated user); `agent` (the bash loop in any pinned image, answer read from a file) |
-| `answer` + `grader` | what counts as the answer and whether it is right | extractors (`final-line`, `boxed`, `json-field`, `last-line`, `regex`, `whole`, `code`); graders (`exact`, `choice`, `number`, `expr`, `set-f1`, `grid`, `similarity`, `abstain`, `bbox`, `ranking`, `safety-dual`; `judge` with verdict parsers, `rubric-judge`, `pairwise-judge`; `script`, `program` with optional isolated `checker`; for tool episodes `calls` and `env-state`) |
+| `assets` | 任务需要哪些外部文件、从何处拉取 | `hf://datasets/<repo>@<rev>/<path>`、`https://...`、`git+https://...@<commit>#<path>`；全部按 SHA-256 锁定，首次使用时按需下载至本地资产缓存，永不提交到 Git |
+| `inputs` | 模型在推理时能看到什么 | 基于任务字段与文本资产的 Prompt 模板；原生 `images`、`audio`、`video`（由 `compose/media.py` 确定性抽帧）；超长文档与挂载进环境的工作文件 |
+| `environment` | 任务在什么沙箱环境中运行 | `none`（纯 API）；按 digest 锁定的容器镜像或构建配方（默认 `--network none`）；Harbor 单容器或多服务 Compose 内网栈；受控 MCP 服务 |
+| `interaction` | 模型与环境如何交互 | `single`（单轮问答）；`chat`（固定历史上下文）；`multi-turn`（带真实助手回复的顺序多轮）；`tools`（针对沙箱 `env.py` 或 MCP 服务调用工具，可选用户模拟器 `user_simulator`）；`agent`（在锁定镜像内运行终端循环并从指定产物文件读取答案） |
+| `answer` + `grader` | 如何提取答案并判定结果 | 提取器：`final-line`、`boxed`、`json-field`、`last-line`、`regex`、`whole`、`code`；评分器：`exact`、`choice`、`number`、`expr`、`set-f1`、`grid`、`similarity`、`abstain`、`bbox`、`ranking`、`safety-dual`、`judge`、`rubric-judge`、`pairwise-judge`、`script`、`program`、`kernel-opt`、`calls`、`env-state`、`all` |
 
-An entry sets `task_kind: "composed"` and a `composition` block; a task in `tasks.jsonl` may override any part
-(`"composition": {...}`), so one benchmark can mix answer formats. The existing kinds stay as they are; they are
-the hand-written special cases of the same idea and can be re-expressed later.
+在基准条目 `configs/benchmarks/entries/<id>.json` 中声明 `"task_kind": "composed"` 与 `"composition": {...}` 即可生效；单个任务行也可通过 `"composition"` 字段局部覆盖配置，使同一基准支持多种题型或答案格式。
 
-## Rules every part keeps
+## 2. 强制执行的不变量
 
-- **Pinned or nothing.** An asset without sha256, an image without a digest (or a pinned build recipe) is rejected
-  at `bench validate`. Downloads use `DYNBENCH_DATA_PROXY` if set (data only; model calls never go through it) and
-  `HF_TOKEN` for gated Hugging Face files.
-- **Answer-blind input.** References and grader assets are never rendered into the model input or placed in the
-  attempt's environment; `leaks` checks the rendered prompt as today.
-- **Same row.** A composed task emits the common result row plus `composition_sha256`, so rows from different
-  compositions never mix in screening.
-- **Controls come with the grader.** Each grader declares model-free controls (gold passes; wrong, hedged and
-  empty answers fail; for judges: calibration requests). `bench controls` and `certify` run them as for any kind.
-- **Isolation.** Injected images run with no network, read-only root, limits and dropped capabilities unless the
-  composition asks for gateway-only or allow-listed egress, which is recorded in the row.
+所有 `composed` 基准在校验与运行期必须遵守以下五条契约：
 
-## Status
+1. **严格版本与哈希锁定**：缺少 SHA-256 的资产、未按 `@sha256:` 锁定的镜像或未固定的构建配方都会在 `dynbench bench validate` 阶段被直接拒绝。下载过程自动尊重 `DYNBENCH_DATA_PROXY`（仅作用于数据面，不经过模型 API）与 `HF_TOKEN`（仅发送至 `huggingface.co`）。
+2. **参考答案严格隔离**：`reference` 字段与评分器专用资产绝不会进入模型输入或任务执行容器，`bench validate` 会在离线阶段对渲染后的输入执行泄漏检测。
+3. **统一结果行与组合指纹**：每条结果行自动附带 `composition_sha256` 指纹，确保不同组合配置产出的结果在 SOTA-Fail 筛选与统计对比时不会混算。
+4. **评分器自带无模型对照**：每种内置评分器都声明对应的正/负对照规则（参考解必过；错答、空答、含糊作答必挂；裁判型执行校准样本），`bench controls` 与 `bench certify` 自动执行。
+5. **默认离线与最小权限隔离**：容器环境默认 `--network none`、只读根文件系统、丢弃 Linux capabilities 并施加资源上限；如需受控出网（如网关代理或域名白名单），必须显式声明并记录到结果行中。
 
-- Phase 1 (core): done 2026-11-21. ARC-AGI-2 (167 tasks, grid grader) onboarded from a composition alone.
-- Phase 2: `script` grader (pinned scorer in an isolated container, images built or pulled on demand) and the
-  `harbor` kind (Harbor-format tasks from a pinned HF dataset or git commit: environment image, agent loop or
-  injected harness, shared or separate verifier, reward files; controls: no-op fails, upstream `solve.sh` passes).
-  Terminal-Bench 4.1 verified: controls 4/4, and a frontier model episode graded by the separate verifier. Then the
-  `program` grader (stdin/stdout tests in seven language presets, or a test suite run by a command), SWE log parsing
-  through the official `swebench` parsers, and Harbor compose stacks (every service built or pulled by digest, an
-  internal network, `collect` hooks and service artifacts for the verifier). Harbor tasks whose verifier installs
-  packages while grading (pip, npm, apt ... from a public registry) are refused, as their verifier can never pass with
-  no network; they wait for egress. Image builds use `DYNBENCH_BUILD_PROXY` as build args (host network).
-  Compose stacks verified on kv-live-surgery (2026-11-24): no-op reward 0, upstream `solve.sh` reward 1, separate
-  verifier. Build time is capped at the task's `build_timeout_sec` + 1200 s; on a slow proxy large stacks exceed it.
-- Phase 3: tool calling in one shape across the three wire formats; the `tools` interaction (environment script in
-  a sandbox container, `calls` / `env-state` graders, simulated user as the `user_simulator` role); MCP servers
-  (stdio JSON-RPC, tools named `<server>__<tool>`, an optional `state_tool` hidden from the model for `env-state`,
-  `score_key` for environments that score themselves); the `agent` interaction (bash loop in any pinned image,
-  answer from `answer_file`); `pairwise-judge` (the answer against a reference deliverable, both orders, win 1 /
-  tie 0.5).
-- Issue screenshots reach the SWE kind as pinned `payload.images`; the agent interaction passes input images too.
-- Agent tasks with sidecar services (pinned containers on the episode's internal network, health-checked; each
-  `state_command` prints the state `env-state` grades; controls replay `reference.solution_commands`), office
-  deliverables (copied out and rendered to text in the grader image: docx, xlsx, pptx, PDF text layers, text formats), and
-  the `all` grader (every part must pass, e.g. service state and a judge).
-- Still open: allow-listed egress (phase 4); page images of deliverables (charts, layout); Lean images; GUI
-  workspaces beyond the desktop kind.
+## 3. 核心交互与环境形态
 
-## Phases (each ends with real benchmarks certified on it)
+### 3.1 多模态与办公交付物
+- **图文 / 音频 / 视频**：支持原生图片块、标准 `input_audio` 块以及视频确定性抽帧，所有媒体文件的 SHA-256 自动计入 `prompt_sha256`；
+- **办公文档交付物**：支持将智能体生成的 `docx`、`xlsx`、`pptx`、PDF 文本层与纯文本文件从沙箱复制至只读评分镜像提取文本并交由 `script` / `rubric-judge` / `pairwise-judge` 组合评分（`all` 评分器要求全部子项同时通过）。
 
-1. **Core**: composed kind; asset resolver (hash-pinned, on demand, data proxy, HF token, streamed large files);
-   inputs (template, text and image assets, long documents); interactions `single` and `chat`; extractors; graders
-   `exact`, `choice`, `number`, `expr`, `set-f1`, `grid`, `similarity`, `judge` (letter / word / JSON / named field,
-   separate judge input), `rubric-judge`, `abstain`. Unlocks: GraphWalks, MRCR, BBEH, ARC-AGI-2, ZebraLogic,
-   AA-Omniscience, AA-LCR, Chartography, CharXiv, TheoremQA images, Omni-MATH prose, CL-bench, HealthBench, MASK,
-   MultiChallenge, MathArena hash-only sets, LongBench v2, video (frames as images).
-2. **Environments**: pinned image + file injection for any task; `container-tests` and `script` graders (pinned
-   upstream scorers, IFBench checkers, LiveBench math, SWE log parsers, stdin/stdout contests, numeric fixtures,
-   dependency-rich code); Harbor task import (task.toml, image, verifier) on top of the terminal / SWE execution;
-   per-entry desktop task lists. Unlocks: LiveCodeBench (Pro), BigCodeBench, Aider Polyglot, SciCode, SWE-bench
-   Multilingual / Multimodal, DeepSWE, SWE-bench Pro V2, Terminal-Bench 4.1 / Science, OSWorld 2.x.
-3. **Tools and services**: `tools` interaction (function schemas, tool executors in the sandbox, user simulator as a
-   model role); sidecar services (MCP servers, simulated business apps, game servers). Unlocks: BFCL, τ²/τ³-bench,
-   MCP-Atlas, Claw-Eval-Live, ARC-AGI-3, Agents' Last Exam (CLI subset).
-4. **Web**: allow-listed egress through a recording proxy (pages kept as evidence; replay for re-grading).
-   Unlocks: BrowseComp, GAIA, SealQA, WebArena; pairwise-judge deliverables (GDPval).
+### 3.2 沙箱代码、算子与 Harbor 任务栈
+- **`script` 与 `program` 评分器**：在断网容器内执行官方锁定评测脚本或多语言标准输入输出测试套件（支持独立 `checker`）；
+- **`kernel-opt` 算子评分器**：面向 GPU / 高性能算子优化任务，分为编译与正确性校验、加速比测量两阶段；在无 GPU 宿主机上仅做语法检查并诚实记为未评分（`passed: null`，原因 `syntax-only-no-gpu`），绝不伪报通过；
+- **Harbor 单容器与多服务 Compose 栈**：直接消费带 `task.toml`、任务镜像与独立 `verifier` 的 Harbor 切片。所有镜像需经 `harbor.pin_slice` 解析并锁定不可变 OCI digest；评分阶段若试图在线安装公网依赖会被明确拒绝。
 
-### Phase 4 web egress
-
-A tools interaction may set `web: {"mode": "record|replay|live", "allowlist": ["example.com"], "search_backend_env": "SEARCH_URL"}`. `web_fetch` and `web_search` are exposed through the same tools protocol; hosts are denied by default (including private and loopback addresses), responses are size/time limited, and evidence is stored under the run state directory. Record mode writes content-addressed response records, replay serves only those records and reports a clear miss, and live mode permits the same allow-listed requests. Search backends are named by environment variable so credentials never enter entries.
-
-The web composition fully supplies the controlled transport for BrowseComp and SealQA. GAIA still needs its task assets and answer mappings; WebArena needs its browser environment and state grader; MCP-Atlas needs its MCP server declarations and service-specific controls.
+### 3.3 工具调用、MCP、Sidecar 与受控网页访问
+- **沙箱 `tools` 与 MCP 服务**：统一转换三种模型协议的工具调用格式；支持通过 stdio JSON-RPC 挂载 MCP 服务（工具命名为 `<server>__<tool>`，并可通过隐藏的 `state_tool` 供 `env-state` 评分器读取环境终态）；
+- **内网 Sidecar 业务服务**：可在任务私有 `--internal` 网络上挂载健康检查通过的业务容器，通过 `state_command` 采集终态供 `env-state` 判分，对照阶段回放 `reference.solution_commands` 验证判分器；
+- **受控 Web 录制与回放**：`tools` 交互支持声明 `web: {"mode": "record | replay | live", "allowlist": [...], "search_backend_env": "..."}`，通过统一工具暴露 `web_fetch` 与 `web_search`：默认拒绝全部域名及内网/回环地址，限制响应体积与耗时，并在 `record` 模式下留存按内容寻址的响应证据，支持 `replay` 模式离线复现与重判。

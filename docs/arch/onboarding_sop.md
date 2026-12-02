@@ -1,280 +1,156 @@
-# Benchmark onboarding SOP
+# 基准接入 SOP
 
-One benchmark, one worker (a person or a sub-agent), one branch. Follow the steps in order; each ends in
-something you can check. The definition of done is **`dynbench bench certify <id>`**, not a judgement.
+本规范定义人类开发者与 AI Coding Agent 向 DynBench 接入一个新基准的标准操作流程：遵循**一基准一分支**原则，仅修改当前基准专属文件，以 **`dynbench bench certify <id>`** 与 CI 合并门禁作为唯一客观完成标准。
 
-Workers never: integrate a staged candidate on their own initiative, approve reviews, publish collections,
-push to `main`, edit another benchmark's files, or put a key anywhere but `.env`.
+> **权限红线**：接入贡献者与自动化工作代理严禁自行审批 `dynbench review`、发布公开题集、推送主干分支、修改其他基准条目，或将任何 API Key 写入 `.env` 以外的位置。
 
-## 0. Setup (once per worker)
+## 1. 环境准备与路径选择
 
 ```bash
-git switch -c onboard/<benchmark-id> origin/dev     # one branch per benchmark; worktrees work too
-python -m pip install -e '.[data]'                  # .env holds the model keys (key_env names only in configs)
+git switch -c onboard/<benchmark-id> origin/dev
+python -m pip install -e '.[data]'
 ```
 
-Read: [adding_benchmarks.md](adding_benchmarks.md) (task kinds, rules every kind follows),
-[intake.md](intake.md) (the automatic path), this page.
+DynBench 当前优先维护核心前沿（T0）可执行基准目录，所有原始数据集均通过按需配方（`data_recipe`）下载至本地 `data/benchmarks/`，不向 Git 仓库提交庞大原始载荷。请根据上游数据结构选择最简洁的接入路径：
 
-## 1. Pick the path
+| 基准特征 | 推荐路径 | 说明 |
+| --- | --- | --- |
+| 位于 Hugging Face / GitHub / HTTPS 的标准表格或 JSONL（含题面、参考答案/选项/单测/图片） | **A. 自动 Intake 流水线** | 由 `dynbench intake` 探测结构、草拟声明式映射、自动转换并校验 |
+| 已有可组合部件覆盖的多模态、多轮、工具/MCP、Sidecar、Harbor 或自定义规则基准 | **B. 声明式组合（`composed`）** | 零新增题型代码，直接编写 `composition` 声明与 `data_recipe`（见 [声明式组合题型](composable_tasks.md)） |
+| 需要全新执行或判分逻辑（例如独立沙箱或新桌面适配器） | **C. 新增题型插件** | 在 `src/dynbench/benchmarks/kinds/` 实现 `TaskKind` 子类并补充单元测试 |
+| 已接入基准的上游发布新版本（`maintain daily` 提示 `review_required`） | **D. 上游版本重锁** | 针对新 `revision` 重建切片、更新 `source.json` 并重新执行认证 |
 
-| the benchmark is | path |
-| --- | --- |
-| rows with a question and a gold answer / options / tests / images, on HF, GitHub or an HTTPS file | **A. intake** |
-| tasks run in a container (shell, repository patch), a desktop, or grading needs a new rule | **B. hand-built** |
-| already in the catalog, upstream moved (`maintain daily` → `review_required`) | **C. re-pin** |
+## 2. 四种标准接入路径
 
-## 2A. Intake (automatic)
+### 路径 A：自动 Intake 流水线
+
+适合结构清晰的问答、选择题、数学、单测代码与图文单选数据集：
 
 ```bash
-dynbench intake register <hf://datasets/o/n | git+https://github.com/o/r | https://.../file.jsonl>
-dynbench intake run <candidate> --config models.toml --agent <fast-model> [--judge <strong-model>]
-dynbench intake show <candidate>          # status, history, agent replies, mapping, checks
+# 1. 注册上游候选地址
+dynbench intake register <hf://datasets/owner/name | git+https://github.com/owner/repo | https://.../file.jsonl>
+
+# 2. 自动探测、生成声明式映射、转换并执行离线校验与对照
+dynbench intake run <candidate> --config .local/models.toml --agent <fast_model> [--judge <judge_model>]
+
+# 3. 查看暂存状态、映射定义与检查详情
+dynbench intake show <candidate>
 ```
 
-* `staged`: go to step 3. The staged files are under `<state>/intake/work/<candidate>/benchmark/`.
-* `needs_review`: read the note. If the mapping vocabulary cannot express the benchmark, write the mapping
-  by hand and rerun with `--mapping mapping.json`; if the task kind does not exist, switch to path B.
-  If the benchmark is unsuitable (logs, no gold answers, interactive without an environment), stop and report.
-* The intake agent is a hint, not a verdict. It rejects some usable datasets (the music-reasoning pilot was
-  rejected, then staged from a hand-written mapping). If the rows have a question and a gold answer, try a
-  hand mapping before giving up.
-* Rename the staged benchmark id to the final `<id>` before step 3, and commit the mapping (or a build script
-  in `scripts/data/`) so the slice can be rebuilt for a re-pin (path C).
+- 结果为 `staged` 时，检查 `<state>/intake/work/<candidate>/benchmark/` 下的生成产物，将基准 ID 重命名为规范 `<id>` 并提交构建/映射配方以便后续重锁。
+- 结果为 `needs_review` 时，根据诊断原因手工补充映射并用 `--mapping mapping.json` 重跑；若现有映射词表无法表达，则转入路径 B 或路径 C。
+- 若上游混合了多种答案形态，优先只抽取现有判分器能够准确判定的子集，并在 `source.json` 中显式写明筛选规则与丢弃数量。
 
-### Taking a subset
+### 路径 B：声明式组合与按需数据配方（推荐）
 
-Onboard the part an existing kind grades correctly rather than forcing the rest through a kind that
-grades it wrong. Typical cuts from the pilot: one answer mode out of 16 (only integer answers fit `math`),
-text-only rows when no kind sends images for open-ended answers, rows whose gold answer the upstream scorer
-itself rejects. Write the selection rule and the dropped count in `source.json` and the commit message, and
-report the rest as a follow-up kind.
+绝大多数前沿基准均可零代码通过 `task_kind: "composed"` 接入：
 
-## 2B. Hand-built
-
-1. `benchmarks/<id>/`: `tasks.jsonl` (`task_id, benchmark_id, source_revision, payload, reference`) and
-   `source.json` (dataset URL, pinned revision, license, file sha256, selection rule, `tasks_sha256`, `task_count`).
-   Keep the script that built them in `scripts/data/`; it must read only pinned, hash-checked files.
-2. A new grading rule is a new kind (`src/dynbench/benchmarks/kinds/`, see "Case 2"): it must have `controls`
-   that reject bad answers and, where an oracle exists, accept a good one; add tests with a fake model / Docker.
-   Port the upstream scorer when there is one (pin its commit and license) instead of writing a new
-   rule; keep the upstream score next to `passed` if it gives partial credit. Registering a kind is the one
-   allowed edit to shared files: one line in `kinds/__init__.py` and its entry in `configs/capabilities.json`.
-   Name both in the commit message.
-3. If the dataset declares no license, commit only ids and sha256 hashes in `tasks.jsonl`; the kind reads
-   the text from the pinned, hash-checked upstream file at run time.
-4. Docker-task kinds pin every base image by digest and build offline-reproducibly; both a no-op and an
-   oracle control per task.
-5. `configs/benchmarks/entries/<id>.json`:
+1. **编写按需拉取配方与构建脚本**：在 `scripts/data/` 提供只读取不可变 `revision` 与 SHA-256 锁定文件的构建脚本，或在条目中声明 `data_recipe`（`provider: "hf-dataset" | "asset" | "script"`）与 `license_policy`（`permissive` | `copyleft` | `pointer_only` | `gated`）。
+   - 对于非商用或未声明许可的数据集（`pointer_only`），仓库内的 `tasks.jsonl` 仅保存任务 ID、上游定位与 SHA-256 哈希，严禁入库原始题面与长文本答案，运行时按需水合。
+2. **创建单基准配置文件 `configs/benchmarks/entries/<id>.json`（`dynbench-benchmark/v1`）**：
 
 ```json
-{"schema": "dynbench-benchmark/v1",
- "catalog": {"benchmark_id": "<id>", "task_kind": "<kind>", "provenance": "upstream",
-             "tasks": "benchmarks/<id>/tasks.jsonl", "source": "benchmarks/<id>/source.json",
-             "default_limit": 10, "tags": ["upstream", "<area>"]},
- "upstream": {"family": "<project>", "location": "hf://datasets/o/n", "observer": "hf-dataset",
-              "adapter": "pinned-slice", "license": "<SPDX or text>"}}
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "<id>",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "tasks": "benchmarks/<id>/tasks.jsonl",
+    "source": "benchmarks/<id>/source.json",
+    "data_recipe": {
+      "provider": "hf-dataset",
+      "uri": "hf://datasets/owner/name",
+      "revision": "<pinned-commit-sha>",
+      "license_policy": "permissive"
+    },
+    "composition": {
+      "inputs": {},
+      "interaction": {"type": "single"},
+      "answer": {},
+      "grader": {}
+    },
+    "default_limit": 10,
+    "tags": ["upstream", "<area>"]
+  },
+  "upstream": {
+    "family": "<project>",
+    "location": "hf://datasets/owner/name",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "<SPDX>"
+  }
+}
 ```
 
-`observer` is `hf-dataset`, `git-remote` (`git+https://...`), `https-file` or `directory`.
+- `observer` 支持 `hf-dataset`、`git-remote`、`https-file` 与 `directory`。
+- 若基准使用 Harbor 容器镜像且上游只写了可变 tag，须先通过 `dynbench.benchmarks.kinds.harbor.pin_slice` 解析并锁定不可变 OCI digest。
 
-## 2C. Re-pin
+### 路径 C：新增共享题型插件
 
-Rebuild the slice with its script against the new upstream revision, update `source.json`, rerun step 3,
-and state in the commit what changed upstream (rows added, answers corrected).
+仅当 `composed` 现有部件无法表达新的执行环境或判分语义时，才新增题型插件：
 
-## 2D. Composed (no new code)
+1. 在 `src/dynbench/benchmarks/kinds/` 下新增 `TaskKind` 子类，必须同时实现答案隔离校验、完整 `controls`（正/负/含糊作答对照）与官方评分器对齐（优先锁定并移植上游评分器）。
+2. 在 `src/dynbench/benchmarks/kinds/__init__.py` 注册新题型，并运行 `dynbench schema export` 同步更新 `configs/capabilities.json`（这是新增题型时唯一允许修改的共享文件）。
+3. 编写基于模拟模型与模拟 Docker 的离线单元测试，确保 `python -m pytest -q` 全绿。
 
-For a benchmark whose parts exist as composable parts (`docs/arch/composable_tasks.md`): write a build script that
-turns the pinned upstream into `benchmarks/<id>/tasks.jsonl` (payload fields shown to the model, reference for the
-grader; or ids plus sha256 pins and `answer.from` for hash-only sets), and an entry with `task_kind: "composed"` and a
-`composition` block: assets (each with sha256), inputs template, interaction, answer extractor, grader. Judge and
-rubric-judge graders need a pinned template asset and `roles.judge` in the entry. `bench certify` runs the grader's
-own controls (gold passes; wrong, hedged and empty answers fail; judge calibration with `--judge`). Example:
-`configs/benchmarks/entries/arc-agi-2-upstream.json` + `scripts/data/build_arc_agi_2.py`. If a part is missing,
-stop and report which one; do not write a new kind for it.
+### 路径 D：上游版本重锁
 
-## 3. Certify (the gate)
+当上游数据集或评测脚本更新后，使用原构建脚本针对新 `revision` 重新生成或校验切片，更新 `benchmarks/<id>/source.json` 与 `data_recipe.revision`，重新执行下节的认证门禁，并在提交说明中写明上游变更内容（新增题目、修正答案等）。
+
+## 3. 认证门禁（`dynbench bench certify`）
+
+在基准文件全部定稿后，执行认证命令并保存认证记录（之后若再改动基准文件会导致指纹过期，需要重跑）：
 
 ```bash
-dynbench bench certify <id>                                                     # offline checks, free
-dynbench bench certify <id> --config models.toml --models <cheap model> --limit 2 [--judge <model>] \
-    --output configs/benchmarks/certified/<id>.json                             # the certify record
+# 1. 免费离线全检（目录契约、哈希锁定、答案隔离、无模型对照）
+dynbench bench certify <id>
+
+# 2. 带小样本真实冒烟的完整认证并落盘记录
+dynbench bench certify <id> \
+  --config .local/models.toml \
+  --models <fast_model> \
+  [--judge <judge_model>] \
+  --limit 2 \
+  --output configs/benchmarks/certified/<id>.json
 ```
 
-The record is the paid certify's JSON. It holds a fingerprint (sha256 of the entry, tasks and source files),
-the models and judge used, and the date; no keys. Make it last, after the benchmark's files are final: any
-later edit to them makes it stale and the merge gate rejects it.
+认证记录仅包含文件指纹（entry / tasks / source 的 SHA-256）、冒烟模型名、检查结果与日期，绝不写入任何密钥或原始回答。
 
-Required: `status` is `pass`, or `pass-with-skips` where every skip is explained:
+放行要求：状态必须为 `pass`，或所有 `skipped` 项均符合以下允许范围：
 
-| skip | acceptable when |
+| 检查项跳过情况 | 是否允许 |
 | --- | --- |
-| `controls` (judge kind) | never for a final certify: pass `--judge` |
-| `controls` (desktop) | the host has no desktop backend; say so, a maintainer certifies on one that does |
-| `upstream` | provenance is `authored-fixture` or `ported` |
-| `smoke` | never for a final certify: run it with a cheap model (2 tasks) |
+| 裁判型基准跳过 `controls` | 不允许：最终认证必须显式传入 `--judge` |
+| 桌面型基准跳过 `controls` | 仅当当前宿主机缺少对应桌面虚拟化后端时允许，须在 PR 说明中注明 |
+| 跳过 `upstream` 检查 | 仅允许 `provenance` 为 `authored-fixture` 或 `ported` 的条目 |
+| 跳过 `smoke` 检查 | 不允许：最终认证必须完成小样本真实冒烟（默认 2 题；长推理数学题建议显式调大 `--max-output-tokens` 避免截断） |
 
-Terminal / SWE controls run an oracle per task (minutes each): `--controls-limit N` samples N tasks;
-report the number.
-Hard math / long-reasoning benchmarks need `--max-output-tokens 16384`: the 4096 default truncated an
-Omni-MATH row and smoke failed (smoke fails on truncated or unscored rows, not on wrong answers). Never commit
-a record whose status is `fail`.
+对于耗时的终端 / SWE / Harbor 基准，可使用 `--controls-limit N` 对对照题量做抽样并在报告中写明抽样数。
 
-Intake controls only check that each gold matches itself. A staged `math` / `math-expr` slice can keep golds
-no answer could match (prose, "x or y", equations, `\text{...}`, `$` / `\boxed` wrappers): read a sample
-and rebuild with a script if needed.
+## 4. 本地回归与 PR 合并门禁
 
-## 4. Hand back
+提交前只纳入当前基准专属文件（`benchmarks/<id>/`、`configs/benchmarks/entries/<id>.json`、`configs/benchmarks/certified/<id>.json`、对应构建脚本，以及路径 C 的题型代码与单测），禁止修改 `configs/benchmarks/catalog.json`、`configs/sources.json` 或其他基准文件。
 
-Commit only your benchmark's files: `benchmarks/<id>/`, `configs/benchmarks/entries/<id>.json`, its certify
-record `configs/benchmarks/certified/<id>.json`, its build script, and kind code + tests if you added a kind.
-Then run the repository checks, including the merge gate CI runs on the pull request:
+运行全套本地校验与合并门禁：
 
 ```bash
-python -m pytest -q && python scripts/ci/check_contracts.py
-python scripts/ci/certify_changed.py --base origin/dev       # the branch you will merge into
+python -m pytest -q
+python scripts/ci/check_contracts.py
+python scripts/ci/certify_changed.py --base origin/dev
 ```
 
-Report, in this order: the certify JSON, task count and selection rule, license class (non-commercial or
-undeclared means a release may ship ids and hashes only), what you could not check and why, and the paid
-requests you made. A maintainer merges the branch.
+CI 会在每个 Pull Request 上无密钥重跑 `scripts/ci/certify_changed.py`：对所有新增或修改的基准核验离线契约、认证记录完整性及文件指纹一致性。PR 说明应清晰列出：认证记录状态、题量与筛选规则、许可策略、未覆盖的宿主机检查项及冒烟调用次数。
 
-### The merge gate
+## 5. 多 Agent 并行接入与队列分发
 
-The `benchmarks` CI job runs `scripts/ci/certify_changed.py` on every pull request, with no keys and no
-model requests. For each benchmark whose entry, task folder or record the branch changes, it reruns the offline
-certify checks and requires a current record: same benchmark, smoke `pass`, controls `pass` (skipped only for
-desktop kinds), fingerprint equal to the files on the branch. Terminal, SWE and code-grader controls are not
-rerun in CI (no task images there); the record covers them. A change to a kind's code reruns the offline checks
-of every benchmark of that kind but asks for no new records. Benchmarks added before the gate have no record;
-the first pull request that changes one must add it. Open the pull request with the template's checklist.
-
-## 5. Status after hand-back
-
-The site's **onboarding status** page (接入状态) (`/benchmarks/`) shows every benchmark we follow. It is built on each site
-build from files in the repository, so it updates when a branch merges into `main`:
-
-| what | from | values |
-| --- | --- | --- |
-| lifecycle stage | onboarded: `configs/benchmarks/entries/`; the rest: `configs/benchmarks/tracker.json` | found (not studied) · paper (data not released) · released (not onboarded) · onboarding (onboarding or adapting) · onboarded · rejected |
-| verification level (onboarded only, cumulative) | certify record, coverage summary, review file | L1 tested: current certify record · L2 compared: real multi-task model run on the current tasks · L3 agent check · L4 human check |
-| test coverage | `results/coverage/summary.json` | none · partial · full: share of tasks with scored real-model rows on the current tasks file |
-| certify record | `configs/benchmarks/certified/<id>.json` | certified · stale · incomplete · failed · none, same rules as the merge gate |
-
-What a worker or maintainer changes to move a benchmark along:
-
-- **Found something new, or a benchmark changed stage** (paper released its data, adaptation of a partial
-  benchmark started): edit its item in `tracker.json` (maintainer, or a worker working alone; parallel workers
-  report it instead, see "Running several workers"). When it is onboarded, delete the tracker item unless part
-  of it is still being adapted; then keep the item at `onboarding` with `catalog` naming the entry.
-- **L2 and coverage**: after a real run (`bench run --journal ...`), regenerate the summary with
-  `python scripts/data/build_coverage.py` and commit `results/coverage/summary.json`. Only counts are written.
-  Runs on an older tasks file stop counting after a re-pin.
-- **L3 / L4**: a reviewer checks a sample of tasks, gold answers and the grading, then appends to
-  `configs/benchmarks/reviews/<id>.json`:
-
-  ```json
-  {"reviews": [{"by": "agent", "at": "2026-11-19", "verdict": "ok", "sampled": 20,
-                "fingerprint": {"entry": "...", "tasks": "...", "source": "..."}, "notes": "..."}]}
-  ```
-
-  `fingerprint` is the one in the current certify record. `by: human` is a maintainer's review and gives L4; an
-  agent never writes `by: human`. A review stops counting when the files change.
-
-The per-record detail (reasons, smoke rows) is also on the docs page **认证记录明细** (`arch/status`).
-
-## Running several workers
-
-Each benchmark touches only its own folder and entry file, so branches merge without conflicts. Give each
-worker one benchmark, a budget (agent calls, smoke requests), and the `add-benchmark` skill
-(`.claude/skills/add-benchmark/SKILL.md`: inputs, rules, steps, and a hand-back report listing paid requests and
-every point where the worker needed help). Shared files a worker must not
-edit: `configs/benchmarks/catalog.json`, `configs/sources.json`, `configs/inventory.json`,
-`configs/benchmarks/tracker.json`, `configs/i18n/en.json`, other entries. A worker reports the tracker and
-inventory changes in its hand-back; the maintainer applies them when merging (the site build fails while an
-onboarded entry is missing from `configs/inventory.json`, so a merge is not done until that line is in).
-If a change to shared code is needed (a new transform, a kind fix), the worker stops and reports it instead.
-Registering a new kind (step 2B.2) is the exception.
-
-Give each worker a final step: run the paid certify (judge controls and a 2-task smoke) before handing back.
-In the pilot, only one of three hand-backs recorded a paid certify; the others need a maintainer rerun.
-
-## Dispatching: the onboarding queue
-
-`configs/benchmarks/tracker.json` (v2) lists every benchmark we follow but have not fully onboarded, with what a
-worker needs: `location`, `access` (public / gated / private / unknown), `kind` (a registered kind it can reuse, or
-`new:<id>` from `new_kinds`), `tasks`, `license`, `priority` (1–3), `year` and `reported_by`.
-`dynbench bench queue` turns it into work (the status page's 按可分发 / "By dispatch" view uses the same rules,
-`dynbench.benchmarks.dispatch.dispatch_of`):
-
-| state | meaning | who picks it up |
-| --- | --- | --- |
-| `ready` | data reachable and a registered kind grades it | one worker per benchmark with the `add-benchmark` skill; `bench queue --only ready` prints the skill's inputs (location, final id, path, judge, starting budget) |
-| `needs:<kind>` | a shared kind must be built first | one worker per kind on `kind/<id>` (shared code: kind module, `kinds/__init__.py`, `configs/capabilities.json`, tests, controls); a maintainer merges it, then the benchmarks it `unlocks` become `ready` |
-| `research` | availability or format not studied | a cheap check, no paid requests: confirm data location, license and size, then update the tracker item |
-| `unavailable` | data not public (paper only, private set) | nobody; tracked so reports can be read |
-| `rejected` | saturated, duplicate or unusable | nobody |
-
-Before handing out a `ready` brief, run its `prechecks` (free). In round 1 (2026-11-20) a registered kind with the
-right name was not enough: most workers stopped on an unrecognized license, a file over intake's size cap, or an
-upstream answer format / checker the kind does not have. A failed precheck moves the item back to `needs:<kind>`
-or `research` in the tracker (maintainer edit), not to a worker.
-
-Order of work: `ready` by priority, in parallel (one branch each, they never conflict); in parallel with that, the
-shared kinds that unlock the most benchmarks (`bench queue --only kinds` is sorted that way); `research` items as
-filler. Gated data (`needs_credentials: true`) needs the maintainer's Hugging Face token in the worker's `.env`.
-
-A dispatcher (a person or an orchestrating agent) runs:
+`configs/benchmarks/tracker.json` 维护待接入与追踪中的基准元数据，`dynbench bench queue` 自动计算就绪任务与需优先建设的共享题型：
 
 ```bash
-dynbench bench queue --only ready --priority 1     # briefs for the first wave
-dynbench bench queue --only kinds                  # shared kinds, most-unlocking first
+dynbench bench queue --only ready --priority 1   # 列出可立即并行接入的就绪基准
+dynbench bench queue --only kinds                # 按解锁基准数量排序列出待建共享题型
 ```
 
-and gives each worker its brief plus a model config. The brief's budget is a starting point: judge kinds add judge
-calls for controls; terminal / SWE / desktop briefs budget two 30-step episodes for smoke.
-
-#### Harbor tag-only images
-
-When a Harbor task names `registry/repo:tag`, resolve and persist an OCI digest with
-`dynbench.benchmarks.kinds.harbor.pin_slice` while creating the slice references. The Harbor builder accepts only those
-pins, rewrites Dockerfile `FROM` entries in a temporary copy to digest form, and rejects any unpinned tag.
-
-### Automated waves: `scripts/dispatch/codex_wave.py`
-
-Workers can be dispatched in parallel headless sessions with isolated git worktrees; their model is configured per run via `--worker-model` or environment variables (`DYNBENCH_WAVE_MODEL`, `DYNBENCH_WAVE_PROVIDER_URL`, `DYNBENCH_WAVE_KEY_ENV`) without mutating global CLI configuration.
-
-```bash
-python scripts/dispatch/codex_wave.py prepare --wave wave-7 --select <ready ids> \
-    [--kind-worker <kind>] [--research all] [--custom-kind NAME=brief.json]
-python scripts/dispatch/codex_wave.py run --wave wave-7 --concurrency 4 --limit-hours 6 --max-continues 120
-python scripts/dispatch/codex_wave.py status --wave wave-7      # or watch it in `dynbench console` → 分发
-python scripts/dispatch/codex_wave.py harvest --wave wave-7     # plan; add --apply to change dev
-```
-
-| step | what it does |
-| --- | --- |
-| `prepare` | one worktree `.claude/worktrees/<wave>-<id>` and branch (`onboard/`, `kind/`, `research/`; `-<wave>` suffix if the name is taken) per worker; writes `brief.json`, `prompt.md` and `status.json` under `.local/dispatch/<wave>/<id>/` |
-| `run` | runs workers with a concurrency limit; keeps `status.json` current (contract in [console.md](console.md)); after a worker ends, runs offline `bench certify` and `scripts/ci/certify_changed.py` in its worktree |
-| `harvest` | for finished workers: commits research notes and merges `research/*`; merges `onboard/*` only with gate `ok` and a passing paid certify record; merges `kind/*` only after the full test suite passes in the worktree; applies the worker's tracker update (only `stage, location, upstream, access, kind, tasks, license, priority, note`, plus `note_en` into `configs/i18n/en.json`); writes `harvest.md` / `harvest.json` with what it did and every "help needed" point. It never pushes and never approves reviews |
-
-Every worker writes `.local/handback.json` (`dynbench-handback/v1`: status, reason, tracker update, inventory line,
-files, paid requests, help needed) before its final message, which starts with `STATUS: done|blocked|failed`. The
-dispatcher trusts neither alone: a `done` benchmark without a passing paid record and gate is recorded as `failed`.
-
-What wave runs taught about weaker/smaller worker models through Codex:
-
-- It often ends a turn with a progress note ("Checking X next.") or writes a tool call as text. Codex takes that as
-  the final answer. The dispatcher therefore continues any worker without a `STATUS:` line.
-- Resuming the Codex session (`codex exec resume`) does not work with this model: resumed sessions only narrate and
-  never call tools. Each continuation is a **fresh** session with the original prompt plus a recap (the earlier
-  sessions' last messages and commands and the worker's `.local/worker-notes.md`), told to trust the recap, write
-  the notes file first and keep it current. Without that, research workers re-verified the same facts for dozens of
-  sessions.
-- The gateway model has no Codex metadata: set `model_context_window` / `model_auto_compact_token_limit` (the
-  dispatcher does) or Codex stops with "ran out of room in the model's context window".
-- Expect 3–6 tool calls per session and tens of sessions per benchmark; a research item takes about an hour, an
-  onboarding several. Budget wall-clock, not requests: the requests are cheap, the latency (10–60 s) is not.
-- Valid early stops seen in wave 6, all correct: data gated without a token (chartography), shared-kind gap (Harbor
-  tag-only prebuilt images, swe-bench-pro → `kind/harbor-digest`). Fix the shared gap first, then re-dispatch.
+- **单基准并行隔离**：每个编码智能体领取一个 `ready` 基准及独立分支，调用内置 `add-benchmark` 技能（单一真相源位于 `skills/add-benchmark/SKILL.md`，已同步至 Claude Code / Codex / Antigravity / Cursor）。
+- **共享文件由维护者统一合入**：并行工作代理不直接编辑 `tracker.json`、`inventory.json` 或 `configs/i18n/en.json`，而是在交回报告中提供建议条目，由维护者在合入时统一更新并验证站点同步。
+- **验收晋升**：完成 `bench certify`（L1）后，随着覆盖率运行（`scripts/data/build_coverage.py`，L2）、独立评审代理抽查（L3）及维护者人工复核（L4，写入 `configs/benchmarks/reviews/<id>.json`），基准状态会在站点的交互式[接入矩阵](https://dynamicbench.vercel.app/benchmarks/)中自动更新。完整三阶段验收标准见 [三阶段验收 SOP](verification_sop.md)。

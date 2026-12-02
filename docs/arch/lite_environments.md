@@ -1,45 +1,48 @@
-# 精简执行环境与等价对齐门禁（Lite Environments）
+# 轻量环境档位与等价对齐门禁（Lite Environments）
 
-重型原生环境（完整 Windows 11 虚拟机、完整 Ubuntu QEMU/KVM 虚拟机、ARM 主机上模拟运行的 x86\_64 SWE-bench 镜像、逐题冷构建 Harbor 栈）是评测成本和墙钟耗时的主要瓶颈。
+完整操作系统虚拟机、跨架构模拟镜像以及逐题冷构建的多服务容器栈往往会显著增加本地评测的硬件门槛与执行耗时。DynBench 遵循的核心原则是：**优先提供轻量、可复用、原生的替代环境档位，但任何轻量档位在成为默认选项之前，必须先通过严格的「等价对齐门禁（Equivalence Alignment Gate）」，绝不以牺牲评分一致性换取运行速度。**
 
-DynBench 的原则是：**能精简、能共享、能原生化就尽量降本提速，但任何精简环境都必须先过「等价对齐门禁」才能作为默认配置，绝不用牺牲评测一致性换速度。**
+## 1. 环境档位矩阵（`dynbench env profiles`）
 
-## 1. 现有精简档位矩阵（`dynbench env profiles`）
+`src/dynbench/environments/profiles.py` 维护各目标平台的官方基线（`official`）与轻量替代档位（`lite`）：
 
-| 目标平台 | 官方基线 (`official`) | 精简/加速档 (`lite`) | 核心优化手段 | 预估收益（对比官方） | 验证状态 |
-| --- | --- | --- | --- | --- | --- |
-| **Windows 桌面（WAA）** | `win-official`（完整 Win11 Pro，12 GB RAM / 80 GB 盘 / ~65 s 开机） | `win-lite`（tiny11 23H2 + `WinDesktopRecipe` 隐藏 guest server、关闭 QuickEdit、无 UWP 冗余） | 剔除 Defender/遥测/预装应用，只读基础层 + 临时 overlay | 启动 **~3.5×**（18.4 s）、内存 **-50%**、磁盘 **-40%** | KVM 实机已验证开机与 3 题 WAA 对照 |
-| **Linux 桌面（OSWorld）** | `linux-kvm`（OSWorld Ubuntu 22.04 QEMU/KVM，4 GB RAM / 50 GB 盘 / ~45 s 开机） | `linux-container`（原生架构容器：Xvfb + 必需桌面应用 + `:5000` guest server） | 去掉整台 VM 与 KVM 依赖，全平台原生运行，支持并发 | 启动 **~12.9×**（3.5 s）、内存 **-62.5%**、磁盘 **-88%** | ARM64 实测 OSWorld 20/20 对照通过 |
-| **macOS 桌面** | `macos-qemu`（Docker-OSX x86\_64 QEMU，8 GB RAM / 128 GB 盘 / ~75 s 开机） | `macos-tart`（Apple Silicon `Virtualization.framework` / `tart`） | 硬件原生虚拟化，去掉 x86 模拟开销 | 启动 **~5×**（15 s）、磁盘 **-64.8%** | 代码路径已接，待 Apple Silicon 全套对照 |
-| **SWE-bench** | `swe-official`（官方 x86\_64 镜像，ARM 下经 binfmt 模拟） | `swe-native-aligned`（`swe_native.py` 按官方 `pip freeze` 钉死的原生架构重建 + 共享 conda 环境层） | 同 repo-version 共享环境层，去掉 amd64 模拟 | 启动 **~3.4×**、内存 **-50%**、磁盘 **-68.8%** | ARM64 实测 2 实例与官方完全对齐 |
-| **Harbor / 终端栈** | `harbor-cold`（每题本地从头 `docker build`） | `harbor-pinned-prebuilt`（`harbor.pin_slice` 匿名 OCI 解析 digest，直接拉取共享基础层预构建镜像） | 跳过重复编译，层间复用 + digest 不可变固定 | 启动 **~12×**、磁盘 **-62.5%** | 代码与单元测试通过，实测解析 SWE-bench Pro V2 镜像 |
+| 目标平台 | 官方基线（`official`） | 轻量替代档（`lite`） | 核心轻量化机制 |
+| --- | --- | --- | --- |
+| **Linux 桌面（OSWorld）** | `linux-kvm`（Ubuntu QEMU/KVM 完整虚拟机） | `linux-container`（原生架构容器：Xvfb + 必需桌面应用 + guest server） | 移除整机虚拟机与 KVM 依赖，支持多架构原生并发执行 |
+| **Windows 桌面（WAA）** | `win-official`（标准 Windows 11 完整虚拟机） | `win-lite`（精简基础镜像 + `WinDesktopRecipe` 隐藏后台服务与关闭 QuickEdit） | 剔除非评测必需的预装与后台遥测组件，只读基础层叠加临时 Overlay |
+| **macOS 桌面** | `macos-qemu`（x86_64 QEMU 虚拟机） | `macos-tart`（Apple Silicon 原生 `Virtualization.framework` / `tart`） | 使用宿主机硬件原生虚拟化，避免跨指令集软件模拟 |
+| **SWE-bench** | `swe-official`（上游 x86_64 实例镜像） | `swe-native-aligned`（按官方 `pip freeze` 锁定重建的原生架构共享环境层） | 同 repo-version 复用依赖层，消除 ARM 宿主机的跨架构仿真开销 |
+| **Harbor / 终端栈** | `harbor-cold`（每题本地从头执行 `docker build`） | `harbor-pinned-prebuilt`（通过 `harbor.pin_slice` 锁定 OCI digest 的预构建镜像） | 跳过重复编译，复用共享基础镜像层并保证 digest 不可变 |
 
-## 2. 等价对齐门禁（Equivalence Alignment Gate）
+## 2. 三重等价对齐门禁（Equivalence Alignment Gate）
 
-所有精简环境统一由 `src/dynbench/environments/profiles.py` 管理，校验记录写入 `<state>/images/env-profiles.json`：
+所有轻量档位的核验记录统一持久化在 `<state>/images/env-profiles.json`（或 SWE 对应的对齐记录文件）中，必须同时满足以下三项检查方可标记为 `aligned`：
 
-1. **软件与能力清单一致（`manifest_ok`）**：必需的运行时版本、系统/Python 依赖、桌面应用、guest server 接口与官方基线逐项比对，差异明示不隐藏。
-2. **双对照行为一致（`oracle_parity` + `noop_parity`）**：在官方环境与精简环境上分别跑正对照（oracle / gold patch）与负对照（no-op / empty patch），决定性测试结果必须完全一致。
-3. **运行期透明选择（`--env-profile auto|lite|official`）**：
-   - `auto`（默认）：仅当 `<state>/images/env-profiles.json`（或 `swe-native.json`）存在已通过的对齐记录时启用 `lite`（结果记 `lite-aligned`），否则自动退回 `official`（`official-fallback`）。
-   - `lite`：显式强制启用精简环境；若无对齐记录则标记 `lite-unverified`，避免混入正式 SOTA-Fail 面板。
-   - `official`：强制使用官方基线，用于复现对照或仲裁边界案例。
+1. **软件与能力清单校验（`manifest_ok`）**：逐项核对关键运行时版本、系统/语言依赖包、必需桌面应用以及 guest server 接口是否与官方基线一致；任何已知差异必须显式登记而非隐藏。
+2. **正对照等价校验（`oracle_parity`）**：在官方基线与轻量档位上使用同一批代表性任务的参考解（oracle / gold patch）运行评测，两者的通过结论必须完全一致。
+3. **负对照等价校验（`noop_parity`）**：在两种环境上执行空操作或错误补丁（no-op / empty patch），两者必须一致判定为失败，确保轻量化改造不会引入环境残留或误判通过。
 
-## 3. 使用命令
+## 3. 运行期档位选择与防混算约束
+
+通过 `--env-profile auto | lite | official` 控制运行期环境选择，所选档位与对齐状态会自动写入结果行及六元组协议指纹（`ProtocolFingerprint`）：
+
+- **`auto`（默认）**：仅当本地存在已通过三重门禁的对齐记录时自动启用 `lite`（记录为 `lite-aligned`）；否则安全回退至官方基线（记录为 `official-fallback`）。
+- **`lite`**：显式强制使用轻量档位；若缺少对齐记录，结果行会明确标注 `lite-unverified`，并在 SOTA-Fail 冻结面板筛选中禁止与官方或已对齐结果混算。
+- **`official`**：强制使用官方基线环境，用于复现对照、边界争议仲裁或首次生成对齐基线。
 
 ```bash
-# 查看所有环境的 official vs lite 档位、对齐状态与预估资源节省
+# 查看当前宿主机所有支持的环境档位、对齐状态与主机需求
 dynbench env profiles
-dynbench env profiles --target windows-desktop
+dynbench env profiles --target linux-desktop
 
-# 评测时指定环境档位（默认 auto）
-dynbench bench run --select waa-windows --env-profile auto --config models.toml --models <id>
-dynbench bench run --select osworld-linux --env-profile lite --config models.toml --models <id>
+# 评测时显式指定环境档位（默认 auto）
+dynbench bench run --select osworld-linux --env-profile auto \
+  --config .local/models.toml --models <model_id> --journal .local/run.jsonl
 ```
 
-## 4. 新增精简环境的接入流程
+## 4. 新增轻量环境档位的标准步骤
 
-1. 在 `src/dynbench/environments/profiles.py` 的 `BUILTIN_PROFILES` 中登记档位规格（基线、配方路径、估算资源与主机需求）。
-2. 提供可复现的精简构建配方（如 Windows 的 `WinDesktopRecipe`、Linux 的 `benchmarks/desktop-container/linux-osworld`、或瘦身 Dockerfile）。
-3. 在同一批代表性任务上对比官方基线跑完清单校验 + 正/负对照，通过 `profiles.record_alignment(...)` 写入对齐记录与实测启动/内存/磁盘指标。
-4. 对齐通过后，`--env-profile auto` 自动切换到精简环境，并保留结果行中的 `env_profile` 元数据供审计与面板冻结校验。
+1. 在 `src/dynbench/environments/profiles.py` 的 `BUILTIN_PROFILES` 中声明目标档位、基线名称、构建配方与宿主机前置需求；
+2. 提交可复现的构建配方（如 `LayerRecipe` 子类或锁定依赖版本的瘦身 Dockerfile）；
+3. 在同一批代表性任务上对照官方基线运行清单校验与正/负对照，通过 `profiles.record_alignment(...)` 写入实测对齐记录；
+4. 验证 `--env-profile auto` 能正确识别对齐状态并在结果行中保留完整的 `env_profile` 审计元数据。

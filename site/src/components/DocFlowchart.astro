@@ -22,98 +22,309 @@ const { variant, lang = 'zh' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const prefix = lang === 'en' ? 'en/' : '';
 const to = (slug: string) => `${base}/${prefix}${slug}`;
+
+const archColumns = [
+	{
+		id: 'data',
+		x: 18,
+		cx: 85,
+		step: '01',
+		color: '#3A5574',
+		srcZh: '上游数据配方',
+		srcEn: 'Upstream Recipes',
+		srcSubZh: 'HF · Git · 归档',
+		srcSubEn: 'HF · Git · Archive',
+		srcSlug: 'arch/on-demand-data/',
+		layerZh: '数据',
+		layerEn: 'Data',
+		layerSlug: 'arch/composable-tasks/',
+	},
+	{
+		id: 'model',
+		x: 168,
+		cx: 235,
+		step: '02',
+		color: '#A9444C',
+		srcZh: '本地模型配置',
+		srcEn: 'Model Config',
+		srcSubZh: '.env 凭据 · 多协议',
+		srcSubEn: '.env · Multi-Protocol',
+		srcSlug: 'start/overview/',
+		layerZh: '模型',
+		layerEn: 'Model',
+		layerSlug: 'arch/interfaces/',
+	},
+	{
+		id: 'harness',
+		x: 318,
+		cx: 385,
+		step: '03',
+		color: '#2F6F6D',
+		highlight: true,
+		srcZh: '外部 Harness 包',
+		srcEn: 'External Harness',
+		srcSubZh: 'codex · claude · 自定义',
+		srcSubEn: 'codex · claude · byo',
+		srcSlug: 'arch/harnesses/',
+		layerZh: 'Harness',
+		layerEn: 'Harness',
+		layerSlug: 'arch/harnesses/',
+	},
+	{
+		id: 'container',
+		x: 468,
+		cx: 535,
+		step: '04',
+		color: '#A66E1B',
+		srcZh: '只读容器底座',
+		srcEn: 'Container Base',
+		srcSubZh: '底座镜像 · 系统依赖',
+		srcSubEn: 'Digest Base · Tooling',
+		srcSlug: 'platform/network/',
+		layerZh: '容器底座',
+		layerEn: 'Base',
+		layerSlug: 'platform/network/',
+	},
+	{
+		id: 'environment',
+		x: 618,
+		cx: 685,
+		step: '05',
+		color: '#5A6578',
+		srcZh: '单题任务环境',
+		srcEn: 'Task Environment',
+		srcSubZh: '仓库 · 服务 · 叠加层',
+		srcSubEn: 'Repo · Sidecar · GUI',
+		srcSlug: 'platform/desktop/',
+		layerZh: '任务环境',
+		layerEn: 'Task Env',
+		layerSlug: 'platform/desktop/',
+	},
+	{
+		id: 'judge',
+		x: 768,
+		cx: 835,
+		step: '06',
+		color: '#2B7A4B',
+		srcZh: '判分与对照',
+		srcEn: 'Graders & Controls',
+		srcSubZh: '规则 · 脚本 · 裁判',
+		srcSubEn: 'Rule · Script · Judge',
+		srcSlug: 'arch/verification-sop/',
+		layerZh: '评分器',
+		layerEn: 'Grader',
+		layerSlug: 'arch/onboarding-sop/',
+	},
+];
+
+const archModes = [
+	{
+		id: 'qa',
+		zh: '问答推理',
+		en: 'QA & Reasoning',
+		noteZh: '跳过 04 容器底座与 05 任务环境，零容器开销直达评分器',
+		noteEn: 'Bypasses Layer 04 Base & Layer 05 Task Env for direct grading',
+	},
+	{
+		id: 'sandbox',
+		zh: '代码沙箱',
+		en: 'Code Sandbox',
+		noteZh: '激活 04 只读容器底座，跳过 05 状态环境，执行确定性代码或算子校验',
+		noteEn: 'Activates Layer 04 read-only base and bypasses Layer 05 stateful env',
+	},
+	{
+		id: 'agent',
+		zh: 'Agent 注入',
+		en: 'Agent Harness',
+		noteZh: '全六层联动并高亮 03 外部 Harness 热插拔注入（codex · claude-code · 自定义）',
+		noteEn: 'Full 6-layer run highlighting Layer 03 external harness injection',
+	},
+	{
+		id: 'env',
+		zh: '环境与桌面',
+		en: 'Env & Desktop',
+		noteZh: '全六层串联，按题注入隔离内网 Sidecar 或桌面临时叠加层并验收终态',
+		noteEn: 'Full 6-layer composition with per-task sidecar or ephemeral desktop overlay',
+	},
+];
+
+const aid = `df-arch-${lang}`;
 ---
 
-<figure class="db-doc-flow" data-variant={variant}>
+<figure
+	class="db-doc-flow"
+	data-variant={variant}
+	data-flow-mode={variant === 'architecture' ? 'env' : undefined}
+>
 	{variant === 'architecture' && (
-		<svg viewBox="0 0 920 340" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? 'DynBench 评测框架与六层注入架构流程图' : 'DynBench Evaluation Framework & Six-Layer Injection Architecture'}>
-			<defs>
-				<marker id="df-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
-				</marker>
-				<marker id="df-arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
-				</marker>
-			</defs>
+		<>
+			<div class="df-mode-bar" role="group" aria-label={lang === 'zh' ? '切换六层组合路径' : 'Switch six-layer composition flow'}>
+				<div class="df-mode-pills">
+					{archModes.map((m) => (
+						<button
+							type="button"
+							class={`df-mode-btn${m.id === 'env' ? ' is-active' : ''}`}
+							data-mode={m.id}
+							data-note={lang === 'zh' ? m.noteZh : m.noteEn}
+							aria-pressed={m.id === 'env' ? 'true' : 'false'}
+						>
+							{lang === 'zh' ? m.zh : m.en}
+						</button>
+					))}
+				</div>
+				<span class="df-mode-note" data-mode-note>
+					{lang === 'zh' ? archModes[3].noteZh : archModes[3].noteEn}
+				</span>
+			</div>
 
-			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '注入信息来源 · 点击任意节点直达对应规范' : 'INJECTION SOURCES · CLICK ANY NODE TO OPEN SPEC'}</text>
+			<svg viewBox="0 0 920 358" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? 'DynBench 评测框架与六层注入架构流程图' : 'DynBench Evaluation Framework & Six-Layer Injection Architecture'}>
+				<defs>
+					<marker id={`${aid}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+						<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
+					</marker>
+					<marker id={`${aid}-arrow-accent`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+						<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
+					</marker>
 
-			<a href={to('arch/on-demand-data/')} class="df-node df-source">
-				<rect x="12" y="34" width="164" height="58" rx="10" />
-				<text x="94" y="57" class="df-node-title">{lang === 'zh' ? '上游数据与配方' : 'Upstream & Recipes'}</text>
-				<text x="94" y="75" class="df-node-sub">HF · Git · Archive · Kaggle</text>
-			</a>
+					<path id={`${aid}-spine-full`} d="M 85 192 L 835 192" />
+					<path id={`${aid}-spine-sandbox`} d="M 85 192 L 602 192 C 632 192, 650 143, 685 143 C 720 143, 738 192, 768 192 L 835 192" />
+					<path id={`${aid}-spine-qa`} d="M 85 192 L 452 192 C 500 192, 548 143, 610 143 C 672 143, 720 192, 768 192 L 835 192" />
+					{archColumns.map((col) => (
+						<path id={`${aid}-drop-${col.id}`} d={`M ${col.cx} 86 L ${col.cx} 156`} />
+					))}
+				</defs>
 
-			<a href={to('start/overview/')} class="df-node df-source">
-				<rect x="192" y="34" width="164" height="58" rx="10" />
-				<text x="274" y="57" class="df-node-title">{lang === 'zh' ? '本地模型配置' : 'Local Model TOML'}</text>
-				<text x="274" y="75" class="df-node-sub">.env Key · Multi-Protocol</text>
-			</a>
+				<text x="18" y="20" class="df-sec-label">{lang === 'zh' ? '六列注入信息来源与共享总线 · 点击任意节点直达对应规范' : 'SIX-COLUMN INJECTION SOURCES & SHARED BUS · CLICK ANY NODE TO OPEN SPEC'}</text>
 
-			<a href={to('arch/harnesses/')} class="df-node df-source df-highlight">
-				<rect x="372" y="34" width="172" height="58" rx="10" />
-				<text x="458" y="57" class="df-node-title">{lang === 'zh' ? '外部 Harness 包' : 'External Harness'}</text>
-				<text x="458" y="75" class="df-node-sub">claude-code · codex · byo</text>
-			</a>
+				{/* Top 6 aligned injection source boxes */}
+				{archColumns.map((col) => (
+					<a href={to(col.srcSlug)} class={`df-node df-source${col.highlight ? ' df-highlight' : ''}`} data-layer={col.id}>
+						<rect x={col.x} y="32" width="134" height="54" rx="10" />
+						<text x={col.cx} y="54" class="df-node-title">{lang === 'zh' ? col.srcZh : col.srcEn}</text>
+						<text x={col.cx} y="72" class="df-node-sub">{lang === 'zh' ? col.srcSubZh : col.srcSubEn}</text>
+					</a>
+				))}
 
-			<a href={to('platform/network/')} class="df-node df-source">
-				<rect x="560" y="34" width="164" height="58" rx="10" />
-				<text x="642" y="57" class="df-node-title">{lang === 'zh' ? '底座镜像 + 单题状态' : 'Base Image + Task State'}</text>
-				<text x="642" y="75" class="df-node-sub">Base · ffmpeg · env · Overlay</text>
-			</a>
+				{/* Shared intake bus bar + exact 1-to-1 vertical drop conduits into each of the 6 layers */}
+				<line x1="85" y1="104" x2="835" y2="104" class="df-bus-bar" />
+				{archColumns.map((col) => (
+					<g class="df-conduit" data-layer={col.id}>
+						<line x1={col.cx} y1="86" x2={col.cx} y2="104" class={`df-flow-line${col.highlight ? ' df-accent' : ''}`} />
+						<circle cx={col.cx} cy="104" r="3" class={`df-bus-node${col.highlight ? ' df-accent' : ''}`} />
+						<line
+							x1={col.cx}
+							y1="104"
+							x2={col.cx}
+							y2="155"
+							class={`df-flow-line${col.highlight ? ' df-accent' : ''}`}
+							marker-end={col.highlight ? `url(#${aid}-arrow-accent)` : `url(#${aid}-arrow)`}
+						/>
+					</g>
+				))}
 
-			<a href={to('arch/verification-sop/')} class="df-node df-source">
-				<rect x="740" y="34" width="168" height="58" rx="10" />
-				<text x="824" y="57" class="df-node-title">{lang === 'zh' ? '判分规则与对照' : 'Graders & Controls'}</text>
-				<text x="824" y="75" class="df-node-sub">Rule · Script · Judge</text>
-			</a>
+				{/* Six-layer composition rail band */}
+				<rect x="10" y="132" width="900" height="104" rx="14" class="df-rail-band" />
 
-			<line x1="94" y1="92" x2="94" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
-			<line x1="274" y1="92" x2="274" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
-			<line x1="458" y1="92" x2="458" y2="146" class="df-flow-line df-accent" marker-end="url(#df-arrow-accent)" />
-			<line x1="642" y1="92" x2="642" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
-			<line x1="824" y1="92" x2="824" y2="146" class="df-flow-line" marker-end="url(#df-arrow)" />
+				{/* Segmented horizontal spine between layers */}
+				<line x1="152" y1="192" x2="168" y2="192" class="df-rail-spine" data-seg="0-1" />
+				<line x1="302" y1="192" x2="318" y2="192" class="df-rail-spine" data-seg="1-2" />
+				<line x1="452" y1="192" x2="468" y2="192" class="df-rail-spine" data-seg="2-3" />
+				<line x1="602" y1="192" x2="618" y2="192" class="df-rail-spine" data-seg="3-4" />
+				<line x1="752" y1="192" x2="768" y2="192" class="df-rail-spine" data-seg="4-5" />
 
-			<rect x="10" y="136" width="900" height="96" rx="14" class="df-rail-band" />
-			<line x1="128" y1="184" x2="778" y2="184" class="df-rail-spine" />
+				{/* Mode-aware upward bypass arches over skipped layers */}
+				<path
+					d="M 452 192 C 500 192, 548 143, 610 143 C 672 143, 720 192, 768 192"
+					fill="none"
+					class="df-arch-bypass df-bypass-qa"
+				/>
+				<path
+					d="M 602 192 C 632 192, 650 143, 685 143 C 720 143, 738 192, 768 192"
+					fill="none"
+					class="df-arch-bypass df-bypass-sandbox"
+				/>
 
-			{[
-				{ x: 24, step: '01', zh: '数据', en: 'Data', color: '#3A5574', slug: 'arch/composable-tasks/' },
-				{ x: 170, step: '02', zh: '模型', en: 'Model', color: '#A9444C', slug: 'arch/interfaces/' },
-				{ x: 320, step: '03', zh: 'Harness', en: 'Harness', color: '#2F6F6D', slug: 'arch/harnesses/' },
-				{ x: 468, step: '04', zh: '容器底座', en: 'Base', color: '#A66E1B', slug: 'platform/network/' },
-				{ x: 604, step: '05', zh: '任务环境', en: 'Task Env', color: '#5A6578', slug: 'platform/desktop/' },
-				{ x: 740, step: '06', zh: '评分器', en: 'Grader', color: '#2B7A4B', slug: 'arch/onboarding-sop/' },
-			].map((slot) => (
-				<a href={to(slot.slug)} class="df-layer-node">
-					<rect x={slot.x} y="152" width="118" height="64" rx="11" fill={slot.color} />
-					<text x={slot.x + 12} y="172" class="df-layer-step">{slot.step}</text>
-					<text x={slot.x + 59} y="196" class="df-layer-name">{lang === 'zh' ? slot.zh : slot.en}</text>
+				{/* 6 aligned layer boxes (01–06) */}
+				{archColumns.map((col) => (
+					<a href={to(col.layerSlug)} class="df-layer-node" data-layer={col.id}>
+						<rect x={col.x} y="160" width="134" height="64" rx="11" fill={col.color} />
+						<text x={col.x + 12} y="180" class="df-layer-step">{col.step}</text>
+						<text x={col.cx} y="204" class="df-layer-name">{lang === 'zh' ? col.layerZh : col.layerEn}</text>
+					</a>
+				))}
+
+				{/* Declarative SVG <animateMotion> payload beads (0 KB JS) */}
+				<g class="df-motion-beads" aria-hidden="true">
+					{archColumns.map((col, idx) => (
+						<g class="df-drop-bead" data-layer={col.id}>
+							<circle r="3" fill={col.highlight ? 'var(--sl-color-accent)' : 'var(--db-flow-edge)'} />
+							<animateMotion dur="2.6s" begin={`${(idx * 0.35).toFixed(2)}s`} repeatCount="indefinite">
+								<mpath href={`#${aid}-drop-${col.id}`} />
+							</animateMotion>
+						</g>
+					))}
+
+					<g class="df-spine-beads df-beads-full">
+						{(['0s', '1.7s'] as const).map((begin) => (
+							<g>
+								<circle r="6.5" fill="var(--sl-color-accent)" fill-opacity="0.24" />
+								<circle r="3.2" fill="var(--sl-color-accent)" stroke="#FFFFFF" stroke-width="1.4" />
+								<animateMotion dur="3.4s" begin={begin} repeatCount="indefinite">
+									<mpath href={`#${aid}-spine-full`} />
+								</animateMotion>
+							</g>
+						))}
+					</g>
+
+					<g class="df-spine-beads df-beads-sandbox">
+						{(['0s', '1.7s'] as const).map((begin) => (
+							<g>
+								<circle r="6.5" fill="var(--sl-color-accent)" fill-opacity="0.24" />
+								<circle r="3.2" fill="var(--sl-color-accent)" stroke="#FFFFFF" stroke-width="1.4" />
+								<animateMotion dur="3.4s" begin={begin} repeatCount="indefinite">
+									<mpath href={`#${aid}-spine-sandbox`} />
+								</animateMotion>
+							</g>
+						))}
+					</g>
+
+					<g class="df-spine-beads df-beads-qa">
+						{(['0s', '1.7s'] as const).map((begin) => (
+							<g>
+								<circle r="6.5" fill="var(--sl-color-accent)" fill-opacity="0.24" />
+								<circle r="3.2" fill="var(--sl-color-accent)" stroke="#FFFFFF" stroke-width="1.4" />
+								<animateMotion dur="3.4s" begin={begin} repeatCount="indefinite">
+									<mpath href={`#${aid}-spine-qa`} />
+								</animateMotion>
+							</g>
+						))}
+					</g>
+				</g>
+
+				{/* 3 balanced output drops */}
+				<line x1="159" y1="236" x2="159" y2="282" class="df-flow-line" marker-end={`url(#${aid}-arrow)`} />
+				<line x1="460" y1="236" x2="460" y2="282" class="df-flow-line df-accent" marker-end={`url(#${aid}-arrow-accent)`} />
+				<line x1="761" y1="236" x2="761" y2="282" class="df-flow-line" marker-end={`url(#${aid}-arrow)`} />
+
+				<a href={to('arch/site-data-contract/')} class="df-node df-out">
+					<rect x="18" y="286" width="282" height="54" rx="10" />
+					<text x="159" y="308" class="df-node-title">{lang === 'zh' ? '统一结果行 · 公私边界隔离' : 'Unified Rows · Privacy Boundary'}</text>
+					<text x="159" y="327" class="df-node-sub">{lang === 'zh' ? 'run.jsonl · 仅哈希 · 无泄漏门禁' : 'run.jsonl · Hash-only · Leak-Checked'}</text>
 				</a>
-			))}
 
-			<line x1="250" y1="232" x2="250" y2="268" class="df-flow-line" marker-end="url(#df-arrow)" />
-			<line x1="510" y1="232" x2="510" y2="268" class="df-flow-line df-accent" marker-end="url(#df-arrow-accent)" />
-			<line x1="765" y1="232" x2="765" y2="268" class="df-flow-line" marker-end="url(#df-arrow)" />
+				<a href={to('arch/sota-fail-sop/')} class="df-node df-out df-highlight">
+					<rect x="319" y="286" width="282" height="54" rx="10" />
+					<text x="460" y="308" class="df-node-title">{lang === 'zh' ? 'SOTA-Fail 与 Evolving 追踪' : 'SOTA-Fail & Evolving Tracking'}</text>
+					<text x="460" y="327" class="df-node-sub">{lang === 'zh' ? '冻结面板复测 · 定期榜单快照 →' : 'Frozen Panel · Periodic Snapshots →'}</text>
+				</a>
 
-			<a href={to('arch/site-data-contract/')} class="df-node df-out">
-				<rect x="96" y="272" width="268" height="54" rx="10" />
-				<text x="230" y="294" class="df-node-title">{lang === 'zh' ? '统一结果行 · 公私边界隔离' : 'Unified Rows · Privacy Boundary'}</text>
-				<text x="230" y="313" class="df-node-sub">run.jsonl · Hash-only · Leak-Checked</text>
-			</a>
-
-			<a href={to('arch/sota-fail-sop/')} class="df-node df-out df-highlight">
-				<rect x="384" y="272" width="248" height="54" rx="10" />
-				<text x="508" y="294" class="df-node-title">{lang === 'zh' ? 'SOTA-Fail 与 Evolving 追踪' : 'SOTA-Fail & Evolving Tracking'}</text>
-				<text x="508" y="313" class="df-node-sub">{lang === 'zh' ? '冻结面板复测 · 周刊 / 月刊快照 →' : 'Frozen Panel · Weekly / Monthly →'}</text>
-			</a>
-
-			<a href={to('benchmarks/')} class="df-node df-out">
-				<rect x="652" y="272" width="244" height="54" rx="10" />
-				<text x="774" y="294" class="df-node-title">{lang === 'zh' ? '动态 WebUI 接入矩阵' : 'Live WebUI Status Matrix'}</text>
-				<text x="774" y="313" class="df-node-sub">{lang === 'zh' ? '1,160 基准实时阶梯与配方 →' : '1,160 Benchmarks Live Rungs →'}</text>
-			</a>
-		</svg>
+				<a href={to('benchmarks/')} class="df-node df-out">
+					<rect x="620" y="286" width="282" height="54" rx="10" />
+					<text x="761" y="308" class="df-node-title">{lang === 'zh' ? '动态 WebUI 接入矩阵' : 'Live WebUI Status Matrix'}</text>
+					<text x="761" y="327" class="df-node-sub">{lang === 'zh' ? '全量基准实时阶梯与配方 →' : 'All Benchmarks Live Rungs →'}</text>
+				</a>
+			</svg>
+		</>
 	)}
 
 	{variant === 'lifecycle' && (
@@ -123,18 +334,18 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-l-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '全链路任务追踪与发刊流水线 · 点击任意阶段进入对应 SOP' : 'END-TO-END TASK TRACKING & RELEASE PIPELINE · CLICK STAGE FOR SOP'}</text>
 
 			{[
-				{ x: 16, y: 44, w: 122, step: 'STAGE 1', zh: '发现与入队', en: 'Discover', sub: 'intake / tracker', slug: 'arch/intake/' },
-				{ x: 164, y: 44, w: 128, step: 'STAGE 2', zh: '六层接入', en: 'Onboard', sub: 'add-benchmark', slug: 'arch/onboarding-sop/' },
-				{ x: 318, y: 44, w: 128, step: 'STAGE 3', zh: '对照与认证', en: 'Certify', sub: 'controls + smoke', slug: 'arch/verification-sop/' },
-				{ x: 472, y: 44, w: 128, step: 'STAGE 4', zh: '官方分数对齐', en: 'Align', sub: 'aligned rung', slug: 'arch/lifecycle-sop/' },
-				{ x: 626, y: 44, w: 128, step: 'STAGE 5', zh: '冻结面板筛选', en: 'Frozen Panel', sub: 'sota panel/screen', slug: 'arch/sota-fail-sop/' },
-				{ x: 780, y: 44, w: 124, step: 'STAGE 6', zh: '公开双榜单', en: 'Publish', sub: 'SOTA-Fail · Evolving', slug: 'tracks/', accent: true },
+				{ x: 16, y: 44, w: 122, stepZh: '阶段 1', stepEn: 'STAGE 1', zh: '发现与入队', en: 'Discover', subZh: '收录 / 追踪表', subEn: 'intake / tracker', slug: 'arch/onboarding-sop/' },
+				{ x: 164, y: 44, w: 128, stepZh: '阶段 2', stepEn: 'STAGE 2', zh: '六层接入', en: 'Onboard', subZh: '六层接入流程', subEn: 'add-benchmark', slug: 'arch/onboarding-sop/' },
+				{ x: 318, y: 44, w: 128, stepZh: '阶段 3', stepEn: 'STAGE 3', zh: '对照与认证', en: 'Certify', subZh: '正负对照 + 冒烟', subEn: 'controls + smoke', slug: 'arch/verification-sop/' },
+				{ x: 472, y: 44, w: 128, stepZh: '阶段 4', stepEn: 'STAGE 4', zh: '官方分数对齐', en: 'Align', subZh: '官方对齐阶梯', subEn: 'aligned rung', slug: 'arch/verification-sop/' },
+				{ x: 626, y: 44, w: 128, stepZh: '阶段 5', stepEn: 'STAGE 5', zh: '冻结面板筛选', en: 'Frozen Panel', subZh: '冻结面板筛选', subEn: 'sota panel/screen', slug: 'arch/sota-fail-sop/' },
+				{ x: 780, y: 44, w: 124, stepZh: '阶段 6', stepEn: 'STAGE 6', zh: '公开双榜单', en: 'Publish', subZh: 'SOTA-Fail · Evolving', subEn: 'SOTA-Fail · Evolving', slug: 'tracks/', accent: true },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -149,9 +360,9 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y={st.y} width={st.w} height="76" rx="11" />
-						<text x={st.x + st.w / 2} y={st.y + 22} class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y={st.y + 22} class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y={st.y + 44} class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y={st.y + 62} class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y={st.y + 62} class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
@@ -172,14 +383,14 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 		<svg viewBox="0 0 920 210" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '公开 GitHub 仓库与本地私密配置边界图' : 'Public GitHub vs Private Local Configuration Boundary'}>
 			<defs>
 				<marker id="df-arrow-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '公开权限与本地私密配置边界 · 站点动态读取公开 Feed' : 'PUBLIC VS PRIVATE CONFIGURATION BOUNDARY'}</text>
 
 			<rect x="16" y="38" width="268" height="154" rx="12" class="df-zone-private" />
 			<text x="34" y="64" class="df-zone-title">{lang === 'zh' ? '仅留本地（严禁入库 / .gitignore）' : 'LOCAL PRIVATE ONLY (.gitignore)'}</text>
-			<text x="34" y="92" class="df-zone-item">{lang === 'zh' ? '• .env（API Key / HF Token）' : '• .env (API keys & HF tokens)'}</text>
+			<text x="34" y="92" class="df-zone-item">{lang === 'zh' ? '• .env（API 密钥 / HF 令牌）' : '• .env (API keys & HF tokens)'}</text>
 			<text x="34" y="114" class="df-zone-item">{lang === 'zh' ? '• .local/models.toml（内部网关与主机）' : '• .local/models.toml (private hosts)'}</text>
 			<text x="34" y="136" class="df-zone-item">{lang === 'zh' ? '• .local/runs/*.jsonl（原始回答与日志）' : '• .local/runs/*.jsonl (raw answers)'}</text>
 			<text x="34" y="158" class="df-zone-item">{lang === 'zh' ? '• data/benchmarks/（按需拉取的题库缓存）' : '• data/benchmarks/ (lazy cache)'}</text>
@@ -189,18 +400,18 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 			<a href={to('arch/site-data-contract/')} class="df-node df-highlight">
 				<rect x="342" y="66" width="214" height="98" rx="12" />
 				<text x="449" y="94" class="df-node-title">{lang === 'zh' ? '白名单汇总与泄漏门禁' : 'Allowlist & Leak Gate'}</text>
-				<text x="449" y="116" class="df-node-sub">build_coverage.py · site_sync.py</text>
-				<text x="449" y="136" class="df-node-sub">{lang === 'zh' ? '--leak-check（HTML + JS 全扫）' : '--leak-check (HTML + JS scan)'}</text>
+				<text x="449" y="116" class="df-node-sub">{lang === 'zh' ? '覆盖汇总 · 站点同步脚本' : 'build_coverage.py · site_sync.py'}</text>
+				<text x="449" y="136" class="df-node-sub">{lang === 'zh' ? '无泄漏全扫（HTML + JS）' : '--leak-check (HTML + JS scan)'}</text>
 				<text x="449" y="154" class="df-node-sub">{lang === 'zh' ? '仅放行计数、哈希与公开元数据' : 'Counts, hashes & public metadata only'}</text>
 			</a>
 			<line x1="556" y1="115" x2="606" y2="115" class="df-flow-line df-accent" marker-end="url(#df-arrow-b)" />
 
 			<rect x="612" y="38" width="294" height="154" rx="12" class="df-zone-public" />
 			<text x="630" y="64" class="df-zone-title">{lang === 'zh' ? '公开 GitHub 与动态 WebUI Feed' : 'PUBLIC GITHUB & DYNAMIC FEEDS'}</text>
-			<text x="630" y="92" class="df-zone-item">• configs/benchmarks/entries/*.json</text>
-			<text x="630" y="114" class="df-zone-item">• configs/benchmarks/tracker &amp; ops</text>
-			<text x="630" y="136" class="df-zone-item">• configs/benchmarks/certified &amp; aligned</text>
-			<text x="630" y="158" class="df-zone-item">{lang === 'zh' ? '• results/coverage/summary.json（仅计数）' : '• results/coverage/summary.json (counts)'}</text>
+			<text x="630" y="92" class="df-zone-item">{lang === 'zh' ? '• entries/*.json（基准入口配置）' : '• configs/benchmarks/entries/*.json'}</text>
+			<text x="630" y="114" class="df-zone-item">{lang === 'zh' ? '• tracker & ops（追踪与运营配置）' : '• configs/benchmarks/tracker & ops'}</text>
+			<text x="630" y="136" class="df-zone-item">{lang === 'zh' ? '• certified & aligned（认证与对齐档案）' : '• configs/benchmarks/certified & aligned'}</text>
+			<text x="630" y="158" class="df-zone-item">{lang === 'zh' ? '• coverage/summary.json（仅计数）' : '• results/coverage/summary.json (counts)'}</text>
 			<text x="630" y="180" class="df-zone-item">{lang === 'zh' ? '• site/public/data/*.json（前端动态读取）' : '• site/public/data/*.json (dynamic UI)'}</text>
 		</svg>
 	)}
@@ -212,16 +423,16 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-ob-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '基准接入五步闭环 · 一基准一目录 + 一入口配置' : 'FIVE-STEP ONBOARDING LOOP · ONE ENTRY FILE + ONE BENCHMARK FOLDER'}</text>
 			{[
-				{ x: 16, w: 156, step: 'STEP 1', zh: '队列派单与许可核查', en: 'Queue & License', sub: 'bench queue · tracker', slug: 'arch/intake/' },
-				{ x: 198, w: 156, step: 'STEP 2', zh: '锁定上游数据配方', en: 'Pin Source SHA', sub: 'benchmarks/<id>/source', slug: 'arch/on-demand-data/' },
-				{ x: 380, w: 156, step: 'STEP 3', zh: '声明入口与六层适配', en: 'Wire Entry & Kind', sub: 'entries/<id>.json', slug: 'arch/composable-tasks/' },
-				{ x: 562, w: 156, step: 'STEP 4', zh: '无模型正负对照', en: 'Model-Free Controls', sub: 'bench controls · validate', slug: 'arch/verification-sop/' },
-				{ x: 744, w: 160, step: 'STEP 5', zh: '实测认证与合入', en: 'Certify & Merge', sub: 'bench certify <id>', slug: 'benchmarks/', accent: true },
+				{ x: 16, w: 156, stepZh: '步骤 1', stepEn: 'STEP 1', zh: '队列派单与许可核查', en: 'Queue & License', subZh: '派单队列 · 追踪表', subEn: 'bench queue · tracker', slug: 'arch/onboarding-sop/' },
+				{ x: 198, w: 156, stepZh: '步骤 2', stepEn: 'STEP 2', zh: '锁定上游数据配方', en: 'Pin Source SHA', subZh: '锁定源配方与哈希', subEn: 'benchmarks/<id>/source', slug: 'arch/on-demand-data/' },
+				{ x: 380, w: 156, stepZh: '步骤 3', stepEn: 'STEP 3', zh: '声明入口与六层适配', en: 'Wire Entry & Kind', subZh: '入口配置 entries/<id>', subEn: 'entries/<id>.json', slug: 'arch/composable-tasks/' },
+				{ x: 562, w: 156, stepZh: '步骤 4', stepEn: 'STEP 4', zh: '无模型正负对照', en: 'Model-Free Controls', subZh: '正负对照 · 契约校验', subEn: 'bench controls · validate', slug: 'arch/verification-sop/' },
+				{ x: 744, w: 160, stepZh: '步骤 5', stepEn: 'STEP 5', zh: '实测认证与合入', en: 'Certify & Merge', subZh: '实测认证并归档', subEn: 'bench certify <id>', slug: 'benchmarks/', accent: true },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -236,9 +447,9 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y="48" width={st.w} height="96" rx="12" />
-						<text x={st.x + st.w / 2} y="74" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="74" class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y="100" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y="122" class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y="122" class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
@@ -253,15 +464,15 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-v-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '三阶段验收门禁 · 从已调研晋升至可运行、已对齐、已认证' : 'THREE-STAGE VERIFICATION GATES · RUNGS FROM RESEARCHED TO CERTIFIED'}</text>
 			{[
-				{ x: 16, w: 196, step: 'GATE 1 · STATIC', zh: '契约与源哈希校验', en: 'Schema & Source Pin', sub: 'bench validate · sha256', slug: 'arch/interfaces/' },
-				{ x: 244, w: 204, step: 'GATE 2 · CONTROLS', zh: '无模型正负对照验收', en: 'Positive & Negative Controls', sub: 'gold=100% · bad=0%', slug: 'arch/onboarding-sop/' },
-				{ x: 480, w: 204, step: 'GATE 3 · REAL RUN', zh: '真实模型出分与对齐', en: 'Real Smoke & Alignment', sub: 'runnable → aligned rung', slug: 'arch/lifecycle-sop/' },
-				{ x: 716, w: 188, step: 'CERTIFIED', zh: '指纹签名归档', en: 'Signed Certification', sub: 'certified/<id>.json', slug: 'benchmarks/', accent: true },
+				{ x: 16, w: 196, stepZh: '门禁 1 · 静态契约', stepEn: 'GATE 1 · STATIC', zh: '契约与源哈希校验', en: 'Schema & Source Pin', subZh: '契约校验 · sha256', subEn: 'bench validate · sha256', slug: 'arch/interfaces/' },
+				{ x: 244, w: 204, stepZh: '门禁 2 · 正负对照', stepEn: 'GATE 2 · CONTROLS', zh: '无模型正负对照验收', en: 'Positive & Negative Controls', subZh: '正例 100% · 负例 0%', subEn: 'gold=100% · bad=0%', slug: 'arch/onboarding-sop/' },
+				{ x: 480, w: 204, stepZh: '门禁 3 · 实测对齐', stepEn: 'GATE 3 · REAL RUN', zh: '真实模型出分与对齐', en: 'Real Smoke & Alignment', subZh: '可运行 → 已对齐', subEn: 'runnable → aligned rung', slug: 'arch/verification-sop/' },
+				{ x: 716, w: 188, stepZh: '已认证', stepEn: 'CERTIFIED', zh: '指纹签名归档', en: 'Signed Certification', subZh: '认证档案 certified/', subEn: 'certified/<id>.json', slug: 'benchmarks/', accent: true },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -276,9 +487,9 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y="50" width={st.w} height="100" rx="12" />
-						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y="104" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
@@ -293,15 +504,15 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-sf-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? 'SOTA-Fail 分层筛选与 Evolving 动态突破追踪' : 'SOTA-FAIL FROZEN PANEL SCREENING & EVOLVING BREAKTHROUGH TRACKING'}</text>
 			{[
-				{ x: 16, w: 192, step: 'STEP 1 · PANEL', zh: '冻结旗舰模型面板', en: 'Freeze Frontier Panel', sub: 'sota panel --min-attempts N', slug: 'start/overview/' },
-				{ x: 240, w: 204, step: 'STEP 2 · SCREEN', zh: '筛出全员未通过题', en: 'Screen Unanimous Fails', sub: '95% Wilson CI · drop drift', slug: 'arch/sota-fail-sop/' },
-				{ x: 476, w: 204, step: 'STEP 3 · REVIEW', zh: '维护者复核题面判分', en: 'Maintainer Audit Gate', sub: 'dynbench review (human)', slug: 'tracks/submissions/' },
-				{ x: 712, w: 192, step: 'STEP 4 · SNAPSHOT', zh: '发刊并追踪破冰', en: 'Publish & Track Breaks', sub: 'SOTA-Fail → Evolving', slug: 'leaderboard/', accent: true },
+				{ x: 16, w: 192, stepZh: '步骤 1 · 冻结面板', stepEn: 'STEP 1 · PANEL', zh: '冻结旗舰模型面板', en: 'Freeze Frontier Panel', subZh: '锁定模型与多轮预算', subEn: 'sota panel --min-attempts N', slug: 'start/overview/' },
+				{ x: 240, w: 204, stepZh: '步骤 2 · 筛选候选', stepEn: 'STEP 2 · SCREEN', zh: '筛出全员未通过题', en: 'Screen Unanimous Fails', subZh: '95% 置信区间 · 去漂移', subEn: '95% Wilson CI · drop drift', slug: 'arch/sota-fail-sop/' },
+				{ x: 476, w: 204, stepZh: '步骤 3 · 人工复核', stepEn: 'STEP 3 · REVIEW', zh: '维护者复核题面判分', en: 'Maintainer Audit Gate', subZh: '维护者人工审核门禁', subEn: 'dynbench review (human)', slug: 'tracks/submissions/' },
+				{ x: 712, w: 192, stepZh: '步骤 4 · 发刊快照', stepEn: 'STEP 4 · SNAPSHOT', zh: '发刊并追踪破冰', en: 'Publish & Track Breaks', subZh: 'SOTA-Fail → Evolving', subEn: 'SOTA-Fail → Evolving', slug: 'leaderboard/', accent: true },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -316,9 +527,9 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y="50" width={st.w} height="100" rx="12" />
-						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y="104" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
@@ -333,15 +544,15 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-h-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
-			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '外部 HARNESS 注入协议 · 控制面与执行容器严格解耦' : 'EXTERNAL HARNESS PROTOCOL · CONTROL PLANE & SANDBOX ISOLATION'}</text>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '外部 Harness 注入协议 · 控制面与执行容器严格解耦' : 'EXTERNAL HARNESS PROTOCOL · CONTROL PLANE & SANDBOX ISOLATION'}</text>
 			{[
-				{ x: 16, w: 196, step: 'BUNDLE SPEC', zh: '声明外部 Agent 包', en: 'Declare Harness Bundle', sub: 'claude-code · codex · byo', slug: 'arch/harnesses/', accent: true },
-				{ x: 244, w: 204, step: 'INJECT & MOUNT', zh: '只读挂载与凭据代理', en: 'Read-Only Mount & Proxy', sub: 'key stays outside container', slug: 'platform/network/' },
-				{ x: 480, w: 204, step: 'EXECUTE LOOP', zh: '容器/桌面闭环执行', en: 'Sandbox / GUI Execution', sub: 'shell · tools · screenshot', slug: 'platform/desktop/' },
-				{ x: 716, w: 188, step: 'GRADE & TRACE', zh: '服务端判分与轨迹行', en: 'Server-Side Grade & Log', sub: 'run.jsonl · fingerprint', slug: 'arch/site-data-contract/' },
+				{ x: 16, w: 196, stepZh: '适配器规范', stepEn: 'BUNDLE SPEC', zh: '声明外部 Agent 包', en: 'Declare Harness Bundle', subZh: 'claude-code · codex · 自定义', subEn: 'claude-code · codex · byo', slug: 'arch/harnesses/', accent: true },
+				{ x: 244, w: 204, stepZh: '注入与挂载', stepEn: 'INJECT & MOUNT', zh: '只读挂载与凭据代理', en: 'Read-Only Mount & Proxy', subZh: '密钥留在宿主机', subEn: 'key stays outside container', slug: 'platform/network/' },
+				{ x: 480, w: 204, stepZh: '执行循环', stepEn: 'EXECUTE LOOP', zh: '容器 / 桌面闭环执行', en: 'Sandbox / GUI Execution', subZh: '终端 · 工具 · 截图', subEn: 'shell · tools · screenshot', slug: 'platform/desktop/' },
+				{ x: 716, w: 188, stepZh: '判分与轨迹', stepEn: 'GRADE & TRACE', zh: '服务端判分与轨迹行', en: 'Server-Side Grade & Log', subZh: 'run.jsonl · 协议指纹', subEn: 'run.jsonl · fingerprint', slug: 'arch/site-data-contract/' },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -356,9 +567,9 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y="50" width={st.w} height="100" rx="12" />
-						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y="104" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y="128" class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
@@ -373,15 +584,15 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-qs-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '本地上手四步闭环 · 凭据隔离与按需拉取' : 'FOUR-STEP LOCAL QUICKSTART · ISOLATED KEYS & LAZY PULL'}</text>
 			{[
-				{ x: 16, w: 196, step: '01 · SETUP', zh: '安装与 .env 隔离', en: 'Install & .env Keys', sub: 'pip install · models scan', slug: 'start/overview/' },
-				{ x: 244, w: 204, step: '02 · PULL', zh: '按需拉取目标基准', en: 'Lazy-Pull Slices', sub: 'env pull --select <id>', slug: 'arch/on-demand-data/' },
-				{ x: 480, w: 204, step: '03 · RUN', zh: '统一运行与热插拔', en: 'Run & Inject Harness', sub: 'bench run · --harness', slug: 'arch/harnesses/' },
-				{ x: 716, w: 188, step: '04 · SCREEN', zh: '冻结面板筛选榜单', en: 'Screen SOTA-Fail', sub: 'sota panel · sota screen', slug: 'arch/sota-fail-sop/', accent: true },
+				{ x: 16, w: 196, stepZh: '01 · 环境配置', stepEn: '01 · SETUP', zh: '安装与 .env 隔离', en: 'Install & .env Keys', subZh: '安装依赖 · 探测模型', subEn: 'pip install · models scan', slug: 'start/overview/' },
+				{ x: 244, w: 204, stepZh: '02 · 按需拉取', stepEn: '02 · PULL', zh: '按需拉取目标基准', en: 'Lazy-Pull Slices', subZh: '按需拉取目标切片', subEn: 'env pull --select <id>', slug: 'arch/on-demand-data/' },
+				{ x: 480, w: 204, stepZh: '03 · 执行评测', stepEn: '03 · RUN', zh: '统一运行与热插拔', en: 'Run & Inject Harness', subZh: '统一运行 · 注入 Harness', subEn: 'bench run · --harness', slug: 'arch/harnesses/' },
+				{ x: 716, w: 188, stepZh: '04 · 筛选榜单', stepEn: '04 · SCREEN', zh: '冻结面板筛选榜单', en: 'Screen SOTA-Fail', subZh: '冻结面板 · 筛出难题', subEn: 'sota panel · sota screen', slug: 'arch/sota-fail-sop/', accent: true },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -396,9 +607,9 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y="50" width={st.w} height="98" rx="12" />
-						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y="103" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
@@ -413,15 +624,15 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-od-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '非侵入按需数据流 · 仅下载选定基准切片与哈希校验资产' : 'NON-INTRUSIVE LAZY DATA FLOW · PULL ONLY SELECTED HASH-PINNED SLICES'}</text>
 			{[
-				{ x: 16, w: 196, step: 'RECIPE', zh: '轻量声明配方', en: 'Lightweight Recipe', sub: 'entries/<id> + source.json', slug: 'arch/composable-tasks/' },
-				{ x: 244, w: 204, step: 'LAZY PULL', zh: '按需拉取与校验', en: 'On-Demand Pull & SHA', sub: 'HF · Git Sparse · HTTP 206', slug: 'arch/on-demand-data/', accent: true },
-				{ x: 480, w: 204, step: 'ISOLATE', zh: '隔离缓存与题答拆离', en: 'Cache & Payload Split', sub: 'data/benchmarks/ (.gitignore)', slug: 'arch/site-data-contract/' },
-				{ x: 716, w: 188, step: 'COMPOSE', zh: '组合题型与判分', en: 'Composed Execution', sub: 'payload → model → grader', slug: 'arch/interfaces/' },
+				{ x: 16, w: 196, stepZh: '配方声明', stepEn: 'RECIPE', zh: '轻量声明配方', en: 'Lightweight Recipe', subZh: '入口配置 + source.json', subEn: 'entries/<id> + source.json', slug: 'arch/composable-tasks/' },
+				{ x: 244, w: 204, stepZh: '按需拉取', stepEn: 'LAZY PULL', zh: '按需拉取与校验', en: 'On-Demand Pull & SHA', subZh: 'HF · Git 稀疏 · 分片拉取', subEn: 'HF · Git Sparse · HTTP 206', slug: 'arch/on-demand-data/', accent: true },
+				{ x: 480, w: 204, stepZh: '沙箱隔离', stepEn: 'ISOLATE', zh: '隔离缓存与题答拆离', en: 'Cache & Payload Split', subZh: '本地缓存目录（不入库）', subEn: 'data/benchmarks/ (.gitignore)', slug: 'arch/site-data-contract/' },
+				{ x: 716, w: 188, stepZh: '组合运行', stepEn: 'COMPOSE', zh: '组合题型与判分', en: 'Composed Execution', subZh: '题面 → 模型 → 评分器', subEn: 'payload → model → grader', slug: 'arch/interfaces/' },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -436,13 +647,13 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y="50" width={st.w} height="98" rx="12" />
-						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y="103" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
-			<text x="460" y="180" class="df-loop-label">{lang === 'zh' ? '原始题库与多媒体附件绝不入库 · 零源码侵入支持 1,160+ 基准扩展' : 'Raw datasets never pollute Git · zero-intrusion scaling across 1,160+ benchmarks'}</text>
+			<text x="460" y="180" class="df-loop-label">{lang === 'zh' ? '原始题库与多媒体附件绝不入库 · 零源码侵入支持规模化基准扩展' : 'Raw datasets never pollute Git · zero-intrusion scaling across benchmarks'}</text>
 		</svg>
 	)}
 
@@ -453,15 +664,15 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
 				</marker>
 				<marker id="df-arrow-dt-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-primary)" />
+					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
 			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '三平台桌面底座与非侵入构建层 · 自动宿主探测与等价门禁' : 'LAYERED DESKTOP BACKBONES & HOST ADAPTATION · LINUX · MACOS · WINDOWS'}</text>
 			{[
-				{ x: 16, w: 196, step: 'BASE LAYER', zh: '官方锁定底座', en: 'Pinned Base Image', sub: 'digest-pinned OS / VM', slug: 'platform/network/' },
-				{ x: 244, w: 204, step: 'OVERLAY', zh: 'DynBench 构建覆盖层', en: 'DynBench Overlay Layer', sub: 'LayeredImageSpec · atomic lock', slug: 'platform/desktop/', accent: true },
-				{ x: 480, w: 204, step: 'HOST PLAN', zh: '宿主机自动适配规划', en: 'Auto Host Adaptation', sub: 'ARM64 Mac · KVM · Tart · Win', slug: 'platform/cross-platform/' },
-				{ x: 716, w: 188, step: 'EQUIVALENCE', zh: '统一动作与等价门禁', en: 'Action API & Lite Gate', sub: 'screenshot · input · 3x check', slug: 'arch/lite-environments/' },
+				{ x: 16, w: 196, stepZh: '容器底座', stepEn: 'BASE LAYER', zh: '官方锁定底座', en: 'Pinned Base Image', subZh: '哈希锁定的系统 / 虚拟机底座', subEn: 'digest-pinned OS / VM', slug: 'platform/network/' },
+				{ x: 244, w: 204, stepZh: '任务叠加层', stepEn: 'OVERLAY', zh: 'DynBench 构建覆盖层', en: 'DynBench Overlay Layer', subZh: '分层镜像规范 · 原子锁定', subEn: 'LayeredImageSpec · atomic lock', slug: 'platform/desktop/', accent: true },
+				{ x: 480, w: 204, stepZh: '宿主机规划', stepEn: 'HOST PLAN', zh: '宿主机自动适配规划', en: 'Auto Host Adaptation', subZh: 'ARM64 Mac · KVM · Tart · Win', subEn: 'ARM64 Mac · KVM · Tart · Win', slug: 'platform/desktop/' },
+				{ x: 716, w: 188, stepZh: '等价性对齐', stepEn: 'EQUIVALENCE', zh: '统一动作与等价门禁', en: 'Action API & Lite Gate', subZh: '截图 · 键鼠 · 三重校验', subEn: 'screenshot · input · 3x check', slug: 'arch/lite-environments/' },
 			].map((st, idx) => (
 				<>
 					{idx > 0 && (
@@ -476,9 +687,9 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 					)}
 					<a href={to(st.slug)} class={`df-node df-stage${st.accent ? ' df-highlight' : ''}`}>
 						<rect x={st.x} y="50" width={st.w} height="98" rx="12" />
-						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{st.step}</text>
+						<text x={st.x + st.w / 2} y="76" class="df-stage-tag">{lang === 'zh' ? st.stepZh : st.stepEn}</text>
 						<text x={st.x + st.w / 2} y="103" class="df-node-title">{lang === 'zh' ? st.zh : st.en}</text>
-						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{st.sub}</text>
+						<text x={st.x + st.w / 2} y="126" class="df-node-sub">{lang === 'zh' ? st.subZh : st.subEn}</text>
 					</a>
 				</>
 			))}
@@ -489,8 +700,8 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 	<figcaption class="db-flow-cap">
 		{variant === 'architecture'
 			? lang === 'zh'
-				? '图 · DynBench 六层可插拔评测架构与注入信息流。点击任意模块可直接跳转查看对应子文档或实时接入矩阵。'
-				: 'DynBench six-layer pluggable architecture and injection flow. Click any module to jump to its child spec or live matrix.'
+				? '图 · DynBench 六层可插拔评测架构与注入信息流。切换上方场景查看动态路径，点击任意模块直达对应子文档。'
+				: 'DynBench six-layer pluggable architecture and injection flow. Switch archetypes above to inspect active paths, or click any module to open its spec.'
 			: variant === 'lifecycle'
 				? lang === 'zh'
 					? '图 · 从上游发现、六层接入、对照认证、官方对齐到冻结面板发刊的完整任务追踪流水线。'
@@ -528,3 +739,28 @@ const to = (slug: string) => `${base}/${prefix}${slug}`;
 												: 'External harness hot-swap protocol with strict control and execution plane isolation.'}
 	</figcaption>
 </figure>
+
+{variant === 'architecture' && (
+	<script>
+		document.querySelectorAll<HTMLElement>('.db-doc-flow[data-variant="architecture"]').forEach((fig) => {
+			if (fig.dataset.bound === '1') return;
+			fig.dataset.bound = '1';
+			const buttons = fig.querySelectorAll<HTMLButtonElement>('.df-mode-btn');
+			const noteEl = fig.querySelector<HTMLElement>('[data-mode-note]');
+			buttons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					const mode = btn.dataset.mode || 'env';
+					fig.dataset.flowMode = mode;
+					buttons.forEach((b) => {
+						const active = b === btn;
+						b.classList.toggle('is-active', active);
+						b.setAttribute('aria-pressed', active ? 'true' : 'false');
+					});
+					if (noteEl && btn.dataset.note) {
+						noteEl.textContent = btn.dataset.note;
+					}
+				});
+			});
+		});
+	</script>
+)}

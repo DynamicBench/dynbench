@@ -988,7 +988,7 @@
     "字节跳动发表于 NeurIPS 2025 Spotlight 的代码仓库自动化可执行环境构建（Docker / 依赖配置）智能体基准（197+ Stars），直击 DevOps 构建与容器化落地痛点。": "NeurIPS 2025 Spotlight repository-level automated environment-setup (Docker and dependency configuration) agent benchmark by ByteDance (197+ Stars), targeting real-world DevOps build and containerization challenges.",
     "安装定时任务，接通自动评测执行器": "Install the scheduled jobs and connect the automatic evaluation runner",
     "官方实例镜像中改仓库，新容器里跑 FAIL_TO_PASS / PASS_TO_PASS": "Edits the repo in the official instance image; FAIL_TO_PASS / PASS_TO_PASS in a fresh container",
-    "实测记录": "Acceptance records",
+    "三阶段验收 SOP": "Verification SOP",
     "实际价格与账单对账，裁判和工具逐步计费": "Reconcile actual prices with bills; per-step billing for judges and tools",
     "审核与配额": "Review and quotas",
     "容器化多应用办公自动化经典基准（Word/Excel/PDF/邮件/日历跨应用切换，Apache-2.0），基于最终文件与状态确定性验分。": "Containerized multi-application office automation benchmark (Word/Excel/PDF/email/calendar, Apache-2.0) with deterministic state and file verification.",
