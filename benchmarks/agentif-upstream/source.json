@@ -1,11 +1,21 @@
 {
   "benchmark_id": "agentif-upstream",
   "location": "hf://datasets/THU-KEG/AgentIF",
+  "repository": "https://github.com/THU-KEG/AgentIF",
   "revision": "12b1a83628d5de6947cb1a3ed5877e609e503f3e",
-  "license": "CC-BY-4.0",
+  "eval_code_revision": "1a117691c518b88376dddf80e227ea8a4b3ec0b3",
+  "license": "CC-BY-NC-4.0",
+  "license_policy": "pointer_only",
   "asset_file": "eval.json",
   "asset_sha256": "bab4bb092a338bc27743075c4975c4d4114288319da993a6ba51bec690e47361",
-  "tasks_count": 1,
-  "tasks_sha256": "d70db8f8f72c27f1297cc9bd121df77f9f9c6c8dd7335cb62389c2cc3a5dc661",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection": {
+    "rule": "all 707 upstream industrial agentic instructions from eval.json (zero rows dropped); native chat messages and complete per-task official constraint checklist materialized on demand into gitignored data/benchmarks/",
+    "upstream_tasks": 707,
+    "rows": 707,
+    "dropped": 0,
+    "total_constraints": 8561
+  },
+  "built_by": "benchmarks/agentif-upstream/fetch.py",
+  "tasks_count": 707,
+  "tasks_sha256": "27238ab1adc3c5c08bd6b14c896c3b951311d2ed3258c5620bb5e35f9788c8f5"
 }
