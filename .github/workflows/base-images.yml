@@ -52,12 +52,12 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --no-build-isolation --no-deps -e .
       - name: Log in to GHCR (built-in GITHUB_TOKEN)
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - id: plan
         name: Compute spec hashes and skip already-published bases
         env:
+          PYTHONPATH: src
           OWNER_LOWER: ${{ github.repository_owner }}
           INPUT_BASES: ${{ inputs.bases || 'default' }}
           FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
@@ -98,13 +98,24 @@ jobs:
               existing_digest = ""
               if not force:
                   probe = subprocess.run(
-                      ["docker", "manifest", "inspect", "--verbose", spec_tag],
+                      ["docker", "buildx", "imagetools", "inspect", "--raw", spec_tag],
                       capture_output=True, text=True, check=False,
                   )
                   if probe.returncode == 0:
-                      raw_out = probe.stdout.strip()
-                      # Confirm all required arches are present in the published manifest
-                      has_all_arches = all(f'"architecture": "{a}"' in raw_out for a in arches)
+                      try:
+                          doc = json.loads(probe.stdout)
+                      except json.JSONDecodeError:
+                          doc = {}
+                      found_arches = {
+                          m.get("platform", {}).get("architecture")
+                          for m in doc.get("manifests", [])
+                          if isinstance(m, dict)
+                      }
+                      has_all_arches = (
+                          all(a in found_arches for a in arches)
+                          if found_arches
+                          else len(arches) == 1
+                      )
                       if has_all_arches:
                           exists = True
                           head_probe = subprocess.run(
@@ -170,13 +181,13 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --no-build-isolation --no-deps -e .
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Render deterministic Dockerfile
         env:
+          PYTHONPATH: src
           MATRIX_BASE: ${{ matrix.base }}
           MATRIX_TARGET_OS: ${{ matrix.target_os }}
         run: |
@@ -226,7 +237,6 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --no-build-isolation --no-deps -e .
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Download built digests (if any)
@@ -238,6 +248,7 @@ jobs:
           merge-multiple: true
       - name: Merge multi-arch manifests and generate base-images-manifest.json
         env:
+          PYTHONPATH: src
           ALL_BASES_JSON: ${{ needs.plan.outputs.all_bases }}
           MERGE_JSON: ${{ needs.plan.outputs.merge_matrix }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
