@@ -15990,22 +15990,6 @@
       "note": "微软研究院发表于 IEEE VIS 2024 的自然语言到数据可视化代码生成评测基准，从代码可执行合法性、数据映射正确性与图表可读性三维度自动评判可视化生成质量。"
     },
     {
-      "id": "vision-deepresearch",
-      "name": "Vision-DeepResearch",
-      "stage": "released",
-      "area": "multimodal",
-      "year": 2026,
-      "access": "public",
-      "kind": "composed",
-      "priority": 2,
-      "upstream": "https://github.com/Osilly/Vision-DeepResearch",
-      "location": "git+https://github.com/Osilly/Vision-DeepResearch",
-      "note": "ICML/EMNLP 2026 长程多模态深度研究评测基准，评估多轮视觉裁剪、多模态搜索与跨源推理能力",
-      "license": "MIT",
-      "tier": "T0",
-      "reported_by": []
-    },
-    {
       "id": "visualagentbench",
       "name": "VisualAgentBench (VAB)",
       "area": "gui",

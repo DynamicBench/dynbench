@@ -1,0 +1,23 @@
+You are an impartial judge evaluating whether a deep research report or response contains the correct answer.
+
+[Question]
+{question}
+
+[Correct Answer]
+{correct_answer}
+
+[Deep Research Report]
+{predicted_answer}
+
+Task: Determine if the deep research report contains the correct answer anywhere in its content.
+
+Instructions:
+1. Read through the entire research report carefully
+2. Look for the correct answer anywhere in the report (it may be embedded in paragraphs, tables, or sections, or provided directly as a concise answer)
+3. Check if the information in the report is consistent with the correct answer
+4. The answer does NOT need to be in a specific format or labeled as "final answer"
+5. Provide your reasoning
+6. Answer with "yes" if the report contains the correct answer and is consistent with it, "no" if it does not contain the correct answer or contradicts/denies it
+
+Return ONLY a single valid JSON object matching this schema (use plain ASCII text in "reasoning" with no raw LaTeX backslashes):
+{{"correct": "yes" | "no", "reasoning": "<concise comparison against Correct Answer>"}}
