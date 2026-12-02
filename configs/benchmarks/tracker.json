@@ -335,7 +335,7 @@
       ],
       "upstream": "https://huggingface.co/papers/2606.05405",
       "note": "UC Berkeley RDI 的长程专业工作任务（55 个子行业），v1.1 公开 122 题，其中 86 题只需命令行，用 composed 的 agent 交互 + script 判分器接入。Epoch AI 抽查 50 题发现 22 题可以不做正事拿满分，判为有缺陷；接入时要先补验证器，并用 controls 证明空操作拿不到分。",
-      "tier": "T1",
+      "tier": "T0",
       "license": "none-declared"
     },
     {
@@ -479,7 +479,7 @@
       "access": "public",
       "kind": "composed",
       "priority": 2,
-      "tier": "T1",
+      "tier": "T0",
       "upstream": "https://huggingface.co/datasets/MathArena/aime_2026",
       "location": "hf://datasets/MathArena/aime_2026",
       "license": "CC-BY-NC-SA-4.0",
@@ -969,7 +969,7 @@
       "note": "MathArena 2026 推出的动态抗污染研究级 Lean 4 定理证明基准（按月从最新 arXiv 论文抽取形式化命题，0926 版 53 题，CC-BY-SA-4.0），需带 Mathlib 工具链的 lean-proof 容器。",
       "tasks": 53,
       "license": "CC-BY-SA-4.0",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -4776,7 +4776,7 @@
       "name": "EnterpriseBench",
       "area": "office",
       "year": 2025,
-      "tier": "T1",
+      "tier": "T0",
       "priority": 2,
       "kind": "harbor",
       "access": "public",
@@ -5168,7 +5168,7 @@
       "reported_by": [
         "Harbor Datasets"
       ],
-      "tier": "T1"
+      "tier": "T0"
     },
     {
       "id": "felm",
@@ -8096,7 +8096,7 @@
       "location": "hf://datasets/IntelligenceLab/Long-Horizon-Terminal-Bench",
       "note": "IntelligenceLab 2026 发布的超长程终端智能体基准，检验多阶段系统排错、构建与持久化状态管理。",
       "license": "Apache-2.0",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -8213,7 +8213,7 @@
       "note": "500 道面向对话 Agent 长期跨会话记忆的基准（信息提取、多会话推理、时间更新、知识覆写与拒答，MIT），走 composed。",
       "tasks": 500,
       "license": "mit",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -8330,7 +8330,7 @@
       "location": "git+https://github.com/KD-TAO/LVOmniBench",
       "note": "2026 超长音视频全模态理解基准（10–90 分钟、平均约 34 分钟视频、1000+ 人工标注题），专测长时程视听联合推理",
       "tasks": 1000,
-      "tier": "T1",
+      "tier": "T0",
       "license": "none-declared",
       "reported_by": []
     },
@@ -8449,7 +8449,7 @@
       "note": "2026 年面向真实 macOS 桌面的大规模智能体评测基准（676 题、MIT），覆盖原生苹果生态应用与常驻自动化场景。",
       "tasks": 676,
       "license": "MIT",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -10083,7 +10083,7 @@
       "location": "git+https://github.com/Purewhiter/mobilegym",
       "note": "EMNLP 2026；高并行、可验证的移动端 GUI 智能体仿真与自动化评测平台（Apache-2.0）。",
       "license": "Apache-2.0",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -11002,7 +11002,7 @@
       "upstream": "https://github.com/baidu-frontier-research/OmegaUse-OfficeVal",
       "location": "git+https://github.com/baidu-frontier-research/OmegaUse-OfficeVal",
       "note": "arXiv 2607.27155；面向长程办公套件（文档、表格、演示）任务与端到端交付验证的智能体基准。",
-      "tier": "T1",
+      "tier": "T0",
       "license": "Apache-2.0",
       "reported_by": []
     },
@@ -11324,7 +11324,7 @@
       "location": "git+https://github.com/OS-Copilot/OS-Omni",
       "note": "NeurIPS 2026；面向通用电脑使用智能体（CUA）的跨平台长程真实工作流基准（OS-Copilot 团队，Apache-2.0）。",
       "license": "Apache-2.0",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -11397,7 +11397,7 @@
       "upstream": "https://github.com/DiscoAILab/OSWorld-Science",
       "location": "git+https://github.com/DiscoAILab/OSWorld-Science",
       "note": "arXiv 2609.39903；面向科学软件学习与桌面操作（如分子可视化、科研绘图与数据分析）的 GUI 智能体基准。",
-      "tier": "T1",
+      "tier": "T0",
       "license": "CC-BY-4.0",
       "reported_by": []
     },
@@ -11613,7 +11613,7 @@
       "note": "2026 AI 基础设施系统工程基准（85 个真实开源 LLM 基础设施任务，含分布式训练、推理引擎与内核调优），测试大模型改造自身底层基建的能力。",
       "tasks": 85,
       "license": "Apache-2.0",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -12560,7 +12560,7 @@
       "note": "InternScience 2026 发布的 57 道端到端自主科研 Agent 基准（arXiv:2606.07591，MIT，7,360 次下载），给定相关文献与原始实验数据（隐藏目标论文），评估独立完成实验与科研报告的能力。",
       "tasks": 57,
       "license": "MIT",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -14378,7 +14378,7 @@
       "location": "git+https://github.com/microsoft/STATE-Bench",
       "note": "微软 2026 年 5 月发布的企业级有状态业务工作流智能体评测基准（MIT）。",
       "license": "MIT",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -14757,7 +14757,7 @@
       "note": "NVIDIA 2026 生产级推理服务工程基准（53 题，源自 SGLang 真实合并 PR：41 题需 H100 GPU、12 题仅需 CPU），原生采用 Harbor 任务格式。",
       "tasks": 53,
       "license": "Apache-2.0",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -15042,7 +15042,7 @@
       "access": "public",
       "kind": "harbor",
       "priority": 2,
-      "tier": "T1",
+      "tier": "T0",
       "upstream": "https://huggingface.co/datasets/harborframework/terminal-bench",
       "location": "hf://datasets/harborframework/terminal-bench",
       "license": "Apache-2.0",
@@ -15835,7 +15835,7 @@
       "reported_by": [
         "lmms-eval"
       ],
-      "tier": "T1"
+      "tier": "T0"
     },
     {
       "id": "video-mmmu",
@@ -16034,7 +16034,7 @@
       "location": "git+https://github.com/Osilly/Vision-DeepResearch",
       "note": "ICML/EMNLP 2026 长程多模态深度研究评测基准，评估多轮视觉裁剪、多模态搜索与跨源推理能力",
       "license": "MIT",
-      "tier": "T1",
+      "tier": "T0",
       "reported_by": []
     },
     {
@@ -16376,7 +16376,7 @@
       "priority": 3,
       "upstream": "https://github.com/web-arena-x/webarena",
       "note": "自托管网站（电商、论坛、GitLab、地图）上的浏览器任务，按页面状态判分；官方 AMI 实测需 1,000 GB EBS 磁盘（远超当前宿主机容量）；轻量可运行版本 webarena-verified 与 webarena-pro 均已接入。",
-      "tier": "T0",
+      "tier": "T1",
       "location": "git+https://github.com/web-arena-x/webarena",
       "license": "Apache-2.0",
       "reported_by": []
@@ -16683,7 +16683,7 @@
       "upstream": "https://github.com/HITsz-TMG/WindowsWorld",
       "location": "git+https://github.com/HITsz-TMG/WindowsWorld",
       "note": "arXiv 2604.27776；面向专业创意与办公软件的 Windows 自主 GUI 智能体过程级评测基准。",
-      "tier": "T1",
+      "tier": "T0",
       "license": "Apache-2.0",
       "reported_by": []
     },

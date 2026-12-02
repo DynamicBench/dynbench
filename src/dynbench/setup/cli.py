@@ -111,6 +111,14 @@ def add_sota(commands) -> None:
     par.add_argument("--judge", default="judge-model", help="judge model config_id to emit in the Stage 4 audit command")
     par.add_argument("--archive-out", type=Path, help="optional path to write a reproducible dynbench-sota-archive/v1 review bundle")
     par.add_argument("--output", type=Path)
+    aln = actions.add_parser("align-sample", help="Sample DynBench FAIL tasks (and optional PASS sanity slice) or compare against an upstream official journal")
+    aln.add_argument("--journal", type=Path, action="append", required=True, help="DynBench bench run journal(s) (e.g. muse-spark / gpt-6.1-terra)")
+    aln.add_argument("--upstream-journal", type=Path, action="append", help="optional upstream official evaluator journal(s) to compute false-negative disagreement rate")
+    aln.add_argument("--models", nargs="+", help="restrict to these model config_ids")
+    aln.add_argument("--fail-limit", type=int, default=25, help="max FAIL tasks sampled per benchmark (default 25)")
+    aln.add_argument("--pass-limit", type=int, default=5, help="max PASS sanity tasks sampled per benchmark (default 5)")
+    aln.add_argument("--seed", type=int, default=42)
+    aln.add_argument("--output", type=Path)
 
 
 def run_sota(args) -> int:
@@ -165,6 +173,25 @@ def run_sota(args) -> int:
             min_solved=args.min_solved,
             keep_unscored=not args.drop_unscored,
         )
+        text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text, encoding="utf-8")
+        print(text, end="")
+        return 0
+    if args.sota_command == "align-sample":
+        from ..selection.cascade import compare_fail_alignment, fail_alignment_sample
+        if getattr(args, "upstream_journal", None):
+            up_rows = load_rows(args.upstream_journal)
+            report = compare_fail_alignment(rows, up_rows, models=args.models)
+        else:
+            report = fail_alignment_sample(
+                rows,
+                models=args.models,
+                fail_per_benchmark=args.fail_limit,
+                pass_per_benchmark=args.pass_limit,
+                seed=args.seed,
+            )
         text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)

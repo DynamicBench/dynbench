@@ -27,6 +27,8 @@ from .screen import independent_rows
 
 CASCADE_SCHEMA = "dynbench-cascade-plan/v1"
 VERIFY_SCHEMA = "dynbench-sota-verify/v1"
+ALIGN_SAMPLE_SCHEMA = "dynbench-fail-alignment-sample/v1"
+ALIGN_COMPARE_SCHEMA = "dynbench-fail-alignment-report/v1"
 
 
 def cascade_filter(
@@ -238,4 +240,161 @@ def verify_candidates(
         },
         "verified_candidates": verified,
         "flagged_for_audit": flagged,
+    }
+
+
+def fail_alignment_sample(
+    rows: list[dict],
+    *,
+    models: list[str] | None = None,
+    fail_per_benchmark: int = 25,
+    pass_per_benchmark: int = 5,
+    seed: int = 42,
+) -> dict:
+    """Sample tasks marked FAIL (plus a small PASS sanity slice) for upstream differential alignment.
+
+    Verifies that DynBench's FAIL verdicts agree with the upstream official evaluator
+    (measuring false-negative rate directly on the failed residual without re-running easy passes).
+    """
+    import random
+
+    rng = random.Random(seed)
+    ind = independent_rows(rows)
+    used_models = sorted(models or {r["model_config_id"] for r in ind if r.get("model_config_id")})
+    by_bench_task: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for r in ind:
+        if r.get("model_config_id") in used_models:
+            by_bench_task[r["benchmark_id"]][r["task_id"]].append(r)
+
+    only_tasks: dict[str, list[str]] = {}
+    per_benchmark: dict[str, dict] = {}
+    total_fail_pool = 0
+    total_fail_sampled = 0
+    total_pass_sampled = 0
+
+    for bid in sorted(by_bench_task):
+        failed_ids: list[str] = []
+        passed_ids: list[str] = []
+        for tid, attempts in sorted(by_bench_task[bid].items()):
+            if any(a.get("passed") is True for a in attempts):
+                passed_ids.append(tid)
+            elif any(a.get("passed") is False for a in attempts):
+                failed_ids.append(tid)
+        total_fail_pool += len(failed_ids)
+        f_pick = list(failed_ids)
+        p_pick = list(passed_ids)
+        if fail_per_benchmark > 0 and len(f_pick) > fail_per_benchmark:
+            f_pick = sorted(rng.sample(f_pick, fail_per_benchmark))
+        elif fail_per_benchmark == 0:
+            f_pick = []
+        if pass_per_benchmark > 0 and len(p_pick) > pass_per_benchmark:
+            p_pick = sorted(rng.sample(p_pick, pass_per_benchmark))
+        elif pass_per_benchmark == 0:
+            p_pick = []
+        combined = sorted(set(f_pick) | set(p_pick))
+        if combined:
+            only_tasks[bid] = combined
+        total_fail_sampled += len(f_pick)
+        total_pass_sampled += len(p_pick)
+        per_benchmark[bid] = {
+            "total_failed": len(failed_ids),
+            "total_passed": len(passed_ids),
+            "sampled_failed": f_pick,
+            "sampled_passed": p_pick,
+        }
+
+    return {
+        "schema": ALIGN_SAMPLE_SCHEMA,
+        "models": used_models,
+        "seed": seed,
+        "fail_per_benchmark": fail_per_benchmark,
+        "pass_per_benchmark": pass_per_benchmark,
+        "summary": {
+            "benchmarks": len(per_benchmark),
+            "total_failed_pool": total_fail_pool,
+            "sampled_failed": total_fail_sampled,
+            "sampled_passed": total_pass_sampled,
+            "total_sampled": total_fail_sampled + total_pass_sampled,
+        },
+        "per_benchmark": per_benchmark,
+        "only_tasks": only_tasks,
+    }
+
+
+def compare_fail_alignment(
+    dynbench_rows: list[dict],
+    upstream_rows: list[dict],
+    *,
+    models: list[str] | None = None,
+) -> dict:
+    """Compare DynBench verdicts against upstream official verdicts on overlapping (benchmark, task) pairs.
+
+    Reports exact False-Negative Disagreement Rate ``P(upstream=PASS | dynbench=FAIL)`` and
+    False-Positive Disagreement Rate ``P(upstream=FAIL | dynbench=PASS)``.
+    """
+    def _collapse(rows_in: list[dict]) -> dict[tuple[str, str], bool]:
+        ind = independent_rows(rows_in)
+        used = set(models) if models else None
+        grouped: dict[tuple[str, str], list[bool]] = defaultdict(list)
+        for r in ind:
+            if used is not None and r.get("model_config_id") not in used:
+                continue
+            val = r.get("passed")
+            if isinstance(val, bool):
+                grouped[(r["benchmark_id"], r["task_id"])].append(val)
+        return {k: any(vs) for k, vs in grouped.items()}
+
+    dyn = _collapse(dynbench_rows)
+    up = _collapse(upstream_rows)
+    overlap = sorted(set(dyn) & set(up))
+
+    dyn_fail_total = 0
+    false_negatives: list[dict] = []
+    dyn_pass_total = 0
+    false_positives: list[dict] = []
+    agreed = 0
+    per_bench: dict[str, dict] = defaultdict(lambda: {
+        "overlap": 0, "agreed": 0, "dyn_fail": 0, "false_negatives": 0, "dyn_pass": 0, "false_positives": 0,
+    })
+
+    for bid, tid in overlap:
+        d_ok, u_ok = dyn[(bid, tid)], up[(bid, tid)]
+        st = per_bench[bid]
+        st["overlap"] += 1
+        if d_ok == u_ok:
+            agreed += 1
+            st["agreed"] += 1
+        if not d_ok:
+            dyn_fail_total += 1
+            st["dyn_fail"] += 1
+            if u_ok:
+                st["false_negatives"] += 1
+                false_negatives.append({"benchmark_id": bid, "task_id": tid})
+        else:
+            dyn_pass_total += 1
+            st["dyn_pass"] += 1
+            if not u_ok:
+                st["false_positives"] += 1
+                false_positives.append({"benchmark_id": bid, "task_id": tid})
+
+    fn_rate = round(len(false_negatives) / dyn_fail_total, 4) if dyn_fail_total else 0.0
+    fp_rate = round(len(false_positives) / dyn_pass_total, 4) if dyn_pass_total else 0.0
+    agree_rate = round(agreed / len(overlap), 4) if overlap else 0.0
+
+    return {
+        "schema": ALIGN_COMPARE_SCHEMA,
+        "summary": {
+            "overlap_tasks": len(overlap),
+            "agreed_tasks": agreed,
+            "agreement_rate": agree_rate,
+            "dynbench_fail_checked": dyn_fail_total,
+            "false_negatives": len(false_negatives),
+            "false_negative_rate": fn_rate,
+            "dynbench_pass_checked": dyn_pass_total,
+            "false_positives": len(false_positives),
+            "false_positive_rate": fp_rate,
+        },
+        "per_benchmark": dict(sorted(per_bench.items())),
+        "false_negative_tasks": false_negatives,
+        "false_positive_tasks": false_positives,
     }

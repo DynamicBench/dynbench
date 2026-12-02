@@ -237,6 +237,7 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
     attempts = int(ctx.options.get("attempts") or 1)
     if not 1 <= attempts <= 32:
         raise ValueError("attempts must be between 1 and 32")
+    stop_on_pass = bool(ctx.options.get("stop_on_pass"))
 
     def attempt_handle(model, attempt):
         """Attempt N of a model; with the cache on, each attempt has its own salt so attempts stay independent."""
@@ -262,33 +263,68 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
 
     for model in models:
         # Work items in catalog order; rows are reported in that order whatever finishes first.
-        work, rows = [], []
         handles = [attempt_handle(model, a) for a in range(attempts)]
-        for entry in entries:
-            kind = get_kind(entry["task_kind"])
-            for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
+        if stop_on_pass and attempts > 1:
+            task_items = []
+            for entry in entries:
+                kind = get_kind(entry["task_kind"])
+                for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
+                    task_items.append((kind, entry, record))
+
+            def run_task_fail_fast(kind, entry, record):
+                out_rows = []
                 for attempt in range(attempts):
                     key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
-                    work.append((key, kind, entry, record, handles[attempt], attempt))
-        results: dict[int, dict] = {}
-        parallel = []
-        for index, (key, kind, entry, record, handle, attempt) in enumerate(work):
-            if key in done:
-                results[index] = {**done[key], "resumed": True}
-            elif jobs > 1 and kind.environment != "desktop-vm":
-                parallel.append(index)
-            else:
-                # Desktop VMs run one at a time on the host; everything else may share the pool.
-                results[index] = run_one(kind, entry, record, handle, attempt)
-                finish(key, results[index])
-        if parallel:
-            with ThreadPoolExecutor(max_workers=jobs) as pool:
-                futures = {pool.submit(run_one, *work[i][1:]): i for i in parallel}
-                for future in as_completed(futures):
-                    index = futures[future]
-                    results[index] = future.result()
-                    finish(work[index][0], results[index])
-        rows = [results[i] for i in range(len(work))]
+                    if key in done:
+                        row = {**done[key], "resumed": True}
+                    else:
+                        row = run_one(kind, entry, record, handles[attempt], attempt)
+                        finish(key, row)
+                    out_rows.append(row)
+                    if row.get("passed") is True:
+                        break
+                return out_rows
+
+            task_results: dict[int, list[dict]] = {}
+            parallel_tasks = []
+            for idx, (kind, entry, record) in enumerate(task_items):
+                if jobs > 1 and kind.environment != "desktop-vm":
+                    parallel_tasks.append(idx)
+                else:
+                    task_results[idx] = run_task_fail_fast(kind, entry, record)
+            if parallel_tasks:
+                with ThreadPoolExecutor(max_workers=jobs) as pool:
+                    futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in parallel_tasks}
+                    for future in as_completed(futures):
+                        task_results[futures[future]] = future.result()
+            rows = [r for i in range(len(task_items)) for r in task_results[i]]
+        else:
+            work, rows = [], []
+            for entry in entries:
+                kind = get_kind(entry["task_kind"])
+                for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
+                    for attempt in range(attempts):
+                        key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
+                        work.append((key, kind, entry, record, handles[attempt], attempt))
+            results: dict[int, dict] = {}
+            parallel = []
+            for index, (key, kind, entry, record, handle, attempt) in enumerate(work):
+                if key in done:
+                    results[index] = {**done[key], "resumed": True}
+                elif jobs > 1 and kind.environment != "desktop-vm":
+                    parallel.append(index)
+                else:
+                    # Desktop VMs run one at a time on the host; everything else may share the pool.
+                    results[index] = run_one(kind, entry, record, handle, attempt)
+                    finish(key, results[index])
+            if parallel:
+                with ThreadPoolExecutor(max_workers=jobs) as pool:
+                    futures = {pool.submit(run_one, *work[i][1:]): i for i in parallel}
+                    for future in as_completed(futures):
+                        index = futures[future]
+                        results[index] = future.result()
+                        finish(work[index][0], results[index])
+            rows = [results[i] for i in range(len(work))]
         per_benchmark = {}
         for entry in entries:
             subset = [r for r in rows if r["benchmark_id"] == entry["benchmark_id"]]
