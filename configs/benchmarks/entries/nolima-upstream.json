@@ -5,44 +5,16 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/nolima-upstream/source.json",
-    "tasks": "benchmarks/nolima-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/nolima-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/nolima-upstream/fetch.py",
+      "sha256": "50c6a161cf600671486faadff0767388945934d3323c7658d6c63ddab9e1bd8a"
+    },
+    "default_limit": 10,
     "composition": {
-      "assets": {
-        "needles": {
-          "source": "hf://datasets/amodaresi/NoLiMa@378115b1f136b6ba78f90f78682bc55f70ec3ddd/needlesets/needle_set.json",
-          "sha256": "b197f5633668be11aa5855144716b3009d6246c5fb05a508c37db0d08303aa99",
-          "format": "json"
-        },
-        "haystack": {
-          "source": "hf://datasets/amodaresi/NoLiMa@378115b1f136b6ba78f90f78682bc55f70ec3ddd/haystack/books.tar.gz",
-          "sha256": "43daa2c4c11c608743129cbd688cb5ab06245872a0551fb98d33f7a061220266",
-          "member": "./books/III-filter/book_12.txt",
-          "format": "text"
-        }
-      },
       "inputs": {
-        "template": "You will answer a question based on the following book snippet:\n\nActually, {character} lives next to {fact}.\n{haystack}\n\nUse the information provided in the book snippet to answer the question. Your answer should be short and based on either explicitly stated facts or strong, logical inferences.\n\nQuestion: Which character has been to {target_place}?\n\nReply with the character's name on the last line in the format:\nFINAL: <name>",
-        "fields": {
-          "character": {
-            "asset": "needles",
-            "row": "payload.row",
-            "column": "character_set.0"
-          },
-          "fact": {
-            "asset": "needles",
-            "row": "payload.row",
-            "column": "tests.T17_C02.input_args.0",
-            "sha256": "payload.fact_sha256"
-          },
-          "target_place": {
-            "asset": "needles",
-            "row": "payload.row",
-            "column": "tests.T17_C02.input_args.1",
-            "sha256": "payload.place_sha256"
-          },
-          "haystack": "asset:haystack"
-        }
+        "template": "You will answer a question based on the following book snippet:\n\n{haystack}\n\nUse the information provided in the book snippet to answer the question. Your answer should be short and based on either explicitly stated facts or strong, logical inferences.\n\nQuestion: {question}\n\nReply with the character's name on the last line in the format:\nFINAL: <name>"
       },
       "interaction": {
         "type": "single"
@@ -56,7 +28,6 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "long-context",
       "composed",
       "text"
@@ -67,6 +38,6 @@
     "location": "hf://datasets/amodaresi/NoLiMa",
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
-    "license": "other"
+    "license": "Adobe-Research-NC"
   }
 }

@@ -4,12 +4,30 @@
   "revision": "378115b1f136b6ba78f90f78682bc55f70ec3ddd",
   "code_repository": "https://github.com/adobe-research/NoLiMa",
   "code_revision": "cb14780b249fecf2851127b2101a062c1b2c6430",
-  "license": "other",
-  "asset_file": "needlesets/needle_set.json",
-  "asset_sha256": "b197f5633668be11aa5855144716b3009d6246c5fb05a508c37db0d08303aa99",
-  "haystack_file": "haystack/books.tar.gz#./books/III-filter/book_12.txt",
-  "haystack_sha256": "43daa2c4c11c608743129cbd688cb5ab06245872a0551fb98d33f7a061220266",
-  "tasks_count": 1,
-  "tasks_sha256": "e2fb9667f66e09ed03ba0313f96160369b07cf4beb653724c89b1947f8436078",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "license": "Adobe-Research-NC",
+  "upstream_hf_license_tag": "other",
+  "license_note": "Adobe Research License (non-commercial research only); pointer-only on-demand data_recipe, zero raw upstream text committed to git.",
+  "upstream_files": {
+    "needlesets/needle_set.json": "b197f5633668be11aa5855144716b3009d6246c5fb05a508c37db0d08303aa99",
+    "haystack/rand_shuffle/rand_book_1.txt": "1f7bdc697141b888565c851e6c34dbd649aaf580280eae92199561c4f0e93dab",
+    "haystack/rand_shuffle/rand_book_2.txt": "e77a1c8c52b31b0cb02b4b78af2e4f662ef7baaf0cfca52d84b33c710e353357",
+    "haystack/rand_shuffle/rand_book_3.txt": "3a45fdf98871e0a0e4924037661646b6ec20ecea490e2195fbd7103582782010",
+    "haystack/rand_shuffle/rand_book_4.txt": "9cf0ee84b8969c7a6a3b607d241af6b4f4dd4d6ab13ae8464d8cd4787ad5f618",
+    "haystack/rand_shuffle/rand_book_5.txt": "0424d75836f692d04c07c14dad362828e89ff69c802c7021774a32ec289a62b9"
+  },
+  "selection": {
+    "rule": "Official NoLiMa 32K evaluation protocol (multi_test_config_book_32K.yaml): all 58 (exp_id, test_id, question_type) needle-question tests from needlesets/needle_set.json across all 5 official pre-filtered haystacks in haystack/rand_shuffle/ (rand_book_1..5.txt) and 5 canonical needle depths [0, 25, 50, 75, 100]% in a deterministic Latin-square pairing (depth_idx=(test_idx+round_idx)%5, book_idx=(test_idx*2+round_idx)%5), round-robin interleaved across the 10 experiments so prefix slices cover all experiment families and depths. Character names selected deterministically via SHA-256(nolima:v1:seed=42:<test_name>:d<depth>:b<book>). Window length = 32,000 lossless word/punctuation/newline tokens (~1.34 tokens/word, line-break needle insertion mirroring BookHaystack._generate_w_needle_placement). Deterministic exact character-name grading via final-line extraction.",
+    "context_length_tokens": 32000,
+    "depths_percent": [0, 25, 50, 75, 100],
+    "base_seed": 42,
+    "upstream_experiments": 10,
+    "upstream_tests": 58,
+    "haystacks": 5,
+    "nolima_hard_rows": 50,
+    "rows": 290,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/nolima-upstream/fetch.py",
+  "tasks_count": 290,
+  "tasks_sha256": "50c6a161cf600671486faadff0767388945934d3323c7658d6c63ddab9e1bd8a"
 }
