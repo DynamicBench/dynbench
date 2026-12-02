@@ -235,7 +235,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		const tier = params.get('tier');
 		const bench = params.get('bench') || params.get('id');
 		if (area) setAreaFilter(area);
-		if (tier && ['T0', 'T1', 'T2', 'T3'].includes(tier)) setTierFilter(tier);
+		if (tier && ['T0', 'T1', 'T2', 'T3', 'S0'].includes(tier)) setTierFilter(tier);
 		if (bench) {
 			setSelectedId(bench);
 			setOverlayOpen(true);

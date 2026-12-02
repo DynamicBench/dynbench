@@ -33,7 +33,7 @@ def dispatch_of(item: dict) -> str:
     stage, access, kind = item.get("stage"), item.get("access"), item.get("kind") or ""
     if stage == "rejected":
         return "rejected"
-    if access == "private" or stage == "paper" or item.get("blocker"):
+    if item.get("tier") == "S0" or access == "private" or stage == "paper" or item.get("blocker"):
         return "unavailable"
     if stage == "found" or access in (None, "unknown"):
         return "research"
@@ -100,7 +100,7 @@ def brief(item: dict, base: str = "dev") -> dict:
     }
 
 
-TIER_RANK = {"T0": 0, "T1": 1, "T2": 2, "T3": 3}
+TIER_RANK = {"T0": 0, "T1": 1, "T2": 2, "T3": 3, "S0": 4}
 
 
 def build(tracker: dict, base: str = "dev") -> dict:
@@ -126,7 +126,7 @@ def build(tracker: dict, base: str = "dev") -> dict:
     pick = lambda state: [{"benchmark": i["id"], "name": i.get("name"), "tier": i.get("tier"), "note": i.get("note"),  # noqa: E731
                            "upstream": i.get("upstream")} for i in by_state.get(state, [])]
     ready = [brief(i, base) for i in by_state.get("ready", [])]
-    ready_by_tier = {t: sum(1 for b in ready if b.get("tier") == t) for t in ("T0", "T1", "T2", "T3")}
+    ready_by_tier = {t: sum(1 for b in ready if b.get("tier") == t) for t in ("T0", "T1", "T2", "T3", "S0")}
     return {
         "schema": "dynbench-onboarding-queue/v1",
         "counts": {"ready": len(ready), "ready_by_tier": ready_by_tier, "kinds": len(kinds),

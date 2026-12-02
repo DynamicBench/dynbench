@@ -17,7 +17,7 @@ export const numberFmt = (n: number, lang: Lang = 'zh') => n.toLocaleString(lang
 
 /** Area of a benchmark for grouping: the coarse area site_sync gives entries and tracker items. */
 export const AREA_ORDER = ['knowledge', 'reasoning', 'math', 'code', 'instruction', 'factual', 'multimodal', 'long-context', 'swe', 'agent', 'gui', 'office', 'safety'];
-export const TIER_ORDER = ['T0', 'T1', 'T2', 'T3'] as const;
+export const TIER_ORDER = ['T0', 'T1', 'T2', 'T3', 'S0'] as const;
 export type Tier = (typeof TIER_ORDER)[number];
 export const ERA_ORDER = ['2026', '2025', 'classic', 'unknown'];
 export const eraOf = (year: number | null) => (year === null ? 'unknown' : year >= 2026 ? '2026' : year === 2025 ? '2025' : 'classic');

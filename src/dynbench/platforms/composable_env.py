@@ -38,7 +38,7 @@ PACK_SCHEMA = "dynbench-env-pack/v1"
 COMPOSABLE_SCHEMA = "dynbench-composable-env/v1"
 PLAN_SCHEMA = "dynbench-execution-plan/v1"
 
-VALID_TARGET_OS = frozenset({"linux", "linux-desktop", "windows-desktop", "macos-desktop"})
+VALID_TARGET_OS = frozenset({"linux", "linux-desktop", "windows-desktop", "macos-desktop", "android-emulator"})
 VALID_NETWORKS = frozenset({"none", "model-api-only", "gateway-only", "internal"})
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*\Z")
@@ -1195,7 +1195,113 @@ def resolve_host_execution_plan(
             ],
         }
 
-    # 4. macOS Desktop (Native Apple Silicon Tart OR pluggable user-configured KVM/Docker or remote runner)
+    # 4. Android Mobile Agent (KVM AVD QuickBoot snapshot, lightweight Redroid container, or remote runner)
+    if spec.target_os == "android-emulator":
+        cfg_android = (
+            desktop_backend
+            if desktop_backend is not None
+            else os.environ.get("DYNBENCH_ANDROID_BACKEND", "")
+        ).strip()
+        cfg_android_low = cfg_android.lower()
+
+        if cfg_android and (cfg_android_low == "remote-android-runner" or _is_valid_remote_macos_backend(cfg_android)):
+            return {
+                **base_plan,
+                "backend": "remote-android-runner",
+                "strategy": "remote-adb-avd-dispatch",
+                "runtime": "RemoteAndroidRunner",
+                "configured_backend": cfg_android,
+                "runnable": True,
+                "missing_requirements": [],
+                "docker_flags": [],
+                "reason": None,
+                "notes": [
+                    "Dispatches Android mobile-agent episodes to a remote ADB/AVD runner.",
+                    "Supports QuickBoot snapshots and hidden ADB verifier channels without local KVM.",
+                ],
+            }
+
+        if cfg_android_low in ("docker-redroid", "redroid", "android-container"):
+            missing = []
+            if eff_os != "linux":
+                missing.append("linux-host")
+            if not eff_docker:
+                missing.append("docker")
+            runnable = not missing
+            return {
+                **base_plan,
+                "backend": "docker-redroid",
+                "strategy": "native-linux-redroid-container",
+                "runtime": "RedroidContainer",
+                "configured_backend": cfg_android,
+                "runnable": runnable,
+                "missing_requirements": missing,
+                "docker_flags": ["--device", "/dev/binder"],
+                "lite_alignment_required": True,
+                "reason": (
+                    None
+                    if runnable
+                    else f"docker-redroid requires Linux + Docker + binder_linux (missing: {', '.join(missing)})"
+                ),
+                "notes": [
+                    "Lightweight native-kernel Android container (Redroid): no QEMU overhead, ~5s boot, high concurrency.",
+                    "Requires Linux binder_linux kernel module and Equivalence Alignment Gate before replacing KVM AVD.",
+                ],
+            }
+
+        if cfg_android_low not in ("", "docker-kvm-android", "android-kvm", "kvm"):
+            return {
+                **base_plan,
+                "backend": "unsupported",
+                "strategy": "unsupported-desktop-backend",
+                "runtime": "AndroidEmulatorVM",
+                "configured_backend": cfg_android,
+                "runnable": False,
+                "missing_requirements": ["supported-desktop-backend"],
+                "docker_flags": [],
+                "reason": (
+                    f"unsupported desktop_backend {cfg_android!r} for android-emulator "
+                    "(supported: None/'docker-kvm-android', 'docker-redroid', or 'remote-android-runner' / 'ssh://...' / 'https://...')"
+                ),
+                "notes": [
+                    "Use 'docker-kvm-android' (default KVM AVD + QuickBoot snapshot), 'docker-redroid' (lite Linux container), or 'remote-android-runner'.",
+                ],
+            }
+
+        missing = []
+        if eff_os != "linux":
+            missing.append("linux-host")
+        if not eff_docker:
+            missing.append("docker")
+        if not eff_kvm:
+            missing.append("kvm")
+        runnable = not missing
+        return {
+            **base_plan,
+            "backend": "docker-kvm-android",
+            "strategy": "kvm-avd-quickboot-snapshot",
+            "runtime": "AndroidEmulatorVM",
+            "runnable": runnable,
+            "missing_requirements": missing,
+            "docker_flags": ["--device", "/dev/kvm"],
+            "snapshot_acceleration": "avd-quickboot-qcow2-overlay",
+            "reason": (
+                None
+                if runnable
+                else f"Android KVM AVD requires Linux + Docker + /dev/kvm (missing: {', '.join(missing)})"
+            ),
+            "notes": [
+                "Runs open-source AOSP/AVD Android emulator under KVM with read-only QuickBoot snapshots + qcow2 overlay for 2-4s task reset.",
+                "AVD system images are pulled on demand into host cache; lightweight ADB/SDK tooling is prebuilt in base-android-emulator.",
+                *(
+                    ["No local KVM: pass --desktop-backend docker-redroid (Linux binder_linux) or remote-android-runner."]
+                    if not runnable
+                    else []
+                ),
+            ],
+        }
+
+    # 5. macOS Desktop (Native Apple Silicon Tart OR pluggable user-configured KVM/Docker or remote runner)
     configured_backend = (
         desktop_backend
         if desktop_backend is not None

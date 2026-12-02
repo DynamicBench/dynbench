@@ -5,7 +5,8 @@
     { "id": "T0", "prominent": true, "zh": "T0 核心", "en": "T0 Core", "desc_zh": "前沿旗舰必测基准", "desc_en": "Flagship frontier benchmarks" },
     { "id": "T1", "prominent": false, "zh": "T1 重点", "en": "T1 Key", "desc_zh": "重要能力补充基准", "desc_en": "Key domain benchmarks" },
     { "id": "T2", "prominent": false, "zh": "T2 扩展", "en": "T2 Extended", "desc_zh": "长尾与专项评测", "desc_en": "Extended and specialized suites" },
-    { "id": "T3", "prominent": false, "zh": "T3 归档", "en": "T3 Archive", "desc_zh": "低优先级或待观察", "desc_en": "Low-priority or archived benchmarks" }
+    { "id": "T3", "prominent": false, "zh": "T3 归档", "en": "T3 Archive", "desc_zh": "低优先级或待观察", "desc_en": "Low-priority or archived benchmarks" },
+    { "id": "S0", "prominent": false, "zh": "S0 特级追踪", "en": "S0 Special Track", "desc_zh": "上游未公开或私有真值的旗舰基准（仅跟踪）", "desc_en": "Flagship private or unreleased benchmarks (track-only)" }
   ],
   "rungs": [
     { "id": "certified", "tone": "green", "zh": "已认证", "en": "Certified", "desc_zh": "全量接入并通过 certify 认证", "desc_en": "Full slice onboarded and certified" },

@@ -274,14 +274,14 @@ def add_env(commands) -> None:
     align.add_argument("--note", default="", help="audit note or parity report path")
     comp = actions.add_parser("compose", help="Inspect, render, plan, or locally build 4-layer composable environments")
     comp.add_argument("--list", action="store_true", help="list all declarative base recipes and shared capability packs")
-    comp.add_argument("--base", help="base recipe id from environments/base/ (e.g. python-3.12-slim, ubuntu-24.04, cuda-12.4, desktop-linux)")
+    comp.add_argument("--base", help="base recipe id from environments/base/ (e.g. python-3.12-slim, ubuntu-24.04, cuda-12.4, desktop-linux, android-emulator)")
     comp.add_argument("--pack", action="append", default=[], help="shared capability pack id from environments/packs/ (repeatable)")
     comp.add_argument("--extra-apt", action="append", default=[], help="extra apt package for benchmark overlay (repeatable)")
     comp.add_argument("--extra-pip", action="append", default=[], help="extra pip package for benchmark overlay (repeatable)")
-    comp.add_argument("--target-os", default="linux", choices=["linux", "linux-desktop", "windows-desktop", "macos-desktop"],
+    comp.add_argument("--target-os", default="linux", choices=["linux", "linux-desktop", "windows-desktop", "macos-desktop", "android-emulator"],
                       help="target execution OS")
     comp.add_argument("--desktop-backend", default=None,
-                      help="optional desktop backend override (e.g. docker-linux, docker-kvm-linux, docker-kvm-macos, remote-macos-runner)")
+                      help="optional desktop/mobile backend override (e.g. docker-linux, docker-kvm-linux, docker-kvm-android, docker-redroid, docker-kvm-macos, remote-macos-runner)")
     comp.add_argument("--gpus", action="store_true", help="enable GPU passthrough for CUDA/GPU workloads")
     comp.add_argument("--gpu-backend", default=None,
                       help="optional GPU backend override (e.g. docker-nvidia, remote-gpu-runner, ssh://<host>, cpu-kernel-precheck)")
@@ -308,7 +308,13 @@ def run_env(args) -> int:
             }
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
-        base_id = args.base or ("desktop-linux" if args.target_os == "linux-desktop" else "python-3.12-slim")
+        base_id = args.base or (
+            "desktop-linux"
+            if args.target_os == "linux-desktop"
+            else "android-emulator"
+            if args.target_os == "android-emulator"
+            else "python-3.12-slim"
+        )
         overlay = None
         if args.extra_apt or args.extra_pip:
             overlay = OverlaySpec(

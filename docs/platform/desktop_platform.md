@@ -1,12 +1,12 @@
-# 统一桌面平台（Linux / Windows / macOS）
+# 统一桌面与移动端平台（Linux / Windows / macOS / Android）
 
-DynBench 采用一套统一的跨操作系统分层虚拟机架构承载所有桌面 GUI 基准，避免为每个基准重复维护独立的虚拟机镜像或交互脚本。同一台 KVM 宿主机上所有 guest 均运行在按 digest 锁定的容器化 QEMU/KVM 运行时中，并按需支持轻量替代档位（见 [轻量环境档位与等价门禁](../arch/lite_environments.md)）。
+DynBench 采用一套统一的跨操作系统分层虚拟机与轻量容器架构承载所有桌面及移动端 GUI 基准，避免为每个基准重复维护独立的虚拟机镜像或交互脚本。同一台 Linux KVM 宿主机上所有 guest 均运行在按 digest 锁定的容器化 QEMU/KVM 运行时中，并按需支持轻量替代档位（如 Linux 容器桌面、Android Redroid 容器与内存快照秒级重置，见 [轻量环境档位与等价门禁](../arch/lite_environments.md)）。
 
 ## 1. 三层磁盘镜像结构
 
 ```text
 base layer（每个操作系统一份，只读且 SHA-256 锁定）
-  └─ adapter layer（可选：为特定基准安装必需软件或环境微调，只读锁定）
+  └─ adapter layer（可选：为特定基准安装必需软件、已登录桌面快照或环境微调，只读锁定）
        └─ task overlay（每次运行新建的临时 qcow2 差分盘，任务结束即销毁）
 ```
 
@@ -15,6 +15,7 @@ base layer（每个操作系统一份，只读且 SHA-256 锁定）
 | **Linux** | `linux-base` | OSWorld 官方 Ubuntu 22.04 桌面镜像（含 `:5000` guest server） | `happysixd/osworld-docker@sha256:0e6497a9…` |
 | **Windows** | `win-base` | 精简 Windows 11 无人值守安装 + Python 3.10 + WAA/OSWorld 兼容 guest server（`:5000`） | `dockurr/windows@sha256:16fd7c39…` |
 | **macOS** | `mac-base` | Docker-OSX macOS 15 x86_64 桌面镜像，开启仅限 verifier 使用的密钥 SSH | `sickcodes/docker-osx@sha256:3a3c82c7…` |
+| **Android** | `android-base` | 开源 AOSP/AVD 系统镜像（按需拉取至 `${DYNBENCH_IMAGES}`）+ QuickBoot 快照 + 隐藏 ADB verifier 通道 | `ghcr.io/dynamicbench/base-android-emulator`（或轻量 `docker-redroid`） |
 
 内置只读 `adapter layer`（由 `src/dynbench/platforms/recipes.py` 中的 `LayerRecipe` 子类可复现构建）：
 

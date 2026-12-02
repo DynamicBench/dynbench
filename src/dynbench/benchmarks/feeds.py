@@ -65,7 +65,7 @@ LEADERBOARD_SCHEMA = "dynbench-leaderboard/v1"
 PLAN_SCHEMA = "dynbench-plan/v1"
 
 STAGE_ORDER = ("onboarded", "onboarding", "released", "paper", "found", "rejected")
-TIER_ORDER = ("T0", "T1", "T2", "T3")
+TIER_ORDER = ("T0", "T1", "T2", "T3", "S0")
 RUNG_ORDER = ("certified", "aligned", "runnable", "blocked", "researched")
 RECIPE_SLOT_ORDER = ("data", "model", "harness", "container", "environment", "judge")
 

@@ -21,7 +21,7 @@ def add_parser(commands) -> None:
     queue = actions.add_parser("queue", help="Tracked benchmarks a worker can pick up now (add-benchmark briefs), "
                                              "shared kinds to build first, and what still needs research")
     queue.add_argument("--only", choices=["ready", "kinds", "research", "unavailable"], help="print one part")
-    queue.add_argument("--tier", choices=["T0", "T1", "T2", "T3"], help="filter ready briefs to this priority tier")
+    queue.add_argument("--tier", choices=["T0", "T1", "T2", "T3", "S0"], help="filter ready briefs to this priority tier")
     queue.add_argument("--priority", type=int, choices=[1, 2, 3], help="ready briefs up to this priority")
     queue.add_argument("--base", default="dev", help="base branch written into each brief")
     for name in ACTIONS:
