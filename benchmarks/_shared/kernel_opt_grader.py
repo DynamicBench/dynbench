@@ -201,8 +201,19 @@ except OSError:
 
 code = req["code"]
 entrypoint = req["entrypoint"]
-init_inputs = req["init_inputs"]
-inputs = req["inputs"]
+ref_code = req.get("ref_code")
+if ref_code:
+    _ref_ns = {"torch": torch, "np": np}
+    exec(compile(ref_code, "<inputs>", "exec"), _ref_ns)
+    torch.manual_seed(0)
+    if np is not None:
+        np.random.seed(0)
+    init_inputs = list(_ref_ns["get_init_inputs"]()) if "get_init_inputs" in _ref_ns else []
+    inputs = list(_ref_ns["get_inputs"]()) if "get_inputs" in _ref_ns else []
+    del _ref_ns
+else:
+    init_inputs = req["init_inputs"]
+    inputs = req["inputs"]
 state_dict = req.get("state_dict")
 warmup = max(1, int(req["warmup"]))
 repeats = max(1, int(req["repeats"]))
@@ -242,6 +253,7 @@ try:
         except Exception:
             pass
     dev_inputs = _to_dev(inputs)
+    del inputs
     with torch.no_grad():
         out = None
         for _ in range(warmup):
@@ -254,6 +266,7 @@ try:
         if device == "cuda":
             torch.cuda.synchronize()
         elapsed_ms = (time.perf_counter() - t0) * 1000.0 / repeats
+    del dev_inputs, cand_model, init_inputs, state_dict
 except Exception as exc:
     _reply(resp_path, {"ok": False, "tier": "runtime-error", "reason": f"runtime error: {type(exc).__name__}: {exc}"})
     sys.exit(0)
@@ -642,6 +655,8 @@ def _run_pytorch_mode(answer: str, reference: dict[str, Any], policy: dict[str, 
         return copy.deepcopy(obj)
 
     torch.manual_seed(0)
+    if np is not None:
+        np.random.seed(0)
     init_inputs = list(ref_ns["get_init_inputs"]()) if "get_init_inputs" in ref_ns else []
     inputs = list(ref_ns["get_inputs"]()) if "get_inputs" in ref_ns else []
 
@@ -662,13 +677,19 @@ def _run_pytorch_mode(answer: str, reference: dict[str, Any], policy: dict[str, 
             torch.cuda.synchronize()
         b_ms = (time.perf_counter() - t0) * 1000.0 / max(1, repeats)
 
+    exp_out_cpu = _to_cpu(exp_out)
+    del exp_out, ref_model, dev_inputs, inputs, init_inputs, ref_ns
+    import gc
+    gc.collect()
+    if device == "cuda":
+        torch.cuda.empty_cache()
+
     cand_res = _run_isolated_child(
         _CHILD_PYTORCH_RUNNER,
         {
             "code": answer,
             "entrypoint": entrypoint,
-            "init_inputs": _to_cpu(init_inputs),
-            "inputs": _to_cpu(inputs),
+            "ref_code": ref_code,
             "state_dict": ref_sd,
             "warmup": warmup,
             "repeats": repeats,
@@ -683,7 +704,7 @@ def _run_pytorch_mode(answer: str, reference: dict[str, Any], policy: dict[str, 
             "reason": cand_res.get("reason", "candidate failed"),
         }
 
-    ok, err, msg = _check_allclose(cand_res["output"], exp_out, rtol, atol)
+    ok, err, msg = _check_allclose(cand_res["output"], exp_out_cpu, rtol, atol)
     if not ok:
         return {"passed": False, "score": 0.0, "max_abs_err": err, "perf_tier": "wrong-output", "reason": msg}
 
