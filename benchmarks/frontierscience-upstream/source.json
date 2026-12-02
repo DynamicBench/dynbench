@@ -3,9 +3,30 @@
   "location": "hf://datasets/openai/frontierscience",
   "revision": "25ed67db7da8f4591484e764008ff585544f5a30",
   "license": "Apache-2.0",
-  "asset_file": "olympiad/test.jsonl",
-  "asset_sha256": "450e7fceb53c8140283a752f0d62a3abc69a85e252d4dbbd5d9dfbfb762db4e4",
-  "tasks_count": 1,
-  "tasks_sha256": "21cdae45e0bde5eab6458075e30d79b46eabad06001a0ff7239678faf7f159e1",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "upstream_files": {
+    "olympiad": {
+      "path": "olympiad/test.jsonl",
+      "sha256": "450e7fceb53c8140283a752f0d62a3abc69a85e252d4dbbd5d9dfbfb762db4e4",
+      "rows": 100
+    },
+    "research": {
+      "path": "research/test.jsonl",
+      "sha256": "96c0434abfcbadd6ef6f59a03cc374be4caf9c1f2d5e62d8fe921e768f66aa46",
+      "rows": 60
+    }
+  },
+  "selection": {
+    "rule": "all 160 official FrontierScience test tasks across both splits (100 olympiad + 60 research)",
+    "olympiad_rows": 100,
+    "research_rows": 60,
+    "rows": 160,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "olympiad": "OpenAI FrontierScience-Olympiad Appendix B judge prompt (semantic/symbolic/unit/1-decimal numerical equivalence)",
+    "research": "OpenAI FrontierScience-Research Appendix B 10-point rubric judge prompt via per-task reference.composition override (pass threshold >= 7.0/10.0)"
+  },
+  "built_by": "benchmarks/frontierscience-upstream/fetch.py",
+  "tasks_count": 160,
+  "tasks_sha256": "8d05aadaeabafbed6765121e586ce6c78a689146e2befb0a59de717f53e925a7"
 }

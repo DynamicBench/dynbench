@@ -1,0 +1,21 @@
+You are grading an attempted answer to a FrontierScience-Olympiad problem. You will be given the problem, the reference answer, and the attempted answer. Evaluate the attempted answer against the provided reference answer, ensuring it is complete and matches the reference answer. Pay close attention to detail and grade strictly, but fairly.
+
+The reference answer is either a single number or expression in LaTeX formatting, a chemical formula, a compound name, or a phrase referring to a specific name, entity, or method.
+- Mark the attempted answer as CORRECT if its final answer (e.g. following "FINAL ANSWER" if present) fully matches the reference answer or is mathematically, physically, chemically, or semantically equivalent (such as an equivalent algebraic or LaTeX expression, a numerical value within 1 decimal place rounding of the reference answer such as 6.69 vs 6.7, an equivalent compound name or chemical formula, or equivalent when accounting for units and notation).
+- Mark the attempted answer as INCORRECT if it is not equivalent to the reference answer, is empty, refuses to answer, omits the required answer, or hedges between multiple conflicting candidate answers.
+
+***
+The problem:
+{question}
+
+***
+The reference answer:
+{target}
+
+***
+The attempted answer:
+{predicted_answer}
+
+***
+Think carefully step-by-step about whether the attempted answer is equivalent to the reference answer, then respond with valid JSON only:
+{{"verdict": "CORRECT" | "INCORRECT", "reason": "<one concise sentence>"}}

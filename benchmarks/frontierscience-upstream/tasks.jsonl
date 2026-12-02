@@ -1,1 +1,0 @@
-{"task_id": "frontierscience:probe-0", "payload": {"row": 0, "question_sha256": "f73d972ad07bf007d9b8514f362dfe6ac769b3bdf58254ed23b35e1814f847d8"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "answer"}}}}

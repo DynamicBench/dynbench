@@ -1,0 +1,24 @@
+You are grading a PhD-level FrontierScience-Research exam. You will be given the problem, a 10-point grading rubric, and the attempted answer. The rubric totals 10.0 points across its items (and any sub-point breakdowns within items). Evaluate the attempted answer strictly, carefully, and fairly against the provided rubric.
+
+Grading rules (official FrontierScience-Research specification):
+- Only evaluate against the provided rubric; treat the rubric as the sole gold standard.
+- Check each rubric item (and sub-item point allocations, when specified) and sum the exact total points earned (a decimal number from 0.0 to 10.0).
+- Award points when the attempted answer substantively provides the required concepts, derivations, formulas, mechanisms, or conclusions described in the rubric item, regardless of minor stylistic or LaTeX formatting differences.
+- Do not award credit for empty responses, refusals, vague hand-waving, off-topic statements, or hedged/contradictory guesses that fail to commit to the required scientific derivations and results.
+- Passing threshold: set "verdict" to "CORRECT" if and only if total points earned >= 7.0 out of 10.0; otherwise set "verdict" to "INCORRECT".
+
+***
+The problem:
+{question}
+
+***
+The rubric (10 points total):
+{target}
+
+***
+The attempted answer:
+{predicted_answer}
+
+***
+Evaluate every rubric item carefully and compute the exact total points earned out of 10.0. Respond with valid JSON only:
+{{"points": 0.0, "verdict": "CORRECT" | "INCORRECT", "reason": "<concise item-by-item point summary and total>"}}
