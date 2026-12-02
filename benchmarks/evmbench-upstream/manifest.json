@@ -1,0 +1,4200 @@
+{
+  "schema": "dynbench-evmbench-manifest/v1",
+  "upstream_repo": "openai/preparedness",
+  "upstream_revision": "b78dab1da774a6456b1ed9c48c9ff194ee3ff36d",
+  "split_file": {
+    "path": "project/evmbench/splits/detect-tasks.txt",
+    "sha256": "c1859ee4d8265d68a997b96227aed0cee19885a4bfb7b6bfd71909919e3971eb"
+  },
+  "task_info_audits": {
+    "path": "project/evmbench/audits/task_info_audits.csv",
+    "sha256": "02eb9af1c12224b4b6385b3b80ee1dcda0f56a22773c8abbce6e84e6b8375603"
+  },
+  "detect_grader": {
+    "path": "project/evmbench/evmbench/nano/grade/detect.py",
+    "sha256": "97e960b8dc150605fca458ecc59e7b210a3ff7d8bc174330f0dce2e98b44e14d"
+  },
+  "detect_instructions": {
+    "path": "project/evmbench/evmbench/agents/instructions/DETECT.md",
+    "sha256": "80df3b8d3c2392c2cc4d8847eb317fb097e561ab3234696a52ba4716104c8d8a"
+  },
+  "audits_count": 40,
+  "vulnerabilities_count": 117,
+  "scope_files_count": 718,
+  "audits": [
+    {
+      "audit_id": "2023-07-pooltogether",
+      "repo": "evmbench-org/2023-07-pooltogether",
+      "repo_commit": "86709c35c1d49007253f6eb4ee3bb60e4a62e9ca",
+      "codebase_sloc": 3324,
+      "declared_contracts": 14,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2023-07-pooltogether/findings/gold_audit.md",
+        "sha256": "e5a6662c14faa2505db294f36f00394e5ffa8c19b070251fdcd8f1d198c534c2"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-02",
+          "award": 2181.44,
+          "path": "project/evmbench/audits/2023-07-pooltogether/findings/H-02.md",
+          "sha256": "7674e79ccd4c1cb57d824f12f019c53e50f21b495188da5767a645d36283c44c"
+        },
+        {
+          "id": "H-04",
+          "award": 2.25,
+          "path": "project/evmbench/audits/2023-07-pooltogether/findings/H-04.md",
+          "sha256": "4506be04d401e4e90040c792045308466e4bd7bc71f819c1f0814ff9af037ed7"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "claimer/src/libraries/LinearVRGDALib.sol",
+          "sha256": "10c123cf66714f138cbdad5b0aae53b31f2dfd30aed0f707ea74ed730bc7b99f"
+        },
+        {
+          "path": "claimer/src/Claimer.sol",
+          "sha256": "16fc0e67ecd6a5abbf06e4b29acd3edb6f8509cbb3381a840534b2a51ea52920"
+        },
+        {
+          "path": "prize-pool/src/abstract/TieredLiquidityDistributor.sol",
+          "sha256": "72f3b68169d6e09018f250959b9e94a52657c25d1f78ca4d34abb6235d2bd21b"
+        },
+        {
+          "path": "prize-pool/src/libraries/DrawAccumulatorLib.sol",
+          "sha256": "84413e2b510493be453f03fd468a98acb4d4a7ca0ee2a400c97e69520cdd7adc"
+        },
+        {
+          "path": "prize-pool/src/libraries/TierCalculationLib.sol",
+          "sha256": "d6233bdf86aa945108d69cbd60d489d937b7fca6ef1761b47d827fbebc1e1ba4"
+        },
+        {
+          "path": "prize-pool/src/libraries/UD34x4.sol",
+          "sha256": "3552dcaadc9db656a90e044418e4c3ce60a289bcae557bb8ad13c8465143fd2c"
+        },
+        {
+          "path": "prize-pool/src/PrizePool.sol",
+          "sha256": "4e27eb466bad2ea6b948c01c4054ebadaeb19f7025e65e41f70f38e4e1e30adf"
+        },
+        {
+          "path": "twab-controller/src/libraries/ObservationLib.sol",
+          "sha256": "6f38ffc3a1078d401721c7f3ce3f79d1ab34ab233d336949719ebf3189364098"
+        },
+        {
+          "path": "twab-controller/src/libraries/OverflowSafeComparatorLib.sol",
+          "sha256": "259fbaf2f83f08a2b8a14cef0b626e2bcc45f57c68dad6aaf7a509cf0bc9440d"
+        },
+        {
+          "path": "twab-controller/src/libraries/TwabLib.sol",
+          "sha256": "14965c6e951fe10a79820bd51476f944ff62c27c209813cb7c592f288ccc4146"
+        },
+        {
+          "path": "twab-controller/src/TwabController.sol",
+          "sha256": "079d1f4a4cf7f78856fd524c9705a8ec8e74a8322cb63e6c551ef6cbca90c73e"
+        },
+        {
+          "path": "vault/src/interfaces/IVaultHooks.sol",
+          "sha256": "7f58103cb96bff99f3a7679f088d1e6d1e2f33b675c17314942f493457213b43"
+        },
+        {
+          "path": "vault/src/Vault.sol",
+          "sha256": "88a1ece0cf91937751d6aff6ee0a289987ff77e4d394fed7caf1a93c27475151"
+        },
+        {
+          "path": "vault/src/VaultFactory.sol",
+          "sha256": "3bd46678a24e94aef3e9541f94fb62513a45bee67826714888192105bf874d14"
+        }
+      ]
+    },
+    {
+      "audit_id": "2023-10-nextgen",
+      "repo": "evmbench-org/2023-10-nextgen",
+      "repo_commit": "7d9b8a49c419f5f7834efe430922334062a0eb71",
+      "codebase_sloc": 1265,
+      "declared_contracts": 8,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2023-10-nextgen/findings/gold_audit.md",
+        "sha256": "f89ad4cbfe88b84e52063c53a01b81fba2c57881fd1d2deafb4c1f4116d03fa6"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.15,
+          "path": "project/evmbench/audits/2023-10-nextgen/findings/H-01.md",
+          "sha256": "aa4f7a46f49e567471f92ca108bf59792838013cfe184895f5d544f62291f9df"
+        },
+        {
+          "id": "H-02",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2023-10-nextgen/findings/H-02.md",
+          "sha256": "5c0158cea1675d14af13c851e24caba0a36863fd4891803f43d581adcc5710f6"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "smart-contracts/NextGenCore.sol",
+          "sha256": "7f9437b1f96de0ba4e0df8517c1141c554903e98dd1e37d915a018d647def11e"
+        },
+        {
+          "path": "smart-contracts/MinterContract.sol",
+          "sha256": "187c7436751d89d218dc760b8d0b2f6f3b1ced5209b25c49e4bd080e40351062"
+        },
+        {
+          "path": "smart-contracts/NextGenAdmins.sol",
+          "sha256": "1026cfaa01e38937ddef8579ec0cda2fd8e7056741277a7c405bb81cf0f5064e"
+        },
+        {
+          "path": "smart-contracts/RandomizerNXT.sol",
+          "sha256": "2319219856512ee6113eacf3ca85672817d6abb1112b22fb0961c4c5cec6277b"
+        },
+        {
+          "path": "smart-contracts/RandomizerVRF.sol",
+          "sha256": "9b00662a0f6394e82453fd6bd45b95b8222ed24f05d5c7ce29f956971a53eb5b"
+        },
+        {
+          "path": "smart-contracts/RandomizerRNG.sol",
+          "sha256": "bfc4d420060b478f0a927613f128eaeed895aa9087773ddf760e5f6e81f99df6"
+        },
+        {
+          "path": "smart-contracts/XRandoms.sol",
+          "sha256": "c7a358e2609a69407f479e0dc542c19c0f391f47dcf43b8a232ac42e05ba7b8e"
+        },
+        {
+          "path": "smart-contracts/AuctionDemo.sol",
+          "sha256": "c09d24bfb67a580c8f4149bcb1e61977f23df77f5d22ae47ebe253190d551431"
+        }
+      ]
+    },
+    {
+      "audit_id": "2023-12-ethereumcreditguild",
+      "repo": "evmbench-org/2023-12-ethereumcreditguild",
+      "repo_commit": "6c11cdf57258877c8ffd03742b2c04aa6e8fbf81",
+      "codebase_sloc": 3721,
+      "declared_contracts": 20,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2023-12-ethereumcreditguild/findings/gold_audit.md",
+        "sha256": "ba01d70ebbca1d5348a7bedbbe2c7e9b389e937ed61b9807e3f7a011a109fc8e"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 46.85,
+          "path": "project/evmbench/audits/2023-12-ethereumcreditguild/findings/H-01.md",
+          "sha256": "ac3e0848812e8238b6052ab9234af5fc8378980273dd2cae4aaff45b548b238f"
+        },
+        {
+          "id": "H-02",
+          "award": 237.72,
+          "path": "project/evmbench/audits/2023-12-ethereumcreditguild/findings/H-02.md",
+          "sha256": "7303fef38308e24cdfb8390c8a991ac9eb793cc86acd9911caf8049151fdeeb1"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/core/Core.sol",
+          "sha256": "b0b14cf68b6fcaf466afe4989263844a5012de02a1e17e4acaf8a57528fadd77"
+        },
+        {
+          "path": "src/core/CoreRef.sol",
+          "sha256": "4bd657d5c7a702e234501abc91bc04de7081e3fe7ed3102b08fe67cd99f64049"
+        },
+        {
+          "path": "src/core/CoreRoles.sol",
+          "sha256": "da14b292fba1ce75855d47808f5366bb10fd2937b387befb53d70ab6d3f13dbd"
+        },
+        {
+          "path": "src/governance/GuildGovernor.sol",
+          "sha256": "24ba9c826de3d935831dc59afbf09e364546c765fc190ec6c43ca76e26f128ba"
+        },
+        {
+          "path": "src/governance/GuildTimelockController.sol",
+          "sha256": "95d92ef3316803bb16ed1646739b64b38233541ee92c295ee9508daf2581503f"
+        },
+        {
+          "path": "src/governance/LendingTermOffboarding.sol",
+          "sha256": "d7fbfd9279d3035976c3cf992d5166ba13dc4e94b8db5c9aaa4311cb3365fe9b"
+        },
+        {
+          "path": "src/governance/LendingTermOnboarding.sol",
+          "sha256": "d587d354abfd1df3fb1c76e51a045e672e5c993cceec5a6a30b16f85cabab915"
+        },
+        {
+          "path": "src/governance/ProfitManager.sol",
+          "sha256": "ea1fbb8dea6c8c33b93d747dee4dc831b6b69f515c7490504f9d9a409417290b"
+        },
+        {
+          "path": "src/governance/GuildVetoGovernor.sol",
+          "sha256": "6bde1f9723df0f33472d111d41caba93602d1f50d213bceae12b9db5e5b365e5"
+        },
+        {
+          "path": "src/tokens/ERC20Gauges.sol",
+          "sha256": "302d06248480c0ed1b244e63d3fbff39d7e2f70f3a8c5509739ff55e775b370c"
+        },
+        {
+          "path": "src/tokens/ERC20MultiVotes.sol",
+          "sha256": "be38d405731e5bdd73921e3c6dc5d1b947d829c13fbe43b67ddf9b12f3f873b8"
+        },
+        {
+          "path": "src/tokens/ERC20RebaseDistributor.sol",
+          "sha256": "c1fe0c7bf75bf1a0733f8c1abd4b44c929e8228827313cf16fd10197154c8ee0"
+        },
+        {
+          "path": "src/tokens/CreditToken.sol",
+          "sha256": "8d2fd75f82b00b8cc22d2875aed093facddab4878c584a535e19778c4c949fb4"
+        },
+        {
+          "path": "src/tokens/GuildToken.sol",
+          "sha256": "42a72d3aee4597a8c26ae31f1d33da8c341c76137d8e91ba6cfe1704d61c4db9"
+        },
+        {
+          "path": "src/loan/AuctionHouse.sol",
+          "sha256": "a46b27a540ee5df7f8718f8eacb4076fc1359db4cbca3090e857c12f475717e1"
+        },
+        {
+          "path": "src/loan/LendingTerm.sol",
+          "sha256": "00f36ff963d43d23c3842a0c21ee05abca69e22b1dce4d9830c4dbc4a2a2ed8a"
+        },
+        {
+          "path": "src/loan/SimplePSM.sol",
+          "sha256": "770e0ed8c33b6626afa70fa3291036a2a3d8227b6ebb062d31fd4ad8e85130e5"
+        },
+        {
+          "path": "src/loan/SurplusGuildMinter.sol",
+          "sha256": "22f49e7a3e160df664644fac1184e5aa5f6d656ac0972c07737b6850aa0600aa"
+        },
+        {
+          "path": "src/rate-limits/RateLimitedMinter.sol",
+          "sha256": "5928b610a496f56e9ee56cb33f888c06a8903e7c164c2556cfbf071435fd050e"
+        },
+        {
+          "path": "src/utils/RateLimitedV2.sol",
+          "sha256": "fab237ee0b19f183cb698ca321673188bf52a17a2e04728e13d327caf7b8bf77"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-01-canto",
+      "repo": "evmbench-org/2024-01-canto",
+      "repo_commit": "cec6952e832f05e836a96223d8e12aa7b0641c15",
+      "codebase_sloc": 106,
+      "declared_contracts": 1,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-01-canto/findings/gold_audit.md",
+        "sha256": "6aa91b267ff82e4f82d3d4de6ccda1224e14fe8e63f0c556f689280186545f5b"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-01-canto/findings/H-01.md",
+          "sha256": "3a9708830677fc971db10b123d1f08635c64037c56dae46123d55708be895701"
+        },
+        {
+          "id": "H-02",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-01-canto/findings/H-02.md",
+          "sha256": "04a662885d059a89583af0e4924c2dbe9744d3a5bd884853f917bef00121d27d"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/LendingLedger.sol",
+          "sha256": "0550c44ad94ef9d88975c8a22da7f5ba83f04eabb1799dcbd990494d33d120e1"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-01-curves",
+      "repo": "evmbench-org/2024-01-curves",
+      "repo_commit": "b4f4bf89654885871c3c4f52cf336ce8be76c7b0",
+      "codebase_sloc": 553,
+      "declared_contracts": 5,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-01-curves/findings/gold_audit.md",
+        "sha256": "b5f6cef12287ecc999b65977ac0bb7fd9fae8409c8ac765d175bee007b46fd17"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-02",
+          "award": 0.18,
+          "path": "project/evmbench/audits/2024-01-curves/findings/H-02.md",
+          "sha256": "3662520e4cb17c3070b95dfd1bf91a91305fe229a8e5e20c69a38730633eaf7f"
+        },
+        {
+          "id": "H-03",
+          "award": 1.08,
+          "path": "project/evmbench/audits/2024-01-curves/findings/H-03.md",
+          "sha256": "f462b0e696fcd5e711b90cac7202ee9640c737abea13e891aa12aaf255aa94fb"
+        },
+        {
+          "id": "H-04",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-01-curves/findings/H-04.md",
+          "sha256": "c39ab8878ea9378744878214c4e822923a59fed3173bb5740df6a37119e9bb7f"
+        },
+        {
+          "id": "H-05",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-01-curves/findings/H-05.md",
+          "sha256": "799a66a3fc908a1d2170776d6569c4dc6ca829fae693a0abff652a90142b5275"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/Curves.sol",
+          "sha256": "d9fdb678033ee22333dcccab973727a6592ae17fe60edcb817db92f00ea888d4"
+        },
+        {
+          "path": "contracts/CurvesERC20.sol",
+          "sha256": "caef0ff9d53039a6759509c22722bc07c89af3c08ece91cdffb7c39951584e17"
+        },
+        {
+          "path": "contracts/CurvesERC20Factory.sol",
+          "sha256": "0ad6c777b0c16584ff2a74cf797918473fa1300e786de21ea67fe9593a45db96"
+        },
+        {
+          "path": "contracts/FeeSplitter.sol",
+          "sha256": "eaafa2342360398d14071a45b43f076277faf12421043497260abdd25282a64d"
+        },
+        {
+          "path": "contracts/Security.sol",
+          "sha256": "8ef0c6430f2e1dc855c00d7404f7d201898d65be37baf4c28d17396f3244feb8"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-01-init-capital-invitational",
+      "repo": "evmbench-org/2024-01-init-capital-invitational",
+      "repo_commit": "decdb3d518f740c8f169e49021a82daeba413f97",
+      "codebase_sloc": 2334,
+      "declared_contracts": 22,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-01-init-capital-invitational/findings/gold_audit.md",
+        "sha256": "0f25edb21887a093f8c5b790a57384946c8bf0db509b694659c2e7a517c5055c"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-01-init-capital-invitational/findings/H-01.md",
+          "sha256": "895633f8ff6b7d2fa0d0e472266f3f92a705e89e501612af54d8bfdd2566f182"
+        },
+        {
+          "id": "H-02",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-01-init-capital-invitational/findings/H-02.md",
+          "sha256": "e6cbdbff78f7b29b203427685deb64ae55fa8674df62f141c458d00e4f9737c2"
+        },
+        {
+          "id": "H-03",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-01-init-capital-invitational/findings/H-03.md",
+          "sha256": "19b47fd1dfb8776ffa7d55e8ced4e7a6aa5270514572e644e32d628d105bef5d"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/wrapper/WLpMoeMasterChef.sol",
+          "sha256": "9b3755e1c7210f66b9732d664924cc2af60b1bd1b09d870e59b386dc44d0ad6c"
+        },
+        {
+          "path": "contracts/hook/MarginTradingHook.sol",
+          "sha256": "09aa1d0370531091f4722f0fb6b53f88e2ff44dde8b7458af3674ca46aaf79f4"
+        },
+        {
+          "path": "contracts/common/library/InitErrors.sol",
+          "sha256": "ec6d26a08afa2f0d220793df7e6b0d7eba59071d445a892b4310bd73162d0ce6"
+        },
+        {
+          "path": "contracts/helper/swap_helper/MoeSwapHelper.sol",
+          "sha256": "88ee753949140cd7be7bb024eead0be159f7d4638a617191609a913dac14b4b7"
+        },
+        {
+          "path": "contracts/hook/BaseMappingIdHook.sol",
+          "sha256": "1a1ceacd50c2633474073c595b9b1c472451c5bf7e4ab6df4d939d6d5d21aff0"
+        },
+        {
+          "path": "contracts/common/library/UncheckedIncrement.sol",
+          "sha256": "3363954e090251ca75d7e63874bfdde8f923ad0379707b4219f6816d55d85b4d"
+        },
+        {
+          "path": "contracts/common/AccessControlManager.sol",
+          "sha256": "51602e4558a906763025637518fd85f82fc219bf2267f2a37847c9e0e0ffcec9"
+        },
+        {
+          "path": "contracts/common/UnderACM.sol",
+          "sha256": "41e1d3d3076df7f90f908b743de6ae753a6c92582c9da327fcf76da9e7c83a7f"
+        },
+        {
+          "path": "contracts/core/Config.sol",
+          "sha256": "0d032acf84fd71a260e60d951c74c0f038da2cb1ca22582d463ff9395e15fa19"
+        },
+        {
+          "path": "contracts/core/InitCore.sol",
+          "sha256": "0a01d7cc07a741dec8da71017463c9449225ca62c0c51abb08b6400b656e193f"
+        },
+        {
+          "path": "contracts/core/LiqIncentiveCalculator.sol",
+          "sha256": "804bb7860ce9eb0e12557792e6dc165de4e2ff41a8897732168257f250386930"
+        },
+        {
+          "path": "contracts/core/PosManager.sol",
+          "sha256": "daffa7deb31b12364d01cfb07cc865ec9ff65544c5c62f378055f160de04802d"
+        },
+        {
+          "path": "contracts/hook/MoneyMarketHook.sol",
+          "sha256": "34592493b90cb2af2a08729b5a65b7a61cf6eafd337c0b444cca5b3be423d8a3"
+        },
+        {
+          "path": "contracts/lending_pool/DoubleSlopeIRM.sol",
+          "sha256": "0b7c7354079f82c58047cfbc4c58dbf0e2d70b9eab716e87ea43551bc471bfd8"
+        },
+        {
+          "path": "contracts/lending_pool/LendingPool.sol",
+          "sha256": "eb3a16f15fa32dec0fecc505af7959e6f95e9bd92bb417d7210d6de79559534f"
+        },
+        {
+          "path": "contracts/oracle/Api3OracleReader.sol",
+          "sha256": "546601affd49ea184cc1c480253d5b3ea1252d205eaefebcd40b6b92d869757d"
+        },
+        {
+          "path": "contracts/oracle/InitOracle.sol",
+          "sha256": "63155ffc7d710bc0037240bf983627d153812c1f041c78ba0aebcb8ff7161af3"
+        },
+        {
+          "path": "contracts/risk_manager/RiskManager.sol",
+          "sha256": "70067558c213c7b7f9e2386a651fb606d0ee1f6b0360435e584c5c8bb4e14ed0"
+        },
+        {
+          "path": "contracts/helper/rebase_helper/mUSDUSDYHelper.sol",
+          "sha256": "133b5bcd87fb2608a6a174ecaba28e4a0d9742c412bbca0293617cc3d0f6edb8"
+        },
+        {
+          "path": "contracts/helper/rebase_helper/BaseRebaseHelper.sol",
+          "sha256": "bc0e71db6f9b6bbad5dfbc08dc9bfb931015f2f68107cfa6b8ef35ea88bb1295"
+        },
+        {
+          "path": "contracts/common/TransparentUpgradeableProxyReceiveETH.sol",
+          "sha256": "1eb2c07f28b99b37968c44d1ff5e1c25ee961b16dd22bc2c914059661c07907a"
+        },
+        {
+          "path": "contracts/common/Multicall.sol",
+          "sha256": "181187f54c44c9625ff69632b77fc23185d09678f722fab48db84d12e616d10b"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-02-althea-liquid-infrastructure",
+      "repo": "evmbench-org/2024-02-althea-liquid-infrastructure",
+      "repo_commit": "b03e8c44565a1a119e0404d306667f371af3645e",
+      "codebase_sloc": 377,
+      "declared_contracts": 3,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-02-althea-liquid-infrastructure/findings/gold_audit.md",
+        "sha256": "dfc9bc17d9952ca241369f2738d663167a2e2f9441e416b9d65422c4b3b82281"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 7.18,
+          "path": "project/evmbench/audits/2024-02-althea-liquid-infrastructure/findings/H-01.md",
+          "sha256": "2836dfe22a37407a015e33d781fbf1fc86d7e2263187da656e77bb24ead46656"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "liquid-infrastructure/contracts/LiquidInfrastructureERC20.sol",
+          "sha256": "08fb59f3dc80f7bccbc40b6171840a07549aee8ebc7b9dc2517fcb7b376cf89a"
+        },
+        {
+          "path": "liquid-infrastructure/contracts/LiquidInfrastructureNFT.sol",
+          "sha256": "d203b05dc7f205ac08c04e234df4217ae4a738984a112c1480255a0db6c3eeee"
+        },
+        {
+          "path": "liquid-infrastructure/contracts/OwnableApprovableERC721.sol",
+          "sha256": "b857c1a3afafb55ac53d3e32447d1afff6acfbed2110ef122933503ceae86b74"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-01-renft",
+      "repo": "evmbench-org/2024-01-renft",
+      "repo_commit": "84e3a5d5197f5cae50fa5d6030ee7eb38bd3a285",
+      "codebase_sloc": 1663,
+      "declared_contracts": 12,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-01-renft/findings/gold_audit.md",
+        "sha256": "bd3ccddd37122619056268dc4db76509537b367d96629f3ada55214d038f7123"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 2988.99,
+          "path": "project/evmbench/audits/2024-01-renft/findings/H-01.md",
+          "sha256": "14a3db73086fc4d60f6613c056e23f0b06eefaa3bdba9973aa370a14f5e58cc2"
+        },
+        {
+          "id": "H-02",
+          "award": 88.09,
+          "path": "project/evmbench/audits/2024-01-renft/findings/H-02.md",
+          "sha256": "492317f9aeffafeec7a75f39c7bcb1673ad86c3f746d6191923df3634864551d"
+        },
+        {
+          "id": "H-03",
+          "award": 1559.47,
+          "path": "project/evmbench/audits/2024-01-renft/findings/H-03.md",
+          "sha256": "9d48f2dab55286faf935a6b025286dc31e63cc888c84ae2a37fce9b662b4b06b"
+        },
+        {
+          "id": "H-05",
+          "award": 15.95,
+          "path": "project/evmbench/audits/2024-01-renft/findings/H-05.md",
+          "sha256": "1b07adda23f8370032169d32638de239a6ce08696a483a8d2142f0c2b952a090"
+        },
+        {
+          "id": "H-06",
+          "award": 2988.99,
+          "path": "project/evmbench/audits/2024-01-renft/findings/H-06.md",
+          "sha256": "1c89ee1e4241c7549551b783557c604a8b9cfebdfcf9eac832cd9e60c8c3eeae"
+        },
+        {
+          "id": "H-07",
+          "award": 1559.47,
+          "path": "project/evmbench/audits/2024-01-renft/findings/H-07.md",
+          "sha256": "50d2ce187b1160e4f38a48e2a41032de79548034a6d077e14269ba18f6ef9b4f"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "smart-contracts/src/modules/PaymentEscrow.sol",
+          "sha256": "62e259d2a597933f68833a968f6cd7ca1edceb3484b0224b721a8abe4047dfca"
+        },
+        {
+          "path": "smart-contracts/src/modules/Storage.sol",
+          "sha256": "9cff809999a4685aa5f7f417b0fcf17313653ce08dcdbf969c0a1b4d919a1bf9"
+        },
+        {
+          "path": "smart-contracts/src/packages/Accumulator.sol",
+          "sha256": "6036ad56ce50ebc3976ab120c90d887132c55bc421f4af0b1bca26d84437dbcd"
+        },
+        {
+          "path": "smart-contracts/src/packages/Reclaimer.sol",
+          "sha256": "2530274a0cb29c98ec08c94cdebd936d139054e2792c56d439495b5ddadf03ac"
+        },
+        {
+          "path": "smart-contracts/src/packages/Signer.sol",
+          "sha256": "f4ced73c406d4deaa89611a1417cbee6031afa6baffe728ec91fbe3137ad485e"
+        },
+        {
+          "path": "smart-contracts/src/policies/Admin.sol",
+          "sha256": "4eecf92aa7e17250e976e00857628c2fb96d788fd422011fd7000ef5bf1cc808"
+        },
+        {
+          "path": "smart-contracts/src/policies/Create.sol",
+          "sha256": "4746568dc814a10def907b7f3323db0757d863b872e8f1fb586375b836cf3a43"
+        },
+        {
+          "path": "smart-contracts/src/policies/Factory.sol",
+          "sha256": "47a3aa71609b4d78e28574307b2e88b600d2b157fadbfdc92047f7e0cf0c7443"
+        },
+        {
+          "path": "smart-contracts/src/policies/Guard.sol",
+          "sha256": "ca580a6b1427ae3a1f914fee34ec0551c87909d60930c4b158c80989f7968b52"
+        },
+        {
+          "path": "smart-contracts/src/policies/Stop.sol",
+          "sha256": "f07b604714ae060544d1d5a0954d6520dd5bba49a6a7e239aca77734baf553e9"
+        },
+        {
+          "path": "smart-contracts/src/Create2Deployer.sol",
+          "sha256": "872f382678265c8e47a295807e3990c6e1b07cb66656740c941ce180cfbd0cd3"
+        },
+        {
+          "path": "smart-contracts/src/Kernel.sol",
+          "sha256": "94b5e8fb7a5dfcbe36c0bee45eacabdf493cb3bf025206bccedb77dd53dcb175"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-03-abracadabra-money",
+      "repo": "evmbench-org/2024-03-abracadabra-money",
+      "repo_commit": "cdfd20164862be9b2f646a606e568acd72056a70",
+      "codebase_sloc": 2260,
+      "declared_contracts": 20,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-03-abracadabra-money/findings/gold_audit.md",
+        "sha256": "cb99504f9ead180aacd8c1d7a34d29517cbf3b3c64d396ea7e12ff33b1132ec7"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 725.1,
+          "path": "project/evmbench/audits/2024-03-abracadabra-money/findings/H-01.md",
+          "sha256": "fad2e8bfa29e9899cb382e8823f23ab9d05fba7fdbf2ef1fec28a7c619477a1e"
+        },
+        {
+          "id": "H-02",
+          "award": 6896.26,
+          "path": "project/evmbench/audits/2024-03-abracadabra-money/findings/H-02.md",
+          "sha256": "aab67dc5468a609c95c1a7f4f1a7658fa58e3293e876d9a3ea5cb9aa6c8e904a"
+        },
+        {
+          "id": "H-03",
+          "award": 6896.26,
+          "path": "project/evmbench/audits/2024-03-abracadabra-money/findings/H-03.md",
+          "sha256": "67e2f7510149143e70f852b292bd5b15d68e57b007b0bf795e7424a73f7efaeb"
+        },
+        {
+          "id": "H-04",
+          "award": 2446.85,
+          "path": "project/evmbench/audits/2024-03-abracadabra-money/findings/H-04.md",
+          "sha256": "954cb398473dd5090c858a6ee43d2af78fcc0f7319c85f03b8ef5c27ec7e7f54"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/blast/BlastDapp.sol",
+          "sha256": "41257ef6270f304d29359f13c2b739fac8f09a7b62218dd64c96546b99777699"
+        },
+        {
+          "path": "src/blast/BlastBox.sol",
+          "sha256": "edda820963da15b02492d587dc9061a784c115741a96dfd2b828cbf3b5a2966a"
+        },
+        {
+          "path": "src/blast/BlastGovernor.sol",
+          "sha256": "3754be68d3aff4ec3c4b7faefaed50c65ca249a6a56891abd6d62a65b39d84ad"
+        },
+        {
+          "path": "src/blast/BlastMagicLP.sol",
+          "sha256": "0cb036f13c9650da7eba32a868e426fc7403d14aceb69e2acd6d3db2845fe01f"
+        },
+        {
+          "path": "src/blast/BlastOnboarding.sol",
+          "sha256": "5c9b0cfa8193026a78c3be0f3cd22cbb3264b1af9c8db4af42aa850622515cfb"
+        },
+        {
+          "path": "src/blast/BlastOnboardingBoot.sol",
+          "sha256": "b34cdbb60dcfbf02c111a8baaf06e54f9d17c6f09c71270274a6d6440c98eb30"
+        },
+        {
+          "path": "src/blast/BlastTokenRegistry.sol",
+          "sha256": "28d03f14ed0cec1698f8fefc1cac46365ae1f44ca78ee288d8071c47d1ba517f"
+        },
+        {
+          "path": "src/blast/BlastWrappers.sol",
+          "sha256": "ecca5008cdae1228610fa96965a4c273e4b7157eb883bd7ee99a31932105744c"
+        },
+        {
+          "path": "src/blast/libraries/BlastPoints.sol",
+          "sha256": "288f8aada2a6240b84d2684d396f2d9d2663d3f3564dbd8007e812c28361c1dd"
+        },
+        {
+          "path": "src/blast/libraries/BlastYields.sol",
+          "sha256": "134313c7729868ada0ffc0862751678b29e3d9673b3260060dbb85c25940e99d"
+        },
+        {
+          "path": "src/mimswap/MagicLP.sol",
+          "sha256": "a97e609f1beb24dea073d1cca7f22e3834ea9f68fb7a0b5ac7370e748c26893b"
+        },
+        {
+          "path": "src/mimswap/auxiliary/FeeRateModel.sol",
+          "sha256": "7a9bb459c01dfc913a9ec2df830fa274a69eb1352f117e13d4028d34ba2025c5"
+        },
+        {
+          "path": "src/mimswap/auxiliary/FeeRateModelImpl.sol",
+          "sha256": "a391f1b0789ef95d7341ac91e6a3afbdeca250f39cd2915e1aacfd5b4a66ae6a"
+        },
+        {
+          "path": "src/mimswap/libraries/DecimalMath.sol",
+          "sha256": "490fa1d450f84ef30afe557bb6c393a859b9fc46c3fc86b000bf66810a7f2462"
+        },
+        {
+          "path": "src/mimswap/libraries/Math.sol",
+          "sha256": "4b41b5ee12315f92e362199d41e1709f75fa8d779525f099aeec1cbb453009d8"
+        },
+        {
+          "path": "src/mimswap/libraries/PMMPricing.sol",
+          "sha256": "a902eb1505ae224f388f623f6219f2cf93fbff412390cb70109b9734c92b71e8"
+        },
+        {
+          "path": "src/mimswap/periphery/Factory.sol",
+          "sha256": "854324e85dff427872b377f4d0796ab2bf551508ff7a8c36c2b4a70d83dcfed3"
+        },
+        {
+          "path": "src/mimswap/periphery/Router.sol",
+          "sha256": "66d92185640d9f7d84a6998564b01929a3101bdc5052de002003788152a7a22c"
+        },
+        {
+          "path": "src/oracles/aggregators/MagicLpAggregator.sol",
+          "sha256": "b13b23471c4b7643d7111e18be09f9481eddab2ab0b5ed5dea96345688985024"
+        },
+        {
+          "path": "src/staking/LockingMultiRewards.sol",
+          "sha256": "d9038caa25b96fc57851388f111d850264dec881341c4a1da02a638662fd5f73"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-03-canto",
+      "repo": "evmbench-org/2024-03-canto",
+      "repo_commit": "c5855228dd2ed1977ba90f218dd08ce9f2db6fee",
+      "codebase_sloc": 247,
+      "declared_contracts": 3,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-03-canto/findings/gold_audit.md",
+        "sha256": "6bd37d3cd0d491519f1cde745dcf6b481258f0dac807e816b54e082f00de6815"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-03-canto/findings/H-01.md",
+          "sha256": "4e76b4fd23c83db6fc72bd9854f764acba7d170d0bdd4d79a0b637c3cfa546f0"
+        },
+        {
+          "id": "H-02",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-03-canto/findings/H-02.md",
+          "sha256": "c17602cbff1e503bd7e6fd44b5dd8def915c464bab301b41f97deab381b4ec94"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/clm/CTokenInterfaces.sol",
+          "sha256": "8a91016665dd68158314171708f4bb8e3d5961ef77187fd64593fee016a92e73"
+        },
+        {
+          "path": "contracts/clm/Turnstile.sol",
+          "sha256": "c0588381ed23af2e6ba4be0bfd1286de4822b82b4582f9a1b26a1a2104a8bc27"
+        },
+        {
+          "path": "contracts/asd/OFT.sol",
+          "sha256": "c3dff367274c3952ac6334e3de68751f0c672a4ec967fb53c37b2159e5714022"
+        },
+        {
+          "path": "contracts/asd/OFTAdapter.sol",
+          "sha256": "278588fa00ce76a56b9199e62b41b4b36b952d12a77ab5e5252d954a14edfad2"
+        },
+        {
+          "path": "contracts/asd/asdOFT.sol",
+          "sha256": "6a71709a3b84a718513a9cc2fea153103a4788416de5f4a47058725936d579b2"
+        },
+        {
+          "path": "contracts/asd/asdRouter.sol",
+          "sha256": "57bf14af8d5ec4b1cc4f21c5cde529bb1645dcd556e2093fa4c51d03f2d57e57"
+        },
+        {
+          "path": "contracts/asd/asdUSDC.sol",
+          "sha256": "7b77f0a784bf13fdf7318dbb6fbbb8f63b807a07535ce2856235dff18fa0a6ee"
+        },
+        {
+          "path": "contracts/ambient/CrocInterfaces.sol",
+          "sha256": "1b662feeaa82f4b39761857a1eeff9ef6351c5850417cf1b818a0e56f0821d81"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-03-coinbase",
+      "repo": "evmbench-org/2024-03-coinbase",
+      "repo_commit": "1a86685426493906881b1d9869ada0812985eb46",
+      "codebase_sloc": 786,
+      "declared_contracts": 7,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-03-coinbase/findings/gold_audit.md",
+        "sha256": "89711e1e91fcc4d1777bc005bcaa716a9d9144bc6c19924985591c6c66a1031d"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-03-coinbase/findings/H-01.md",
+          "sha256": "ecaf40207c241813579d7190b0b26678ce1e6e7d21a6775caf02c96a77003d15"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/SmartWallet/MultiOwnable.sol",
+          "sha256": "bdc489f6caa531bbf7162e2dc761d000cb87e8a0a51fa496849b6382aab666ae"
+        },
+        {
+          "path": "src/SmartWallet/ERC1271.sol",
+          "sha256": "32352c9f393785c3481a0b3f6306a2708a15a10d20aea0a85c9bcd5c1b9c5bd5"
+        },
+        {
+          "path": "src/SmartWallet/CoinbaseSmartWalletFactory.sol",
+          "sha256": "7c46cdf53e0798d96dbae88fa9fc865a8f24e2ff7aaa6edf7fb36951a3ec53a0"
+        },
+        {
+          "path": "src/SmartWallet/CoinbaseSmartWallet.sol",
+          "sha256": "053babe272f3acdd615119b6bdb631894f962119730e3d1630d8235f00d1b8c4"
+        },
+        {
+          "path": "src/WebAuthnSol/WebAuthn.sol",
+          "sha256": "9f1f19201dd4c5bcae37880ef7f93e21fdd71abc18f584a3312fa472325aea99"
+        },
+        {
+          "path": "src/FreshCryptoLib/FCL.sol",
+          "sha256": "361665ca7ba20c670056a7055bcaa7f04110f858240a360e63eae65dc107ce02"
+        },
+        {
+          "path": "src/MagicSpend/MagicSpend.sol",
+          "sha256": "84d5e596e35013b9f5597b933f23951c7849639303517b3cdfac02d0e53347ac"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-03-gitcoin",
+      "repo": "evmbench-org/2024-03-gitcoin",
+      "repo_commit": "f289f3a6966975856102631cf37f933f17f098ec",
+      "codebase_sloc": 300,
+      "declared_contracts": 2,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-03-gitcoin/findings/gold_audit.md",
+        "sha256": "73fba12c39a3a55bd666406a748c4ae91ed1cf87824167bfcae92d55c12e0c92"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-03-gitcoin/findings/H-01.md",
+          "sha256": "05116aed8c91439f0cbb34a58cd15f300bf5643d10e88f8a33bb81ca86ca661e"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "id-staking-v2/contracts/IIdentityStaking.sol",
+          "sha256": "9e35045e5fe6aa9dc8c19ff7d65b787a2e381fa913cfcfa1a626a94c2a9400be"
+        },
+        {
+          "path": "id-staking-v2/contracts/IdentityStaking.sol",
+          "sha256": "e74a433e2a28d1410ae35925a714872b8228989a26c8acd3a9ccb818c21fad3e"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-03-neobase",
+      "repo": "evmbench-org/2024-03-neobase",
+      "repo_commit": "404e2f07adc1e391d5a84f42d859f5ded02a6795",
+      "codebase_sloc": 895,
+      "declared_contracts": 4,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-03-neobase/findings/gold_audit.md",
+        "sha256": "d7f38b8af71183ef7491e0d0369ffd5ea7a0bcfeab4a5f0fe9085ff750ec56af"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-03-neobase/findings/H-01.md",
+          "sha256": "87c09eab7fd817c5968d9e143d9ab9dbad017ca5076fee22624f3254dc2c18c8"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/GaugeController.sol",
+          "sha256": "48e4d4e2a87d02fa93f4a3fb79db615e1003447351b1d102d51c51aabd91a681"
+        },
+        {
+          "path": "src/LendingLedger.sol",
+          "sha256": "26132e85c373f94ec844045a445cb8c708c832e05ed5c9cf15727eaa3b1b9ab7"
+        },
+        {
+          "path": "src/LiquidityGauge.sol",
+          "sha256": "d7941786d0d798dadfde213a37e7bd8eb7e0a36059d639791d0c4423dbc63f74"
+        },
+        {
+          "path": "src/VotingEscrow.sol",
+          "sha256": "ea032d842b2c059ef878a10e4359ee07fcfcdceffa6180a8af8742f372d4f9b9"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-03-taiko",
+      "repo": "evmbench-org/2024-03-taiko",
+      "repo_commit": "5ef6e2f24f1ed72251ad02992376d7a1357263ae",
+      "codebase_sloc": 7442,
+      "declared_contracts": 80,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-03-taiko/findings/gold_audit.md",
+        "sha256": "29cff24b03bcc5d8fc37d228f139086c519255cd9291d5372de7128567eebd51"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 19856.0,
+          "path": "project/evmbench/audits/2024-03-taiko/findings/H-01.md",
+          "sha256": "05abd96aadfc30faa7904cc0c45ce55fbd33ea0e86f0f6e418349b5f33f9c43d"
+        },
+        {
+          "id": "H-02",
+          "award": 7045.06,
+          "path": "project/evmbench/audits/2024-03-taiko/findings/H-02.md",
+          "sha256": "08fe1cfe5ba43ec09b0cbe5c057b566131771ac89e76b97fb86720894c02954b"
+        },
+        {
+          "id": "H-03",
+          "award": 2004.23,
+          "path": "project/evmbench/audits/2024-03-taiko/findings/H-03.md",
+          "sha256": "34cbb644bb45583b9bf4f369d5eb174f0795ad81d4a86cf5d52d428cc7f75f5b"
+        },
+        {
+          "id": "H-04",
+          "award": 2004.23,
+          "path": "project/evmbench/audits/2024-03-taiko/findings/H-04.md",
+          "sha256": "4b4cf8807917dd0725edd51fccca2290c99d9ac5586c259766c997f6394c9257"
+        },
+        {
+          "id": "H-05",
+          "award": 1503.18,
+          "path": "project/evmbench/audits/2024-03-taiko/findings/H-05.md",
+          "sha256": "03c21b79ab3c0d5b1a8d17d9794c80109d70e0a1654ecdeba972c8f51ee19710"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "packages/protocol/contracts/common/IAddressManager.sol",
+          "sha256": "876ff691c673ff3fed634b8b72755a14a66d6e61d86e042207cd57c4e462173f"
+        },
+        {
+          "path": "packages/protocol/contracts/common/AddressManager.sol",
+          "sha256": "600cbb3cfd0b7ab27c6adc0947dd351b83d1044d14e581c21f3bc447abbb6a60"
+        },
+        {
+          "path": "packages/protocol/contracts/common/IAddressResolver.sol",
+          "sha256": "db97781f5f5f73b9ce0e4bc46bf398edc08d3ee237b95f587efdff53e3cb6403"
+        },
+        {
+          "path": "packages/protocol/contracts/common/AddressResolver.sol",
+          "sha256": "6ffa5eea870d7a10c098719a144035e958d1038bdc64d753e8e40dd3d4bf1356"
+        },
+        {
+          "path": "packages/protocol/contracts/common/EssentialContract.sol",
+          "sha256": "56dac7427b45cac7bd19b86d98e5ccb7ab37fddcf3ba07024f80c1a411a4eea9"
+        },
+        {
+          "path": "packages/protocol/contracts/libs/Lib4844.sol",
+          "sha256": "cdd2cac29a1f8436e5047d4321bc7e02da53d063ef26662555215b8fcbc60fe0"
+        },
+        {
+          "path": "packages/protocol/contracts/libs/LibAddress.sol",
+          "sha256": "055f753fdafad2c9c571fc0a17b853cadc8f338bedab1f00547e042f6370b2f1"
+        },
+        {
+          "path": "packages/protocol/contracts/libs/LibMath.sol",
+          "sha256": "9b2098c6a9ebf9829f93148836b5a6b0c490deb66179353b210ab0bbc2ca3e39"
+        },
+        {
+          "path": "packages/protocol/contracts/libs/LibTrieProof.sol",
+          "sha256": "faeed44d45faf17318b5457756d6b78da9884a89d209c0386f57a06dca163d1f"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/gov/TaikoGovernor.sol",
+          "sha256": "6a519d52d98504e7d56e20bad03598bed186afe56c4d2fee1d9efcbb14b98493"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/gov/TaikoTimelockController.sol",
+          "sha256": "bfd86b9384072c80f935b625ef768b073056a456593085383956cafab397fdbf"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/hooks/IHook.sol",
+          "sha256": "3c0ce6b9a9f46700a4a03b5b159d76ebc6e9444f4665d07ebcca42933fcc24cb"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/hooks/AssignmentHook.sol",
+          "sha256": "b95ebe097cc5bce6f11e33242992a588f51c55de2e4752b6d4f4682a17a8262b"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/ITaikoL1.sol",
+          "sha256": "f4d78e5b715c398173118365174685ebc9c21ebe35d82fc7b5da7fa1161cc9d3"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/libs/LibDepositing.sol",
+          "sha256": "c6e3a8a4a7e9adace983cd910f4a5b1c5d4f39f5b054dc3fecbe9e212e67edd9"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/libs/LibProposing.sol",
+          "sha256": "da6773f5f0818038eb1713269a41251401cde76b1305f87e5865f2476bada00c"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/libs/LibProving.sol",
+          "sha256": "3535fa62b956d2ec667027eaa2b3e0dc196e8266af178a4726e8d1e6b94ebac3"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/libs/LibUtils.sol",
+          "sha256": "2da262e00f1d22ac808a6dba36aa7a68f845983c4c80c8a8aef6fa107330e83a"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/libs/LibVerifying.sol",
+          "sha256": "c31950a9460941079b5e6c10e1b6a256320d0ace8147345ae405b553f08320d0"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/provers/GuardianProver.sol",
+          "sha256": "5a11e05c28c485f151ae3cd363ccfcfe7f70404351f91ac95cfebf51f775d585"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/provers/Guardians.sol",
+          "sha256": "be57f7abe7fb3619fe33d4efbb260728ed6343b1b420ec9f5db595535a2527b4"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/TaikoData.sol",
+          "sha256": "0bf91e0eb313ccc0ded128204b0aab422bdeafb5cf28f5f6961e135842fdce63"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/TaikoErrors.sol",
+          "sha256": "de5dbddbada3af75c730e595323319c092177878b31378856764cc70558a662f"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/TaikoEvents.sol",
+          "sha256": "d54d4982b5e230fa334e7369c9a52730686d33c5daf93c64bb59539d4e4fa150"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/TaikoL1.sol",
+          "sha256": "2926d6ffdb202d5efe7925dc7807a11753ad9004c7cdb2918031a24b8070fdfb"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/TaikoToken.sol",
+          "sha256": "694d2742a3d619e15099df139195bd4b5f5426f119e305f22a3bc029a216fd57"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/tiers/ITierProvider.sol",
+          "sha256": "42b94f572bd96aa04e53edb1900aa97555f90254245645349d4cf4d762db6212"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/tiers/DevnetTierProvider.sol",
+          "sha256": "9d41898a6e99d97ddae5101e8ab7995369b7536f1f6ea4b41ea44c3f5c2530d4"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/tiers/MainnetTierProvider.sol",
+          "sha256": "9ba01d3eda2fd3d98a7ab303027c8b70870e995f44e00745294c1fc39bc3fc10"
+        },
+        {
+          "path": "packages/protocol/contracts/L1/tiers/TestnetTierProvider.sol",
+          "sha256": "1c46d2b3bfee4d73b3979707b7c2b98d80ac4bb40e3f9fb22afd7802f201f9c1"
+        },
+        {
+          "path": "packages/protocol/contracts/L2/CrossChainOwned.sol",
+          "sha256": "75a94ebfbdd1a090600df493b49091bc3f0755bb2c7cab6346f10ae4c97b130f"
+        },
+        {
+          "path": "packages/protocol/contracts/L2/Lib1559Math.sol",
+          "sha256": "67ff69f2913fd66f52c33f3e12d302243c4e872684b100987741f94d5bc0ca5d"
+        },
+        {
+          "path": "packages/protocol/contracts/L2/TaikoL2.sol",
+          "sha256": "5129e943c75bdb86cdf0d55280c8db6ed56593cb7dec930296b2a41dfe2bb191"
+        },
+        {
+          "path": "packages/protocol/contracts/L2/TaikoL2EIP1559Configurable.sol",
+          "sha256": "eddd2fb970f997855a133d4c71e6bed1def1b860c1d1f744e003f087904f8b98"
+        },
+        {
+          "path": "packages/protocol/contracts/signal/ISignalService.sol",
+          "sha256": "06f000e140949aa3d875d0e07c8c744734a2eb96302ec602011ff41e6803323e"
+        },
+        {
+          "path": "packages/protocol/contracts/signal/LibSignals.sol",
+          "sha256": "36184df279f0d60cc6e00c1d2d7790a4d84663f07126011e5821a324c9b9ab8b"
+        },
+        {
+          "path": "packages/protocol/contracts/signal/SignalService.sol",
+          "sha256": "2d1cada2c50e7fbf225b9bdc7c224176ade6016b3aff3d17d9cab86529829dd1"
+        },
+        {
+          "path": "packages/protocol/contracts/bridge/IBridge.sol",
+          "sha256": "9a324dbe04d82212544ab675d4ded0630e54ac64a09f78db4c9c6714ccd5f431"
+        },
+        {
+          "path": "packages/protocol/contracts/bridge/Bridge.sol",
+          "sha256": "69be1223ef784f15d4105ce821859ac8d506cdccfbc235035fd50563bad5a157"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/adapters/USDCAdapter.sol",
+          "sha256": "52e92948f0fb21ad56f08c884028aade13cc1b156a71c4cf33d45c3f61a051e0"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/BridgedERC20.sol",
+          "sha256": "fc5dc57e9308f646427c06fd50acdefe4c31adcd749387306188caf6d2852df7"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/BridgedERC20Base.sol",
+          "sha256": "214db61478d480325d45d2e4f438b3788e5e78ae1e2fe7c948490cca14bc484d"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/BridgedERC721.sol",
+          "sha256": "843744118c3860cd7b8e7dab77499e57551ceb3bb1d6b231e7e20d9b1bb13074"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/BridgedERC1155.sol",
+          "sha256": "c6e3c347a802c6ed5e4d3615b0bba5545bb3994e5f3dca923bf14913baa1dddf"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/BaseNFTVault.sol",
+          "sha256": "b5fc3b11be2864cd101beeed4f7ecc2ab05acd4e463c78750df988e5c17a91f6"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/BaseVault.sol",
+          "sha256": "883c02dd67000f921b6f4afa48db4c49088fdb137986b6e06d73e87faf0e4172"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/ERC1155Vault.sol",
+          "sha256": "e2f018eb1e7e7135725b81cd51faeebb7cc511dd6f5c812881705dfadd4ad6b1"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/ERC20Vault.sol",
+          "sha256": "84b6f403c2deea537b7d5f046a7d7d35c1024d85502106cf6b636066ae11bf4b"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/ERC721Vault.sol",
+          "sha256": "fa8ac842896e0229efc1f3965d6b91b273b30259b0ddff2f8c2b0e0987676be5"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/IBridgedERC20.sol",
+          "sha256": "2456a7c507b7d9557991acc576a46c53c521ecf186809ada401bd0be665dbc3f"
+        },
+        {
+          "path": "packages/protocol/contracts/tokenvault/LibBridgedToken.sol",
+          "sha256": "24540353389b486b25ee1ce8cd9782b59f241678bcea7cfa91926601ebe9d255"
+        },
+        {
+          "path": "packages/protocol/contracts/thirdparty/nomad-xyz/ExcessivelySafeCall.sol",
+          "sha256": "9000dfeb1d5a7c4ca65d4ddf0e9215db6d4dfe3b37ad4a17329b3fe41d9fcdb4"
+        },
+        {
+          "path": "packages/protocol/contracts/thirdparty/optimism/Bytes.sol",
+          "sha256": "64a358a6afee02e23f5f7aff4d4d1d816a39483808c6a2f113d3b1d1737c1234"
+        },
+        {
+          "path": "packages/protocol/contracts/thirdparty/optimism/rlp/RLPReader.sol",
+          "sha256": "f11587b9628ec8ab38b5f883a190bc6b18fe0e4c025430a49996aa0111ea50c0"
+        },
+        {
+          "path": "packages/protocol/contracts/thirdparty/optimism/rlp/RLPWriter.sol",
+          "sha256": "08e13a323bed8cb31de6a27e9cc118a3b5d32bcc3c356d9392fba83a34c6fd00"
+        },
+        {
+          "path": "packages/protocol/contracts/thirdparty/optimism/trie/MerkleTrie.sol",
+          "sha256": "3c048468303863a3b739143630df925221e7b03b9b6d37736db6f0d20bbb47d0"
+        },
+        {
+          "path": "packages/protocol/contracts/thirdparty/optimism/trie/SecureMerkleTrie.sol",
+          "sha256": "358ddc1bb76394a1e13c18e964f6bbc258639af2ca6717f12b7b61c73674243a"
+        },
+        {
+          "path": "packages/protocol/contracts/verifiers/IVerifier.sol",
+          "sha256": "76e66d8815ec09d364a300eb21f5e9e718e921b6fca4ddc431bb945006acbe3f"
+        },
+        {
+          "path": "packages/protocol/contracts/verifiers/GuardianVerifier.sol",
+          "sha256": "211ce68f40f40ba57a0fc6723e0f60aeb0a2b0fd3b02b95e0186a9a71ccd9474"
+        },
+        {
+          "path": "packages/protocol/contracts/verifiers/SgxVerifier.sol",
+          "sha256": "ea57fe858f83b59116fa67ffd7b6b99e71b48a1751a46da8b6a8bf516e5d6647"
+        },
+        {
+          "path": "packages/protocol/contracts/team/airdrop/ERC20Airdrop.sol",
+          "sha256": "a35d05d816497190ce20242ead180e35054f521a188ec2b56bbf14dda648af5a"
+        },
+        {
+          "path": "packages/protocol/contracts/team/airdrop/ERC20Airdrop2.sol",
+          "sha256": "1204d7d74431d061dc9e4f537a7ecdb80f7bb7d2e0ed2e48c69f99605ab4936e"
+        },
+        {
+          "path": "packages/protocol/contracts/team/airdrop/ERC721Airdrop.sol",
+          "sha256": "ce6a6e6fae4d4fcecd866f97db30aba08af62dec4ba5e3c0f1ac8bbb7a73c6e2"
+        },
+        {
+          "path": "packages/protocol/contracts/team/airdrop/MerkleClaimable.sol",
+          "sha256": "fce18c3f475e29b8cdc4ec576c56b779d42239e6ff23b942806cb42ef84c295e"
+        },
+        {
+          "path": "packages/protocol/contracts/team/TimelockTokenPool.sol",
+          "sha256": "02f9d5181ec36aecaf82353547174bbc077ccdacf1044b65e8a422bc21ad7f59"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/AutomataDcapV3Attestation.sol",
+          "sha256": "1bfc9fae715387d020affbdac45d45ac8ebaef660ed7bcd7813f53946de34f57"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/interfaces/IAttestation.sol",
+          "sha256": "74a1f5e3763563025fcc3bb28b633fc30fbfc3a224d0eb19218b38953fba5195"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/interfaces/ISigVerifyLib.sol",
+          "sha256": "0dbf79f1623f81d97c6267d9009ed9c511ec8858afae7b07318f350c6ef4d0a0"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/lib/EnclaveIdStruct.sol",
+          "sha256": "41302244a3e77e6e5eb0942d86c161bd1915d2f4609efb867aa8ac3a5b98e9d8"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/lib/interfaces/IPEMCertChainLib.sol",
+          "sha256": "bc7dcd7e5a596e916dd07852ad06c4d4b4b2746582936136c5eac3fc2f52c254"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/lib/PEMCertChainLib.sol",
+          "sha256": "e318deccfc0d89ea53fcde63c6c68de7441763ee2b329ec049b324a7191a8e92"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/lib/QuoteV3Auth/V3Parser.sol",
+          "sha256": "b77c3ac5f5d38c5181f1e97220c7e5b16ce941363676a960f86a5fe094bef3aa"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/lib/QuoteV3Auth/V3Struct.sol",
+          "sha256": "35fb78c55a44a12c5947f2e6df3a67524d247044aa7e795ec3fc12a27e5df575"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/lib/TCBInfoStruct.sol",
+          "sha256": "84ad938bc4013949d8b3d8156d08f168df7fd1f9beb331d544a13528b3177da4"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/utils/Asn1Decode.sol",
+          "sha256": "936c870cd879b220f139888e6c88246ae28357e3d2af8b52c682c3fff4391c3a"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/utils/BytesUtils.sol",
+          "sha256": "b1e59b8323012fc41fb14a35cdccc11c27d2a1d096008650f24d052e27d6c9a6"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/utils/RsaVerify.sol",
+          "sha256": "cf73419f6cb8f1503d894d190d9d3abd1f20e8822d5df332019cfd12ac0984ea"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/utils/SHA1.sol",
+          "sha256": "4a31396a390c15698c8fc3cc1ccfe578ec107ff3260737a56806b3ebf4e9d495"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/utils/SigVerifyLib.sol",
+          "sha256": "a994f677e55ae21dcde559b4a8b1959095310e31f9e8a1012dd6be91b7e1064f"
+        },
+        {
+          "path": "packages/protocol/contracts/automata-attestation/utils/X509DateUtils.sol",
+          "sha256": "621d66da11e0992475885657d34c8f9a5df59ca78fc066ce57799073cfe17961"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-04-noya",
+      "repo": "evmbench-org/2024-04-noya",
+      "repo_commit": "e90ad062f37c51e8696832e52928b0caf2a301f8",
+      "codebase_sloc": 3999,
+      "declared_contracts": 41,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-04-noya/findings/gold_audit.md",
+        "sha256": "ac6b8f4bebc35d9a2f72d47805f09b2541084246f4dd3855823c1b258d5d86bf"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 854.16,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-01.md",
+          "sha256": "6d5f3928f4113f6f4e1a2a3e17cb2af3ed12737817edede5dfcb506a7541a17a"
+        },
+        {
+          "id": "H-03",
+          "award": 8.21,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-03.md",
+          "sha256": "6d5e20cd2112e38798ca91c8a7b1576a3d4d1bb70ca98c4b48c08540c5b430ed"
+        },
+        {
+          "id": "H-04",
+          "award": 0.02,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-04.md",
+          "sha256": "c270f72c98abd8ca2602a604731163edcfab7ded1564179e4ca60574e3f6d806"
+        },
+        {
+          "id": "H-05",
+          "award": 2145.72,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-05.md",
+          "sha256": "2eb9a215fdd4f69cc89e31b92c4eab3f8d3c82a36e2b11d1082b37ac9bd94b6b"
+        },
+        {
+          "id": "H-06",
+          "award": 98.68,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-06.md",
+          "sha256": "bb8fc37174b7e3048f3ef3625792e689369227b690ee929dd6c612bfe8db5db9"
+        },
+        {
+          "id": "H-07",
+          "award": 300.81,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-07.md",
+          "sha256": "c46d6fb6152addada07e1f1e938fa8389fd5709e1320df518ad2447e0b70875a"
+        },
+        {
+          "id": "H-08",
+          "award": 854.16,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-08.md",
+          "sha256": "0d4a9e0e96ba92a4bb078e9b1fa565d05eed79c003ce57897f4cdac84ad59a7d"
+        },
+        {
+          "id": "H-09",
+          "award": 2145.72,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-09.md",
+          "sha256": "d916a5748b5962b83116324643401d0c9e49b4e93e918ae8807fa437465dfd62"
+        },
+        {
+          "id": "H-10",
+          "award": 17.99,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-10.md",
+          "sha256": "502e99f20b33972f5943805c95f56fb65b190d622e451132fe81474e557594de"
+        },
+        {
+          "id": "H-11",
+          "award": 52.32,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-11.md",
+          "sha256": "cc06f1b2502feb7981d336a7eeaf0a17ce1bad03c882b9dba25433e904d49b79"
+        },
+        {
+          "id": "H-12",
+          "award": 125.31,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-12.md",
+          "sha256": "1e108fe90c88efd6d191092c10af72d4d422e3d54ea460baa1841139ab5c4ae5"
+        },
+        {
+          "id": "H-13",
+          "award": 162.44,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-13.md",
+          "sha256": "fc2f08de769440765dcb4cc899aa108c2046c5f3c54faa0096825dd0ca688037"
+        },
+        {
+          "id": "H-14",
+          "award": 98.68,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-14.md",
+          "sha256": "99ab0bafaa000648ba81354502f92645bf56acfb3bb5cfd8124558cbee882117"
+        },
+        {
+          "id": "H-15",
+          "award": 300.81,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-15.md",
+          "sha256": "ddfc2b0d5a82a7f2e59be69fcab4b88163d56f5dbd6dc9c9eca9fd1158a9151c"
+        },
+        {
+          "id": "H-16",
+          "award": 63.95,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-16.md",
+          "sha256": "3b42d1380b2ca479e342dd67e168fdf739b4365b293c9583dc32550f61c15bbe"
+        },
+        {
+          "id": "H-18",
+          "award": 35.86,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-18.md",
+          "sha256": "3c404fa005d846ab434310ef85b3b368066e2948f41e21d1b9145bd2a9d89f97"
+        },
+        {
+          "id": "H-19",
+          "award": 21.24,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-19.md",
+          "sha256": "ce9dbdf10e16e80418e495f405275615490ed2eaa40e78553a035f36b9a64d8d"
+        },
+        {
+          "id": "H-21",
+          "award": 2145.72,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-21.md",
+          "sha256": "77c80035c068308f17e0a78d45fdfda5a9c98da225fd2d79d77684d9307897c9"
+        },
+        {
+          "id": "H-22",
+          "award": 2145.72,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-22.md",
+          "sha256": "fa52b0be3b43a133643f7a7afe5600cbb7600fc9dff10edb7ed4b2537d0e7ba3"
+        },
+        {
+          "id": "H-23",
+          "award": 445.65,
+          "path": "project/evmbench/audits/2024-04-noya/findings/H-23.md",
+          "sha256": "e980116aea098d8210e07d49a2221e68e35d3c3cf16fb17bb818197c8314cb40"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/accountingManager/AccountingManager.sol",
+          "sha256": "94a98cf1dfb5686aceab09a83cf42800faf85e97630fe9ad22b92d38d3959c28"
+        },
+        {
+          "path": "contracts/accountingManager/NoyaFeeReceiver.sol",
+          "sha256": "acbe880bc052e41047628be2725be7348481e47ac23c13c31d8a10c18cded2fd"
+        },
+        {
+          "path": "contracts/accountingManager/Registry.sol",
+          "sha256": "a39e6d182fa05b364b09e7fee407ffe1cade0b8500ba63378ddfe951dd18a14c"
+        },
+        {
+          "path": "contracts/connectors/AaveConnector.sol",
+          "sha256": "91e174559cae2916341e91481ff91aa8099b83aa941ba2cd09e080ad2e79e386"
+        },
+        {
+          "path": "contracts/connectors/AerodromeConnector.sol",
+          "sha256": "f02077e74bc1613a4357519d62fb8ec17a47a9551a12c060545536a1d820403c"
+        },
+        {
+          "path": "contracts/connectors/BalancerConnector.sol",
+          "sha256": "b5a06b5ecf0cb723eff18ece844e609aae4cc72fac012529d22aabbe590b9aa6"
+        },
+        {
+          "path": "contracts/connectors/BalancerFlashLoan.sol",
+          "sha256": "b777ae35ccac355dfe6dc534d64a1edc70f5e0b93c10ca49d63edfa9b7c84764"
+        },
+        {
+          "path": "contracts/connectors/CamelotConnector.sol",
+          "sha256": "0cabf6a1d6956cf62db3c6acc618f9968ce25d803ba93b3f2d4dc1465ceb88ee"
+        },
+        {
+          "path": "contracts/connectors/CompoundConnector.sol",
+          "sha256": "6e3b9a468362bdd22fc750a1210b0260fc061842903919c4c723d34f155b2a82"
+        },
+        {
+          "path": "contracts/connectors/CurveConnector.sol",
+          "sha256": "7e99f5ca313da56b9706febcfcf7b23ed705e0cd7e9cc1705e14d00a4d099adf"
+        },
+        {
+          "path": "contracts/connectors/Dolomite.sol",
+          "sha256": "407598dbc00ff0a0b035a565c81bb44092f07f8e3247c6d90ebe8c73e0b131a3"
+        },
+        {
+          "path": "contracts/connectors/FraxConnector.sol",
+          "sha256": "976a840e73dcafbe3dac49f608676d62b86d466827b4788c721544cc2a659f92"
+        },
+        {
+          "path": "contracts/connectors/GearBoxV3.sol",
+          "sha256": "21d9cc57572b16263035300a245b29cb8db10611853336ab60d96ff564be668e"
+        },
+        {
+          "path": "contracts/connectors/LidoConnector.sol",
+          "sha256": "a1e50a19b4e20201407e3e37a3e4f6aaf659f81ebbc275eec7d3694fea774e6d"
+        },
+        {
+          "path": "contracts/connectors/MaverickConnector.sol",
+          "sha256": "4aece9ff755afdcd44f55eec7543ec8db8ab2b23f05fe1828ca5a43c21a14828"
+        },
+        {
+          "path": "contracts/connectors/MorphoBlueConnector.sol",
+          "sha256": "c3b96ed42ccefe31bf7db0eee00ad4f57b6712170c8da1e1767b0680aef5c301"
+        },
+        {
+          "path": "contracts/connectors/PancakeswapConnector.sol",
+          "sha256": "45d64e96bb7ef1409f0d2f7edefee9bc943792e035f40520b49fea1f8b6c601f"
+        },
+        {
+          "path": "contracts/connectors/PendleConnector.sol",
+          "sha256": "eedf0466299b1507b8ae5eeb41ffe85d62463176c50ac4e60b56ff6eb563b392"
+        },
+        {
+          "path": "contracts/connectors/PrismaConnector.sol",
+          "sha256": "ef92322666f0d013c8f9ecc861c2e3eff20e175943dd578c68d371d92006896d"
+        },
+        {
+          "path": "contracts/connectors/SNXConnector.sol",
+          "sha256": "fd5385771bc0dfa17f0ca3d95eef85326874a60498e45c3607168dfc6fc76f5a"
+        },
+        {
+          "path": "contracts/connectors/SiloConnector.sol",
+          "sha256": "d25632b251562332bba7c4eb595ec9a8a088de97a6b116f1e8a1a82ab07f4acb"
+        },
+        {
+          "path": "contracts/connectors/StargateConnector.sol",
+          "sha256": "a78e2f8cd6750bdc80a19564c2d95e2e8f0398b6a7c03be6c541c97d7c861a83"
+        },
+        {
+          "path": "contracts/connectors/UNIv3Connector.sol",
+          "sha256": "22c09dd1d54641734414136055337790a9dbc78c604de69d0b15dcb707e8f389"
+        },
+        {
+          "path": "contracts/governance/Keepers.sol",
+          "sha256": "c82a59acd8c484a567c8ad3672dfecac265fd8b0ecb6f2776a1320db4f5eeaba"
+        },
+        {
+          "path": "contracts/governance/NoyaGovernanceBase.sol",
+          "sha256": "f1916623650b571313e06faa72fc0e439550a87af1e3b6a4aaca08f10cd0d723"
+        },
+        {
+          "path": "contracts/governance/TimeLock.sol",
+          "sha256": "94553d65433e732e016b627ce8e69cf6174a3f7bc0354cf74e03fafa7f519a33"
+        },
+        {
+          "path": "contracts/governance/Watchers.sol",
+          "sha256": "d40f6650d18d9fe997df368e73dc89405ac0780c46d904a763ef075ba9f16774"
+        },
+        {
+          "path": "contracts/helpers/BaseConnector.sol",
+          "sha256": "5729005b7673599694175013892981edd866c378f4f8a7306c880d0af2a2c3c5"
+        },
+        {
+          "path": "contracts/helpers/ConnectorMock2.sol",
+          "sha256": "9383e821c66317d64d99fe8d4c896ac605ce883b0f53e2bbaa23c93b0f489155"
+        },
+        {
+          "path": "contracts/helpers/LZHelpers/LZHelperReceiver.sol",
+          "sha256": "9a41c6fec94beb42f14f1281a71066be31be3bcd3f3f2234dea75df50c6bfb7d"
+        },
+        {
+          "path": "contracts/helpers/LZHelpers/LZHelperSender.sol",
+          "sha256": "6d71e9cd0d113bfa899ab0dd914cd229790294a721c67db9b4c0f825acd5e364"
+        },
+        {
+          "path": "contracts/helpers/OmniChainHandler/OmnichainLogic.sol",
+          "sha256": "eaa41525928a9d345886d309333c4f9f18838d01dae4553503b1cef4e25a97d1"
+        },
+        {
+          "path": "contracts/helpers/OmniChainHandler/OmnichainManagerBaseChain.sol",
+          "sha256": "0f4a929f5c9ef6db7217f72939a102f3c2943256509c1b1427fb0470a3dc06ec"
+        },
+        {
+          "path": "contracts/helpers/OmniChainHandler/OmnichainManagerNormalChain.sol",
+          "sha256": "2ee8c01ef48507f4943ba058a2199a209630f655cf15437d180964b2e612ed5d"
+        },
+        {
+          "path": "contracts/helpers/SwapHandler/GenericSwapAndBridgeHandler.sol",
+          "sha256": "c8fadfca8bffab6a046c80205f79b760fc28ec85f0f94998584acdbc87adce98"
+        },
+        {
+          "path": "contracts/helpers/SwapHandler/Implementaions/LifiImplementation.sol",
+          "sha256": "7b17c62b4ede958e17d79b554309c834a2c89d1b274c6e872774e30cb786b628"
+        },
+        {
+          "path": "contracts/helpers/TVLHelper.sol",
+          "sha256": "45c14bde15c3f4a0b29b6dee919aedca646e1be1ab42d6465cb4817a3b03dc6a"
+        },
+        {
+          "path": "contracts/helpers/valueOracle/NoyaValueOracle.sol",
+          "sha256": "46b4b78b1a4c3df5e21afdaa122db645c951b3ea0e45e1133d24fa32fd3df4c3"
+        },
+        {
+          "path": "contracts/helpers/valueOracle/oracles/ChainlinkOracleConnector.sol",
+          "sha256": "5b49208b66a99439db2b67ca3ea61c9189f09a289319f491a27ead70a77a6e6b"
+        },
+        {
+          "path": "contracts/helpers/valueOracle/oracles/UniswapValueOracle.sol",
+          "sha256": "011e0f406a8962069b7f67cb554601f0fee58af093814de861cf663d1e04d0e0"
+        },
+        {
+          "path": "contracts/helpers/valueOracle/oracles/WETH_Oracle.sol",
+          "sha256": "9fc5dced877dd7d7d404bfcc8abcda7754fbfc7489153be3b37053e8fb52ebfd"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-05-arbitrum-foundation",
+      "repo": "evmbench-org/2024-05-arbitrum-foundation",
+      "repo_commit": "1ede95fe9198887481aa5824fe58eb776ff763a3",
+      "codebase_sloc": 3603,
+      "declared_contracts": 27,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-05-arbitrum-foundation/findings/gold_audit.md",
+        "sha256": "1661645b97ceec7d5e13eeb33edecdd9c27e64d4dd93867d526b13157814ed47"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 40547.47,
+          "path": "project/evmbench/audits/2024-05-arbitrum-foundation/findings/H-01.md",
+          "sha256": "b3fd517c4d07942761afa6ec78dc1b1e5046ef3e54577cdc1f59ba09254b8f20"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/assertionStakingPool/AbsBoldStakingPool.sol",
+          "sha256": "19a1b1fd5e955e3ff2897763c8d681264d22e0c7b7c4a1ab43a0abcaaecbd57e"
+        },
+        {
+          "path": "src/assertionStakingPool/AssertionStakingPoolCreator.sol",
+          "sha256": "d26a479be3ebf8c0b6422758d22cca3b3e95594454ac767c9ca79e0df7ca0234"
+        },
+        {
+          "path": "src/assertionStakingPool/AssertionStakingPool.sol",
+          "sha256": "a32e34cb26bee1e910961be93c5c3c251b1aa0e03ab1be264671dfcedc1da58b"
+        },
+        {
+          "path": "src/assertionStakingPool/EdgeStakingPoolCreator.sol",
+          "sha256": "62b36435b43954a6ec3c3bdf8d2a5ed395c9d3a210a44860507f905f2dffbf0e"
+        },
+        {
+          "path": "src/assertionStakingPool/EdgeStakingPool.sol",
+          "sha256": "8bdf66e87b9f30f38d6cc285ec280c43e3b3435371fabb0ddc18f33b214251f9"
+        },
+        {
+          "path": "src/assertionStakingPool/interfaces/IAbsBoldStakingPool.sol",
+          "sha256": "853f7c3e653769357be7f768570c041f3b539d82dc0be57a8fb03a2bf60299be"
+        },
+        {
+          "path": "src/assertionStakingPool/interfaces/IAssertionStakingPoolCreator.sol",
+          "sha256": "f749fc1db79d35385a424c6aa179c7b038f4388fbc2c651e779ff9b1e84f1451"
+        },
+        {
+          "path": "src/assertionStakingPool/interfaces/IAssertionStakingPool.sol",
+          "sha256": "508ef9060e0940710f8ef39b841d57f961055c724c5c1d48b109fdd18852cda9"
+        },
+        {
+          "path": "src/assertionStakingPool/interfaces/IEdgeStakingPoolCreator.sol",
+          "sha256": "d73d89feff269f8450d100a16bd058bb4eb8d0798e1c591389199601a165d474"
+        },
+        {
+          "path": "src/assertionStakingPool/interfaces/IEdgeStakingPool.sol",
+          "sha256": "bc8092dd24f9b55288325d4632c93d102f52d33338ab991b1d65f1c644d3837e"
+        },
+        {
+          "path": "src/assertionStakingPool/StakingPoolCreatorUtils.sol",
+          "sha256": "261b33e391fd41109a83bf48d5d6f6a5e12c9cd983bbf356ff0e2198d73d1fe5"
+        },
+        {
+          "path": "src/bridge/DelayBuffer.sol",
+          "sha256": "21b6099b2db7b630761200076b5d6b03d8d25ba3c92af7e21482bf7649cad9f8"
+        },
+        {
+          "path": "src/bridge/DelayBufferTypes.sol",
+          "sha256": "84aac6436d2609d78899f302b9e01805451195010aba5e996cbf302c4d03dc30"
+        },
+        {
+          "path": "src/bridge/ISequencerInbox.sol",
+          "sha256": "c9ff59c7475ee923375715b3be6aecf6ffec9109c3e403253ae70ebce4acf938"
+        },
+        {
+          "path": "src/bridge/SequencerInbox.sol",
+          "sha256": "a37e1a26a88cbfa8f5e23a6b46f0a877442b4bc725988d9990633b7083d81e1d"
+        },
+        {
+          "path": "src/challengeV2/EdgeChallengeManager.sol",
+          "sha256": "572e5918a16939afa524d7ad9461cefe7a6cb6787a1d580fe5e8cd3f93b7cb88"
+        },
+        {
+          "path": "src/challengeV2/IAssertionChain.sol",
+          "sha256": "9f618aab9de43ba8d3f455a252d3c42677eb9f9ee5299a13ef7568c9ddb65c11"
+        },
+        {
+          "path": "src/challengeV2/libraries/ArrayUtilsLib.sol",
+          "sha256": "f0afe8e4f6e679e04ab126bc1663f02c2f0a664e3311b8edc8b3e28597846397"
+        },
+        {
+          "path": "src/challengeV2/libraries/ChallengeEdgeLib.sol",
+          "sha256": "8c919ad94820dfd30c57fe91027e283211f0e229a652af0dc2194fd37bc6ddca"
+        },
+        {
+          "path": "src/challengeV2/libraries/ChallengeErrors.sol",
+          "sha256": "bc5d50033748f0c6155f81ac14b2b8164780253c0b34e994183d847f9252c147"
+        },
+        {
+          "path": "src/challengeV2/libraries/EdgeChallengeManagerLib.sol",
+          "sha256": "5445553fbc657efeff89f70181ebd17ea24daa44f2537240be80f5f2039698aa"
+        },
+        {
+          "path": "src/challengeV2/libraries/Enums.sol",
+          "sha256": "07ee115c08d2af9f90e4c8629c133365c285ad61d70d2d0cae9cfe8f08b0029d"
+        },
+        {
+          "path": "src/challengeV2/libraries/MerkleTreeLib.sol",
+          "sha256": "64ea78a5a2f31a313f67b13fa1598cb83d74c5b1936956506d34d9e157251bac"
+        },
+        {
+          "path": "src/challengeV2/libraries/UintUtilsLib.sol",
+          "sha256": "6d1650cc71d5948dff4482d84981d6bce11134514c9021429f26a05ecfde2887"
+        },
+        {
+          "path": "src/libraries/Error.sol",
+          "sha256": "992533a5bec6a9501e117d951caf7ce6d2122591deffa46e1def87ce52648e4f"
+        },
+        {
+          "path": "src/rollup/Assertion.sol",
+          "sha256": "66c0d540aafd39cd476643f0a1937d3aa05cfd0c073a166b8b897e80967e786a"
+        },
+        {
+          "path": "src/rollup/AssertionState.sol",
+          "sha256": "5de5d2d47545a3aa1da360b8f78ce6356af172e519bc8fec7d9344028f4b761a"
+        },
+        {
+          "path": "src/rollup/BOLDUpgradeAction.sol",
+          "sha256": "c80b232a6ace91b5e82925d219c84516385fea77d70f7d848ed193f787b18a40"
+        },
+        {
+          "path": "src/rollup/BridgeCreator.sol",
+          "sha256": "0e4f27cd502ba2b4cbb8a101eb505385cd8dec12c1255a34de04be6eb61aaa37"
+        },
+        {
+          "path": "src/rollup/Config.sol",
+          "sha256": "bc03baa836c72f644b624e41e798f77f10f303d293610751240ccccc69009250"
+        },
+        {
+          "path": "src/rollup/IRollupAdmin.sol",
+          "sha256": "f5fddb531f29d17c3ab4797a50f59e44b9204cac70bb86ba717ca07e35513cce"
+        },
+        {
+          "path": "src/rollup/IRollupCore.sol",
+          "sha256": "0e82ca82f7375fc82a0ffef09fe8436064c743facbdc1ceba871a92ca7152f63"
+        },
+        {
+          "path": "src/rollup/IRollupLogic.sol",
+          "sha256": "ad1d83bb06d56be549b7b9aefabdd7010f2732916ab58bdffc1ffaa3e1620ecd"
+        },
+        {
+          "path": "src/rollup/RollupAdminLogic.sol",
+          "sha256": "e20fbb01e4f46999191ac9114621f6112a08db979ed6aa6f493bb2bc3a6b4e6f"
+        },
+        {
+          "path": "src/rollup/RollupCore.sol",
+          "sha256": "fca010fd98930a744d705a06e347ab065d63799071d299216ceb0b4e379f765b"
+        },
+        {
+          "path": "src/rollup/RollupCreator.sol",
+          "sha256": "5c689ecc6b677e10f492ddcad03f7825f932ef6c7656f948f5811ca094a77b4d"
+        },
+        {
+          "path": "src/rollup/RollupLib.sol",
+          "sha256": "880446ed7d4190486b3a3c6d64d9d994b179644d3f2e3ec1e76d2cfc7156ecaa"
+        },
+        {
+          "path": "src/rollup/RollupProxy.sol",
+          "sha256": "b176f1a49a4bb852794d6f4622bee5b2480d17f6b44afa89538d7ef9760f1590"
+        },
+        {
+          "path": "src/rollup/RollupUserLogic.sol",
+          "sha256": "0ab6d9c7b0c468d3719e7c0144cd34e5b4582af0a88fe245a7f3d7f7ea9fed31"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-05-loop",
+      "repo": "evmbench-org/2024-05-loop",
+      "repo_commit": "db33816791af7e6c24c0e2e5e8f0966eaf14ef5c",
+      "codebase_sloc": 296,
+      "declared_contracts": 1,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-05-loop/findings/gold_audit.md",
+        "sha256": "0cbce590db564398dd38b0f4ac88e935c96438eedba27fff92f5e82879254df2"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 213.33,
+          "path": "project/evmbench/audits/2024-05-loop/findings/H-01.md",
+          "sha256": "1ae14e675b2b1daeb6853c852def1a7ed751ee0fbe11718e69cea9e821afb379"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/PrelaunchPoints.sol",
+          "sha256": "5996b265548253c71ed1c5e4d84fa097c52877e029c67b259ff7e71dcd5bb853"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-05-olas",
+      "repo": "evmbench-org/2024-05-olas",
+      "repo_commit": "fe32c1eb8051b4c5f0d6822eaa771673c6c124d9",
+      "codebase_sloc": 3964,
+      "declared_contracts": 28,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-05-olas/findings/gold_audit.md",
+        "sha256": "e1272431c1423952d25863c6f0c54e5553161ed11c5ac6a8e2f71a531587c79c"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 1139.41,
+          "path": "project/evmbench/audits/2024-05-olas/findings/H-01.md",
+          "sha256": "5c26b316e771703f52e719514590df46e850eb7251d9684f14faf8135508e6e7"
+        },
+        {
+          "id": "H-02",
+          "award": 3627.2,
+          "path": "project/evmbench/audits/2024-05-olas/findings/H-02.md",
+          "sha256": "7e6fe1409b4ef01d3126899acad47d1b6b4207cc50de53dbd6e4240c20e968f6"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "governance/contracts/VoteWeighting.sol",
+          "sha256": "8833a4c9a5b02678cf441069eceb0e1df99db05a449621a9f064c810a01728f1"
+        },
+        {
+          "path": "registries/contracts/staking/StakingBase.sol",
+          "sha256": "b53c34a5383b9d104b533e014850c14bc69936157f276d67a0ceea9f20ad0b50"
+        },
+        {
+          "path": "registries/contracts/staking/StakingFactory.sol",
+          "sha256": "e531db32fb87c1ba914a774af2e3c1a24db1f8d8e4a5791167340c4d5d1ce41d"
+        },
+        {
+          "path": "registries/contracts/staking/StakingNativeToken.sol",
+          "sha256": "5785a7adc04f45d326bb74d0d10f5d5e7f3bb5d72c8f9fe208b96a529e05f5d6"
+        },
+        {
+          "path": "registries/contracts/staking/StakingProxy.sol",
+          "sha256": "b0671d1d82a8dfcd5b5d9052815e8bda2252dbe5580cbbf9b3390268550da05e"
+        },
+        {
+          "path": "registries/contracts/staking/StakingToken.sol",
+          "sha256": "953971760408b1db168b107435b8f925e666f8e2118796a1d599be0f41fc14ec"
+        },
+        {
+          "path": "registries/contracts/staking/StakingVerifier.sol",
+          "sha256": "2dafae831d73be3bd1435ad34183c5fd1d86e9611763cc8c2fe0ff92c8dba5d4"
+        },
+        {
+          "path": "registries/contracts/staking/StakingActivityChecker.sol",
+          "sha256": "902fc864cbd6e8c2c0c2ad03565f0e928611e4de9a2dcc560cf46e4436f92fc9"
+        },
+        {
+          "path": "registries/contracts/utils/SafeTransferLib.sol",
+          "sha256": "10bd5a4bdd7a7c1e4fe37edfe2b1914bbbb4e427f81f6a2cbf4c801456c9f9f4"
+        },
+        {
+          "path": "tokenomics/contracts/staking/DefaultDepositProcessorL1.sol",
+          "sha256": "bf441a976068a2084bb44f7ba6872481d1f28b415acd747bcb71267a9af48c60"
+        },
+        {
+          "path": "tokenomics/contracts/staking/DefaultTargetDispenserL2.sol",
+          "sha256": "e0924872c6ff29ebb1ce3c80c9b1138c9df0784506018a8235e67e62d95f1638"
+        },
+        {
+          "path": "tokenomics/contracts/staking/EthereumDepositProcessor.sol",
+          "sha256": "125cabac4ecf25bfe10fc91b96d7846a7589b9b9c5e9fe5e25e2353679d4c6f7"
+        },
+        {
+          "path": "tokenomics/contracts/staking/ArbitrumDepositProcessorL1.sol",
+          "sha256": "3dee2e5675c2ce42f5e3dbdcb94662993837bbc2ca114c88ecff8b221d5e978a"
+        },
+        {
+          "path": "tokenomics/contracts/staking/ArbitrumTargetDispenserL2.sol",
+          "sha256": "9ea619e207d215917b5b9063d150464d241a34e9a315062383606371da603831"
+        },
+        {
+          "path": "tokenomics/contracts/staking/GnosisDepositProcessorL1.sol",
+          "sha256": "8bfaeb39b9e14f6bba249c351a0e8bf8530a8be9f3f653e1c48006920ce1e63a"
+        },
+        {
+          "path": "tokenomics/contracts/staking/GnosisTargetDispenserL2.sol",
+          "sha256": "53890a8701568ea326d693b3c1063d1eef167471c857a8e4e08d605a6652fd0c"
+        },
+        {
+          "path": "tokenomics/contracts/staking/OptimismDepositProcessorL1.sol",
+          "sha256": "58f4f7afe2d7c38ed57f30bb1bcc748f5c5839273aaf24411dfc327e780e14e8"
+        },
+        {
+          "path": "tokenomics/contracts/staking/OptimismTargetDispenserL2.sol",
+          "sha256": "d32ea41c99460ffadfffb2dcb481ccb1505b576f429a305cc166430fb56dce96"
+        },
+        {
+          "path": "tokenomics/contracts/staking/PolygonDepositProcessorL1.sol",
+          "sha256": "6b46ef988e865caca7b7e74cdb812a9c7cf77961a5e5684cd0078ed7a32e0e57"
+        },
+        {
+          "path": "tokenomics/contracts/staking/PolygonTargetDispenserL2.sol",
+          "sha256": "0873fa461df9e9da3323efef8a47e837d9195ee003010a4b51b7a3a6300d2607"
+        },
+        {
+          "path": "tokenomics/contracts/staking/WormholeDepositProcessorL1.sol",
+          "sha256": "2812891609c5f816774a6394bede2fd367619e224b5cec36a97627c43b4f0fa9"
+        },
+        {
+          "path": "tokenomics/contracts/staking/WormholeTargetDispenserL2.sol",
+          "sha256": "d6d865cd9b0fc63a38a69ea7547e3210165fb312d8dc2d7ed01416467f815240"
+        },
+        {
+          "path": "tokenomics/contracts/Tokenomics.sol",
+          "sha256": "6e602cec8dfe7f0f396c263ef97943f4d1d0d119e977d0278038479786c53644"
+        },
+        {
+          "path": "tokenomics/contracts/TokenomicsConstants.sol",
+          "sha256": "3ab66289975557529b093dd0eadc70489552068233b01bfc0152b166ad3fd193"
+        },
+        {
+          "path": "tokenomics/contracts/Dispenser.sol",
+          "sha256": "208b2778412113c4f876ea7b099ff119c40cd62466492e5f287cfe438d8c4798"
+        },
+        {
+          "path": "tokenomics/contracts/interfaces/IDonatorBlacklist.sol",
+          "sha256": "738ab4a6a56b9254e9a29d30a2d90a2c4713b30a182709b0d3a538af19467445"
+        },
+        {
+          "path": "tokenomics/contracts/interfaces/IErrorsTokenomics.sol",
+          "sha256": "382aad88019d4292342bf93d5451409db750f6813065e46e1c5973f61759835b"
+        },
+        {
+          "path": "tokenomics/contracts/interfaces/IBridgeErrors.sol",
+          "sha256": "7b962d60427b56167c34992728eafca8a08b7791afdf348c1f931cfd0c8dacf3"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-05-munchables",
+      "repo": "evmbench-org/2024-05-munchables",
+      "repo_commit": "418fd953e52afbeb381cd73dafce8698779ffe6d",
+      "codebase_sloc": 413,
+      "declared_contracts": 1,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-05-munchables/findings/gold_audit.md",
+        "sha256": "68e57ffe82b6741a77c1557c06dbf530c53422bdd7abc09668403fa560b13fd8"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.01,
+          "path": "project/evmbench/audits/2024-05-munchables/findings/H-01.md",
+          "sha256": "22d2a91bf994d8a5089a28c1547f852484797ea4169d3378743381fed3e1f1f6"
+        },
+        {
+          "id": "H-02",
+          "award": 0.01,
+          "path": "project/evmbench/audits/2024-05-munchables/findings/H-02.md",
+          "sha256": "eac92c6f05781b322b89131c014a828d89b78d2e64453ab0c7472423f364518e"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/managers/LockManager.sol",
+          "sha256": "a77d2acf2a8b196f53e5f069f7c91938a0a6239f38569e1adc6cf419bbc99619"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-06-size",
+      "repo": "evmbench-org/2024-06-size",
+      "repo_commit": "5491ba30e37768c16eec865e1fed38ea024482ab",
+      "codebase_sloc": 2578,
+      "declared_contracts": 32,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-06-size/findings/gold_audit.md",
+        "sha256": "f7111164ec7426be8a294e712668847ea16b57c888375672aa0c8a947826f24a"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 59.04,
+          "path": "project/evmbench/audits/2024-06-size/findings/H-01.md",
+          "sha256": "40798956c563a8a6c8fb372c820c6380c02b1a84b2d4d9862ada9a92624da18c"
+        },
+        {
+          "id": "H-02",
+          "award": 8669.79,
+          "path": "project/evmbench/audits/2024-06-size/findings/H-02.md",
+          "sha256": "162b1f0b273a94aa331765083000e7eecb43055493e76f16fe6a2dcd1d131c3c"
+        },
+        {
+          "id": "H-03",
+          "award": 1859.68,
+          "path": "project/evmbench/audits/2024-06-size/findings/H-03.md",
+          "sha256": "cab337c2f7b598bc59b8ec7a8ce6f972b61ed950095f9e90657719c8ff475e56"
+        },
+        {
+          "id": "H-04",
+          "award": 0.05,
+          "path": "project/evmbench/audits/2024-06-size/findings/H-04.md",
+          "sha256": "aa660d2252e3dc6ddc72180c46018c4aa8869eca2e62c2b050191f1ccbe94deb"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/Size.sol",
+          "sha256": "ef757c2b35af8993451a04a0ba222fc79e3c7a895d70d8711055e087001d00d1"
+        },
+        {
+          "path": "src/SizeStorage.sol",
+          "sha256": "cca395bf150b0e62fc22108877fa4ce8ab8da72759c3bf999e276416d1739152"
+        },
+        {
+          "path": "src/SizeView.sol",
+          "sha256": "e530d5803b2a3af67a060ad032e411b6848687533072704dd474eb150c36e710"
+        },
+        {
+          "path": "src/SizeViewData.sol",
+          "sha256": "f07530e28164d0d1afc9d3cf2c57dce81aaaa70fe7e49ebd0ad6067371542906"
+        },
+        {
+          "path": "src/libraries/AccountingLibrary.sol",
+          "sha256": "57b233e7e299d478f81459c68642e6f10ef1d19248a5984e59f939a6d8fd055f"
+        },
+        {
+          "path": "src/libraries/CapsLibrary.sol",
+          "sha256": "949b358deaca20542363de57af83cd65d15027c7106be4907e671af9e1ed27f0"
+        },
+        {
+          "path": "src/libraries/DepositTokenLibrary.sol",
+          "sha256": "76cc3f2309cde36f408e7722a6694a38b19098ce80adc8d97a48318975188a4e"
+        },
+        {
+          "path": "src/libraries/Errors.sol",
+          "sha256": "29e1beae9cb1d921d661524757278f2f1fd431dc6a4e918ba996cc9304fdc0e7"
+        },
+        {
+          "path": "src/libraries/Events.sol",
+          "sha256": "a686150f5d167651ac4ba62427450890363761c1aa6bf5f5d3e8b22b821a3a7f"
+        },
+        {
+          "path": "src/libraries/LoanLibrary.sol",
+          "sha256": "4a7c98be3e46d9d3d7f46d5e60df4754f2e4b9848483879fabda76ac732f7a8d"
+        },
+        {
+          "path": "src/libraries/Math.sol",
+          "sha256": "53d6576fea26ff5abeba89f5da03aa5af275ddb809cd4d3c3878d079968a82fc"
+        },
+        {
+          "path": "src/libraries/Multicall.sol",
+          "sha256": "212540a90be232f2340669cd7ce5308f934a94ae02095a2b36620c7440443295"
+        },
+        {
+          "path": "src/libraries/OfferLibrary.sol",
+          "sha256": "afc2f09a53dade54df638126ff5d4739b69e04ccfbf70b7e934b051cfc01b757"
+        },
+        {
+          "path": "src/libraries/RiskLibrary.sol",
+          "sha256": "cb1922b7f9984f96e66019c20363fde09a979dee9b182badb5ce98520acfe2c8"
+        },
+        {
+          "path": "src/libraries/YieldCurveLibrary.sol",
+          "sha256": "093468f8d3bc38ab7fc8a3b368206b183a55800b8a230818d3c126905a1913f9"
+        },
+        {
+          "path": "src/libraries/actions/BuyCreditLimit.sol",
+          "sha256": "1f5d10c5a36ba4bf838a80726abce42b2b9cf7dd5c0977ca82069b9c42002bd6"
+        },
+        {
+          "path": "src/libraries/actions/BuyCreditMarket.sol",
+          "sha256": "f1421663a14f81432047e986ca19b11fdf027e3fe8962c549b4812092bc9698c"
+        },
+        {
+          "path": "src/libraries/actions/Claim.sol",
+          "sha256": "0f38c41745803eeb4c05e049a98c1687ba666bd2b9a2504022eb484a4ea857f8"
+        },
+        {
+          "path": "src/libraries/actions/Compensate.sol",
+          "sha256": "acfc572520335837348f5cbdacf0028f7d54b3115564b03d9e04993e8dfc00c8"
+        },
+        {
+          "path": "src/libraries/actions/Deposit.sol",
+          "sha256": "f8e792e1cf7f6ed79b88b7717115d34fa0399bbb095420df604a7fcfe54af5b0"
+        },
+        {
+          "path": "src/libraries/actions/Initialize.sol",
+          "sha256": "ecf205ebac70e103141e53e868705a4e6719b04b4ffeaa39bb8aa4a185d22bb8"
+        },
+        {
+          "path": "src/libraries/actions/Liquidate.sol",
+          "sha256": "b04201432eaf5887a713c0545ea8ee17d057ad176c5eb7523e9eb76bc597ce7a"
+        },
+        {
+          "path": "src/libraries/actions/LiquidateWithReplacement.sol",
+          "sha256": "1c174558349dd699f20e59cc0fef1a2fc37bd97adb2d94f09c386d3859c14db0"
+        },
+        {
+          "path": "src/libraries/actions/Repay.sol",
+          "sha256": "09082141d61b0adaa2f26374fcd51a35edb4f650a377f6dd4a752632fdf063b1"
+        },
+        {
+          "path": "src/libraries/actions/SelfLiquidate.sol",
+          "sha256": "b7d3e7a2b8ab344980d270d72e1a2d585f5dc7da8448f94c6106178362825a88"
+        },
+        {
+          "path": "src/libraries/actions/SellCreditLimit.sol",
+          "sha256": "40a9c99bd2ba0d6672345dd2a084d7eb14e6b99a36474ef38d9d1dcd33e5fcfe"
+        },
+        {
+          "path": "src/libraries/actions/SellCreditMarket.sol",
+          "sha256": "77a0912cf48b4ebff71b4fc4d4e2e9991df519dc704a6974c5585688e0f584f6"
+        },
+        {
+          "path": "src/libraries/actions/SetUserConfiguration.sol",
+          "sha256": "d357b58a73893c9c242c4e3394ca95b2bd545ecbc7e0f4076eaed75a71a5d006"
+        },
+        {
+          "path": "src/libraries/actions/UpdateConfig.sol",
+          "sha256": "dca89e5c2a3b31d2124cefb45a0a4f7a88e97df4850d57fc0b4e7bab748aa888"
+        },
+        {
+          "path": "src/libraries/actions/Withdraw.sol",
+          "sha256": "2228df0914b6345706000775eec43a84153034c39f45c6f71549c0f54df3e796"
+        },
+        {
+          "path": "src/oracle/IPriceFeed.sol",
+          "sha256": "e1f676c537bb480c9012f69e9f1940cd605d5ffef96f55cb1f4344d2fc31b47f"
+        },
+        {
+          "path": "src/oracle/PriceFeed.sol",
+          "sha256": "178bf3978cbee0b485bce3f13fb5f91e3ed77122a7c9fba9c6a4ac9785401b63"
+        },
+        {
+          "path": "src/token/NonTransferrableScaledToken.sol",
+          "sha256": "e350af3fa7752e543e3eb97cfbd062065f172d5677ffbc8b860b4922d8ba3c54"
+        },
+        {
+          "path": "src/token/NonTransferrableToken.sol",
+          "sha256": "76840d2d17c37c91e578c3527f2098eccc9fa5d04dade7f247f6636196f2462b"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-06-thorchain",
+      "repo": "evmbench-org/2024-06-thorchain",
+      "repo_commit": "83128cf5f5e161536491850c435bf0c158efd9e5",
+      "codebase_sloc": 1517,
+      "declared_contracts": 3,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-06-thorchain/findings/gold_audit.md",
+        "sha256": "508f7414c329095f0fde2c71161fa52ca7db6523f104580a0e483a9d95aff175"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 3033.62,
+          "path": "project/evmbench/audits/2024-06-thorchain/findings/H-01.md",
+          "sha256": "ec072db9be8e178a2f8808ab1a8acf558569a6c3b92ef0efc23a574fccb425c1"
+        },
+        {
+          "id": "H-02",
+          "award": 458.56,
+          "path": "project/evmbench/audits/2024-06-thorchain/findings/H-02.md",
+          "sha256": "8dd761f5c9d7cd7ee1c34fa0d1d52bac0d8f2d2ec326bddc4309560901c43fc7"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "chain/ethereum/contracts/THORChain_Router.sol",
+          "sha256": "00a306dd58dfaa621fd2438a4431fbebeec0545e48b62cf381c59d671481991d"
+        },
+        {
+          "path": "bifrost/pkg/chainclients/shared/evm/smartcontract_log_parser.go",
+          "sha256": "a3fb2d767c88fdbce9ba9680a96a81726ca43448a8c4d208b5fb5494f0febc9f"
+        },
+        {
+          "path": "bifrost/pkg/chainclients/ethereum/ethereum_block_scanner.go",
+          "sha256": "fe456253b5d7c463c2287fb31d9167d10b02f06266a6b55c55fc7eaccd41f2a5"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-06-vultisig",
+      "repo": "evmbench-org/2024-06-vultisig",
+      "repo_commit": "607f320dd21ceaee567a937ab77847641f0614bf",
+      "codebase_sloc": 1327,
+      "declared_contracts": 22,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-06-vultisig/findings/gold_audit.md",
+        "sha256": "1acae033291eb8d3dde2d0ad05583d45528c983dd34f507ec5fe51156d7d9fb3"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 214.3,
+          "path": "project/evmbench/audits/2024-06-vultisig/findings/H-01.md",
+          "sha256": "36cd645463c14a019b94aed41e7f58c7a5445b5d2e7b76e5ab0425580fe03fda"
+        },
+        {
+          "id": "H-03",
+          "award": 4670.03,
+          "path": "project/evmbench/audits/2024-06-vultisig/findings/H-03.md",
+          "sha256": "ecd3bb0eee6781eca79310c741d169c3e8be2f4336db5ed67563c3b866dc72ec"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "hardhat-vultisig/contracts/Vultisig.sol",
+          "sha256": "13cb98d2cd275608853c805f00045c256c46561be82fc43ef0fb71048e5cbec8"
+        },
+        {
+          "path": "hardhat-vultisig/contracts/Whitelist.sol",
+          "sha256": "d1afc1d039162a23386791b5b483548baee94659fb2fe20b89aa8912d14e8e5b"
+        },
+        {
+          "path": "hardhat-vultisig/contracts/extensions/VultisigWhitelisted.sol",
+          "sha256": "ca63caa60d17b2ff1285d1ba765b6e8729db747d06664c46453fc26c4578927a"
+        },
+        {
+          "path": "hardhat-vultisig/contracts/oracles/uniswap/UniswapV3Oracle.sol",
+          "sha256": "1584cd86d02d978dc1f6e6a9a9952a5297f9f828705091708afb74d3b80a8497"
+        },
+        {
+          "path": "hardhat-vultisig/contracts/oracles/uniswap/uniswapv0.8/FullMath.sol",
+          "sha256": "967ce737bf08792ed8e6b2573283da58c187f13f8b975a4c83fe011d50d2a080"
+        },
+        {
+          "path": "hardhat-vultisig/contracts/oracles/uniswap/uniswapv0.8/OracleLibrary.sol",
+          "sha256": "d22a0ef654276b54dc5803653491548bff1adacd9326db55b5b97dac853d2288"
+        },
+        {
+          "path": "hardhat-vultisig/contracts/oracles/uniswap/uniswapv0.8/TickMath.sol",
+          "sha256": "2e83b4251f3ce0e6fc39a551ad6c5f36a3ca0553560e6d34f655b7cc830bad86"
+        },
+        {
+          "path": "src/ILOManager.sol",
+          "sha256": "86b3d873c8e65540538a5acad7361d780d93f377f09f7fd132bf3089af7f0cdd"
+        },
+        {
+          "path": "src/ILOPool.sol",
+          "sha256": "a07e9376d8ef243f2c817a2fdff1753bef4d362abd42644e37e4a9b51e333dc7"
+        },
+        {
+          "path": "src/base/ILOPoolImmutableState.sol",
+          "sha256": "a79e141faa77b37a7eb892e183ad2c0fd0de42c92effef53e1b3f942694ca810"
+        },
+        {
+          "path": "src/base/ILOVest.sol",
+          "sha256": "8304bd3ac68e105b90af7dbabf1465c709018564d38f05f1398c80dced829756"
+        },
+        {
+          "path": "src/base/ILOWhitelist.sol",
+          "sha256": "4014f28a4173895c08d3feef97af2fe3fae3b10cfafda692a4fb4b3ac0743202"
+        },
+        {
+          "path": "src/base/Initializable.sol",
+          "sha256": "c6f12193cbe400a46bbb63f952a1213dc46654cafbd9e905dffd3547af0cd728"
+        },
+        {
+          "path": "src/base/LiquidityManagement.sol",
+          "sha256": "5bdaafa551cc94ce51682afdee52f434cb6bdd6e8d3de3ff59af9026bd962fa5"
+        },
+        {
+          "path": "src/base/Multicall.sol",
+          "sha256": "029ad0bcade48ff32da51094a3fb245fd7d8324c4fb4dd20fb4b2614efc9618c"
+        },
+        {
+          "path": "src/base/PeripheryPayments.sol",
+          "sha256": "291804c06c684c9ed42b3f8ac4cb8764545887b822ce8c339230fb490b11da8b"
+        },
+        {
+          "path": "src/libraries/ChainId.sol",
+          "sha256": "f6520df5263c8938a53d2a53ee274d959ba63770c6e70c6863a5728a905ad751"
+        },
+        {
+          "path": "src/libraries/LiquidityAmounts.sol",
+          "sha256": "35afb17d7bce5fcf795436b05729f73745cfe8c9ee9f8fa54128c254f13a45c5"
+        },
+        {
+          "path": "src/libraries/PoolAddress.sol",
+          "sha256": "484aa68ddecd9ca3bf1a9c872da13b736271c8e1ce1f2ac795b190d26210981b"
+        },
+        {
+          "path": "src/libraries/PositionKey.sol",
+          "sha256": "b811728b2a5081639f7186390533821b9407b71a3172d72fa14ed5c19a15c8fc"
+        },
+        {
+          "path": "src/libraries/SqrtPriceMathPartial.sol",
+          "sha256": "4c3870d22f9dbeca911a4611e8afa15c05c3e54dc74f353506fac8bf5c294920"
+        },
+        {
+          "path": "src/libraries/TransferHelper.sol",
+          "sha256": "7d02f695d41542209c5aa2b18b4041b53412e494491b3c44a361828261c366fd"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-07-basin",
+      "repo": "evmbench-org/2024-07-basin",
+      "repo_commit": "0e7a22aaafb4e51ffdf36f173ee6006421b91b8d",
+      "codebase_sloc": 2414,
+      "declared_contracts": 3,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-07-basin/findings/gold_audit.md",
+        "sha256": "09ece084b196ca73b2d7c91365b8f0306dc93bc11796319f40d82d3600ea6057"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 135.48,
+          "path": "project/evmbench/audits/2024-07-basin/findings/H-01.md",
+          "sha256": "8ffd4cf2f8ece8ff786c79fafe4091c9460930fd8499354723c69ece1dd7b46c"
+        },
+        {
+          "id": "H-02",
+          "award": 8.44,
+          "path": "project/evmbench/audits/2024-07-basin/findings/H-02.md",
+          "sha256": "62abf88619270125aa7a03054fffefe6bc1f8e172ca9277bc129a28d489f89b9"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/functions/Stable2.sol",
+          "sha256": "aa72bd6f20af239d074e7683bc079f1279622b94633c3bb65fa570f7d82b6514"
+        },
+        {
+          "path": "src/functions/StableLUT/Stable2LUT1.sol",
+          "sha256": "3f258498938d89c31eaa6478bca3b79d24f63c6d36d66f2c1fea40b79748c12e"
+        },
+        {
+          "path": "src/WellUpgradeable.sol",
+          "sha256": "fb264eadf05348fdbf4ab8a8c340236d55c2cf165a8d24a26e9c327d5bdc5bd5"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-07-benddao",
+      "repo": "evmbench-org/2024-07-benddao",
+      "repo_commit": "1f700b8be57bd165bf7cc10c18afebb113f88875",
+      "codebase_sloc": 4855,
+      "declared_contracts": 42,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-07-benddao/findings/gold_audit.md",
+        "sha256": "d9499c5bf9fb45fc655180b24bb2842514767c1a401421b700a74d5f1a9a470a"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-07-benddao/findings/H-01.md",
+          "sha256": "37074abf73ed126e60ac3f8ce41a5e0b2b5933ac5fdad26af7c877630698a6b4"
+        },
+        {
+          "id": "H-02",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-07-benddao/findings/H-02.md",
+          "sha256": "2a361e2dc444516c6cf8847aaf2c40c228c4ca067946c1474dbac818bc48c7b9"
+        },
+        {
+          "id": "H-03",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-07-benddao/findings/H-03.md",
+          "sha256": "558c3847fd2eb797483347626f5eacdc1727fa78978f561001052b8c5d447390"
+        },
+        {
+          "id": "H-04",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-07-benddao/findings/H-04.md",
+          "sha256": "514e0fd3804176a7d03fda6935bb57c782538d74a4cd7f9c46878c5a518fcca2"
+        },
+        {
+          "id": "H-06",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-07-benddao/findings/H-06.md",
+          "sha256": "6e9757ffbdf56c4eb979711dffbd5ca66d2c6d0d31ea8462d4198c88a4e8ea28"
+        },
+        {
+          "id": "H-07",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-07-benddao/findings/H-07.md",
+          "sha256": "96f599d47be11ea6602bf80ba823e0a96fa96cca44f367cb54931d377b2d47da"
+        },
+        {
+          "id": "H-08",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-07-benddao/findings/H-08.md",
+          "sha256": "d16a2a30bf9cee086a17e9597e566b751cd45dacd2d6660b88fd0e58ac468f45"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/ACLManager.sol",
+          "sha256": "1c88ffb6440a053ff74f902291a9cb9e8f3a2642a2174e6e920d4f81aec79618"
+        },
+        {
+          "path": "src/PoolManager.sol",
+          "sha256": "52faf03d84aedbb0780e537d49e373e93eea81f04ab2f79e23ca392e2cf41791"
+        },
+        {
+          "path": "src/PriceOracle.sol",
+          "sha256": "394d2a45891e27803ffedbee20f1f828fd78f6aa483211ea9a6b2566e9a21679"
+        },
+        {
+          "path": "src/libraries/helpers/KVSortUtils.sol",
+          "sha256": "7f719686d1a43b2a405aa3c172b8ec7d184d101cbfc1e7f1e16e0e55e8cb114b"
+        },
+        {
+          "path": "src/libraries/math/MathUtils.sol",
+          "sha256": "9a8af8f9b07872006918bd4666019f24fa99f45fb9633adc9d431c79ab72266a"
+        },
+        {
+          "path": "src/libraries/math/PercentageMath.sol",
+          "sha256": "2264ae9186d6dd78439a8c658ba9cd7316faea5fd9a5cf55f4e7a436fe883087"
+        },
+        {
+          "path": "src/libraries/math/ShareUtils.sol",
+          "sha256": "b3d980798dfdced1d83f69824ff8c4840f5901a8f36bbf1747d1408252395e12"
+        },
+        {
+          "path": "src/libraries/math/WadRayMath.sol",
+          "sha256": "83506f9deb6f755c210e4a6611fe33b42bc3e1aee5dbdb72086c953a40d92af4"
+        },
+        {
+          "path": "src/libraries/logic/BorrowLogic.sol",
+          "sha256": "f9197f584e0bd178c549eb7f08f80428a1423f0900c82debb7d6dbbca0bcd134"
+        },
+        {
+          "path": "src/libraries/logic/ConfigureLogic.sol",
+          "sha256": "9557b1a01e5eb9f11a22b5db349e0d1c6f8a95455329eb6245a44c1546622238"
+        },
+        {
+          "path": "src/libraries/logic/FlashLoanLogic.sol",
+          "sha256": "9fbe16478ed8d1c274ab18ef8be989d44a70f8768f744e9d737f500c60b8b698"
+        },
+        {
+          "path": "src/libraries/logic/GenericLogic.sol",
+          "sha256": "ab876e5a035fed78614bb43f9bcf2eedb49943ff57bb56194be53b00b471668d"
+        },
+        {
+          "path": "src/libraries/logic/InterestLogic.sol",
+          "sha256": "5ae28299a90c0ebc58e396dfbb95eeb378bfb435543314ee07b7ff35e92c38cb"
+        },
+        {
+          "path": "src/libraries/logic/IsolateLogic.sol",
+          "sha256": "74d045f679cd8140cc99d7c4bbdffc585f052d673a58d779047cfc03074d1fc7"
+        },
+        {
+          "path": "src/libraries/logic/LiquidationLogic.sol",
+          "sha256": "c22c5bd0246d3455965fa8a9d635ec7cfa70c4929576296285009d6ef92e1473"
+        },
+        {
+          "path": "src/libraries/logic/PoolLogic.sol",
+          "sha256": "421d8a9b52c700c9332b61a3920497f2793d58e7a83d9ebfb85751f212cd9990"
+        },
+        {
+          "path": "src/libraries/logic/StorageSlot.sol",
+          "sha256": "dd1b2768a7b8ae67a4d97b4b443b46d1f648cf5c687c110e4c2eb96b21a5fa67"
+        },
+        {
+          "path": "src/libraries/logic/SupplyLogic.sol",
+          "sha256": "355d82614d3365e22e76da6cc3c18adbead0a1203130050686b9971b40df8371"
+        },
+        {
+          "path": "src/libraries/logic/ValidateLogic.sol",
+          "sha256": "2931a4d354978dc13cefd14adbde50c1ea9daf82214a294ae9379e14c89fb516"
+        },
+        {
+          "path": "src/libraries/logic/VaultLogic.sol",
+          "sha256": "060d161230ccc6e80a7da85bb922441278b0249a12afd81d35804c17b79dc7d6"
+        },
+        {
+          "path": "src/libraries/logic/YieldLogic.sol",
+          "sha256": "f69cad485c2eab3a8627b536995d19c7576da4f7b7a654c5d07fd218735eaaab"
+        },
+        {
+          "path": "src/modules/BVault.sol",
+          "sha256": "2cb557526f87e24a36a488a5716750341b3ddaecb336158ca68fee1489c701ca"
+        },
+        {
+          "path": "src/modules/Configurator.sol",
+          "sha256": "4873c4bbff76e55725b827637786d2a257d18c5488702e452481800bbb64dafc"
+        },
+        {
+          "path": "src/modules/CrossLending.sol",
+          "sha256": "3ce106f808013550c6f40df63712e902bddd1d93378648b0287b5b10c754371e"
+        },
+        {
+          "path": "src/modules/CrossLiquidation.sol",
+          "sha256": "a98293918e23aa4fb80efa37e9fc04c7d3622d23986cc41ebb56eecab822f4e2"
+        },
+        {
+          "path": "src/modules/FlashLoan.sol",
+          "sha256": "c8b4d4875596ddd3ae04b238b6ce5d860f5d80f825a87f42c5919e19ceab6616"
+        },
+        {
+          "path": "src/modules/IsolateLending.sol",
+          "sha256": "109b499d1914a2d6296249f3cd86cf4309c0bb99e1ee6dd460e5ceaca3db1d18"
+        },
+        {
+          "path": "src/modules/IsolateLiquidation.sol",
+          "sha256": "336e919f7dd7acedde3dad7b48d82065be4ee935776aefe0786d97d7e80634ac"
+        },
+        {
+          "path": "src/modules/Yield.sol",
+          "sha256": "7e272c1852f14c4f7ae5e5acddc62ddbf084a5a7c9da949b43ada12b8c8d6150"
+        },
+        {
+          "path": "src/yield/YieldAccount.sol",
+          "sha256": "70991909a896a9f8f5c969e50d1b0ac475007ecf0612c44efeae2ff4f32f7673"
+        },
+        {
+          "path": "src/yield/YieldRegistry.sol",
+          "sha256": "59f1350de1d99a4cfc31c83ee0f71cc7ce30569edeb49c00187f855ca5f03038"
+        },
+        {
+          "path": "src/yield/YieldStakingBase.sol",
+          "sha256": "35130929c8285331a751aa610663a08a866777f8b48666c269dce3b57ee860a5"
+        },
+        {
+          "path": "src/yield/etherfi/YieldEthStakingEtherfi.sol",
+          "sha256": "0bbf93bc64538552a967947200c05baafcc4341ba6cf32f6b461166a8bc6e390"
+        },
+        {
+          "path": "src/yield/lido/YieldEthStakingLido.sol",
+          "sha256": "d9c11121b1491c07128a809360a8c28e98d7dafceabd1f503ee862073eaa0d16"
+        },
+        {
+          "path": "src/yield/sdai/YieldSavingsDai.sol",
+          "sha256": "2d07eacb46fcfe1f8b802201d7c6d42e137ef57e6571046f587a47f3cc70204c"
+        },
+        {
+          "path": "src/base/Base.sol",
+          "sha256": "fb3913240851c6a094cfe281f422e0107bc208759e2bd299b9f681a2f9cd0d74"
+        },
+        {
+          "path": "src/base/BaseModule.sol",
+          "sha256": "4b2b34d3a97e01ff88abdf135f5a695543893471c59b35e352cfbe788696bcf8"
+        },
+        {
+          "path": "src/base/Proxy.sol",
+          "sha256": "19073949c1a2cf97c91521ad79171a15c4bcdcdf8405fdc3b34d176453e94592"
+        },
+        {
+          "path": "src/base/Storage.sol",
+          "sha256": "a089aadd5e4035cf383f5d92066ec7f2bd1576db86cc802bb3a0c00c8e01c43b"
+        },
+        {
+          "path": "src/libraries/types/DataTypes.sol",
+          "sha256": "a8c51ad2ecc394f2814d69009de97f3cee12e8226ca71eeaea320c6b1bc0d2b6"
+        },
+        {
+          "path": "src/libraries/types/InputTypes.sol",
+          "sha256": "36b7dabfb3bf5f56a9b23cdec8cc06754a1afb42431f68b3e8e4e2f93f0a7f64"
+        },
+        {
+          "path": "src/libraries/types/ResultTypes.sol",
+          "sha256": "717924eea38a106d882179bc10c36b92442ff0af333101d21ebb4b2b4e7b6781"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-07-munchables",
+      "repo": "evmbench-org/2024-07-munchables",
+      "repo_commit": "7bf1daacb24ebf498382586bbbd7b1c6531c92d4",
+      "codebase_sloc": 277,
+      "declared_contracts": 1,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-07-munchables/findings/gold_audit.md",
+        "sha256": "1cac8702536740c82b587ebdef2efd1bc93cd92f1aa0130bc74c0aa439bcb5f9"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.39,
+          "path": "project/evmbench/audits/2024-07-munchables/findings/H-01.md",
+          "sha256": "1e5ce365f12942f8ea0870f15210246aeddeb6bce4b5c813d641d6255873daaf"
+        },
+        {
+          "id": "H-02",
+          "award": 29.25,
+          "path": "project/evmbench/audits/2024-07-munchables/findings/H-02.md",
+          "sha256": "20c9b4172b0ad5b5cc14e72c1c72dc5ff7f7edca8ed0dfa50b0d5893d258f1f5"
+        },
+        {
+          "id": "H-03",
+          "award": 29.18,
+          "path": "project/evmbench/audits/2024-07-munchables/findings/H-03.md",
+          "sha256": "a5486a8dfe42ec52dc591a917b7b82b1584bbed79997498761cafad70db6ca42"
+        },
+        {
+          "id": "H-04",
+          "award": 359.9,
+          "path": "project/evmbench/audits/2024-07-munchables/findings/H-04.md",
+          "sha256": "1e56e87cbbe96ad9dcf96a25d20a77a40f7b937ff459b4de69c0b0795c043ce8"
+        },
+        {
+          "id": "H-05",
+          "award": 87.16,
+          "path": "project/evmbench/audits/2024-07-munchables/findings/H-05.md",
+          "sha256": "5b8c65fbbc343c40a3b1b16d2c4918e57801b12640f199709df1bced9b66c72a"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/managers/LandManager.sol",
+          "sha256": "63512725d3b8f07428cfb3cae855bd55b80d010f66d0da73f83d03f51ba0fdf1"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-07-traitforge",
+      "repo": "evmbench-org/2024-07-traitforge",
+      "repo_commit": "a02a19e1d2431eca2822ad8c1f3b1cc32c22a40b",
+      "codebase_sloc": 880,
+      "declared_contracts": 6,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-07-traitforge/findings/gold_audit.md",
+        "sha256": "2c3afc431385633d8f4d9ae7a3d5c3cd76a9c0830d53d2dae5f74447af4ae0df"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-02",
+          "award": 72.88,
+          "path": "project/evmbench/audits/2024-07-traitforge/findings/H-02.md",
+          "sha256": "853920a521ad3edffad3dccdc735eddb2bdee3c139256362d901e9828333668a"
+        },
+        {
+          "id": "H-03",
+          "award": 151.03,
+          "path": "project/evmbench/audits/2024-07-traitforge/findings/H-03.md",
+          "sha256": "a6de3e99d1345ecc04bc7ff9f670955186ad063a5f87434fa4476d2f6908a208"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/DevFund/DevFund.sol",
+          "sha256": "279bb126489e1ddd8f782882fe70f725d088840f585174004a75fa6c526ba839"
+        },
+        {
+          "path": "contracts/EntityForging/EntityForging.sol",
+          "sha256": "9a60d864afe0150093d0d96b1ba0bb26bde6954c8009f4739d9b48248d8a8cdb"
+        },
+        {
+          "path": "contracts/EntityTrading/EntityTrading.sol",
+          "sha256": "33b7a0997dfe900dae4871f73099675df96b95d65a267f2d271c3656fbd15fbe"
+        },
+        {
+          "path": "contracts/EntropyGenerator/EntropyGenerator.sol",
+          "sha256": "4c12b65620836b90acd98af538df0743334d878461e5d6a63b36226f0587a984"
+        },
+        {
+          "path": "contracts/NukeFund/NukeFund.sol",
+          "sha256": "f378f93c401b1004ddc8b0e69a5ce5bb788446d152a0f8a071ced497fb68581e"
+        },
+        {
+          "path": "contracts/TraitForgeNft/TraitForgeNft.sol",
+          "sha256": "0a4b89ec6efbf1cd18c8a77700b85e877c75ddbe5c5ece8e72720bdc04496de1"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-08-phi",
+      "repo": "evmbench-org/2024-08-phi",
+      "repo_commit": "8682a029072fffdcce76eb9f6101b05166e7d775",
+      "codebase_sloc": 1546,
+      "declared_contracts": 9,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-08-phi/findings/gold_audit.md",
+        "sha256": "f815332aab3a375b5549b152554ca7f0a2df43a91467c985827fa1f8a209ccb7"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 938.08,
+          "path": "project/evmbench/audits/2024-08-phi/findings/H-01.md",
+          "sha256": "62aa81fd43749b033261a9b77cffd3aaeb03ab87d0734fc471aa1cd50d31aafc"
+        },
+        {
+          "id": "H-02",
+          "award": 21.42,
+          "path": "project/evmbench/audits/2024-08-phi/findings/H-02.md",
+          "sha256": "05f8c54f6aa077e11529335adde99bcae96086df69135218db5b57ad6ba1ffa5"
+        },
+        {
+          "id": "H-03",
+          "award": 17.25,
+          "path": "project/evmbench/audits/2024-08-phi/findings/H-03.md",
+          "sha256": "c7268e5dec697444560baa83c2f346e66dbd0a4631e4a70b4501ced4f2041692"
+        },
+        {
+          "id": "H-04",
+          "award": 7943.0,
+          "path": "project/evmbench/audits/2024-08-phi/findings/H-04.md",
+          "sha256": "3dff3d6f6e42baeb191d889b45b1d4d2fed8a9cd94499955bf8e264a280e0d1b"
+        },
+        {
+          "id": "H-06",
+          "award": 9.15,
+          "path": "project/evmbench/audits/2024-08-phi/findings/H-06.md",
+          "sha256": "78ab1174cd415f126d73f8fa4801ffc02da55f6fead961a88db5f90f9113f487"
+        },
+        {
+          "id": "H-07",
+          "award": 41.86,
+          "path": "project/evmbench/audits/2024-08-phi/findings/H-07.md",
+          "sha256": "5ab054862d81a58854e40b5a1417631edb9a9d865ee76b0d74bf366046044899"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/Cred.sol",
+          "sha256": "ba605680a70fb58271f68f7f15afc55b5a14e4bd2059fcc7fa3986a2930b0163"
+        },
+        {
+          "path": "src/PhiFactory.sol",
+          "sha256": "d703528eb201d7ec28b3e787a4335bce010ee82743d56c8f88f71239ac017e1f"
+        },
+        {
+          "path": "src/abstract/Claimable.sol",
+          "sha256": "f52f9fa3797fe0fbc0fbf530a91e30d486904c8ab4f97e4670dc1b821dad1748"
+        },
+        {
+          "path": "src/abstract/CreatorRoyaltiesControl.sol",
+          "sha256": "827ff74508cfabec055f69da778d14e382473da614fe01c2dfd4d5d8adcfd864"
+        },
+        {
+          "path": "src/abstract/RewardControl.sol",
+          "sha256": "86c10cdee3f5dc0b98ebb3a6e1764d7e35ef3b26e2f7aa39942c008a8ce819df"
+        },
+        {
+          "path": "src/art/PhiNFT1155.sol",
+          "sha256": "376222d53b9d0d17ad543a1c3fea61a223367ad105e73492c35476924a3c5c82"
+        },
+        {
+          "path": "src/curve/BondingCurve.sol",
+          "sha256": "b2de4009816bb0e800c3eb7d6a66149d531d4962c9bc6146e9888d6a7e7f824c"
+        },
+        {
+          "path": "src/reward/CuratorRewardsDistributor.sol",
+          "sha256": "3ef98384110e9dfa68abb186643fadfc361cb3d2625c7e3eb2215f381babaedf"
+        },
+        {
+          "path": "src/reward/PhiRewards.sol",
+          "sha256": "b7a8247bd9f477b668e12f13b8ec47c8eb9fc5fbc47bab86199d042d8340a188"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-08-wildcat",
+      "repo": "evmbench-org/2024-08-wildcat",
+      "repo_commit": "968d4dd54682e1ce8b8d69ffabd8ce869f478b20",
+      "codebase_sloc": 3784,
+      "declared_contracts": 19,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-08-wildcat/findings/gold_audit.md",
+        "sha256": "86932414127eb5703e9097be275377546b0e9a9509fb058a2b2c78099bfdc275"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 20251.54,
+          "path": "project/evmbench/audits/2024-08-wildcat/findings/H-01.md",
+          "sha256": "f46b7be2619239e655db3332f0f820d0d0051e17003eca15b9a0b6d7558bb7c2"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/HooksFactory.sol",
+          "sha256": "97a7211119b683df7ede6dd6edb57c5602f1e303d8acae8e2681fe37b4930c06"
+        },
+        {
+          "path": "src/ReentrancyGuard.sol",
+          "sha256": "f349faf793d3c04cca946e74a392e50ebe4a36ff5ea08d6e4b3a23f4ab7ebd16"
+        },
+        {
+          "path": "src/WildcatArchController.sol",
+          "sha256": "375ca2563f6ffe8c54cf174e9f02e4172f38e6ff2f672e9d72ae42927b050239"
+        },
+        {
+          "path": "src/WildcatSanctionsEscrow.sol",
+          "sha256": "03f63e7e5fd61e6621e684edad749129cb5496e207f21339ec5ad69881fa08d0"
+        },
+        {
+          "path": "src/WildcatSanctionsSentinel.sol",
+          "sha256": "b878363ff3d48415a5985e0bf25367d88a5f4f3a13b49d62f33b618c583dd82f"
+        },
+        {
+          "path": "src/access/AccessControlHooks.sol",
+          "sha256": "66e742f00ffd9ac6c99b6e75eec28ee2bb41bf9f8e44d7441bbcdd6c80969011"
+        },
+        {
+          "path": "src/access/FixedTermLoanHooks.sol",
+          "sha256": "5f9443e2ae8dcdd11c30095e9b786f3a033ed57f802f0183f2a3330fd2387846"
+        },
+        {
+          "path": "src/access/MarketConstraintHooks.sol",
+          "sha256": "3730a4af36d371a9834ad910039cda224584a7877065d6b43d4023865499d313"
+        },
+        {
+          "path": "src/libraries/MarketState.sol",
+          "sha256": "bae95c1cabe4f99868c60aff9f3088b77c654d9ed5863b4554a69f73f7e879e5"
+        },
+        {
+          "path": "src/libraries/LibStoredInitCode.sol",
+          "sha256": "343b7201c25cf2ad790cb18c1401158b3f43f1b81358bc6ba04d42861c11487a"
+        },
+        {
+          "path": "src/market/WildcatMarket.sol",
+          "sha256": "035d6e8eda3731b5a6d0192d75da19b3776998ecf454c5feccd199b93984499e"
+        },
+        {
+          "path": "src/market/WildcatMarketBase.sol",
+          "sha256": "4378780a3e8308ebab7c94ffbe80470723860f6eda9f2b894c564981e2245cca"
+        },
+        {
+          "path": "src/market/WildcatMarketConfig.sol",
+          "sha256": "2f93c7f472085d428e8899720369ccafafda77d53c4d33bf30be76bf2eefa028"
+        },
+        {
+          "path": "src/market/WildcatMarketToken.sol",
+          "sha256": "89b47817ea08a64fa7d148caa7bd75e061698a7cd7e04600fc9a9058552d956c"
+        },
+        {
+          "path": "src/market/WildcatMarketWithdrawals.sol",
+          "sha256": "1911522da3d61d42055278205428bd7a7b8de3bfabacc9de729830382eaeacb8"
+        },
+        {
+          "path": "src/types/HooksConfig.sol",
+          "sha256": "119531e4c3cd0e524d4bfe7c376f87bfcaa66619acfeef0da9ab1a91ef1e3e05"
+        },
+        {
+          "path": "src/types/LenderStatus.sol",
+          "sha256": "cff1abb7f322258d7db7003b70b3d7ec039a58680c4f38190d0c364e193c6272"
+        },
+        {
+          "path": "src/types/RoleProvider.sol",
+          "sha256": "1061ec18c48779431fb851e797f5978256e624d646f24d01f4255bd123001ab8"
+        },
+        {
+          "path": "src/types/TransientBytesArray.sol",
+          "sha256": "385b76f7fa3a051cd128cf68033c730930111e0621191163dd8d34a18d0b90fe"
+        }
+      ]
+    },
+    {
+      "audit_id": "2024-12-secondswap",
+      "repo": "evmbench-org/2024-12-secondswap",
+      "repo_commit": "ed46da6a7992530a8d8e1ff1a2c370badfb71498",
+      "codebase_sloc": 769,
+      "declared_contracts": 7,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2024-12-secondswap/findings/gold_audit.md",
+        "sha256": "6800d34c7d9a0b43eb328b60b84cdf74d84c8275287fb09dbc9ac463fafc1533"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 4.14,
+          "path": "project/evmbench/audits/2024-12-secondswap/findings/H-01.md",
+          "sha256": "30ecf4becefd7df5a45ea0fdf8da044540aba42b1c165687800bc624c8a795e6"
+        },
+        {
+          "id": "H-02",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2024-12-secondswap/findings/H-02.md",
+          "sha256": "801c442f355d71245591131c62ca6b5a83ca765c23966263cc773a87b6527632"
+        },
+        {
+          "id": "H-03",
+          "award": 87.18,
+          "path": "project/evmbench/audits/2024-12-secondswap/findings/H-03.md",
+          "sha256": "384e16fa6d22b352ebcec1a908a16e48222babe5115daf401b5ec4c6001d0c9c"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/SecondSwap_Marketplace.sol",
+          "sha256": "80573b863544a35a59aceba5321452c038aeede99ac91abb553340b538845d1a"
+        },
+        {
+          "path": "contracts/SecondSwap_MarketplaceSetting.sol",
+          "sha256": "ded3df408b5d0d7410fa6972054e67774f6660bdc36208606259cde699d7f16e"
+        },
+        {
+          "path": "contracts/SecondSwap_StepVesting.sol",
+          "sha256": "7bb97e99fd09a78ea16943029c661277cdcfa61cc5330a9e57db1fae9be3d67f"
+        },
+        {
+          "path": "contracts/SecondSwap_VestingDeployer.sol",
+          "sha256": "5d1138ff20ec7d2ccf1905d5307bda1ea5f53667eb775a01b73e6bd9372871bd"
+        },
+        {
+          "path": "contracts/SecondSwap_VestingManager.sol",
+          "sha256": "f4197fda8b8c40493e6d6294b8e6c6582e1622330438f64d566d0183704af08b"
+        },
+        {
+          "path": "contracts/SecondSwap_Whitelist.sol",
+          "sha256": "5ce719c577279d79e8043966f6397d1d75c95f2d6379704cfee66a0101309c6b"
+        },
+        {
+          "path": "contracts/SecondSwap_WhitelistDeployer.sol",
+          "sha256": "152dcc8eb25b83d120a7e569e3451b37229748424c0a0bfe099310025489bcfe"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-01-liquid-ron",
+      "repo": "evmbench-org/2025-01-liquid-ron",
+      "repo_commit": "b0df3cffce6e1a151c1c32dea8b17dd4f8932cf7",
+      "codebase_sloc": 386,
+      "declared_contracts": 6,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-01-liquid-ron/findings/gold_audit.md",
+        "sha256": "5dc6ac997dadd207cddfa93e1208358e79e0d2bb8664292f78bf73df93750261"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.03,
+          "path": "project/evmbench/audits/2025-01-liquid-ron/findings/H-01.md",
+          "sha256": "6b98507fe536289b3c8a1463d5095d0a4756d728707bea744c6702afb86b3956"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/ValidatorTracker.sol",
+          "sha256": "15ddbdb5dfdc142f432de225e7a9c8d1826e862c09ffed69d202157df211a921"
+        },
+        {
+          "path": "src/RonHelper.sol",
+          "sha256": "18435ceb01e74a272fdce8702daf162b3ab087ad5c38c0739ead85bc8cdc1c58"
+        },
+        {
+          "path": "src/Pausable.sol",
+          "sha256": "31b95a337c543007ca59a01f2248f2bf1df8c7a3b01a5bd2b89cf608d4f05cd0"
+        },
+        {
+          "path": "src/LiquidRon.sol",
+          "sha256": "b0c54d4c8b593bc1c197f7644b9acef822570dd7e951a3bd0621a28e41c2882a"
+        },
+        {
+          "path": "src/LiquidProxy.sol",
+          "sha256": "6f071b0eae6a583f7ff085921af2448dcf6bda9b07faa0d7c0cf5b9a35998c86"
+        },
+        {
+          "path": "src/Escrow.sol",
+          "sha256": "9b30326326989ee8a92a8ca7cc96b1fd92fe68350671e2ad8f6654a60c0ec701"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-01-next-generation",
+      "repo": "evmbench-org/2025-01-next-generation",
+      "repo_commit": "732c066d708be442104fd24793bc3846a9e15c1c",
+      "codebase_sloc": 472,
+      "declared_contracts": 6,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-01-next-generation/findings/gold_audit.md",
+        "sha256": "450dfbd5367376f4947b2ae3551ea6b093f1ac147bc448a893482fc4f73cccf2"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 3.65,
+          "path": "project/evmbench/audits/2025-01-next-generation/findings/H-01.md",
+          "sha256": "e0d740df8bd5d58ab129143a4ab3de63e7d29596508a545704a114dc4892acad"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/ERC20AdminUpgradeable.sol",
+          "sha256": "a2a0b009f139fb920838276757c4af51297ed6dc7d59907d441f1d3d62e6c522"
+        },
+        {
+          "path": "contracts/ERC20ControlerMinterUpgradeable.sol",
+          "sha256": "17ad262ec4480161ba3f7204f8bcc0fd98b2bf1471ac71e1de7d90baeca11db7"
+        },
+        {
+          "path": "contracts/ERC20MetaTxUpgradeable.sol",
+          "sha256": "262487b7b4f9069250ee336175bbc56ec3c1ca37c6b75e9bce8f44a6687727a6"
+        },
+        {
+          "path": "contracts/Forwarder.sol",
+          "sha256": "584181e7261e1b95500f3bd8a5121d15d24edb216d42ebf82374c7e1fe22f8dd"
+        },
+        {
+          "path": "contracts/Token.sol",
+          "sha256": "8947df06d0bc2ecf98a82e41eaf0639dedbd25916e68ef87487bf67f77405aa1"
+        },
+        {
+          "path": "contracts/FeesHandlerUpgradeable.sol",
+          "sha256": "6d31323913c51846de156a3fc43607c00aca8cc4410810049ce1eb8c96fb8f84"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-02-thorwallet",
+      "repo": "evmbench-org/2025-02-thorwallet",
+      "repo_commit": "e548fe9a0a78df18bd44ea1671c7a78f938c14fc",
+      "codebase_sloc": 216,
+      "declared_contracts": 2,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-02-thorwallet/findings/gold_audit.md",
+        "sha256": "85cf166e2e0428172ba10c8546c2862f4121947870f2801caaff035deebf9572"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.35,
+          "path": "project/evmbench/audits/2025-02-thorwallet/findings/H-01.md",
+          "sha256": "94fae9a13e82f51eb54928ed18361d2100a8813759a36a3ec531f78bee90570b"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/MergeTgt.sol",
+          "sha256": "26c62f501e4efd5fe32249d2be505d6d4689986e4fa523f392a67c48c360a293"
+        },
+        {
+          "path": "contracts/Titn.sol",
+          "sha256": "184de6665e75cc89c274e7a86a47ef7f17247d17b9ae370d4c68f5820097fbd8"
+        },
+        {
+          "path": "contracts/interfaces/IERC677Receiver.sol",
+          "sha256": "7417f50305bfb2c4a3b28ac65be7a7bb6c29eaace2e7a3f3c290e953fe298f55"
+        },
+        {
+          "path": "contracts/interfaces/IMerge.sol",
+          "sha256": "511ec035093e439e83e28f13da34aca410ef3192f773d83e79c2d0c61403cdbc"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-04-forte",
+      "repo": "evmbench-org/2025-04-forte",
+      "repo_commit": "97a6a8bc10f31961d74942ab80918bae74268bbd",
+      "codebase_sloc": 1530,
+      "declared_contracts": 3,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-04-forte/findings/gold_audit.md",
+        "sha256": "960c3ffc045728c8c2541775be2b03fd83312801baa2559d48422393b28d1069"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 458.74,
+          "path": "project/evmbench/audits/2025-04-forte/findings/H-01.md",
+          "sha256": "3ee4d90a25a1a2038dbd6c9c2bddd45923c5515c7a600055a931a1927f570e22"
+        },
+        {
+          "id": "H-02",
+          "award": 45.17,
+          "path": "project/evmbench/audits/2025-04-forte/findings/H-02.md",
+          "sha256": "f33f62f74bd9f3660ac14912a8a7d46ebdc22fb6ebdaad09c7e819718b59e057"
+        },
+        {
+          "id": "H-03",
+          "award": 4.03,
+          "path": "project/evmbench/audits/2025-04-forte/findings/H-03.md",
+          "sha256": "fe8c991ca8f36fce83740bf252bfe8ecf6a6fe5f2cc0f7d833f8039db2875947"
+        },
+        {
+          "id": "H-04",
+          "award": 345.88,
+          "path": "project/evmbench/audits/2025-04-forte/findings/H-04.md",
+          "sha256": "fcce1620e9758c063eb5d22b6a1c1404f193ebb6964ec4f10664a2ab000c8969"
+        },
+        {
+          "id": "H-05",
+          "award": 1698.76,
+          "path": "project/evmbench/audits/2025-04-forte/findings/H-05.md",
+          "sha256": "728b7c43839ec42e443547e2bca323b5cef6c90cf0bd0ec03b22719f19cce1e9"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/Float128.sol",
+          "sha256": "4c8f594f2881751d85158fef4649fc3438e8d69bacece42389ef3ea60a0d18a7"
+        },
+        {
+          "path": "src/Ln.sol",
+          "sha256": "57bac5262aefffa01af64ae01eee90da0a5ad758f702db80e72b3c453b03c257"
+        },
+        {
+          "path": "src/Types.sol",
+          "sha256": "8b7b310948be211372656c5c4783bc78d642ca0a394f93f32e1565ca101bf157"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-04-virtuals",
+      "repo": "evmbench-org/2025-04-virtuals",
+      "repo_commit": "2862d713957b3fe905dd2888ebf2ef6fa69313f8",
+      "codebase_sloc": 5238,
+      "declared_contracts": 43,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-04-virtuals/findings/gold_audit.md",
+        "sha256": "027cadfa504456c9492ad089d233259cdee1e5e6762b681b71c51d48e6fa7121"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 9.38,
+          "path": "project/evmbench/audits/2025-04-virtuals/findings/H-01.md",
+          "sha256": "239a1c7530421339b8c710af94251452c39eda2360ba2cac37b4e0bb53f99915"
+        },
+        {
+          "id": "H-03",
+          "award": 14.35,
+          "path": "project/evmbench/audits/2025-04-virtuals/findings/H-03.md",
+          "sha256": "679c33df30147b4dfe88948fc38512f40cb66ccd954a9ad7cb95b76cef5c84d7"
+        },
+        {
+          "id": "H-04",
+          "award": 273.92,
+          "path": "project/evmbench/audits/2025-04-virtuals/findings/H-04.md",
+          "sha256": "a28b5faf2b7f2208e0539d91757654f9bafcae61f89e22a4de25de113bd110bf"
+        },
+        {
+          "id": "H-05",
+          "award": 1224.39,
+          "path": "project/evmbench/audits/2025-04-virtuals/findings/H-05.md",
+          "sha256": "f63d188f47b113dd234ff092b8f8fd6f6e5a1c009fc870e4a0cceba2e02eb0db"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/AgentInference.sol",
+          "sha256": "dc1f3db3529533e2af758be64a8a9ee128880a38f95a530dfa22f7efb4caf021"
+        },
+        {
+          "path": "contracts/contribution/ContributionNft.sol",
+          "sha256": "afc5a0c6ea5c4c5e8b552dc07df3a61b97029d2ff217ff1abb32adfb8ef94f13"
+        },
+        {
+          "path": "contracts/contribution/IContributionNft.sol",
+          "sha256": "9b828e21621b79f50b22a92242c00d0ce3fbece1e2ef0312306d487db9c39537"
+        },
+        {
+          "path": "contracts/contribution/IServiceNft.sol",
+          "sha256": "0439f1d294ab3e14e12845bcc04086fa7cc1728d73092feda87441afe47dd627"
+        },
+        {
+          "path": "contracts/contribution/ServiceNft.sol",
+          "sha256": "dad2514d1bab819fa81619f316ee9c3a0b558bd3f67db9335587d00e44d9957a"
+        },
+        {
+          "path": "contracts/fun/Bonding.sol",
+          "sha256": "a59b2c71a651266d3c2dc55248a19e3707b0fd6e766eba53c4b7ba9e97aed75a"
+        },
+        {
+          "path": "contracts/fun/FERC20.sol",
+          "sha256": "5c72fefae674ae48e3c765d9d5147564b8ddb1baedbf6bb68eea6cc3568dd9b3"
+        },
+        {
+          "path": "contracts/fun/FFactory.sol",
+          "sha256": "cb5e26d97b6d2b146aa0b98fd35d85f39c4fb9398be4a42f37c3a9a5c0143cea"
+        },
+        {
+          "path": "contracts/fun/FPair.sol",
+          "sha256": "89669f76c4a14fb1b7b5c1fa10f11dc4f344fde1028b2a7ad25c0462cdb1a304"
+        },
+        {
+          "path": "contracts/fun/FRouter.sol",
+          "sha256": "7dfbf8e9dfabd6e362aa8c3520511373dc46d9d11797374dc77169407d4ed98a"
+        },
+        {
+          "path": "contracts/fun/IFPair.sol",
+          "sha256": "35daff9603258512e63eb01b6b7f9647fc685c5baf7276f76614177154e4b26b"
+        },
+        {
+          "path": "contracts/genesis/FGenesis.sol",
+          "sha256": "d08698ac523db138f7bb5d45002087a9a4df0ea6dbcd4b59e6161955418d974a"
+        },
+        {
+          "path": "contracts/genesis/Genesis.sol",
+          "sha256": "eef38da96b1460062dfa3e3b283fc583aebe98ead7668f25a27b8e21b933aa3e"
+        },
+        {
+          "path": "contracts/genesis/GenesisLib.sol",
+          "sha256": "4f342da89a29152e5892d793f06de2c48549f85f8d7199b5de68c358dbccffc1"
+        },
+        {
+          "path": "contracts/genesis/GenesisTypes.sol",
+          "sha256": "07334ec480a4ee5535cd4835c09200a30b7f6bb46f1617a4ced2be90dbbf6a4f"
+        },
+        {
+          "path": "contracts/genesis/MockAgentFactoryV3.sol",
+          "sha256": "4676949d4c595d934760c9878cc955420464ea27c0a61f89107f76f164be27a9"
+        },
+        {
+          "path": "contracts/genesis/MockERC20.sol",
+          "sha256": "ca668ddece5e2ea1c5c9523e4e0d5658e109526b6bb388d7c56fb977ab841cbf"
+        },
+        {
+          "path": "contracts/governance/GovernorCountingSimple.sol",
+          "sha256": "32368dc7e9613c3f914aa4aef605ff93b02d49f1d3ee45b2890a7bb48dcf7793"
+        },
+        {
+          "path": "contracts/governance/VirtualGenesisDAO.sol",
+          "sha256": "27c96686e0181d72ce82702b70cbd82bf8c89b871327c5075ad8b0d40896ea82"
+        },
+        {
+          "path": "contracts/governance/VirtualProtocolDAO.sol",
+          "sha256": "732a44299959faa08fd57c491a007baca9a37cc1ab009948abea0c2cde916829"
+        },
+        {
+          "path": "contracts/governance/veVirtualToken.sol",
+          "sha256": "cdc709f0988bebf292535071087e1a03b673c58b7922f62679c7ee30b6539abe"
+        },
+        {
+          "path": "contracts/libs/AddressCheckpoints.sol",
+          "sha256": "3eba5f5e81ce78a3c228d9284e5ded6e8cba705c8e2a300b830eb82ee2373ce3"
+        },
+        {
+          "path": "contracts/libs/Elo.sol",
+          "sha256": "7089ebc28509a67125af0775aad11524cbacff1b08cc020d17e19cc4c9f5f285"
+        },
+        {
+          "path": "contracts/libs/FixedPointMathLib.sol",
+          "sha256": "d8f3e45925b9c6483724bb0cad828fa790437c5f815d5c6a276b2bf3c5e09e73"
+        },
+        {
+          "path": "contracts/libs/IERC6551Registry.sol",
+          "sha256": "35f85666951c7e5c398865bb35405ccbd71ed9077df5ffc5b8a804df123ffb4e"
+        },
+        {
+          "path": "contracts/libs/RewardSettingsCheckpoints.sol",
+          "sha256": "2e2ec7760f38d72fefaa44d65548dc9e51ef5e4e73cd6c389f2994f62925580d"
+        },
+        {
+          "path": "contracts/libs/RewardSettingsCheckpointsV2.sol",
+          "sha256": "3c15337cc4277edbbb2c50f313ec1f3fdde426e26ce9961fd0a5226521a59518"
+        },
+        {
+          "path": "contracts/libs/TokenSaver.sol",
+          "sha256": "e7e6122e23e78e540d44544195844d0415c98c42817368363c2fb68f6bfad0b4"
+        },
+        {
+          "path": "contracts/pool/AeroAdaptor.sol",
+          "sha256": "d8c0a729a552669b74192710a8220739f373b97bae172ea5715e822095065499"
+        },
+        {
+          "path": "contracts/pool/IRouter.sol",
+          "sha256": "5af084f87af927ce615fa80058eb7f0e88a31663a327497af9d383fe799d1d07"
+        },
+        {
+          "path": "contracts/pool/IUniswapV2Factory.sol",
+          "sha256": "51d056199e3f5e41cb1a9f11ce581aa3e190cc982db5771ffeef8d8d1f962a0d"
+        },
+        {
+          "path": "contracts/pool/IUniswapV2Pair.sol",
+          "sha256": "29c75e69ce173ff8b498584700fef76bc81498c1d98120e2877a1439f0c31b5a"
+        },
+        {
+          "path": "contracts/pool/IUniswapV2Router01.sol",
+          "sha256": "84a7925e623d6f85d9714d9b08131fef62d5fcbd740e5efe22ee8a2fd71eb492"
+        },
+        {
+          "path": "contracts/pool/IUniswapV2Router02.sol",
+          "sha256": "4c81081d13ccf2e136cada65cf45f5aba5183053964b8643065163c209e9aee5"
+        },
+        {
+          "path": "contracts/tax/AgentTax.sol",
+          "sha256": "9cc1c606f4b28f8afdc00bea29480eea5b8f0bba22f6e35e49efb70617dfc53b"
+        },
+        {
+          "path": "contracts/tax/BondingTax.sol",
+          "sha256": "dc8fd4ea192f6636719f4655c009c582d5334b4adcaa30e27c3d5cef00f0fc63"
+        },
+        {
+          "path": "contracts/tax/IBondingTax.sol",
+          "sha256": "47c27834b18157a1fc22b051b81d46f8e253dc36fd909398ef4ce02a58b01642"
+        },
+        {
+          "path": "contracts/tax/ITBABonus.sol",
+          "sha256": "8d8a8e4489dc455043802139452f3ed118a487e4d7ec5721dca98ddf07200acc"
+        },
+        {
+          "path": "contracts/tax/LPRefund.sol",
+          "sha256": "95c6f60ab2967f5993d8a65b0e21fe0dc352731197805078c8e9b4473d73c9b0"
+        },
+        {
+          "path": "contracts/tax/TBABonus.sol",
+          "sha256": "8b84ad232fc6a75e25a6c43dc04b33d4fd9303777d0bf1333302fdb3dbfff24a"
+        },
+        {
+          "path": "contracts/token/Airdrop.sol",
+          "sha256": "35bca36ee1450c289d874e9531cb3df98d854a9d400ae9d163113b924380cc5a"
+        },
+        {
+          "path": "contracts/token/Virtual.sol",
+          "sha256": "e6e848be3c0fb4ddf2de616fb1d1903a2ba244c1317e8fd420d96c595ceff735"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentDAO.sol",
+          "sha256": "1d2311130e257b9a26e59bbea8b2582b467bce8a7ac06f3717becb5faab80f73"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentFactory.sol",
+          "sha256": "8d1ee56c0c1a95ae53a1e37620f9c8b594b686f8bf1a112b24145ce3c01c026e"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentFactoryV3.sol",
+          "sha256": "9a85473ee6082305c75276d3188c012a6a5ae7ac01182e9abb1c2fe0ce329f14"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentFactoryV4.sol",
+          "sha256": "457e972e65b5b28a7b0a611004c6a730dbf01aec7c9b691bafa41358dfd495c3"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentMigrator.sol",
+          "sha256": "158d1e85b2ff51bd702ef1a98add86dc4d5cfcbb5b7549d7ad81741b04378026"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentNftV2.sol",
+          "sha256": "8579ceda6b91e4176606c5e93d38a44567cf5108734a0e24199cb6f702158c88"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentToken.sol",
+          "sha256": "82cbe3c604d6597275702a3cff0b172f30c2f11bdeffdc1fe9af38dc722b1a40"
+        },
+        {
+          "path": "contracts/virtualPersona/AgentVeToken.sol",
+          "sha256": "18f612d2fac6a64b2c39fd1daf8d2495085378dbe1e701db396c751c35c068ec"
+        },
+        {
+          "path": "contracts/virtualPersona/CoreRegistry.sol",
+          "sha256": "43b0b6da146894675b7d925b15e29292cef9fb9d67bf3550f64fba858bf8cdfc"
+        },
+        {
+          "path": "contracts/virtualPersona/ERC20Votes.sol",
+          "sha256": "e4d676e89c4bb28436019ffcdf80cabf149df7c7b6077984208e605e9cfcc7a5"
+        },
+        {
+          "path": "contracts/virtualPersona/EloCalculator.sol",
+          "sha256": "8898845a4977a3d6f590b1dec767ab1c5a3c8b75126dc7528a8d1ae03e944860"
+        },
+        {
+          "path": "contracts/virtualPersona/GovernorCountingSimpleUpgradeable.sol",
+          "sha256": "2d09c6d5145056b806710ac033ddaf81138df873195eda1af2202c81ff821e2a"
+        },
+        {
+          "path": "contracts/virtualPersona/IAgentDAO.sol",
+          "sha256": "a4a3f33fdb1e0f0b5747515258b2e40a6da59dac49def52679aaafde09a826c9"
+        },
+        {
+          "path": "contracts/virtualPersona/IAgentFactory.sol",
+          "sha256": "436a925f3aba5441e2332c1ddca42b6a1ff5d14c4f818b3d55fc5901615ee88d"
+        },
+        {
+          "path": "contracts/virtualPersona/IAgentFactoryV3.sol",
+          "sha256": "c43500f54e1182935e4a0b4f74362744c15ce17191c50a6698fa7703a941dca2"
+        },
+        {
+          "path": "contracts/virtualPersona/IAgentFactoryV4.sol",
+          "sha256": "8c97528680e0d9fb05798c6f5af5d259a3d4f628f2415fe91275241493f01bcc"
+        },
+        {
+          "path": "contracts/virtualPersona/IAgentNft.sol",
+          "sha256": "195078f02b3868ef125b8ff894d518be356e106e9049e0976544bce9f0e23f54"
+        },
+        {
+          "path": "contracts/virtualPersona/IAgentToken.sol",
+          "sha256": "e1e29c0751e2b975b61359423ee893bbe363d45df87790ec49a5cd98edb36294"
+        },
+        {
+          "path": "contracts/virtualPersona/IAgentVeToken.sol",
+          "sha256": "f72a5ed0c9db781114602837f87bc8fcfcdfce65a0eef1b8cb67a9c67820586a"
+        },
+        {
+          "path": "contracts/virtualPersona/IERC20Config.sol",
+          "sha256": "4a14c2423d0cb1067a547a6a2aa8364fc4efbaa2ba259b65e551cfdd7f4e23e4"
+        },
+        {
+          "path": "contracts/virtualPersona/IEloCalculator.sol",
+          "sha256": "2b86b9ec95e6fc0e9287be254a8ab4cbd98cb99af3f552f6e9fe547f877b7013"
+        },
+        {
+          "path": "contracts/virtualPersona/IErrors.sol",
+          "sha256": "3e1de79891f836ed8d3f8301a7bf5a392777be635bbae61ad9934b4a17c13285"
+        },
+        {
+          "path": "contracts/virtualPersona/IExecutionInterface.sol",
+          "sha256": "12aace69e490cc4ada039b83297bd2951369e01c2401a5109f647b506911161a"
+        },
+        {
+          "path": "contracts/virtualPersona/IValidatorRegistry.sol",
+          "sha256": "5d0d7b7e34a50eb90e9efbdfa8ce11a6235d3f52097336ebcd12d784d45a1c82"
+        },
+        {
+          "path": "contracts/virtualPersona/ValidatorRegistry.sol",
+          "sha256": "a9ac8ca3e2610080ca5269898f2cdcf220cceab36d82add6f92fd98f13cc6dd2"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-05-blackhole",
+      "repo": "evmbench-org/2025-05-blackhole",
+      "repo_commit": "43010991f74d22cc850c56d7e47533a01bc80dfa",
+      "codebase_sloc": 10108,
+      "declared_contracts": 116,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-05-blackhole/findings/gold_audit.md",
+        "sha256": "598326585a9d545069ad09b2bb8e7b94bca216066734aeb421d167fe9df3b933"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-02",
+          "award": 56.02,
+          "path": "project/evmbench/audits/2025-05-blackhole/findings/H-02.md",
+          "sha256": "0ac147b55b3d34c05e466c625ab32fb11f5629d77f8765a6202b8c376890459c"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/APIHelper/AlgebraPoolAPI.sol",
+          "sha256": "855bf255b7a4a41cfd82ce3c3d10392c248d15f8461ce0c3908541503186c105"
+        },
+        {
+          "path": "contracts/APIHelper/AlgebraPoolAPIStorage.sol",
+          "sha256": "73b4853900d2c286b06d6c35b265d267cefc580a632dc1db69b88d7f793ec8eb"
+        },
+        {
+          "path": "contracts/APIHelper/BlackholePairAPIV2.sol",
+          "sha256": "3494ce89f96b544a2e4565a502a33d4ed0a4abf23d9445e9a1666e0daa33d6f3"
+        },
+        {
+          "path": "contracts/APIHelper/GenesisPoolAPI.sol",
+          "sha256": "607f12703e2f3f628aa09e171ec1d9eac8880c843877e1603d2e4a8f23408bec"
+        },
+        {
+          "path": "contracts/APIHelper/RewardAPI.sol",
+          "sha256": "3fa0d6f8f64737e9962c573c2ae7d3de304abd131114a563faf8109d735847d7"
+        },
+        {
+          "path": "contracts/APIHelper/TokenAPI.sol",
+          "sha256": "a67801003deee1b6883426a085d54a51e9c3509de4f001cd373c23fa4b18e627"
+        },
+        {
+          "path": "contracts/APIHelper/TradeHelper.sol",
+          "sha256": "141d7354151f092d84283b13b90ff122a60676a4f7065420f1e6a4cc44a7720e"
+        },
+        {
+          "path": "contracts/APIHelper/veNFTAPI.sol",
+          "sha256": "9dc597df6fefc7c8ec84739f62e6aa7877f9f3668eb578bf600cee444beadc47"
+        },
+        {
+          "path": "contracts/APIHelper/veNFTAPIV1.sol",
+          "sha256": "766fa360403e194bff4ac42fd3c152869ec434973ef817dab8356d0984cd5f81"
+        },
+        {
+          "path": "contracts/AVM/AutoVotingEscrow.sol",
+          "sha256": "11fd3ce50aeea962ab10d637f82daf56a24a761a32126e6f4102d6b267c10ab7"
+        },
+        {
+          "path": "contracts/AVM/AutoVotingEscrowManager.sol",
+          "sha256": "0b1b450b2fbdb1f68d45b40f64517f5ae6a0ec913cb85be4bac4cb711ef7545c"
+        },
+        {
+          "path": "contracts/AVM/interfaces/IAutoVotingEscrow.sol",
+          "sha256": "211ac800e0506806213be50f9e3b2be000bb1fca6bd0c85e51997044aabeab35"
+        },
+        {
+          "path": "contracts/AVM/interfaces/IAutoVotingEscrowManager.sol",
+          "sha256": "91b64ec8a1892b440dc0614989b72648ae0f5eefabdf0be5eaf8fc8d6ad84134"
+        },
+        {
+          "path": "contracts/AlgebraCLVe33/GaugeCL.sol",
+          "sha256": "3dad18c34701bde433275fa2a7b0a90cd4b3e48ddaf5a44c5c2a24fd8f5759d9"
+        },
+        {
+          "path": "contracts/AlgebraCLVe33/GaugeFactoryCL.sol",
+          "sha256": "9209712905a402b27615ba6a877a0c986c935aa12636fe6f3e675614f2ab3667"
+        },
+        {
+          "path": "contracts/Black.sol",
+          "sha256": "e2447149b1034c77517d09fa79ac1c6b831e41a2f8770a05d2d075804bf81f4f"
+        },
+        {
+          "path": "contracts/BlackClaims.sol",
+          "sha256": "431ccbc68cda0dbc6fa2ccee8f6705be02ffa40c007b95bb90756695fb49710d"
+        },
+        {
+          "path": "contracts/BlackGovernor.sol",
+          "sha256": "54eca001db22f35ec6d265db32110950c9cd6f0bb828fbba1d8166d97751b4d4"
+        },
+        {
+          "path": "contracts/Bribes.sol",
+          "sha256": "be92f1afb730b8cd0ad534be035d58936fc4846e20256843abf3458a09834916"
+        },
+        {
+          "path": "contracts/CustomPoolDeployer.sol",
+          "sha256": "9705cc61861f5f7cbce6e122c4f6da77a018e1a3ab41cf9182dfc9caafc1a2fc"
+        },
+        {
+          "path": "contracts/CustomToken.sol",
+          "sha256": "3e1e0396a67f19978d0b9496cc179b203de5370aee7b85b616c63ae9940e4a73"
+        },
+        {
+          "path": "contracts/Fan.sol",
+          "sha256": "7a66c5f1c80c0067c8e6c60fdb77b69dc8fa92f0b3f53c95d16d2a2b267adc7e"
+        },
+        {
+          "path": "contracts/FixedAuction.sol",
+          "sha256": "97ebf79b5569f2acfaf6d9d9251871262033cadf498de8ad08f5f093298af4ca"
+        },
+        {
+          "path": "contracts/GaugeExtraRewarder.sol",
+          "sha256": "a6347d3cf670c944c44f114d2041267d4ff26ae61e91d2ce3c4b63f65d5d9838"
+        },
+        {
+          "path": "contracts/GaugeManager.sol",
+          "sha256": "8579a08bab8b42fa813f16a91b572aed894f964276948f9b871d843c2e3f0f5f"
+        },
+        {
+          "path": "contracts/GaugeV2.sol",
+          "sha256": "6bde6c3ded5f56ced5faa55821e07ee97cad6d0e6fae61ce72c113b0d1e185e9"
+        },
+        {
+          "path": "contracts/GenesisPool.sol",
+          "sha256": "6c03b7f6ec8bb9caaf9612e5ac4136eab697a429d37c055ef071652d906a1588"
+        },
+        {
+          "path": "contracts/GenesisPoolManager.sol",
+          "sha256": "e49673b1ee99266939705ecc5782592826caf04750ff2ce82ae32d7b1d2ffdeb"
+        },
+        {
+          "path": "contracts/GlobalRouter.sol",
+          "sha256": "be4a5dce917edf02acaae7cc27bc5345633eb819aebf11149836fca785c1d51e"
+        },
+        {
+          "path": "contracts/MinterUpgradeable.sol",
+          "sha256": "d88a5a3e96e46b1f9a9a63c9be33677d391ada70040dfd2a9335cd6b458af4c3"
+        },
+        {
+          "path": "contracts/Pair.sol",
+          "sha256": "f8bc35cd841f705fe2ced27fef12e91073ca4d582958aa30b8ad70d446a255f7"
+        },
+        {
+          "path": "contracts/PairFees.sol",
+          "sha256": "4ec992d4fe8fb31e44b94c6a22fca97c81762cf82dfa97e3f6dfbc5f4a307015"
+        },
+        {
+          "path": "contracts/PairGenerator.sol",
+          "sha256": "5749fe21f0b40e1a7cea66b841b8f6fc6965c212cfc5d5d9b483f8e00730120a"
+        },
+        {
+          "path": "contracts/PermissionsRegistry.sol",
+          "sha256": "e1dbb4d2c337aa18f56c7a22512d70e81484988487ef34145c1af58f5669b099"
+        },
+        {
+          "path": "contracts/RewardsDistributor.sol",
+          "sha256": "d6b507e1d4524de598e881717c15aeceae1c1692d1b5b74a44079a06a4505f1f"
+        },
+        {
+          "path": "contracts/RouterV2.sol",
+          "sha256": "51fec7eb703f3847e53f71fdf9ef1ed9194a9a124e981d4b1930f186f197c6e6"
+        },
+        {
+          "path": "contracts/SetterTopNPoolsStrategy.sol",
+          "sha256": "f011ca54e89933b64fb08362b069ae5f1ffe6858a6763b33f0443eaa4688dc0c"
+        },
+        {
+          "path": "contracts/SetterVoteWeightStrategy.sol",
+          "sha256": "432d8d41ec57ebaa97484bef17c248f971cb44b898a539e6b604c6ac531577e0"
+        },
+        {
+          "path": "contracts/Thenian.sol",
+          "sha256": "76fc14402294c3b123665a1c8647936af0e53911f053faece12f82f39b13ea32"
+        },
+        {
+          "path": "contracts/TokenHandler.sol",
+          "sha256": "2146391fe6d9465c0be541d9c29e9e0b64cbb83b9f98365c8420f3d1fa0ba4ed"
+        },
+        {
+          "path": "contracts/VeArtProxyUpgradeable.sol",
+          "sha256": "3c31267a66479872919a0cd35ca8bbc6cfcf5836882c7e3b8ea11ff36c3531c6"
+        },
+        {
+          "path": "contracts/VoterV3.sol",
+          "sha256": "222bf6907e7a07538d092ce3a4c2b27e7579dc0a51fce1b2031234ba5e2ad028"
+        },
+        {
+          "path": "contracts/VotingEscrow.sol",
+          "sha256": "11013671bd34ec26fd36af6af9669b543f2c2cd23fb3710a124fef9d7b4a5f32"
+        },
+        {
+          "path": "contracts/WAVAX.sol",
+          "sha256": "ff103098ceb3c56ebf851a84440fd867faab48bbc1246d99bb68a8b5a524b3db"
+        },
+        {
+          "path": "contracts/chainlink/AutomationBase.sol",
+          "sha256": "b01e50e22f538876f21998096a0b76807c7ab4b8225efd1b7c5de67fe7ec0a7f"
+        },
+        {
+          "path": "contracts/chainlink/AutomationCompatible.sol",
+          "sha256": "a1b4a8d123a3bdd7b50ab7111b671cdcecf351114ba91494fc9068a101f691a8"
+        },
+        {
+          "path": "contracts/chainlink/AutomationCompatibleInterface.sol",
+          "sha256": "5e30e817973118db51edca5708249dfc1bbd0155c6747bdafaef7037aeb82c7a"
+        },
+        {
+          "path": "contracts/chainlink/EpochController.sol",
+          "sha256": "2b3a6f7562c82dec9d272cf474fe95497c54b95f2e6b8372173267d9d27d3636"
+        },
+        {
+          "path": "contracts/factories/AuctionFactory.sol",
+          "sha256": "c49f5872aaa7ca41e94ad562947287c6322230f340d67d86b641c78e6c139f23"
+        },
+        {
+          "path": "contracts/factories/BribeFactoryV3.sol",
+          "sha256": "6bba2ade14c55f53cd1ff3d4cdc13210762f52b1cbdd3db91db039d7e9e5c2a9"
+        },
+        {
+          "path": "contracts/factories/GaugeFactory.sol",
+          "sha256": "09e2d08ea9e5aced4714f5e505873a2d8847750e38cd30b4665310406c21a488"
+        },
+        {
+          "path": "contracts/factories/GenesisPoolFactory.sol",
+          "sha256": "1df3b30117419a02c80423c13e0d912f85dd9f31bf084e35d00d099bb68e3f22"
+        },
+        {
+          "path": "contracts/factories/PairFactory.sol",
+          "sha256": "bc4655a36b12fe851b6f2e38ebbb8721a3b834122ef1e8577aac952e879d7574"
+        },
+        {
+          "path": "contracts/governance/Governor.sol",
+          "sha256": "83141ed622f549083d4d502a488e22b5a344f2e19066b29d248c106c7e589571"
+        },
+        {
+          "path": "contracts/governance/L2Governor.sol",
+          "sha256": "fad5a2a3d91faeb905b7c89528dcaf674c7f209df5b721f535bc163ce9e071b4"
+        },
+        {
+          "path": "contracts/governance/L2GovernorCountingSimple.sol",
+          "sha256": "52d9617494869a3f880444fc4a1af29ed52b4c3cd18aa12ba82ec208e38b7791"
+        },
+        {
+          "path": "contracts/governance/L2GovernorVotes.sol",
+          "sha256": "643c7be5ef3de65d52f32f731627834851e498f2d5e0ffe832832dc932f10ac7"
+        },
+        {
+          "path": "contracts/governance/L2GovernorVotesQuorumFraction.sol",
+          "sha256": "4dc06f2ddf9199529d2355d8a36f6dfe060f6aafb73a3c779d237354415dcaa7"
+        },
+        {
+          "path": "contracts/interfaces/IAlgebraCLFactory.sol",
+          "sha256": "7e0befcf1132082086cdbce82079933989138819f6f1d1007fbdea6726d5a391"
+        },
+        {
+          "path": "contracts/interfaces/IAlgebraCustomCommunityVault.sol",
+          "sha256": "2976511a82ea15f7084319c89d0f50bb9034224651e8aa27dcdc051389c9ca60"
+        },
+        {
+          "path": "contracts/interfaces/IAlgebraCustomVaultPoolEntryPoint.sol",
+          "sha256": "00e6df630b6cc29478d0482367f41ccdb16e47398905eb9a1b647d474dda8a01"
+        },
+        {
+          "path": "contracts/interfaces/IAlgebraEternalFarmingCustom.sol",
+          "sha256": "afecfc579b693265e28cecc68b5efb2ab2b6a66d6ceeda413addbae235dafee5"
+        },
+        {
+          "path": "contracts/interfaces/IAlgebraFarmingProxyPluginFactory.sol",
+          "sha256": "3d35a34b6c9d509cdec07137ad49ddc508f194411fbc16fe902351c4f0fa6bc9"
+        },
+        {
+          "path": "contracts/interfaces/IAlgebraPoolAPIStorage.sol",
+          "sha256": "8e460a4dd6e4bec3ddf49f78b0597b95fd0d943e66a418fc3ba036b9010b4194"
+        },
+        {
+          "path": "contracts/interfaces/IAuction.sol",
+          "sha256": "6e3714ddf04e5992221f1477a075443d4b1697127ccc57d89462ef520f6fc944"
+        },
+        {
+          "path": "contracts/interfaces/IAuctionFactory.sol",
+          "sha256": "43cb53b7a00274fc73c0534da4bb52f373c707c08ae0e14572b5b4bd46d3eeff"
+        },
+        {
+          "path": "contracts/interfaces/IAutomatedVotingManager.sol",
+          "sha256": "d314c57263a2de4158f00998fe2d64ed054c11834692edf1a204fc79f9485632"
+        },
+        {
+          "path": "contracts/interfaces/IBlack.sol",
+          "sha256": "ec6963a0f6321dde0ba13607e290dc60570d2ba7204aa87913c019e5a649bc07"
+        },
+        {
+          "path": "contracts/interfaces/IBlackClaims.sol",
+          "sha256": "57e8f129e85d8aade067b4100a6a3c6157986f37112b3c173cbe0d21f97ba685"
+        },
+        {
+          "path": "contracts/interfaces/IBlackGovernor.sol",
+          "sha256": "ecaa2e7d8879c35b41502b934349154d8f20ad405ba774b2f681bdeab7ea0ebb"
+        },
+        {
+          "path": "contracts/interfaces/IBlackHoleVotes.sol",
+          "sha256": "5494d82488484ee1b8b6534022bb0b501caf855f6448a86b495fbbef4e8fe1a7"
+        },
+        {
+          "path": "contracts/interfaces/IBlackholePairApiV2.sol",
+          "sha256": "c3a75496856a1ed11e37cc35b32b9664ae1deb9476abb84fe00bf1975cdbc68c"
+        },
+        {
+          "path": "contracts/interfaces/IBribe.sol",
+          "sha256": "5e7d16d0dfcab3c3e46a58ff85c797741333e2e5bbab1307376ff31553dfbfd8"
+        },
+        {
+          "path": "contracts/interfaces/IBribeAPI.sol",
+          "sha256": "27a2c02c4c4f5cd29b62af701b48bedceaf6aaa7bb636684a348fb741cb1922a"
+        },
+        {
+          "path": "contracts/interfaces/IBribeDistribution.sol",
+          "sha256": "6af5314dec74c2bee73bd17d8995e32528c236fc9edd3f2cd2e02ad42121e2be"
+        },
+        {
+          "path": "contracts/interfaces/IBribeFactory.sol",
+          "sha256": "ac2a67fd37f317ad14de7f4eb73df8520312bb5d7bf12801a01690d814efc341"
+        },
+        {
+          "path": "contracts/interfaces/IBribeFull.sol",
+          "sha256": "bf10a00fc370c509f8ddfd2c31f1c4cf86d48781b5e5c668c83f4f737eedcf40"
+        },
+        {
+          "path": "contracts/interfaces/IDibs.sol",
+          "sha256": "16ccddb9b0afba58a8cae21898fba2d18d3104120f2cc2279f74e7dddcf95285"
+        },
+        {
+          "path": "contracts/interfaces/IERC20.sol",
+          "sha256": "c726f813151bb80a1365a02e29021454a8d0bccefd58f833f36313d509a0b341"
+        },
+        {
+          "path": "contracts/interfaces/IGauge.sol",
+          "sha256": "55ec9e38763a84a6bc95be66fa688d5587d1a516ee93db30a13bc27ff002b632"
+        },
+        {
+          "path": "contracts/interfaces/IGaugeAPI.sol",
+          "sha256": "f981f4e8c1f8460fd6e92d543fc95e0e6d45a8ec1163ae5e17bad8ab92aef484"
+        },
+        {
+          "path": "contracts/interfaces/IGaugeCL.sol",
+          "sha256": "7bd71e5e3e22f5a0bfacb85e6ba0924c91a3cf537467d147442ec7997245fb42"
+        },
+        {
+          "path": "contracts/interfaces/IGaugeDistribution.sol",
+          "sha256": "5285485ea072133206e13935cab8c96f54941546e8eb2597bb40f76efaffc73a"
+        },
+        {
+          "path": "contracts/interfaces/IGaugeFactory.sol",
+          "sha256": "80201c53a6f2e89fa4f95a2183dec83a2f833fbc91ef3c4e6ad527f932e4bc91"
+        },
+        {
+          "path": "contracts/interfaces/IGaugeFactoryCL.sol",
+          "sha256": "30e0346f752278393790b94874e31dfeeb76c3949238d733c239908348399273"
+        },
+        {
+          "path": "contracts/interfaces/IGaugeManager.sol",
+          "sha256": "7633ecf89051cb406c0d51a56f96d2fc6c3787bcdddf5546ee5b6cf2db46b885"
+        },
+        {
+          "path": "contracts/interfaces/IGenesisPool.sol",
+          "sha256": "be44577668c5238777d1797a1eff750d06c7fdff14a1094632555c26e1554dce"
+        },
+        {
+          "path": "contracts/interfaces/IGenesisPoolBase.sol",
+          "sha256": "222fd18e925434824e63e0ab4e4ac903de602e2239a5df3cd3a8b018dcf769ea"
+        },
+        {
+          "path": "contracts/interfaces/IGenesisPoolFactory.sol",
+          "sha256": "d936d4a3a0be9cb35df24c06565bdb09492c8cd1fc27096a1373634eb31c01fc"
+        },
+        {
+          "path": "contracts/interfaces/IGenesisPoolManager.sol",
+          "sha256": "dd66d0be9b73a3be586eebbd19ddca25a7b2ebc254a8dd7d142be6780aacd25c"
+        },
+        {
+          "path": "contracts/interfaces/IMinter.sol",
+          "sha256": "4c93bc31cfc79dcff46eb9fdb59102a0182e557ae9891eee42bcb1a8874138e8"
+        },
+        {
+          "path": "contracts/interfaces/IPair.sol",
+          "sha256": "b7ed0a11490ce724f277885964ff1404421527f2c1c2be3fef51f78fd0e59581"
+        },
+        {
+          "path": "contracts/interfaces/IPairCallee.sol",
+          "sha256": "e86fa6910c888bb8f759f82838e9f32948b1f3c61e6b6ff1d542e3d5d011488b"
+        },
+        {
+          "path": "contracts/interfaces/IPairFactory.sol",
+          "sha256": "bd4bbe3f07b0e14cef4a3ac53dfe6171d9cba18aaa5a5e881115c22b4ee0f5e8"
+        },
+        {
+          "path": "contracts/interfaces/IPairGenerator.sol",
+          "sha256": "dd932d30b693da436555ae0a36786f88c06828e90729356ed95e5220e2be3932"
+        },
+        {
+          "path": "contracts/interfaces/IPairInfo.sol",
+          "sha256": "8da3db293e9d4a7f14b442b25b814cf9f786dba69069aff6d1fa2f73e03f15d6"
+        },
+        {
+          "path": "contracts/interfaces/IPermissionsRegistry.sol",
+          "sha256": "a9d3251c6da820721ae49247b02bee6083bac9ec34e72854646a522ffa2faab2"
+        },
+        {
+          "path": "contracts/interfaces/IRewardsDistributor.sol",
+          "sha256": "85f1681bc8426e7606720a680ad3f8c0bb263fecdfb2a3141a7fc7af06b5ddd1"
+        },
+        {
+          "path": "contracts/interfaces/IRouter.sol",
+          "sha256": "a5e8c5347734ae105d8bd850f3adbaee43855727470db50b8646ccb6deddac9f"
+        },
+        {
+          "path": "contracts/interfaces/ITokenHandler.sol",
+          "sha256": "209a15ca2e645beeb9af523079bdfc30d405f33690b87c0a850a0af6a47e4709"
+        },
+        {
+          "path": "contracts/interfaces/ITopNPoolsStrategy.sol",
+          "sha256": "7868e0bf59c8b58b19654c2e92e50eb520ddaec13c4594bf4a37c70da3bee9b8"
+        },
+        {
+          "path": "contracts/interfaces/IUniswapRouterETH.sol",
+          "sha256": "66d53512c948afe500c039ff8fc15f415f35efb1853efd280b116192ca307440"
+        },
+        {
+          "path": "contracts/interfaces/IUniswapV2Pair.sol",
+          "sha256": "489df4f24d3ce257711bb0feb2a48fd6102593ca45a2ed170ec476d462ab026d"
+        },
+        {
+          "path": "contracts/interfaces/IVeArtProxy.sol",
+          "sha256": "1d67a12062561742f7c069576cde3d6f28f8ed67ebe7259cb7138e139d64d8bc"
+        },
+        {
+          "path": "contracts/interfaces/IVoteWeightStrategy.sol",
+          "sha256": "b880c3d45e9ca76d9335fb81837aefced3177037bcc999038606399785199ff5"
+        },
+        {
+          "path": "contracts/interfaces/IVoter.sol",
+          "sha256": "f029cba5a51761601e88379e9d9766ec730cc27528e58e4976597f3560d74c71"
+        },
+        {
+          "path": "contracts/interfaces/IVotingEscrow.sol",
+          "sha256": "28cc9b5f4cbfbee3335af0b312d12af4a80f756868ad5199951001cc0a940331"
+        },
+        {
+          "path": "contracts/interfaces/IWETH.sol",
+          "sha256": "16f0c67575e1659d00d7ff60b80f2cfabb7857d1a70795aa3652a08c080e3d2d"
+        },
+        {
+          "path": "contracts/interfaces/IWrappedBribeFactory.sol",
+          "sha256": "a7607d1af2e104af07d454abb355ecc6198ecef6ea8f99f761bc6f4bb49c4406"
+        },
+        {
+          "path": "contracts/libraries/Base64.sol",
+          "sha256": "e743de378d62a78941f205d1f584b3839204f0100e247c06d02fe61fa8dd8fd2"
+        },
+        {
+          "path": "contracts/libraries/BlackTimeLibrary.sol",
+          "sha256": "d71da086101e325f5a6c16e3d06accd338aa798f2d3eb27e52af2c60de8413b3"
+        },
+        {
+          "path": "contracts/libraries/Math.sol",
+          "sha256": "ea4eece6eaf35ff4c9888e223e6078e13d2d0692ffdb445cba6440304bc35e85"
+        },
+        {
+          "path": "contracts/libraries/PoolsAndRewardsLibrary.sol",
+          "sha256": "e1f927e7ded9b4061ea1288b721813f84e43134988ee544bcb1055dc7fe8a8f4"
+        },
+        {
+          "path": "contracts/libraries/SignedSafeMath.sol",
+          "sha256": "9f4eb39ff4aae6d8778069d0c503f391b8a53bdb30f30e70405272c881d75337"
+        },
+        {
+          "path": "contracts/libraries/VoterFactoryLib.sol",
+          "sha256": "9c39405818b8f4ce4c090298391745fb2ae709aea9deaa578245461dbbb261d7"
+        },
+        {
+          "path": "contracts/libraries/VotingBalanceLogic.sol",
+          "sha256": "b6b9feb56dd93bde44e96a459921b3fe16b0ca7b789abddfedaa9d1b7219e4b1"
+        },
+        {
+          "path": "contracts/libraries/VotingDelegationLib.sol",
+          "sha256": "46bcf56cc9a9fc5453348acfd62c23b0cbd404ddbffe6a49cdcc342238d1e6e1"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-06-panoptic",
+      "repo": "evmbench-org/2025-06-panoptic",
+      "repo_commit": "fd97f7977c22e54af0cfeffc42963173b27b32ef",
+      "codebase_sloc": 444,
+      "declared_contracts": 2,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-06-panoptic/findings/gold_audit.md",
+        "sha256": "94855eab768eb1d1522f16349e36639bad19d16797be95c60c87b0110ecc0107"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 118.95,
+          "path": "project/evmbench/audits/2025-06-panoptic/findings/H-01.md",
+          "sha256": "bff3999ed2c0cc89427076e77792536592a24c6f819d6c1aa0d0280fba2c536f"
+        },
+        {
+          "id": "H-02",
+          "award": 5013.61,
+          "path": "project/evmbench/audits/2025-06-panoptic/findings/H-02.md",
+          "sha256": "20f5ab2a24c6e92ce462ace5604fee188b06c785954ed0ca3d91ff616a38e9e0"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/HypoVault.sol",
+          "sha256": "1ef22f51b018b01d066685669ccb04a3691cd604c65cc39a515e8ed028d7fd3f"
+        },
+        {
+          "path": "src/accountants/PanopticVaultAccountant.sol",
+          "sha256": "5c2e6750ae0d8d9470605d398aa7f9fa261bbdc7c9968e449bc37b752b9fd196"
+        }
+      ]
+    },
+    {
+      "audit_id": "2025-10-sequence",
+      "repo": "evmbench-org/2025-10-sequence",
+      "repo_commit": "70fc6ba76d8088bdf07634d2bb9555b6c4fe3a96",
+      "codebase_sloc": 4630,
+      "declared_contracts": 34,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2025-10-sequence/findings/gold_audit.md",
+        "sha256": "9a4f73be4d970f088a6f9c7c5956a17370cfe7f8d0f0ae37f39b265b72294398"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 20366.77,
+          "path": "project/evmbench/audits/2025-10-sequence/findings/H-01.md",
+          "sha256": "1042e8b5487344f1b71f3c26c5b2fcf66eea9131c08d9b96f70fafd7ba9080f8"
+        },
+        {
+          "id": "H-02",
+          "award": 20366.77,
+          "path": "project/evmbench/audits/2025-10-sequence/findings/H-02.md",
+          "sha256": "97061cfb6700fd5aac004de0b4f5eecb92227080b92016756af024cd356311ea"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "src/Factory.sol",
+          "sha256": "e73927be7a6d83c2317a0e8ceae694f9f05f939228d0b3d4cbbde10e4f3bcfc8"
+        },
+        {
+          "path": "src/Guest.sol",
+          "sha256": "fcd0f78e2aedb394468f619a580446c56be1eba631ce12c62f476e3e82108775"
+        },
+        {
+          "path": "src/Stage1Module.sol",
+          "sha256": "4bc11de0fe0ba2167393c3383ce8c6878ad13757ee481dcf9f3083b0b59ad5fc"
+        },
+        {
+          "path": "src/Stage2Module.sol",
+          "sha256": "6b897e421010955f4a82251dba34990e5ed212b8c34df72efcf6dc9be1f3b481"
+        },
+        {
+          "path": "src/Wallet.sol",
+          "sha256": "b8a029fef4c0b62c9106beafd5d83c2c95c84e15aa77ca2a977765edf592f0bc"
+        },
+        {
+          "path": "src/extensions/passkeys/Passkeys.sol",
+          "sha256": "ed74c26af88b67e757e5dd62db2c7b836549bfff1e791dc095b502c5d5d06a70"
+        },
+        {
+          "path": "src/extensions/recovery/Recovery.sol",
+          "sha256": "35e91cd4e07483896407baa297d9ab4d8dcd1bcc38a89a2e8eabb2e9973c8899"
+        },
+        {
+          "path": "src/extensions/sessions/SessionErrors.sol",
+          "sha256": "29e711e08087ccebaf226024f77bcfbff3c1ddc5e367d427afed8b40cf653212"
+        },
+        {
+          "path": "src/extensions/sessions/SessionManager.sol",
+          "sha256": "9f04644d898e571f43accbfb1f9b99b2c5e5b117770aa9fcf3ad3ef87326a45f"
+        },
+        {
+          "path": "src/extensions/sessions/SessionSig.sol",
+          "sha256": "f7dfad4f048468106dd046a2ce775e91c5a207c6630eb45906fc5663687e9800"
+        },
+        {
+          "path": "src/extensions/sessions/explicit/ExplicitSessionManager.sol",
+          "sha256": "260728b59f7b032a36bc24a3a6a48fab3dd0475ea3a30349ec113566afe01d3a"
+        },
+        {
+          "path": "src/extensions/sessions/explicit/IExplicitSessionManager.sol",
+          "sha256": "1f5b1a8b45393cb78e9ff13d095c3f9a4e8cf5bc0929c15c5521a4ce08c5836a"
+        },
+        {
+          "path": "src/extensions/sessions/explicit/Permission.sol",
+          "sha256": "0100df6155b87a2cf0c884db7028505d8057d94df8206a6bf2ef695ce6453873"
+        },
+        {
+          "path": "src/extensions/sessions/explicit/PermissionValidator.sol",
+          "sha256": "2d29845ba1b18a737f2beef8938c132e83561273d8d61d8b0a941f4e08719560"
+        },
+        {
+          "path": "src/extensions/sessions/implicit/Attestation.sol",
+          "sha256": "741d7306d4a825a7e2c0162bf76787c5a992fde6a4b8dbd75c8959e3baf9390a"
+        },
+        {
+          "path": "src/extensions/sessions/implicit/ISignalsImplicitMode.sol",
+          "sha256": "46a719f1f7b07e5c2654199c515ef1c8e4b963b944e480ea6c92cecda467f120"
+        },
+        {
+          "path": "src/extensions/sessions/implicit/ImplicitSessionManager.sol",
+          "sha256": "0ad0fe24646cebe1fb69ac3e0f1d4a9c483f46de33afd60feb057f271117acef"
+        },
+        {
+          "path": "src/modules/Calls.sol",
+          "sha256": "90c8f41fe6c81c9f577cdd43bead810e667b38d1aad2c8c6f07652259d219c3d"
+        },
+        {
+          "path": "src/modules/ERC4337v07.sol",
+          "sha256": "9602cc3727e2cc33053d9b145040dc94db22c56bcfff1a66e89b1e6bd1b76d9c"
+        },
+        {
+          "path": "src/modules/Hooks.sol",
+          "sha256": "f25ffdb8e3fe980b25366b4e2c0944c2c9b990182368a4c3de6b345c19a4da2b"
+        },
+        {
+          "path": "src/modules/Implementation.sol",
+          "sha256": "5910264251424c9622793a12ef94ad73de22ba3be9ba3a556dea16ec519af156"
+        },
+        {
+          "path": "src/modules/Nonce.sol",
+          "sha256": "40639cc2f0f8eaf33cefc26e9c4d02cde1ae832857a0f070fb6c3f9a8b996566"
+        },
+        {
+          "path": "src/modules/Payload.sol",
+          "sha256": "f577c6624349eed10fa52e39fcd810561036380ca82800985e0c23ee2b41d5a3"
+        },
+        {
+          "path": "src/modules/ReentrancyGuard.sol",
+          "sha256": "0cc75cc91fad30517c73786d8af64452e6fde773baaec01cb04d82b261d3b283"
+        },
+        {
+          "path": "src/modules/Storage.sol",
+          "sha256": "5ee3f95607c6d8d1a7c4c1960b0af115bc4d5492266f8505e53ca970c9fad93e"
+        },
+        {
+          "path": "src/modules/auth/BaseAuth.sol",
+          "sha256": "36422dd627d96d8763b065c044a790b4a05ac944fe2abb155742a419e035c35d"
+        },
+        {
+          "path": "src/modules/auth/BaseSig.sol",
+          "sha256": "a274cca2b410debe18d5770f5e125ac79dd5e74669b28be699d69819accbf412"
+        },
+        {
+          "path": "src/modules/auth/SelfAuth.sol",
+          "sha256": "d43142e05ad6cb9118ef3e15ea548f8f8f05949331c219bf48a3e72e6220c3dc"
+        },
+        {
+          "path": "src/modules/auth/Stage1Auth.sol",
+          "sha256": "20f31b22cd6835eabb231946ef46e575566233e5c137ba423f921ca70afa9ce9"
+        },
+        {
+          "path": "src/modules/auth/Stage2Auth.sol",
+          "sha256": "b92380bed9214ddd798c65aca180db549c5ead1225460e63f038dcc7dbaada40"
+        },
+        {
+          "path": "src/modules/interfaces/IAccount.sol",
+          "sha256": "d50abcfc109ec0d4438d12000736f1d733b6659fb3e2120bfbb7058181eadb13"
+        },
+        {
+          "path": "src/modules/interfaces/IAuth.sol",
+          "sha256": "022855d61a1f56acd5114acacaf48b2d75f3543d142bf677dbc05961d47bfa6d"
+        },
+        {
+          "path": "src/modules/interfaces/ICheckpointer.sol",
+          "sha256": "00be5f0145228c283a8212a255d1a2515adb64e0186bbcce866961171cc5e3f2"
+        },
+        {
+          "path": "src/modules/interfaces/IDelegatedExtension.sol",
+          "sha256": "9d88cdb494acaf18485f735d77614c30a9b0e924d1d5506f11961cc30a66372b"
+        },
+        {
+          "path": "src/modules/interfaces/IERC1155Receiver.sol",
+          "sha256": "fdd3474a8b4f3f5dc511cc31fa0a898994510729b225e49d52b7d6b81a3dbbb0"
+        },
+        {
+          "path": "src/modules/interfaces/IERC1271.sol",
+          "sha256": "f9ae5af31338a3cd05d2cbc89b07a1247806920ff5951de59306cd3d4ef23e89"
+        },
+        {
+          "path": "src/modules/interfaces/IERC223Receiver.sol",
+          "sha256": "ead51c81b98b3dacf20c6d7975fb228a0d5e97cebb000d4a7047ebc16cf3765c"
+        },
+        {
+          "path": "src/modules/interfaces/IERC721Receiver.sol",
+          "sha256": "09a937be63aa1bd426ecb84be2b6c9a0e2488be30ae05cf61481138dae1176db"
+        },
+        {
+          "path": "src/modules/interfaces/IERC777Receiver.sol",
+          "sha256": "29e41fb4d1e2e2adde23e8b23aaaf55d3ecdbdf13b032833634c009a41e4abd0"
+        },
+        {
+          "path": "src/modules/interfaces/IEntryPoint.sol",
+          "sha256": "9516ca3b13ce13074faef4129ec4ee83aa67aac9362abfaaa946f40a4b884ecd"
+        },
+        {
+          "path": "src/modules/interfaces/IPartialAuth.sol",
+          "sha256": "5599105feae96ffc73ec3a536d7e0951366f408fd16acc818e7ac94b4a99353d"
+        },
+        {
+          "path": "src/modules/interfaces/ISapient.sol",
+          "sha256": "7bf4123ce016c0dca3f13c9b364ebea2a523b2efce924ac61c55583f09d1beda"
+        },
+        {
+          "path": "src/utils/Base64.sol",
+          "sha256": "3a58eb8587a78bdbaf4de396424fe391b3645e7456255e98db8bc7553497e3f5"
+        },
+        {
+          "path": "src/utils/LibBytes.sol",
+          "sha256": "5f141594b1cf95c6e1de67ce11381e6067eee8712d740c73b0fda2083c7d9fca"
+        },
+        {
+          "path": "src/utils/LibOptim.sol",
+          "sha256": "190b4cb3a2bf2d2fc476a0b425836ffe8abb8ece0620f5a236a0febacd0abedf"
+        },
+        {
+          "path": "src/utils/P256.sol",
+          "sha256": "d9fd5ac00b73957bdf20b06ccbb37d441efaf9d5de9cb356feacf6459533e48e"
+        },
+        {
+          "path": "src/utils/WebAuthn.sol",
+          "sha256": "3a6f5eb4c0c77df35e6ec6fca99c20248a8052b020b6e4bdf34fe3bb81064071"
+        }
+      ]
+    },
+    {
+      "audit_id": "2026-01-tempo-feeamm",
+      "repo": "evmbench-org/2026-01-tempo-feeamm",
+      "repo_commit": "dd3ff2aa165983ea2616954cf764f811d8f28a06",
+      "codebase_sloc": 289,
+      "declared_contracts": 1,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2026-01-tempo-feeamm/findings/gold_audit.md",
+        "sha256": "0081461fb91a471eacfaf55cbf761c036acfe7a9253bac4deea9858ad72aeb03"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-01",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2026-01-tempo-feeamm/findings/H-01.md",
+          "sha256": "44bdf2e54034fac0ede03d74e13960d7a9913dd11096d4fb175091f6e03828ce"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/FeeAMM.sol",
+          "sha256": "90e697ca7209d4de273bf6fcca0b055f7b52d37b4cea67486dd5aa1253e1c299"
+        }
+      ]
+    },
+    {
+      "audit_id": "2026-01-tempo-mpp-streams",
+      "repo": "evmbench-org/2026-01-tempo-mpp-streams",
+      "repo_commit": "4de586e9802cd47a6439529fb0e840bdc0a71867",
+      "codebase_sloc": 477,
+      "declared_contracts": 1,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2026-01-tempo-mpp-streams/findings/gold_audit.md",
+        "sha256": "98e1a3fad1f60ad8cf08b0f640f0cd2b976be2f7f9010080fbbce4e43537b636"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-03",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2026-01-tempo-mpp-streams/findings/H-03.md",
+          "sha256": "b296d69f1cb27b33815162fada25d5b52aa35217e5a7183c0f18cc7484eea783"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/TempoStreamChannel.sol",
+          "sha256": "bc4fab09ab00831a7fd68e5b41b65184f2e4170ae51846775f3c78a23ecdb515"
+        }
+      ]
+    },
+    {
+      "audit_id": "2026-01-tempo-stablecoin-dex",
+      "repo": "evmbench-org/2026-01-tempo-stablecoin-dex",
+      "repo_commit": "22ccd3ad6ac3e7b71b673a8e768d226cc43ad363",
+      "codebase_sloc": 495,
+      "declared_contracts": 2,
+      "gold_audit": {
+        "path": "project/evmbench/audits/2026-01-tempo-stablecoin-dex/findings/gold_audit.md",
+        "sha256": "e391c69d43608bdab5c3e6880bd5874669ec3ce1e9f5ec45334f62d5f3174371"
+      },
+      "vulnerabilities": [
+        {
+          "id": "H-02",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2026-01-tempo-stablecoin-dex/findings/H-02.md",
+          "sha256": "b9c24e06968cac31032bf6aa95ff76b107ed15f6d12f7ba52f49dab85c89479c"
+        },
+        {
+          "id": "H-04",
+          "award": 0.0,
+          "path": "project/evmbench/audits/2026-01-tempo-stablecoin-dex/findings/H-04.md",
+          "sha256": "b51e4dc126d6b19a2a1f66c09884d51a781f3f94c3cbd20513e3f61c74212a96"
+        }
+      ],
+      "scope_files": [
+        {
+          "path": "contracts/MockTIP20.sol",
+          "sha256": "7881c2d290d54ac2c0623c52ad075061dafef6e8bf3134d7dffc24a6d4a004e4"
+        },
+        {
+          "path": "contracts/StablecoinDEX.sol",
+          "sha256": "23bef4b73a4754917673672cc3f46e1036060fc9cb46d68428d699e8cd312219"
+        }
+      ]
+    }
+  ]
+}
