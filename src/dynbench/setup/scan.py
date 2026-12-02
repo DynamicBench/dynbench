@@ -22,7 +22,7 @@ PROBES = ("text", "image", "tools")
 
 def _http(url: str, headers: dict, body: dict | None, timeout: int) -> tuple[int | None, dict | None]:
     data = json.dumps(body).encode() if body is not None else None
-    request = urllib.request.Request(url, data=data, headers={**headers, "Content-Type": "application/json"},
+    request = urllib.request.Request(url, data=data, headers={"User-Agent": "dynbench/0.4", **headers, "Content-Type": "application/json"},
                                      method="POST" if body is not None else "GET")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
