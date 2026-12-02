@@ -67,6 +67,9 @@ class ModelEndpoint:
     prompt_cache: bool = True
     # Some compatible gateways reject the client's fixed system prompt; omit system messages when false.
     send_system_prompt: bool = True
+    # Use SSE streaming (stream=true) for openai_compatible chat completions to keep long reasoning
+    # requests alive across reverse proxies / CDNs with idle read timeouts.
+    stream: bool = False
 
     def __post_init__(self):
         if not isinstance(self.capabilities, (tuple, list)) or not self.capabilities or any(
@@ -148,6 +151,8 @@ def load_config(path: Path, selected: list[str] | None = None) -> list[ModelEndp
             raise ValueError("requests_per_minute must be an integer between 1 and 60000")
         if type(model.timeout_s) is not int or not 1 <= model.timeout_s <= 3600:
             raise ValueError("timeout_s must be an integer between 1 and 3600")
+        if type(model.stream) is not bool:
+            raise ValueError("stream must be a boolean")
         if model.token_parameter not in {"max_tokens", "max_completion_tokens"}:
             raise ValueError("Unsupported token_parameter")
         if model.thinking is not None and (model.thinking not in {"enabled", "disabled"} or model.protocol != "openai_compatible"):

@@ -279,5 +279,48 @@ class CredentialIsolationTests(unittest.TestCase):
         self.assertEqual(command[command.index("OPENAI_API_KEY") - 1], "-e")
 
 
+class OpenAISSEStreamingTests(unittest.TestCase):
+    def test_sse_parser_handles_keepalive_content_usage_and_tool_calls(self):
+        from dynbench.adapters.models.api import _parse_openai_sse
+        from dynbench.core.config import ModelEndpoint
+
+        # stream is a transport flag and must not alter model_config_fingerprint
+        ep_plain = ModelEndpoint("m", "codex/gpt-6-luna", "openai_compatible", url="https://example.invalid/v1", auth="none", stream=False)
+        ep_stream = ModelEndpoint("m", "codex/gpt-6-luna", "openai_compatible", url="https://example.invalid/v1", auth="none", stream=True)
+        self.assertEqual(ep_plain.local_fingerprint(), ep_stream.local_fingerprint())
+
+        # Content + : keepalive + usage chunk
+        sse_lines = [
+            b": keepalive\n",
+            b"\n",
+            b'data: {"id":"c1","model":"codex/gpt-6-luna","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}\n',
+            b'data: {"id":"c1","model":"codex/gpt-6-luna","choices":[{"index":0,"delta":{"content":"FINAL: "},"finish_reason":null}]}\n',
+            b'data: {"id":"c1","model":"codex/gpt-6-luna","choices":[{"index":0,"delta":{"content":"42"},"finish_reason":null}]}\n',
+            b'data: {"id":"c1","model":"codex/gpt-6-luna","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n',
+            b'data: {"id":"c1","model":"codex/gpt-6-luna","choices":[],"usage":{"prompt_tokens":10,"completion_tokens":4,"total_tokens":14}}\n',
+            b"data: [DONE]\n",
+        ]
+        parsed = _parse_openai_sse(sse_lines)
+        self.assertEqual(parsed["model"], "codex/gpt-6-luna")
+        self.assertEqual(parsed["choices"][0]["message"]["content"], "FINAL: 42")
+        self.assertEqual(parsed["choices"][0]["finish_reason"], "stop")
+        self.assertEqual(parsed["usage"]["total_tokens"], 14)
+
+        # Streamed tool_calls concatenation
+        tc_lines = [
+            b": keepalive\n",
+            b'data: {"id":"c2","model":"codex/gpt-6-luna","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"run_sh","arguments":"{\\"cmd\\": "}}]},"finish_reason":null}]}\n',
+            b'data: {"id":"c2","model":"codex/gpt-6-luna","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"ls\\"}"}}]},"finish_reason":null}]}\n',
+            b'data: {"id":"c2","model":"codex/gpt-6-luna","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}\n',
+            b"data: [DONE]\n",
+        ]
+        parsed_tc = _parse_openai_sse(tc_lines)
+        self.assertEqual(parsed_tc["choices"][0]["finish_reason"], "tool_calls")
+        tc = parsed_tc["choices"][0]["message"]["tool_calls"][0]
+        self.assertEqual(tc["id"], "call_1")
+        self.assertEqual(tc["function"]["name"], "run_sh")
+        self.assertEqual(tc["function"]["arguments"], '{"cmd": "ls"}')
+
+
 if __name__ == "__main__":
     unittest.main()
