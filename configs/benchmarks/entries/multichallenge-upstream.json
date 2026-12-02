@@ -5,44 +5,36 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/multichallenge-upstream/source.json",
-    "tasks": "benchmarks/multichallenge-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/multichallenge-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/multichallenge-upstream/fetch.py",
+      "sha256": "cdf43ce269f19301579fbae5f4207f2238d0c6fd3cf8dde090cfe78b3df9026d"
+    },
+    "default_limit": 5,
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "git+https://github.com/ekwinox117/multi-challenge@5ccefcca6a39020d66c1383c4e6a809cb07afa33#data/benchmark_questions.jsonl",
-          "sha256": "06c72d1ffa387481910d100b146295f28ab68c4ba0032743eac5c9195edb596e"
-        }
-      },
       "inputs": {
-        "template": "Continue the multi-turn conversation below as the assistant, responding to the final user message while staying consistent with all earlier turns:\n\n{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "CONVERSATION",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}"
       },
       "interaction": {
-        "type": "single"
+        "type": "chat"
       },
       "answer": {
         "extract": "whole"
       },
       "grader": {
         "type": "judge",
+        "max_tokens": 4096,
         "template": {
-          "source": "file:benchmarks/_shared/judge_rubric.txt",
-          "sha256": "0e6c02c53a0962014b521da5400d2949bc2cc36722a914d9c7394ed90fffc721"
+          "source": "file:benchmarks/multichallenge-upstream/judge_prompt.txt",
+          "sha256": "3312c7b8315acd33f22ff0f231c0ea3440b7045ba2eeb8402a323fbb244d3ff8"
         },
         "fields": {
-          "question": "payload.question",
-          "rubric": "reference.rubric"
+          "target_question": "reference.target_question"
         },
         "verdict": {
-          "format": "word",
+          "format": "json",
+          "field": "verdict",
           "pass": [
             "YES"
           ],
@@ -54,8 +46,8 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "instruction",
+      "multi-turn",
       "composed",
       "text"
     ],
@@ -65,7 +57,7 @@
         "needs": [
           "text"
         ],
-        "note": "multi-turn rubric criterion judge"
+        "note": "official MultiChallenge strict YES/NO TARGET_QUESTION judge"
       }
     }
   },
@@ -74,6 +66,6 @@
     "location": "git+https://github.com/ekwinox117/multi-challenge",
     "observer": "git-remote",
     "adapter": "pinned-slice",
-    "license": "MIT"
+    "license": "none-declared"
   }
 }

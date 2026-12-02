@@ -1,11 +1,24 @@
 {
   "benchmark_id": "multichallenge-upstream",
   "location": "git+https://github.com/ekwinox117/multi-challenge",
+  "repository": "https://github.com/ekwinox117/multi-challenge",
   "revision": "5ccefcca6a39020d66c1383c4e6a809cb07afa33",
-  "license": "MIT",
+  "license": "none-declared",
+  "license_note": "No LICENSE file is declared in ekwinox117/multi-challenge at commit 5ccefcca6a39020d66c1383c4e6a809cb07afa33; raw dataset is fetched on demand into gitignored data/benchmarks/ and never committed to git.",
   "asset_file": "data/benchmark_questions.jsonl",
   "asset_sha256": "06c72d1ffa387481910d100b146295f28ab68c4ba0032743eac5c9195edb596e",
-  "tasks_count": 1,
-  "tasks_sha256": "45111c76c52c1fcedde3bde43585a0720344d830e070ccbd4c481e028711d2eb",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection": {
+    "rule": "all 273 multi-turn conversations from upstream data/benchmark_questions.jsonl in original order (all 4 axes: INFERENCE_MEMORY=113, INSTRUCTION_RETENTION=69, SELF_COHERENCE=50, RELIABLE_VERSION_EDITING=41)",
+    "upstream_tasks": 273,
+    "rows": 273,
+    "dropped": 0
+  },
+  "alignment": {
+    "conversation_format": "native multi-turn chat messages (payload.messages = CONVERSATION[:-1], payload.question = CONVERSATION[-1].content, interaction.type = chat)",
+    "judge_prompt": "benchmarks/multichallenge-upstream/judge_prompt.txt (verbatim upstream src/evaluator.py JUDGE_PROMPT with JSON JudgeResponse {reasoning, verdict: YES|NO})",
+    "pass_criteria": "verdict == PASS_CRITERIA (verified YES for all 273 rows in this revision)"
+  },
+  "built_by": "benchmarks/multichallenge-upstream/fetch.py",
+  "tasks_count": 273,
+  "tasks_sha256": "cdf43ce269f19301579fbae5f4207f2238d0c6fd3cf8dde090cfe78b3df9026d"
 }
