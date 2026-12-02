@@ -1,0 +1,84 @@
+{
+  "benchmark_id": "terminal-bench-4-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/terminal-bench-4-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "harbor"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 66,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "terminal-bench-4:cargo-flight-dispatch",
+          "terminal-bench-4:interleaved-vigenere"
+        ],
+        "controls": 4,
+        "failed": [],
+        "tasks": 66,
+        "tasks_sampled": 2
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/harborframework/terminal-bench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "78585b16c06638fc3f2d49339f787a505dff0f4051eff5665f56b23c8f08b9b2",
+    "source": "2f30cc3855e3dd1cbb983fedc2914094459f4de1a1ab2b6aef010c8832131fb5",
+    "tasks": "1acd9c2fd24305812e3b458f82271a01ec74f4309ac974ca43a131606d80be49"
+  },
+  "run": {
+    "certified_at": "2026-12-02T20:14:46Z",
+    "controls_limit": 2,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
