@@ -14,9 +14,12 @@ import sys
 from pathlib import Path
 
 
-def _run(cmd: list[str]) -> None:
+def _run(cmd: list[str], *, allow_exit_codes: tuple[int, ...] = (0,)) -> int:
     print("+", " ".join(cmd), file=sys.stderr, flush=True)
-    subprocess.run(cmd, check=True)
+    proc = subprocess.run(cmd, check=False)
+    if proc.returncode not in allow_exit_codes:
+        raise subprocess.CalledProcessError(proc.returncode, cmd)
+    return proc.returncode
 
 
 def main() -> int:
@@ -65,7 +68,11 @@ def main() -> int:
             cmd += ["--judge", args.judge]
         if task_filter is not None:
             cmd += ["--task-filter", str(task_filter)]
-        _run(cmd)
+        # Exit code 1 from `bench run` means some rows were unscored (e.g. upstream timeout on a hard task);
+        # `sota cascade` keeps unscored rows for the next stage rather than dropping them.
+        rc = _run(cmd, allow_exit_codes=(0, 1))
+        if rc == 1 and (not journal.is_file() or journal.stat().st_size == 0):
+            raise subprocess.CalledProcessError(rc, cmd)
 
         next_filter = args.out_dir / f"stage{idx}-{model_id}.next-filter.json"
         _run([
