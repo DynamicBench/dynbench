@@ -1,0 +1,13 @@
+You will be given a question, a ground truth answer and a model response. You need to extract the final answer from the model response, compare it with the ground truth answer, and then assign a binary score. Avoid providing explanations in your response. If there is no provided model response, please leave the extracted answer empty and give a score of 0.
+
+Your response must follow json format with keys ["extracted_answer", "score"] where the value of "score" is an integer in [0, 1]. You must follow the scoring rules:
+
+{grading_rules}
+
+### Your Turn ###
+* Question: {question}
+* Ground Truth: {target}
+* Response: {predicted_answer}
+
+Respond with valid JSON only:
+{{"extracted_answer": "<extracted final answer>", "score": 0 or 1}}

@@ -5,28 +5,32 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/charxiv-upstream/source.json",
-    "tasks": "benchmarks/charxiv-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/charxiv-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/charxiv-upstream/fetch.py",
+      "sha256": "f3542b3582349ef4cc2c7cc846db7dd280285435aabd10921a947901f7ce4b8b"
+    },
+    "default_limit": 5,
+    "certify_tasks": [
+      "charxiv:2",
+      "charxiv:14",
+      "charxiv:17",
+      "charxiv:21"
+    ],
     "composition": {
       "assets": {
         "dataset": {
           "source": "hf://datasets/princeton-nlp/CharXiv@f441eb632fc62f6f777830a0f47619e6e86459b0/val.parquet",
           "sha256": "ed0613ac7d5c045ac30a63d78529217bf267218948170a2b26ec37eaeea1605d",
-          "row_groups": [
-            0
+          "columns": [
+            "image",
+            "reasoning_a"
           ]
         }
       },
       "inputs": {
         "template": "{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "reasoning_q",
-            "sha256": "payload.question_sha256"
-          }
-        },
         "images": [
           {
             "asset": "dataset",
@@ -43,30 +47,36 @@
       },
       "grader": {
         "type": "judge",
-        "include_images": true,
+        "max_tokens": 2048,
         "template": {
-          "source": "file:benchmarks/_shared/judge_multimodal.txt",
-          "sha256": "bd19bfe50a82c066dee5aaa7bf36ead8ef57d26055cbb0fd9db2fd2b709671cc"
+          "source": "file:benchmarks/charxiv-upstream/judge_prompt.txt",
+          "sha256": "971564fb9ee86e9c59345fe8cb45951eb1d4aa783dc9f61d242c6d4f69be4ca0"
+        },
+        "fields": {
+          "question": "payload.raw_question",
+          "target": "reference.answer",
+          "grading_rules": "reference.grading_rules"
         },
         "verdict": {
           "format": "json",
-          "field": "verdict",
+          "field": "score",
           "pass": [
-            "CORRECT"
+            "1"
           ],
           "fail": [
-            "INCORRECT"
+            "0"
           ]
         }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "multimodal",
       "composed",
       "image",
-      "chart"
+      "chart",
+      "science",
+      "reasoning"
     ],
     "requires": {
       "model": [
@@ -76,12 +86,10 @@
     },
     "roles": {
       "judge": {
-        "protocol": "single-request vision",
         "needs": [
-          "text",
-          "image"
+          "text"
         ],
-        "note": "unified MLLM visual judge"
+        "note": "Official CharXiv reasoning grader (princeton-nlp/CharXiv src/reasoning_utils.py + src/constants.py, category-specific rules for inst_category 1..4)"
       }
     }
   },
