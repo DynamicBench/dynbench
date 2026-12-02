@@ -1,0 +1,87 @@
+{
+  "benchmark_id": "control-arena-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/control-arena-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 257,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "control-arena:bash-511704",
+          "control-arena:bash-26576",
+          "control-arena:bash-433703",
+          "control-arena:bash-46098",
+          "control-arena:bash-146429"
+        ],
+        "controls": 20,
+        "failed": [],
+        "tasks": 257,
+        "tasks_sampled": 5
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/UKGovernmentBEIS/control-arena",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "26ee87d0ee959e1a590eaf2ab6eb5e6eba900085535fd3ddebcc06299a9c1aff",
+    "source": "c34d7444c3d603c3d663264317f7d1290c527f1a755a063f4002828ed90a6346",
+    "tasks": "d9c7364312a803ea869c399be3d5d0b0781b4d84f15f900a753f8a2c07152e9f"
+  },
+  "run": {
+    "certified_at": "2026-12-02T20:01:14Z",
+    "controls_limit": 5,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
