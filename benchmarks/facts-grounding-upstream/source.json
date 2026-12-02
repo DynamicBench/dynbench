@@ -5,7 +5,17 @@
   "license": "CC-BY-4.0",
   "asset_file": "examples.csv",
   "asset_sha256": "bbfe3c0c21f08a381ea8a4671b1a655d30bf724e2ed6e3d9ac2d9d23f71eec5b",
-  "tasks_count": 1,
-  "tasks_sha256": "2766d059ff485c19ec15f90434e3f0429ab62945def7f3643cdbcc7661733a42",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "evaluation_prompts_file": "evaluation_prompts.csv",
+  "evaluation_prompts_sha256": "43a4bc5083275ca1a3d95eed8b26c0760a50dacac5ee19856af887b36d120069",
+  "judge_prompt": "benchmarks/facts-grounding-upstream/judge_prompt.txt",
+  "judge_prompt_sha256": "849b5e5e91286680e40dc7f3106774393524e508c1818c9b94fe47a04ce4bee0",
+  "selection": {
+    "rule": "All 860 public examples from examples.csv (0 dropped); official response_level judge prompt adapted from evaluation_prompts.csv (8 judge prompt templates in repo).",
+    "upstream_tasks": 860,
+    "rows": 860,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/facts-grounding-upstream/fetch.py",
+  "tasks_count": 860,
+  "tasks_sha256": "c2817f39446e8723cfa9c6c55f7e7b2456e417da80ffcf42105065a184b995bb"
 }

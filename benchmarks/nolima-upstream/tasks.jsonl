@@ -1,1 +1,0 @@
-{"task_id": "nolima:0401_T17_C02_onehop_60k_d0", "payload": {"row": 0, "fact_sha256": "2a065e6db7fbe841b06e2953ca9bb1e2d992da7698d5f4efdac9badd518c9cfe", "place_sha256": "0cf4e8a7a9a0b2a0a247009afd3ed2800394b514f6293de51ed984858d396a43"}, "reference": {"answer": {"from": {"asset": "needles", "row": "payload.row", "column": "character_set.0"}}}}
