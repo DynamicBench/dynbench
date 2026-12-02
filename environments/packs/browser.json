@@ -1,0 +1,16 @@
+{
+  "schema": "dynbench-env-pack/v1",
+  "id": "browser",
+  "description": "Headless browser automation pack (Playwright with Chromium system dependencies).",
+  "target_os": "linux",
+  "apt_packages": [],
+  "pip_packages": [
+    "playwright"
+  ],
+  "env": {
+    "PLAYWRIGHT_BROWSERS_PATH": "/opt/ms-playwright"
+  },
+  "setup_commands": [
+    "python3 -m playwright install --with-deps chromium"
+  ]
+}

@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](pyproject.toml)
 [![Live Site](https://img.shields.io/badge/WebUI%20%26%20Docs-dynamicbench.vercel.app-a9444c.svg)](https://dynamicbench.vercel.app/)
-[![HF Datasets](https://img.shields.io/badge/HuggingFace-DynamicBench%2Fbenchmark--slices-FFD21E.svg)](https://huggingface.co/datasets/DynamicBench/benchmark-slices)
+[![HF Datasets](https://img.shields.io/badge/HuggingFace-DynamicBench%2Fsota--fail-FFD21E.svg)](https://huggingface.co/datasets/DynamicBench/sota-fail)
 
 开源的动态前沿评测框架与 **SOTA-Fail / Evolving** 持续追踪体系：通过**六层可插拔注入架构**（数据 · 模型 · Harness · 容器底座 · 任务环境 · 评分器）将多样化基准统一纳入同一流水线，按需拉取数据与底座镜像而不污染仓库，面向人类开发者与 AI Coding Agent 共用同一套结构化 JSON 接口。
 

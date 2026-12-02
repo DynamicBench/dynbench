@@ -1,0 +1,33 @@
+{
+  "schema": "dynbench-env-base/v1",
+  "id": "desktop-linux",
+  "description": "Ubuntu 24.04 lightweight Linux GUI desktop base with Xvfb, XFCE4, x11vnc, and noVNC.",
+  "from_image": "ubuntu:24.04",
+  "target_os": "linux-desktop",
+  "apt_packages": [
+    "tini",
+    "ca-certificates",
+    "curl",
+    "xvfb",
+    "xfce4",
+    "xfce4-terminal",
+    "x11vnc",
+    "novnc",
+    "websockify",
+    "dbus-x11",
+    "xdotool",
+    "scrot",
+    "python3",
+    "python3-pip"
+  ],
+  "pip_packages": [],
+  "env": {
+    "DISPLAY": ":99",
+    "SCREEN_RESOLUTION": "1920x1080x24",
+    "VNC_PORT": "5900",
+    "NOVNC_PORT": "6080"
+  },
+  "setup_commands": [
+    "mkdir -p /workspace /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix"
+  ]
+}

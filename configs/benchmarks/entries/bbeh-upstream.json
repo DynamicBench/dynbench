@@ -1,1 +1,43 @@
-{"schema":"dynbench-benchmark/v1","catalog":{"benchmark_id":"bbeh-upstream","task_kind":"composed","provenance":"upstream","source":"benchmarks/bbeh-upstream/source.json","tasks":"benchmarks/bbeh-upstream/tasks.jsonl","default_limit":10,"composition":{"inputs":{"template":"{input}\n\nEnd with exactly one line: FINAL: <answer>."},"interaction":{"type":"single"},"answer":{"extract":"final-line"},"grader":{"type":"exact"}},"tags":["upstream","reasoning","text","composed"]},"upstream":{"family":"bbeh","location":"git+https://github.com/google-deepmind/bbeh","observer":"git-remote","adapter":"pinned-slice","license":"Apache-2.0 and CC-BY-4.0"}}
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "bbeh-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/bbeh-upstream/source.json",
+    "tasks": "data/benchmarks/bbeh-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/bbeh-upstream/fetch.py",
+      "sha256": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771"
+    },
+    "default_limit": 10,
+    "composition": {
+      "inputs": {
+        "template": "{input}\n\nEnd with exactly one line: FINAL: <answer>."
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "exact"
+      }
+    },
+    "tags": [
+      "upstream",
+      "reasoning",
+      "text",
+      "composed"
+    ]
+  },
+  "upstream": {
+    "family": "bbeh",
+    "location": "git+https://github.com/google-deepmind/bbeh",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0 and CC-BY-4.0"
+  }
+}

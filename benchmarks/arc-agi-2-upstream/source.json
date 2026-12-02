@@ -11,6 +11,6 @@
     "rows": 167,
     "dropped": 0
   },
-  "built_by": "scripts/data/build_arc_agi_2.py",
+  "built_by": "benchmarks/arc-agi-2-upstream/fetch.py",
   "tasks_sha256": "be63bcb8dae9b253a87089c9fecebfdda4321903a8f5b603ed3190f2d3cd8b9e"
 }

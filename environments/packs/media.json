@@ -1,0 +1,20 @@
+{
+  "schema": "dynbench-env-pack/v1",
+  "id": "media",
+  "description": "Fast media decoding and processing pack (ffmpeg, sox, imagemagick, libsndfile1).",
+  "target_os": "linux",
+  "apt_packages": [
+    "ffmpeg",
+    "sox",
+    "imagemagick",
+    "libsndfile1"
+  ],
+  "pip_packages": [
+    "Pillow",
+    "soundfile"
+  ],
+  "env": {
+    "FFMPEG_LOGLEVEL": "error"
+  },
+  "setup_commands": []
+}

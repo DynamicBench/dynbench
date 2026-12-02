@@ -15,6 +15,9 @@ from .core.layer_contracts import (
     HarnessBudget, TaskEnvironment,
 )
 from .execution.pool import ContainerPool
+from .platforms.composable_env import (
+    ComposableEnvSpec, LocalImageBuilder, OverlaySpec, resolve_host_execution_plan,
+)
 from .adapters.agents import DirectAgent, MCPToolProvider, RemoteTextEnvironment, ToolRegistry
 from .discovery.service import ManifestObserver, WorkQueue, daily, source_registry, work
 from .discovery.diff import version_diff
@@ -62,4 +65,7 @@ def capabilities() -> dict:
          "scope": "isolated container graders, sidecar services, agent sandboxes, and non-intrusive base-image layer injection"},
         {"name": "cross_platform", "status": "implemented", "cli": "env profiles/align; bench run --env-profile", "python": "LayeredImageSpec, host_adapt_plan",
          "scope": "x86_64 emulation scaling on ARM hosts, SWE native arm64 rebuilds, Linux container desktop, macOS Tart, and Windows VM dispatch planning"},
+        {"name": "composable_env", "status": "implemented", "cli": "env compose",
+         "python": "ComposableEnvSpec, OverlaySpec, LocalImageBuilder, resolve_host_execution_plan",
+         "scope": "local-first 4-layer BuildKit image composition (base, capability packs, benchmark/task overlays) and unified multi-OS execution planning"},
     ]}

@@ -5,7 +5,12 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/arc-agi-2-upstream/source.json",
-    "tasks": "benchmarks/arc-agi-2-upstream/tasks.jsonl",
+    "tasks": "data/benchmarks/arc-agi-2-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/arc-agi-2-upstream/fetch.py",
+      "sha256": "be63bcb8dae9b253a87089c9fecebfdda4321903a8f5b603ed3190f2d3cd8b9e"
+    },
     "default_limit": 10,
     "composition": {
       "inputs": {"template": "{question}"},

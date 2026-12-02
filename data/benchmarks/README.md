@@ -8,8 +8,8 @@ DynBench 严格分离轻量的代码控制面与庞大的原始评测数据面�
 
 | 平面 | 托管位置 | 存放内容 |
 | --- | --- | --- |
-| **控制面（Control Plane）** | GitHub 仓库（`configs/benchmarks/entries/`、`benchmarks/<id>/`） | 基准配置条目、声明式组合规则、`data_recipe` 拉取配方、不可变 `revision` 与 SHA-256 哈希清单 |
-| **数据面（Data Plane）** | Hugging Face（`DynamicBench/benchmark-slices` 与 `DynamicBench/sota-fail`）及各上游官方源 | 开源许可允许镜像的标准切片、Parquet 动态状态表，以及运行期按需拉取的大体积图文/音频/视频/归档资产 |
+| **控制面（Control Plane）** | GitHub 仓库（`configs/benchmarks/entries/`、`benchmarks/<id>/`、`environments/`） | 基准配置条目、声明式组合规则、上游直连 `fetch.py` / `data_recipe`、本地 4 层镜像配方与不可变 SHA-256 哈希清单 |
+| **数据面（Data Plane）** | 各上游官方源（直连拉取，不二次搬运） + Hugging Face 原生产物（`DynamicBench/sota-fail`） | 上游原始题面与大体积资产直连官方源按固定 commit 拉取；HF 仅维护 DynBench 原生的动态 SOTA-Fail / Evolving Parquet 状态表与自研优化集 |
 | **本地缓存（Local Cache）** | `data/benchmarks/`（默认，可通过 `DYNBENCH_DATA_DIR` 重定向） | 按内容哈希去重存储的远端文件与本地物化的 `tasks.jsonl` |
 
 ## 2. `data_recipe` 拉取配方类型
@@ -18,9 +18,9 @@ DynBench 严格分离轻量的代码控制面与庞大的原始评测数据面�
 
 | `provider` | 适用场景 | 工作机制 |
 | --- | --- | --- |
-| `hf-dataset` | Hugging Face 托管的标准数据集或 `DynamicBench/benchmark-slices` 切片 | 锁定不可变数据集 commit `revision` 与 `split`，按需流式下载并生成或校验本地任务文件 |
+| `hf-dataset` | 官方 Hugging Face 托管数据集或 DynBench 原生数据集（如 `DynamicBench/sota-fail`） | 锁定不可变数据集 commit `revision` 与 `split`，按需流式下载并生成或校验本地任务文件 |
 | `asset` | 单个或多个远端文件（`hf://`、`https://`、`git+https://` 或压缩包成员） | 按内容 SHA-256 存入 `data/benchmarks/_assets/<sha256>`，支持 HTTP Range 精准抽取与多基准共享复用 |
-| `script` | 需要执行官方转换逻辑或特定抽样规则的上游数据集 | 调用仓库内受审构建脚本（`scripts/data/`），仅读取已固定哈希的上游快照并物化到 `data/benchmarks/<id>/tasks.jsonl` |
+| `script` | 需要执行官方格式归一化或特定抽样规则的上游数据集（如 `bbeh-upstream`、`arc-agi-2-upstream`） | 调用 `benchmarks/<id>/fetch.py`，按固定 commit 直连官方上游物化到 `data/benchmarks/<id>/tasks.jsonl` 并强制校验 `sha256` |
 
 ## 3. 许可策略（`license_policy`）
 
@@ -41,10 +41,10 @@ dynbench data status
 dynbench data status --select all
 
 # 仅下载并校验所选基准的数据与资产（支持 benchmark ID 或标签）
-dynbench data pull --select aime2026-upstream gpqa-diamond-upstream
+dynbench data pull --select bbeh-upstream arc-agi-2-upstream
 
 # 清理指定基准的本地缓存（绝不会修改任何 Git 跟踪文件）
-dynbench data clean --select aime2026-upstream
+dynbench data clean --select bbeh-upstream
 ```
 
 ## 5. 目录结构与环境变量

@@ -46,3 +46,30 @@ dynbench bench run --select osworld-linux --env-profile auto \
 2. 提交可复现的构建配方（如 `LayerRecipe` 子类或锁定依赖版本的瘦身 Dockerfile）；
 3. 在同一批代表性任务上对照官方基线运行清单校验与正/负对照，通过 `profiles.record_alignment(...)` 写入实测对齐记录；
 4. 验证 `--env-profile auto` 能正确识别对齐状态并在结果行中保留完整的 `env_profile` 审计元数据。
+
+## 5. 全本地 4 层可组合镜像与单机全 OS 统一调度（`dynbench env compose`）
+
+为了避免维护庞大的外部预构建镜像仓库，DynBench 提供完全本地化、基于 BuildKit 内容哈希缓存的 4 层组合构建引擎（`src/dynbench/platforms/composable_env.py`）：
+
+1. **Layer A · 极简 OS 基座（`environments/base/`）**：`python-3.12-slim`、`ubuntu-24.04`、`cuda-12.4`、`desktop-linux`，统一内置 `tini` 与最小依赖。
+2. **Layer B · 共享能力工具包（`environments/packs/`）**：`media`（新版加速 `ffmpeg` / `sox` / `imagemagick`）、`code`、`science`、`browser`，不同基准跨任务复用同一底层缓存并默认开启工程加速（如更快的媒体解码器与 `uv` 缓存），同时严格锁定上游基准自身版本与官方评分器。
+3. **Layer C · 基准专属适配层（`benchmark_overlay`）**：按需叠加单个基准特有的系统软件、依赖包或配置文件。
+4. **Layer D · 单题动态叠加层（`task_overlay`）**：针对“一题一环境”的场景，轻量任务直接挂载进常驻 `ContainerPool`，需独立软件环境的任务则在本地 BuildKit 之上增量叠薄层并按 `spec_hash` 复用。
+
+在单台支持 KVM（`/dev/kvm`）的 Linux 宿主机上，`resolve_host_execution_plan` 提供统一的多 OS 容器调度接口：
+- `linux`（CLI / Code / SWE / Harbor / GPU）：本地 Docker + `--gpus` + `ContainerPool`；
+- `linux-desktop`：轻量容器桌面（Xvfb + XFCE + VNC）或 KVM；
+- `windows-desktop`：Docker 封装的 KVM 来宾（`docker-kvm-windows`）；
+- `macos-desktop`：Apple Silicon 原生 `macos-tart`，或通过 `DYNBENCH_MACOS_BACKEND` / `--desktop-backend` 接入用户自备的统一 KVM/远端执行后端。
+
+```bash
+# 查看所有内置极简基座与共享能力包
+dynbench env compose --list
+
+# 渲染组合 Dockerfile（如 ubuntu-24.04 + media 加速包 + science 包）
+dynbench env compose --base ubuntu-24.04 --pack media --pack science --render
+
+# 检查当前宿主机的统一多 OS 执行规划或本地构建
+dynbench env compose --base desktop-linux --pack browser --target-os linux-desktop --plan
+dynbench env compose --base ubuntu-24.04 --pack media --build
+```

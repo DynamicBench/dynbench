@@ -37,8 +37,9 @@ Verify manually:
 - Inspect `git diff --stat <base>...HEAD` and `benchmarks/<id>/`: **no** raw upstream datasets,
   images, audio/video blobs, or unzipped archives are committed to git.
 - Confirm cold pull works cleanly via `data_recipe` / `dynbench data pull --select <id>`
-  (sourced from `DynamicBench/benchmark-slices` or immutable pinned upstream revisions
-  `hf://datasets/... @<rev>`, `git+https://...@<commit>`, or SHA-256 pinned HTTP assets).
+  (sourced directly from immutable pinned official upstream revisions: `benchmarks/<id>/fetch.py`,
+  `hf://datasets/... @<rev>`, `git+https://...@<commit>`, or SHA-256 pinned HTTP assets — never
+  duplicating accessible upstream datasets into a separate mirror).
 - Check the upstream license in `source.json`:
   - If `CC-BY-NC-*`, `none-declared`, or `other`, verify `tasks.jsonl` contains **IDs and
     SHA-256 hashes only** (zero verbatim question text or long gold answers in git).
