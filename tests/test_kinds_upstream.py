@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from dynbench.adapters.models import api
@@ -13,10 +14,13 @@ from dynbench.benchmarks import images, runner
 from dynbench.benchmarks.base import RunContext, get_kind
 from dynbench.benchmarks.catalog import load_catalog
 from dynbench.benchmarks.kinds.instructions import CHECKERS, SELF_CHECKS, follows
+from dynbench.benchmarks.kinds.judge import parse_verdict
 from dynbench.benchmarks.kinds.latex import extract_latex, latex_equal, last_boxed
+from dynbench.benchmarks.kinds.rule import extract_final
 from dynbench.benchmarks.kinds.vision import image_path
 from dynbench.core.config import ModelEndpoint
 from dynbench.core.models import TaskSpec
+from dynbench.selection.screen import license_class
 
 from test_benchmarks import entry, handle
 
@@ -177,10 +181,6 @@ class SliceTests(unittest.TestCase):
             self.assertEqual(images.resolve_image(images.NUMPY_GRADER, ROOT, state), (pinned, "local-build-lock"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SymbolicEquivalenceTests(unittest.TestCase):
     def test_equivalent_forms_pass_and_wrong_answers_fail(self):
         from dynbench.benchmarks.kinds.latex import symbolic_equal
@@ -189,3 +189,60 @@ class SymbolicEquivalenceTests(unittest.TestCase):
         self.assertTrue(symbolic_equal("\\frac{7}{2}", "3.5"))
         self.assertFalse(symbolic_equal("\\frac{7}{2}", "\\frac{7}{3}"))
         self.assertFalse(symbolic_equal("420261", "4202619"))
+
+
+def _hedge_record(gold, question="Find the value."):
+    return SimpleNamespace(reference={"answer": gold}, task=SimpleNamespace(task_id="t", payload={"question": question}))
+
+
+class MultipleChoice(unittest.TestCase):
+    def test_one_letter_only(self):
+        for text, want in [("FINAL: B", "B"), ("FINAL: **B**", "B"), ("FINAL: (C)", "C"), ("FINAL: B. Paris", "B"),
+                           ("final: b", "B"), ("FINAL: (B) A large dog", "B"), ("FINAL: I think C", "C")]:
+            self.assertEqual(extract_final("mcq", text), want, text)
+        for text in ["FINAL: B or A", "FINAL: A or B", "FINAL: A, C", "FINAL: A and C", "no final line"]:
+            self.assertIsNone(extract_final("mcq", text), text)
+
+
+class IntegerMath(unittest.TestCase):
+    def test_one_integer_only(self):
+        for text, want in [("FINAL: 18", "18"), ("FINAL: $1,000", "1000"), ("FINAL: 18 cents", "18"),
+                           ("FINAL: 18.0", "18"), ("FINAL: **42**", "42"), ("FINAL: -7.", "-7")]:
+            self.assertEqual(extract_final("math", text), want, text)
+        self.assertEqual(extract_final("math", "FINAL: 18.5"), "18.5")   # never equals an integer gold
+        self.assertIsNone(extract_final("math", "FINAL: 18 or 19"))
+
+
+class MathExpression(unittest.TestCase):
+    def test_hedges_fail_and_equivalents_pass(self):
+        kind = get_kind("math-expr")
+        grade = lambda text, gold: kind.grade(None, None, _hedge_record(gold), text)["passed"]  # noqa: E731
+        self.assertFalse(grade(r"FINAL: 3\text{ or }31415926535897932384626433832795028841971", "3"))
+        self.assertFalse(grade("FINAL: 1 或 42", "1"))
+        self.assertFalse(grade("FINAL: 1 or 42", "1"))
+        self.assertTrue(grade(r"FINAL: \frac{6}{2}", "3"))
+        self.assertTrue(grade(r"FINAL: \text{orange}", r"\text{orange}"))
+        # a stray percent fails, except where the question asks for a percent (MATH convention)
+        self.assertFalse(grade(r"FINAL: 1\%", "1"))
+        self.assertTrue(kind.grade(None, None, _hedge_record("10", "What percent of the class passed?"), r"FINAL: 10\%")["passed"])
+
+
+class JudgeVerdicts(unittest.TestCase):
+    def test_only_a_clear_verdict_counts(self):
+        for text, want in [("A", "A"), ("B", "B"), ("(B)", "B"), ("**A**", "A"), ("Grade: B", "B"),
+                           ("Answer: B", "B"), ("B: INCORRECT", "B"), ("CORRECT", "A"), ("not_attempted", "C"),
+                           ('{"verdict": "CORRECT"}', "A"), ('{"verdict": "INCORRECT"}', "B")]:
+            self.assertEqual(parse_verdict(text), want, text)
+        # The upstream parser read the first two as A (CORRECT) and the JSON INCORRECT as C.
+        for text in ["The answer is B", "B: NOT correct, A is wrong", "A: INCORRECT", "", '{"x": 1}']:
+            self.assertIsNone(parse_verdict(text), text)
+
+
+class Licenses(unittest.TestCase):
+    def test_cdla_permissive(self):
+        self.assertEqual(license_class("CDLA-Permissive-2.0"), "permissive")
+        self.assertEqual(license_class("CDLA-Sharing-1.0"), "unknown")
+
+
+if __name__ == "__main__":
+    unittest.main()
