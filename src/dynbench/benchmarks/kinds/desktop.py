@@ -77,7 +77,10 @@ class DesktopTask(TaskKind):
                 "default_layer": env.get("default_layer"), "resources": env.get("resources")}
 
     def load(self, root, entry, limit, *, state_dir=None, auto_pull: bool = False) -> tuple:
+        from ...core.data import ensure_tasks
         from ...platforms.adapters import adapter_from_config
+        if entry.get("data_recipe") and entry.get("tasks"):
+            ensure_tasks(root, entry, state_dir=state_dir, auto_pull=auto_pull)
         config = self._config(root, entry)
         adapter = adapter_from_config(config, entry["adapter"], str(root))
         records = []

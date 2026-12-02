@@ -161,6 +161,18 @@ def parse_action(text: str, width: int, height: int) -> Action:
 
 
 def system_prompt(os_name: str, width: int, height: int) -> str:
+    if os_name == "android":
+        return (
+            f"You operate an Android mobile device ({width}x{height} pixels, origin top-left). Each turn you receive "
+            "the task, your previous actions, and a screenshot. Reply with ONE JSON object and nothing else, one of:\n"
+            '{"action":"click","x":int,"y":int} (tap) | {"action":"double_click","x":int,"y":int} | '
+            '{"action":"type","text":str} | {"action":"key","keys":"back"} '
+            "(keys: back, home, enter, tab, esc, space, backspace, delete, up, down, left, right) | "
+            '{"action":"scroll","x":int,"y":int,"amount":int} (positive scrolls up) | {"action":"wait"} | '
+            '{"action":"done"} when the task is complete (or include "thought" with the retrieved answer for '
+            'information-retrieval tasks) | {"action":"fail"} if it is impossible.\n'
+            'You may add "thought": a short string. Typing supports ASCII characters.'
+        )
     shortcut = {"macos": "cmd", "windows": "ctrl", "linux": "ctrl"}.get(os_name, "ctrl")
     return (
         f"You operate a {os_name} desktop with mouse and keyboard only. Each turn you receive the task, "

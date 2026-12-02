@@ -220,6 +220,31 @@ class OSWorldAdapter(OfficialEvaluatorAdapter):
     flavor = "osworld"
 
 
+class AndroidWorldAdapter(OfficialEvaluatorAdapter):
+    """Official AndroidWorld adapter connecting an ADB-backed ``AndroidEnvironment`` to ``eval_bridge.py``."""
+
+    benchmark = "androidworld"
+    os_name = "android"
+    flavor = "androidworld"
+
+    def bridge_argv(self, task_path: Path, host: str, port: int, cache_dir: str) -> list[str]:
+        args = [*self.bridge_command, self.bridge_script, "--task", str(task_path),
+                "--adb-serial", f"{host}:{port}"]
+        if self.package_root:
+            args += ["--android-world-root", self.package_root]
+        return args
+
+    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None) -> GradeResult:
+        data = self._bridge(env, task, "evaluate", final_action)
+        impl = "androidworld official evaluator (TaskRegistry is_successful via ADB bridge)"
+        if not data.get("ok"):
+            return GradeResult(0.0, False, impl, {k: v for k, v in data.items() if k != "ok"}, data.get("error"))
+        score = float(data.get("score", 0.0))
+        passed = bool(data.get("passed", score >= 1.0))
+        return GradeResult(score, passed, impl, {"task_name": (task.raw.get("android_world") or {}).get("task_name"),
+                                                 "duration_s": data.get("duration_s")})
+
+
 class PortedTaskAdapter(BenchmarkAdapter):
     """DynBench-ported task with explicit reset/check shell commands (verifier channel only).
 
@@ -259,7 +284,7 @@ class PortedTaskAdapter(BenchmarkAdapter):
                             "expected_sha256": sha256_text(check["expect_stdout"])})
 
 
-ADAPTER_CLASSES = {"waa": WAAAdapter, "osworld": OSWorldAdapter}
+ADAPTER_CLASSES = {"waa": WAAAdapter, "osworld": OSWorldAdapter, "androidworld": AndroidWorldAdapter}
 
 
 def adapter_from_config(config: dict, name: str, repo_root: str = ".") -> BenchmarkAdapter:

@@ -807,6 +807,12 @@ class AndroidEnvironment(DesktopEnvironment):
             raise EnvironmentError_("environment not started")
         return self._guest
 
+    def guest_endpoint(self) -> tuple[str, int]:
+        """Return the ``(host, adb_port)`` endpoint for official ADB-backed evaluators."""
+        if self._guest is None:
+            raise EnvironmentError_("environment not started")
+        return (self._guest.host, int(self._guest.port))
+
     def stop(self) -> dict:
         if self.container:
             self.docker(["docker", "rm", "-f", "-v", self.container])
@@ -827,7 +833,14 @@ def kvm_available() -> bool:
     return _platform.system() == "Linux" and Path("/dev/kvm").exists()
 
 
-def choose_backend(spec: dict, *, kvm: bool | None = None, tart: bool | None = None) -> str:
+def redroid_available() -> bool:
+    """Redroid containers require a Linux host kernel with Android binder support."""
+    import platform as _platform
+    return _platform.system() == "Linux" and (Path("/dev/binderfs").exists() or Path("/dev/binder").exists())
+
+
+def choose_backend(spec: dict, *, kvm: bool | None = None, tart: bool | None = None,
+                   redroid: bool | None = None) -> str:
     """First backend in ``spec["backends"]`` this host can run; ``vm`` needs KVM, ``container`` needs only Docker."""
     if "backends" not in spec:
         return "vm"  # configs without a backend list keep the VM runtime they name
@@ -844,7 +857,10 @@ def choose_backend(spec: dict, *, kvm: bool | None = None, tart: bool | None = N
         if backend == "container":
             return "container"
         if backend == "redroid":
-            return "redroid"
+            if redroid is None:
+                redroid = redroid_available()
+            if redroid:
+                return "redroid"
     raise EnvironmentError_(f"no desktop backend for this host among {spec.get('backends', ['vm'])} (KVM: {kvm})")
 
 
