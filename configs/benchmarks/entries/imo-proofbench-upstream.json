@@ -5,40 +5,16 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/imo-proofbench-upstream/source.json",
-    "tasks": "benchmarks/imo-proofbench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/imo-proofbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/imo-proofbench-upstream/fetch.py",
+      "sha256": "f68dae0d608182873410998df009005551e90d7770189460bdebd1876a13cf8b"
+    },
+    "default_limit": 5,
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "https://raw.githubusercontent.com/google-deepmind/superhuman/9b620a92886b3a7655b30ddcfe36e725e9596509/imobench/proofbench_v2.csv",
-          "sha256": "aa8b813dbd4068137e3d165e5da228f6e0e1cc85a91c37883e1791b954e43af0"
-        }
-      },
       "inputs": {
-        "template": "IMO-ProofBench Problem `{problem_id}` ({category}, {level})\n\n{question}\n\nWrite a complete, rigorous mathematical proof.",
-        "fields": {
-          "problem_id": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "Problem ID"
-          },
-          "category": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "Category"
-          },
-          "level": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "Level"
-          },
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "Problem",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "IMO-ProofBench Problem `{problem_id}` ({category}, {level})\n\n{question}\n\nWrite a complete, rigorous mathematical proof. Justify every step clearly; if the problem asks to find or determine objects, prove both that your candidates satisfy all conditions and that no other solutions exist."
       },
       "interaction": {
         "type": "single"
@@ -48,9 +24,15 @@
       },
       "grader": {
         "type": "judge",
+        "max_tokens": 8192,
         "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+          "source": "file:benchmarks/imo-proofbench-upstream/judge_prompt.txt",
+          "sha256": "3b01bcf1bee265367da82e24a355f53781e5370f9360db959991265daad12d0c"
+        },
+        "fields": {
+          "question": "payload.question",
+          "solution": "reference.answer",
+          "grading_guidelines": "reference.grading_guidelines"
         },
         "verdict": {
           "format": "json",
@@ -66,7 +48,6 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "math",
       "proof",
       "olympiad",
@@ -78,7 +59,7 @@
         "needs": [
           "text"
         ],
-        "note": "IMO proof grading judge against official solution"
+        "note": "Official IMO-ProofBench ProofAutoGrader judge using ground-truth solution and problem-specific grading guidelines"
       }
     }
   },
@@ -87,6 +68,6 @@
     "location": "git+https://github.com/google-deepmind/superhuman",
     "observer": "git-remote",
     "adapter": "pinned-slice",
-    "license": "Apache-2.0"
+    "license": "Apache-2.0 and CC-BY-4.0"
   }
 }
