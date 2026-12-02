@@ -111,14 +111,15 @@ def resolve_tasks_path(root: Path, entry: dict | str, *, state_dir: Path | None 
     return target
 
 
-def _collect_asset_specs(root: Path, entry: dict, tasks_path: Path | None) -> dict[str, dict]:
-    """Collect pinned remote asset specs from composition and (when present) tasks.jsonl."""
+def _collect_asset_specs(root: Path, entry: dict, tasks_path: Path | None, *,
+                         include_task_assets: bool = True) -> dict[str, dict]:
+    """Collect pinned remote asset specs from composition and optionally per-task ``_assets`` in tasks.jsonl."""
     specs: dict[str, dict] = {}
     comp = entry.get("composition") or {}
     for name, spec in (comp.get("assets") or {}).items():
         if isinstance(spec, dict) and isinstance(spec.get("source"), str) and not spec["source"].startswith("file:"):
             specs[f"composition.{name}"] = spec
-    if tasks_path and tasks_path.is_file():
+    if include_task_assets and tasks_path and tasks_path.is_file():
         for idx, line in enumerate(tasks_path.read_text(encoding="utf-8").splitlines()):
             if not line.strip():
                 continue
@@ -296,8 +297,13 @@ def _run_fetch_script(root: Path, state_dir: Path, entry: dict, recipe: dict, ta
 
 
 def pull_benchmark(root: Path, state_dir: Path, entry: dict, *, force: bool = False,
-                   limit: int | None = None) -> dict:
-    """Download and verify all on-demand data & pinned remote assets for one benchmark."""
+                   limit: int | None = None, include_task_assets: bool = False) -> dict:
+    """Download and verify on-demand tasks & benchmark-level pinned remote assets.
+
+    Per-task ``payload._assets`` / ``reference._assets`` (such as thousands of multi-GB
+    high-res screenshots or videos) remain lazy and are fetched on demand by ``Composed``
+    at task execution time unless ``include_task_assets=True`` is explicitly requested.
+    """
     bid = entry["benchmark_id"]
     limit = _validate_limit(limit, bid)
     recipe = get_recipe(root, entry)
@@ -355,8 +361,8 @@ def pull_benchmark(root: Path, state_dir: Path, entry: dict, *, force: bool = Fa
                     tasks_path.unlink(missing_ok=True)
                 raise DataRecipeError(f"{bid}: materialized tasks.jsonl sha256 mismatch (expected {expected})")
 
-    # Pre-fetch any pinned remote assets declared in composition or tasks.jsonl.
-    specs = _collect_asset_specs(root, entry, tasks_path)
+    # Pre-fetch benchmark-level pinned remote assets; per-task media stays lazy unless requested.
+    specs = _collect_asset_specs(root, entry, tasks_path, include_task_assets=include_task_assets)
     fetched_shas = set()
     for name, spec in specs.items():
         asset_store.fetch(root, state_dir, name, spec)
@@ -373,7 +379,7 @@ def ensure_tasks(root: Path, state_dir: Path, entry: dict) -> Path:
         return tasks_path
     recipe = get_recipe(root, entry)
     if recipe:
-        pull_benchmark(root, state_dir, entry)
+        pull_benchmark(root, state_dir, entry, include_task_assets=False)
         if tasks_path.is_file():
             return tasks_path
     raise FileNotFoundError(
