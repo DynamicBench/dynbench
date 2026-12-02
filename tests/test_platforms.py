@@ -925,6 +925,58 @@ class LiveSnapshotTests(unittest.TestCase):
             self.assertEqual(prof["selected"], "android-kvm")
             self.assertEqual(override, "vm")
 
+    def test_android_world_adapter_and_redroid_backend_gating(self):
+        from dynbench.platforms.adapters import ADAPTER_CLASSES, AndroidWorldAdapter
+        from dynbench.platforms.environments import AdbGuest, AndroidEnvironment, EnvironmentError_, choose_backend
+
+        self.assertIn("androidworld", ADAPTER_CLASSES)
+        # Redroid must NOT be selected when host lacks Linux binder support (e.g. macOS Docker Desktop).
+        with self.assertRaises(EnvironmentError_):
+            choose_backend({"backends": ["vm", "redroid"]}, kvm=False, redroid=False)
+        self.assertEqual(choose_backend({"backends": ["vm", "redroid"]}, kvm=False, redroid=True), "redroid")
+        self.assertEqual(choose_backend({"backends": ["vm", "redroid"]}, kvm=True, redroid=False), "vm")
+
+        # AndroidEnvironment.guest_endpoint() exposes (host, adb_port) for AndroidWorldAdapter.
+        env = AndroidEnvironment(name="android", image="ghcr.io/dynamicbench/base-android-emulator@" + DIGEST)
+        env._guest = AdbGuest("127.0.0.1", 55551)
+        self.assertEqual(env.guest_endpoint(), ("127.0.0.1", 55551))
+
+        calls = []
+
+        def fake_runner(argv, child_env, timeout):
+            calls.append(list(argv))
+            if "--phase" in argv and argv[argv.index("--phase") + 1] == "setup":
+                out = 'DYNBENCH_RESULT {"ok": true, "phase": "setup", "goal": "Open Clock"}\n'
+            else:
+                out = 'DYNBENCH_RESULT {"ok": true, "score": 1.0, "passed": true}\n'
+            return subprocess.CompletedProcess(argv, 0, out, "")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp) / "tasks" / "aw_clock.json"
+            tpath.parent.mkdir(parents=True)
+            tpath.write_text(json.dumps({
+                "id": "androidworld:ClockStopWatchRunning",
+                "instruction": "Start the stopwatch.",
+                "android_world": {"task_name": "ClockStopWatchRunning", "seed": 42},
+            }))
+            adapter = AndroidWorldAdapter(
+                tmp,
+                bridge_command=["python3"],
+                package_root="/opt/android_world",
+                bridge_script="/opt/eval_bridge.py",
+                cache_dir=tmp,
+                runner=fake_runner,
+            )
+            adapter.check_environment(env)
+            loaded = adapter.load("tasks/aw_clock.json")
+            setup_res = adapter.setup(env, loaded)
+            self.assertTrue(setup_res["ok"])
+            grade_res = adapter.grade(env, loaded, "done")
+            self.assertTrue(grade_res.passed)
+            self.assertEqual(grade_res.score, 1.0)
+            self.assertIn("127.0.0.1:55551", calls[0])
+            self.assertIn("--adb-serial", calls[0])
+
 
 if __name__ == "__main__":
     unittest.main()
