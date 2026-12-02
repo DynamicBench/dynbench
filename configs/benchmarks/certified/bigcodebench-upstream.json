@@ -1,0 +1,92 @@
+{
+  "benchmark_id": "bigcodebench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/bigcodebench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 1140,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "bigcodebench:BigCodeBench/1",
+          "bigcodebench:BigCodeBench/70",
+          "bigcodebench:BigCodeBench/9",
+          "bigcodebench:BigCodeBench/36",
+          "bigcodebench:BigCodeBench/38",
+          "bigcodebench:BigCodeBench/80",
+          "bigcodebench:BigCodeBench/32",
+          "bigcodebench:BigCodeBench/177",
+          "bigcodebench:BigCodeBench/278",
+          "bigcodebench:BigCodeBench/403"
+        ],
+        "controls": 30,
+        "failed": [],
+        "tasks": 1140,
+        "tasks_sampled": 10
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/bigcode/bigcodebench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "96c2299f377eb4ed9e63c22cc386d34a840f4b88c81c1f98dc4e7165b32d6f4c",
+    "source": "0e8d0c86baf7ff7ece7a934b88ebe39da3a5d8e69c2a9a3506a02fc06240d52d",
+    "tasks": "860e9c23e4d78ace43544162843ff453503ec900a157af6739a4ae4969d8ee2e"
+  },
+  "run": {
+    "certified_at": "2026-12-02T19:34:24Z",
+    "controls_limit": 10,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "muse-spark"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
