@@ -88,7 +88,7 @@ class ParallelTests(unittest.TestCase):
         from dynbench.benchmarks.catalog import load_catalog, select
         root = Path(__file__).parents[1]
         catalog = load_catalog(root)
-        entries = select(catalog, ["gsm8k-upstream", "mmlu_pro-upstream"])
+        entries = select(catalog, ["omni-math-upstream", "mmlu_pro-upstream"])
 
         def fake_run_task(self, ctx, entry, record, model):
             time.sleep(random.random() / 50)
@@ -134,13 +134,13 @@ class ScorecardFactsTests(unittest.TestCase):
         from pathlib import Path
         from dynbench.selection.screen import benchmark_facts, license_class
         facts = benchmark_facts(Path(__file__).parents[1] / "configs" / "sources.json")
-        self.assertEqual(facts["aime2025-upstream"]["license_class"], "non-commercial")
-        self.assertEqual(facts["swe-bench-verified-upstream"]["license_class"], "none-declared")
+        self.assertEqual(facts["c-eval-upstream"]["license_class"], "non-commercial")
+        self.assertEqual(facts["polymath-upstream"]["license_class"], "none-declared")
         self.assertEqual(license_class("MIT"), "permissive")
-        rows = [row("a", "t1", True, bench="aime2025-upstream", usage={"input_tokens": 100, "output_tokens": 50}),
-                row("a", "t2", False, bench="aime2025-upstream", usage={"input_tokens": 300, "output_tokens": 150})]
+        rows = [row("a", "t1", True, bench="c-eval-upstream", usage={"input_tokens": 100, "output_tokens": 50}),
+                row("a", "t2", False, bench="c-eval-upstream", usage={"input_tokens": 300, "output_tokens": 150})]
         card = screen(rows, facts=facts)["scorecards"][0]
-        self.assertEqual((card["family"], card["license_class"]), ("aime", "non-commercial"))
+        self.assertEqual((card["family"], card["license_class"]), ("c-eval", "non-commercial"))
         self.assertEqual(card["cost"], {"mean_input_tokens": 200, "mean_output_tokens": 100})
 
 
@@ -151,11 +151,12 @@ class AttemptTests(unittest.TestCase):
         from unittest import mock
         from dynbench.adapters.models.cache import CachingAdapter
         from dynbench.benchmarks import runner
-        from dynbench.benchmarks.base import RunContext
+        from dynbench.benchmarks.base import RunContext, get_kind
         from dynbench.benchmarks.catalog import load_catalog, select
         root = Path(__file__).parents[1]
         catalog = load_catalog(root)
-        entries = select(catalog, ["gsm8k-upstream"])
+        entries = select(catalog, ["omni-math-upstream"])
+        t0, t1 = [r.task.task_id for r in get_kind(entries[0]["task_kind"]).load(root, entries[0], 2)]
         salts = []
 
         def fake_run_task(self, ctx, entry, record, model):
@@ -172,7 +173,8 @@ class AttemptTests(unittest.TestCase):
                     mock.patch.object(runner.ModelHandle, "from_endpoint", return_value=handle):
                 report = runner.run(ctx, catalog, entries, [endpoint], limit=2, log=lambda *a: None)
         rows = report["models"][0]["results"]
-        self.assertEqual([(r["task_id"][-1], r["attempt"]) for r in rows], [("0", 0), ("0", 1), ("0", 2), ("1", 0), ("1", 1), ("1", 2)])
+        self.assertEqual([(r["task_id"], r["attempt"]) for r in rows],
+                         [(t0, 0), (t0, 1), (t0, 2), (t1, 0), (t1, 1), (t1, 2)])
         self.assertEqual(sorted(set(salts)), ["s", "s#attempt-1", "s#attempt-2"])
         self.assertEqual(len(screen(rows, min_attempts=3)["candidates"]), 2)
 

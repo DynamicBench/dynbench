@@ -31,7 +31,7 @@ from ..core.io import file_digest
 from ..execution.docker import DockerRunner, HarnessSpec
 
 CATALOG = Path("configs/examples/benchmarks.pilot.json")
-PILOT_KINDS = ("mcq", "math", "code")
+PILOT_KINDS = ("mcq", "math", "math-expr", "code")
 # Kept for callers that read the pilot prompts; the kinds own the real values.
 PROMPTS = {name: (get_kind(name).prompt_template, get_kind(name).grader_id) for name in PILOT_KINDS}
 
@@ -41,11 +41,11 @@ def _json(path: Path):
 
 
 def load_catalog(root: Path) -> dict:
-    """The five-benchmark pilot catalog (v1). New benchmarks go in configs/benchmarks/catalog.json."""
+    """The three-benchmark pilot catalog (v1). New benchmarks go in configs/benchmarks/catalog.json."""
     catalog = _json(root / CATALOG)
     entries = catalog.get("benchmarks", [])
-    if len(entries) != 5 or len({e.get("benchmark_id") for e in entries}) != 5:
-        raise ValueError("pilot catalog must contain five distinct benchmarks")
+    if len(entries) != 3 or len({e.get("benchmark_id") for e in entries}) != 3:
+        raise ValueError("pilot catalog must contain three distinct benchmarks")
     for entry in entries + catalog.get("upstream_slices", []):
         if entry.get("task_kind") not in PILOT_KINDS or entry.get("provenance") not in {"upstream", "authored-fixture"}:
             raise ValueError(f"pilot entry {entry.get('benchmark_id')} needs task_kind and provenance")

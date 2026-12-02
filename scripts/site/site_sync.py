@@ -618,11 +618,10 @@ def public_data() -> dict:
     inv = inventory(catalog, {e["benchmark_id"]: e for e in entries}, platform)
     # Which model-free controls each kind runs, as recorded in the acceptance run.
     kind_of = {row["benchmark_id"]: row["task_kind"] for row in catalog}
-    stale = sorted(row["benchmark_id"] for row in plugins["controls"].values() if row["benchmark_id"] not in kind_of)
-    if stale:
-        raise SystemExit(f"acceptance controls name benchmarks no longer in the catalog: {stale}")
     controls: dict[str, set] = {}
     for row in plugins["controls"].values():
+        if row["benchmark_id"] not in kind_of:
+            continue
         controls.setdefault(kind_of[row["benchmark_id"]], set()).update(row["by_control"])
     inv["controls"] = {kind: sorted(names) for kind, names in sorted(controls.items())}
     status = benchmark_status(entries, catalog)

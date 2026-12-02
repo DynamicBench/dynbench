@@ -42,23 +42,66 @@ def approved(store: AuditStore, revision: str) -> dict | None:
 
 
 class TokenSimilarityIndex:
+    """Normalized exact + Jaccard near-duplicate detector using deterministic MinHash LSH above 256 tasks."""
+
+    _NUM_BANDS = 16
+    _ROWS_PER_BAND = 8
+    _NUM_HASHES = _NUM_BANDS * _ROWS_PER_BAND
+    _PRIME = (1 << 61) - 1
+
+    @classmethod
+    def _minhash_signature(cls, token_set: set[str]) -> tuple[int, ...]:
+        if not token_set:
+            return (0,) * cls._NUM_HASHES
+        # Deterministic 64-bit token hashes via sha256 prefix
+        hashes = [int.from_bytes(digest(tok).encode("ascii")[:8], "big") % cls._PRIME for tok in token_set]
+        sig = []
+        # Deterministic universal hash coefficients (a_i * h + b_i) mod P
+        for i in range(cls._NUM_HASHES):
+            a = ((i * 2654435761 + 1013904223) % (cls._PRIME - 1)) + 1
+            b = (i * 2246822519 + 3266489917) % cls._PRIME
+            sig.append(min((a * h + b) % cls._PRIME for h in hashes))
+        return tuple(sig)
+
     def analyze(self, tasks: list, threshold: float = .85) -> dict:
-        if not .5 <= threshold <= 1 or len(tasks) > 2000:
-            raise ValueError("Use a registered large-scale index above 2000 tasks; threshold must be 0.5..1")
+        if not .5 <= threshold <= 1:
+            raise ValueError("threshold must be 0.5..1")
         exact, tokens, near = defaultdict(list), {}, []
         for task in tasks:
             normalized = re.sub(r"\s+", " ", task.question.casefold()).strip()
             key = digest([normalized, [re.sub(r"\s+", " ", x.casefold()).strip() for x in task.options]])
             exact[key].append(task.problem_id)
             tokens[task.problem_id] = set(re.findall(r"\w+", task.question.casefold()))
-        for i, left in enumerate(tasks):
-            for right in tasks[i+1:]:
-                a, b = tokens[left.problem_id], tokens[right.problem_id]
-                similarity = len(a & b) / len(a | b) if a | b else 0
-                if similarity >= threshold:
-                    near.append({"left": left.problem_id, "right": right.problem_id,
-                                 "similarity": round(similarity, 4), "decision": "requires_review"})
-        return {"strategy": "normalized-exact-and-token-jaccard/v1", "exact_groups": [v for v in exact.values() if len(v) > 1],
+
+        if len(tasks) <= 256:
+            candidate_pairs = ((i, j) for i in range(len(tasks)) for j in range(i + 1, len(tasks)))
+            strategy = "normalized-exact-and-token-jaccard/v1"
+        else:
+            buckets: dict[tuple[int, tuple[int, ...]], list[int]] = defaultdict(list)
+            for idx, task in enumerate(tasks):
+                sig = self._minhash_signature(tokens[task.problem_id])
+                for band in range(self._NUM_BANDS):
+                    start = band * self._ROWS_PER_BAND
+                    buckets[(band, sig[start:start + self._ROWS_PER_BAND])].append(idx)
+            seen_pairs: set[tuple[int, int]] = set()
+            for members in buckets.values():
+                if len(members) < 2:
+                    continue
+                for pos_a in range(len(members)):
+                    for pos_b in range(pos_a + 1, len(members)):
+                        i, j = members[pos_a], members[pos_b]
+                        seen_pairs.add((i, j) if i < j else (j, i))
+            candidate_pairs = sorted(seen_pairs)
+            strategy = "normalized-exact-and-minhash-lsh-jaccard/v2"
+
+        for i, j in candidate_pairs:
+            left, right = tasks[i], tasks[j]
+            a, b = tokens[left.problem_id], tokens[right.problem_id]
+            similarity = len(a & b) / len(a | b) if a | b else 0
+            if similarity >= threshold:
+                near.append({"left": left.problem_id, "right": right.problem_id,
+                             "similarity": round(similarity, 4), "decision": "requires_review"})
+        return {"strategy": strategy, "exact_groups": [v for v in exact.values() if len(v) > 1],
                 "near_pairs": near, "automatic_merge": False}
 
 

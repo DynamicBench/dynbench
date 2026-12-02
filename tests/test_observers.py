@@ -145,19 +145,19 @@ class PinnedSliceTests(unittest.TestCase):
                 adapter.return_value = PinnedSliceAdapter(ROOT)
                 return work(state)["jobs"][0]
 
-    def gsm8k(self, data_sha):
-        pinned = json.loads((ROOT / "benchmarks/gsm8k-upstream/source.json").read_text())
+    def mmlu_pro(self, data_sha):
+        pinned = json.loads((ROOT / "benchmarks/mmlu-pro-upstream/source.json").read_text())
         return json.dumps({"sha": "c" * 40, "cardData": {"license": "mit"},
                            "siblings": [{"rfilename": pinned["file"], "blobId": "x", "lfs": {"sha256": data_sha}}]}).encode()
 
     def test_unchanged_pinned_file_finishes_and_moved_file_needs_review(self):
-        source = BenchmarkSource("gsm8k-upstream", "gsm8k", "hf://datasets/openai/gsm8k", observer="hf-dataset",
+        source = BenchmarkSource("mmlu_pro-upstream", "mmlu", "hf://datasets/TIGER-Lab/MMLU-Pro", observer="hf-dataset",
                                  adapter="pinned-slice")
-        pinned = json.loads((ROOT / "benchmarks/gsm8k-upstream/source.json").read_text())
-        job = self.run_work(source, self.gsm8k(pinned["sha256"]))
-        self.assertEqual((job["status"], job["slice"]), ("finished", "benchmarks/gsm8k-upstream/tasks.jsonl"))
+        pinned = json.loads((ROOT / "benchmarks/mmlu-pro-upstream/source.json").read_text())
+        job = self.run_work(source, self.mmlu_pro(pinned["sha256"]))
+        self.assertEqual((job["status"], job["slice"]), ("finished", "benchmarks/mmlu-pro-upstream/tasks.jsonl"))
         self.assertEqual(job["content_hash"], pinned["tasks_sha256"])
-        job = self.run_work(source, self.gsm8k("0" * 64))
+        job = self.run_work(source, self.mmlu_pro("0" * 64))
         self.assertEqual((job["status"], job["reason"]), ("blocked", "review_required"))
 
     def test_git_head_must_equal_the_pinned_commit(self):

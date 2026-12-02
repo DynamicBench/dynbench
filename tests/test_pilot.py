@@ -14,7 +14,7 @@ class PilotTests(unittest.TestCase):
     def test_catalog_marks_kind_and_provenance(self):
         report = pilot.validate(ROOT)
         ids = {row["benchmark_id"] for row in report["benchmarks"]}
-        self.assertTrue({"mmlu_pro", "humaneval", "humaneval-mini", "mbpp-mini", "gsm8k-mini"} <= ids)
+        self.assertTrue({"mmlu_pro", "humaneval", "humaneval-mini"} <= ids)
         self.assertEqual(report["paid_requests"], 0)
         self.assertIn("upstream", {row["provenance"] for row in report["benchmarks"]})
 

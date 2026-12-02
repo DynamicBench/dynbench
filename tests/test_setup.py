@@ -73,29 +73,31 @@ class ScanTests(unittest.TestCase):
 class CatalogViewTests(unittest.TestCase):
     def test_search_matches_all_words(self):
         ids = [r["benchmark_id"] for r in catalog_view.search(ROOT, "math upstream")]
-        self.assertIn("math500-upstream", ids)
-        self.assertNotIn("gsm8k-mini", ids)
+        self.assertIn("omni-math-upstream", ids)
+        self.assertNotIn("humaneval-mini", ids)
         self.assertEqual(catalog_view.search(ROOT, "no-such-benchmark-xyz"), [])
 
     def test_requirements_name_roles_and_host_gaps(self):
         rows = {r["benchmark_id"]: r for r in catalog_view.search(ROOT)}
-        picked = [rows["simpleqa-upstream"], rows["mmmu-pro-upstream"], rows["swe-bench-verified-upstream"]]
+        swe_row = catalog_view.describe(ROOT, {"benchmark_id": "swe-synth-upstream", "task_kind": "swe-patch",
+                                               "provenance": "upstream"})
+        picked = [rows["simpleqa-upstream"], rows["mmmu-pro-upstream"], swe_row]
         self.assertIn("judge", rows["simpleqa-upstream"]["roles"])
-        self.assertIn("x86_64", rows["swe-bench-verified-upstream"]["host_needs"])
+        self.assertIn("x86_64", swe_row["host_needs"])
         needs = catalog_view.requirements(picked, [{"model": "t", "capabilities": ["text"], "callable": True}],
                                           {"arch": "arm64", "docker": True, "kvm": False})
         by = {b["benchmark_id"]: b for b in needs["benchmarks"]}
         self.assertTrue(needs["needs_judge"])
         self.assertTrue(by["simpleqa-upstream"]["runnable_here"])
         self.assertIn("image", " ".join(by["mmmu-pro-upstream"]["problems"]))
-        self.assertTrue(by["swe-bench-verified-upstream"]["runnable_here"])
-        self.assertIn("emulated", " ".join(by["swe-bench-verified-upstream"]["notes"]))
+        self.assertTrue(by["swe-synth-upstream"]["runnable_here"])
+        self.assertIn("emulated", " ".join(by["swe-synth-upstream"]["notes"]))
 
 
 class SetupTests(unittest.TestCase):
     def test_non_interactive_setup_flags_missing_judge(self):
         with tempfile.TemporaryDirectory() as tmp:
-            args = mock.Mock(non_interactive=True, select=["simpleqa-upstream", "gsm8k-upstream"], url=None,
+            args = mock.Mock(non_interactive=True, select=["simpleqa-upstream", "omni-math-upstream"], url=None,
                              key_env=None, models=None, judge=None, probes=list(scan.PROBES),
                              output=Path(tmp) / "setup.json", harness=None, run=False, limit=2)
             with mock.patch.object(catalog_view, "host_facts", return_value={"arch": "x86_64", "docker": True, "kvm": True}), \
@@ -105,7 +107,7 @@ class SetupTests(unittest.TestCase):
         by = {b["benchmark_id"]: b for b in result["requirements"]["benchmarks"]}
         self.assertFalse(by["simpleqa-upstream"]["runnable_here"])
         self.assertIn("judge", " ".join(by["simpleqa-upstream"]["problems"]))
-        self.assertTrue(by["gsm8k-upstream"]["runnable_here"])
+        self.assertTrue(by["omni-math-upstream"]["runnable_here"])
 
 
 if __name__ == "__main__":
@@ -154,7 +156,7 @@ class RoleTests(unittest.TestCase):
         from dynbench.benchmarks.base import RunContext
         from dynbench.benchmarks.catalog import load_catalog, select
         catalog = load_catalog(ROOT)
-        entries = select(catalog, ["gsm8k-upstream", "simpleqa-upstream"])
+        entries = select(catalog, ["omni-math-upstream", "simpleqa-upstream"])
         endpoint = mock.Mock()
         with mock.patch.object(runner.ModelHandle, "from_endpoint") as handle:
             with self.assertRaisesRegex(ValueError, "judge"):
@@ -178,16 +180,16 @@ class RoleTests(unittest.TestCase):
 class EnvPullTests(unittest.TestCase):
     def test_host_blocked_benchmarks_are_skipped_not_prepared(self):
         from dynbench.setup.cli import run_env
-        args = mock.Mock(select=["swe-bench-verified-upstream", "gsm8k-upstream"], limit=1, force_host=False,
+        args = mock.Mock(select=["terminal-bench-upstream", "omni-math-upstream"], limit=1, force_host=False,
                          state_dir=Path("/nonexistent"))
         with mock.patch.object(catalog_view, "host_facts", return_value={"arch": "arm64", "docker": False, "kvm": False}), \
                 mock.patch("dynbench.benchmarks.runner.prepare", return_value={"benchmarks": []}) as prepare, \
                 mock.patch("builtins.print") as out:
             self.assertEqual(run_env(args), 0)
         prepared = [e["benchmark_id"] for e in prepare.call_args[0][1]]
-        self.assertEqual(prepared, ["gsm8k-upstream"])
+        self.assertEqual(prepared, ["omni-math-upstream"])
         report = json.loads(out.call_args[0][0])
-        self.assertIn("Docker", report["skipped"]["swe-bench-verified-upstream"][0])
+        self.assertIn("Docker", report["skipped"]["terminal-bench-upstream"][0])
 
 
 class RefusalStatusTests(unittest.TestCase):

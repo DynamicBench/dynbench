@@ -27,11 +27,11 @@ def record_for(bid: str, **changes) -> dict:
 
 class SiteStatusTests(unittest.TestCase):
     def test_fingerprint_matches_certify(self):
-        for bid in ("gsm8k-upstream", "simpleqa-upstream", "osworld-linux"):
+        for bid in ("omni-math-upstream", "simpleqa-upstream", "osworld-linux"):
             self.assertEqual(site.current_fingerprint(entry(bid)), fingerprint(ROOT, bid), bid)
 
     def test_state_agrees_with_the_gate(self):
-        bid = "gsm8k-upstream"
+        bid = "omni-math-upstream"
         current = fingerprint(ROOT, bid)
         smoke_skipped = record_for(bid)
         smoke_skipped["checks"][-1]["status"] = "skipped"
@@ -48,7 +48,7 @@ class SiteStatusTests(unittest.TestCase):
             self.assertEqual(state == "certified", record_problems(record, bid, current, "none") == [], want)
 
     def test_desktop_may_skip_controls_judge_may_not(self):
-        bid = "gsm8k-upstream"
+        bid = "omni-math-upstream"
         record = record_for(bid)
         record["checks"][4]["status"] = "skipped"
         current = fingerprint(ROOT, bid)

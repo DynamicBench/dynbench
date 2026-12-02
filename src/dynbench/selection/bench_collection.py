@@ -60,23 +60,31 @@ def questions(root, benchmark_ids: set[str]) -> dict[tuple, str]:
     return out
 
 
-def candidates_for_review(rows: list[dict], report: dict) -> list[dict]:
+def _flagged_keys(verify_report: dict | None) -> set[tuple[str, str]]:
+    if not verify_report:
+        return set()
+    return {(item["benchmark_id"], item["task_id"]) for item in (verify_report.get("flagged_for_audit") or [])}
+
+
+def candidates_for_review(rows: list[dict], report: dict, *, verify_report: dict | None = None) -> list[dict]:
     panel_set = set(report.get("panel") or ())
     scoped = [r for r in rows if r.get("model_config_id") in panel_set] if panel_set else rows
     rev = revisions(scoped)
+    flagged = _flagged_keys(verify_report)
     return [{"benchmark_id": c["benchmark_id"], "task_id": c["task_id"], "revision": rev[(c["benchmark_id"], c["task_id"])]}
-            for c in report["candidates"]]
+            for c in report["candidates"] if (c["benchmark_id"], c["task_id"]) not in flagged]
 
 
 def build(state_dir, rows: list[dict], *, root=None, panel=None, min_attempts: int = 1, controls=None,
           target_size: int = 1000, max_family_share: float = .05, families: dict | None = None,
-          frozen_panel: dict | None = None) -> dict:
+          frozen_panel: dict | None = None, verify_report: dict | None = None) -> dict:
     if not 1 <= target_size <= 100000 or not 0 < max_family_share <= 1:
         raise ValueError("Invalid collection policy")
     report = screen(rows, panel=panel, min_attempts=min_attempts, controls=controls)
     panel_set = set(report["panel"])
     panel_rows = [r for r in rows if r.get("model_config_id") in panel_set]
     rev = revisions(panel_rows)
+    flagged = _flagged_keys(verify_report)
     text = questions(root, {c["benchmark_id"] for c in report["candidates"]}) if root is not None else {}
     quota = max(1, int(target_size * max_family_share))
     store = AuditStore(state_dir)
@@ -87,6 +95,9 @@ def build(state_dir, rows: list[dict], *, root=None, panel=None, min_attempts: i
         excluded = Counter()
         for c in report["candidates"]:
             key = (c["benchmark_id"], c["task_id"])
+            if key in flagged:
+                excluded["verify_flagged"] += 1
+                continue
             decision = approved(store, rev[key])
             if not decision:
                 excluded["review_required"] += 1

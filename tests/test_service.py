@@ -37,11 +37,11 @@ class ServiceTests(unittest.TestCase):
 
     def test_start_run_bounds_size_and_arguments(self):
         with self.assertRaisesRegex(ValueError, "between 1 and"):
-            self.tools.start_run(["gsm8k-upstream"], "x.toml", ["m"], limit=500)
+            self.tools.start_run(["omni-math-upstream"], "x.toml", ["m"], limit=500)
         with self.assertRaisesRegex(ValueError, "invalid"):
-            self.tools.start_run(["gsm8k; rm -rf /"], "x.toml", ["m"])
+            self.tools.start_run(["omni-math; rm -rf /"], "x.toml", ["m"])
         with self.assertRaisesRegex(ValueError, "not found"):
-            self.tools.start_run(["gsm8k-upstream"], "/no/such.toml", ["m"])
+            self.tools.start_run(["omni-math-upstream"], "/no/such.toml", ["m"])
         with self.assertRaisesRegex(ValueError, "unknown run"):
             self.tools.run_status("20260101T000000-abcdef")
 

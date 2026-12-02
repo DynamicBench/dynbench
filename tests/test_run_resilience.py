@@ -16,20 +16,37 @@ ROOT = Path(__file__).parents[1]
 
 class EnvironmentErrors(unittest.TestCase):
     def test_unreachable_data_is_an_unscored_row_and_the_run_goes_on(self):
+        import json
         catalog = load_catalog(ROOT)
-        entries = select(catalog, ["gsm8k-upstream", "livebench-reasoning-upstream"])
+        healthy = select(catalog, ["mmlu_pro-upstream"])[0]
         endpoint = ModelEndpoint("fake", "fake-model", "openai_compatible", url="https://example.invalid")
         kind = get_kind("livebench-reasoning")
         timeout = urllib.error.URLError(TimeoutError(60, "Operation timed out"))
         with tempfile.TemporaryDirectory() as tmp:
-            journal = Path(tmp) / "j.jsonl"
-            ctx = RunContext(ROOT, Path(tmp))
-            with mock.patch.object(ModelHandle, "from_endpoint", return_value=handle(["FINAL: 18"])), \
+            tmp_path = Path(tmp)
+            lb_dir = tmp_path / "lb-failing"
+            lb_dir.mkdir()
+            (lb_dir / "tasks.jsonl").write_text(json.dumps({
+                "task_id": "lb-fail/q0", "benchmark_id": "lb-failing-synthetic", "source_revision": "a" * 40,
+                "payload": {"question_id": "q0", "task": "spatial"},
+                "reference": {"evaluator": "spatial", "sha256": {"question": "0" * 64, "ground_truth": "0" * 64}},
+            }) + "\n")
+            (lb_dir / "source.json").write_text(json.dumps({
+                "dataset": "https://example.invalid/d", "revision": "a" * 40,
+                "file": "data/test.parquet", "sha256": "b" * 64,
+            }))
+            failing = {"benchmark_id": "lb-failing-synthetic", "task_kind": "livebench-reasoning",
+                       "provenance": "upstream", "tasks": str(lb_dir / "tasks.jsonl"),
+                       "source": str(lb_dir / "source.json")}
+            journal = tmp_path / "j.jsonl"
+            ctx = RunContext(ROOT, tmp_path)
+            with mock.patch.object(ModelHandle, "from_endpoint", return_value=handle(["FINAL: F"])), \
                     mock.patch.object(type(kind), "_parquet", side_effect=timeout):
-                report = runner.run(ctx, catalog, entries, [endpoint], limit=1, journal=journal, log=lambda _: None)
+                report = runner.run(ctx, catalog, [healthy, failing], [endpoint], limit=1, journal=journal,
+                                    log=lambda _: None)
             rows = {r["benchmark_id"]: r for r in report["models"][0]["results"]}
-            self.assertEqual(rows["gsm8k-upstream"]["status"], "model_response")
-            bad = rows["livebench-reasoning-upstream"]
+            self.assertEqual(rows["mmlu_pro-upstream"]["status"], "model_response")
+            bad = rows["lb-failing-synthetic"]
             self.assertEqual((bad["status"], bad["passed"]), ("environment_error", None))
             self.assertEqual(bad["environment_error"], "TimeoutError errno=60")
             self.assertTrue(runner.retry_on_resume(bad))
@@ -37,11 +54,11 @@ class EnvironmentErrors(unittest.TestCase):
 
     def test_a_reference_leak_still_stops_the_run(self):
         catalog = load_catalog(ROOT)
-        entries = select(catalog, ["gsm8k-upstream"])
+        entries = select(catalog, ["omni-math-upstream"])
         endpoint = ModelEndpoint("fake", "fake-model", "openai_compatible", url="https://example.invalid")
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(ModelHandle, "from_endpoint", return_value=handle(["FINAL: 18"])), \
-                mock.patch.object(type(get_kind("math")), "leaks", return_value=True):
+                mock.patch.object(type(get_kind("math-expr")), "leaks", return_value=True):
             with self.assertRaises(ValueError):
                 runner.run(RunContext(ROOT, Path(tmp)), catalog, entries, [endpoint], limit=1, log=lambda _: None)
 
@@ -80,8 +97,8 @@ class FactorialPowers(unittest.TestCase):
 class CertifyTasks(unittest.TestCase):
     def test_named_tasks_are_used_in_order_and_unknown_ones_fail(self):
         catalog = load_catalog(ROOT)
-        entry = select(catalog, ["gsm8k-upstream"])[0]
-        kind = get_kind("math")
+        entry = select(catalog, ["omni-math-upstream"])[0]
+        kind = get_kind("math-expr")
         ids = [r.task.task_id for r in kind.load(ROOT, entry, 5)]
         picked = runner.load_records(kind, ROOT, {**entry, "only_tasks": [ids[3], ids[1]]}, 2)
         self.assertEqual([r.task.task_id for r in picked], [ids[3], ids[1]])

@@ -430,7 +430,11 @@ def build_archive_manifest(
             {
                 "benchmark_id": c["benchmark_id"],
                 "task_id": c["task_id"],
-                "panel_attempts": c.get("attempts"),
+                "panel_attempts": (
+                    c["attempts"]
+                    if c.get("attempts") is not None
+                    else {m: int(info.get("attempts", 0)) for m, info in (c.get("models") or {}).items()}
+                ),
             }
             for c in (screened or {}).get("candidates", [])
         ],
