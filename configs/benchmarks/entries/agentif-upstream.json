@@ -5,63 +5,60 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/agentif-upstream/source.json",
-    "tasks": "benchmarks/agentif-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/agentif-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/agentif-upstream/fetch.py",
+      "sha256": "27238ab1adc3c5c08bd6b14c896c3b951311d2ed3258c5620bb5e35f9788c8f5"
+    },
+    "default_limit": 5,
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/THU-KEG/AgentIF@12b1a83628d5de6947cb1a3ed5877e609e503f3e/eval.json",
-          "sha256": "bab4bb092a338bc27743075c4975c4d4114288319da993a6ba51bec690e47361"
-        }
-      },
       "inputs": {
-        "template": "{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "input",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}"
       },
       "interaction": {
-        "type": "single"
+        "type": "chat"
       },
       "answer": {
         "extract": "whole"
       },
       "grader": {
         "type": "judge",
+        "max_tokens": 4096,
         "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+          "source": "file:benchmarks/agentif-upstream/judge_prompt.txt",
+          "sha256": "b946b1af7527c2577294c90d5b50b77d953c1be7506cd641fe049eb13dbedc6f"
+        },
+        "fields": {
+          "user_prompt": "payload.question",
+          "constraints_checklist": "reference.constraints_checklist"
         },
         "verdict": {
-          "format": "json",
-          "field": "verdict",
+          "format": "field",
+          "field": "Final Verdict",
           "pass": [
-            "CORRECT"
+            "PASS"
           ],
           "fail": [
-            "INCORRECT"
+            "FAIL"
           ]
         }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "instruction",
+      "agentic",
       "composed",
       "text"
     ],
     "roles": {
       "judge": {
+        "protocol": "single-request text",
         "needs": [
           "text"
         ],
-        "note": "unified semantic equivalence judge"
+        "note": "official AgentIF strict all-applicable-constraints (ISR) checklist judge"
       }
     }
   },
@@ -70,6 +67,6 @@
     "location": "hf://datasets/THU-KEG/AgentIF",
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
-    "license": "CC-BY-4.0"
+    "license": "CC-BY-NC-4.0"
   }
 }
