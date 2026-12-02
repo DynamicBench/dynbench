@@ -2,11 +2,11 @@
 """Audit and prepare a clean GitHub <-> HuggingFace split export for a fresh DynBench org repo.
 
 Usage:
-  # 1. Inspect how all 179 catalog entries split between GitHub recipes & HuggingFace slices:
+  # 1. Inspect how catalog entries split between GitHub recipes, upstream on-demand fetches & HuggingFace slices:
   python scripts/data/export_clean_repo.py --summary
 
   # 2. Export a clean staging folder for HuggingFace permissive slices (zero non-commercial/undeclared leaks):
-  python scripts/data/export_clean_repo.py --hf-org dynbench --hf-out /tmp/dynbench-hf-slices
+  python scripts/data/export_clean_repo.py --hf-org DynamicBench --hf-out /tmp/dynbench-hf-slices
 """
 from __future__ import annotations
 
@@ -40,6 +40,7 @@ def analyze(root: Path) -> dict:
         "copyleft_hf": [],
         "pointer_only": [],
         "fixture_or_tiny": [],
+        "upstream_on_demand": [],
         "desktop_no_tasks": [],
     }
     total_tasks_bytes = 0
@@ -68,7 +69,10 @@ def analyze(root: Path) -> dict:
             "tasks_sha256": _sha256(tasks_file) if tasks_file else None,
         }
         if not tasks_file:
-            summary["desktop_no_tasks"].append(row)
+            if isinstance(cat.get("data_recipe"), dict) or isinstance(src.get("data_recipe"), dict):
+                summary["upstream_on_demand"].append(row)
+            else:
+                summary["desktop_no_tasks"].append(row)
         elif cat.get("provenance") == "authored-fixture":
             summary["fixture_or_tiny"].append(row)
         elif policy == "pointer_only":
@@ -128,7 +132,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--summary", action="store_true", help="print GitHub vs HF split statistics")
     ap.add_argument("--hf-org", default="DynamicBench")
-    ap.add_argument("--hf-repo", default="benchmark-slices")
+    ap.add_argument("--hf-repo", default="curated-benchmarks")
     ap.add_argument("--hf-out", type=Path, help="export permissive slices staging directory for HuggingFace upload")
     args = ap.parse_args()
     report = analyze(ROOT)

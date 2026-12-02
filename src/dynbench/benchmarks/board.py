@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any, Callable
@@ -88,14 +89,8 @@ def catalog_entries(root: Path, load: Loader) -> list[dict]:
 
 
 def count_lines(root: Path, path: str) -> int:
-    target = Path(root) / path
-    if not target.is_file():
-        try:
-            from ..core.data import resolve_tasks_path
-            target = resolve_tasks_path(Path(root), path)
-        except Exception:
-            pass
-    if not target.is_file():
+    target = _resolve_tasks_file(Path(root), {"tasks": path})
+    if target is None or not target.is_file():
         return 0
     with open(target, encoding="utf-8") as handle:
         return sum(1 for line in handle if line.strip())
@@ -121,6 +116,7 @@ def catalog_rows(root: Path, load: Loader, entries: list[dict], desktop: dict) -
     rows = []
     for entry in entries:
         row = {key: entry.get(key) for key in ("benchmark_id", "task_kind", "provenance", "tags", "default_limit")}
+        source = load(entry["source"]) if entry.get("source") else {}
         if entry["task_kind"] == "desktop":
             # Only the task count and target OS; the desktop config holds local paths. An entry may carry its own
             # config (desktop_config), as the runner reads it; the shared configs/platforms/desktop.json otherwise.
@@ -129,7 +125,10 @@ def catalog_rows(root: Path, load: Loader, entries: list[dict], desktop: dict) -
             row["environment"] = entry.get("environment")
         else:
             row["tasks"] = count_lines(root, entry["tasks"])
-        source = load(entry["source"]) if entry.get("source") else {}
+            if not row["tasks"]:
+                sel_rows = (source.get("selection") or {}).get("rows") or source.get("rows")
+                if isinstance(sel_rows, int) and sel_rows > 0:
+                    row["tasks"] = sel_rows
         assets = source.get("assets", {})
         tracked = entry.get("_upstream") or {}
         row["license"] = source.get("license") or assets.get("license") or tracked.get("license")
@@ -154,7 +153,68 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def current_fingerprint(root: Path, load: Loader, entry: dict) -> dict:
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _resolve_tasks_file(root: Path, entry: dict, *, state_dir: Path | None = None) -> Path | None:
+    """Resolve ``entry['tasks']`` mirroring ``core.data.resolve_tasks_path`` (works standalone too)."""
+    raw = entry.get("tasks")
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        from ..core.data import resolve_tasks_path
+        return resolve_tasks_path(Path(root), entry, state_dir=state_dir)
+    except ImportError:
+        pass
+    except Exception:
+        return None
+    rel = Path(raw)
+    root_resolved = Path(root).resolve()
+    default_local = (root_resolved / ".local").resolve()
+    override = os.environ.get("DYNBENCH_DATA_DIR")
+    if state_dir is not None and Path(state_dir).resolve() != default_local:
+        data_resolved = (Path(state_dir).resolve() / "data" / "benchmarks").resolve()
+    elif override:
+        data_resolved = Path(override).expanduser().resolve()
+    else:
+        data_resolved = (root_resolved / "data" / "benchmarks").resolve()
+    if rel.is_absolute():
+        target = rel.resolve()
+        allowed_roots = [root_resolved, data_resolved]
+        if state_dir is not None:
+            allowed_roots.append(Path(state_dir).resolve())
+        if any(target.is_relative_to(base) and target != base for base in allowed_roots):
+            return target
+        return None
+    parts = rel.parts
+    if len(parts) >= 3 and parts[0] == "data" and parts[1] == "benchmarks":
+        target = data_resolved.joinpath(*parts[2:]).resolve()
+        if target.is_relative_to(data_resolved) and target != data_resolved:
+            return target
+        return None
+    target = (root_resolved / rel).resolve()
+    if target.is_relative_to(root_resolved):
+        return target
+    return None
+
+
+def _recipe_sha256(root: Path, entry: dict) -> str | None:
+    """Return pinned 64-hex sha256 from ``entry['data_recipe']`` or ``source.json['data_recipe']``."""
+    recipe = entry.get("data_recipe") if isinstance(entry.get("data_recipe"), dict) else None
+    if recipe is None and entry.get("source"):
+        src_path = Path(root) / entry["source"]
+        if src_path.is_file():
+            try:
+                src = json.loads(src_path.read_text(encoding="utf-8"))
+                if isinstance(src.get("data_recipe"), dict):
+                    recipe = src["data_recipe"]
+            except (OSError, ValueError):
+                recipe = None
+    sha = recipe.get("sha256") if isinstance(recipe, dict) else None
+    return sha if isinstance(sha, str) and _HEX64.fullmatch(sha) else None
+
+
+def current_fingerprint(root: Path, load: Loader, entry: dict, *, state_dir: Path | None = None) -> dict:
     root = Path(root)
     index = load(CATALOG)
     path = root / "configs" / "benchmarks" / index["entries_dir"] / f"{entry['benchmark_id']}.json" \
@@ -162,9 +222,16 @@ def current_fingerprint(root: Path, load: Loader, entry: dict) -> dict:
     if not path or not path.is_file():
         return {}
     prints = {"entry": file_sha256(path)}
-    for key in ("tasks", "source"):
-        if entry.get(key) and (root / entry[key]).is_file():
-            prints[key] = file_sha256(root / entry[key])
+    if entry.get("tasks"):
+        tpath = _resolve_tasks_file(root, entry, state_dir=state_dir)
+        if tpath is not None and tpath.is_file():
+            prints["tasks"] = file_sha256(tpath)
+        else:
+            sha = _recipe_sha256(root, entry)
+            if sha:
+                prints["tasks"] = sha
+    if entry.get("source") and (root / entry["source"]).is_file():
+        prints["source"] = file_sha256(root / entry["source"])
     return prints
 
 

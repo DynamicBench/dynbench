@@ -33,8 +33,27 @@ from .io import file_digest
 from .resources import asset_cache_dir, default_data_dir
 
 
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}\Z")
+
+
 class DataRecipeError(RuntimeError):
     """Raised when an on-demand data recipe is invalid or fails to materialize."""
+
+
+def _validate_optional_sha256(value: object, label: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not _HEX64_RE.fullmatch(value):
+        raise DataRecipeError(f"{label}: expected 64-char lowercase hex sha256, got {value!r}")
+    return value
+
+
+def _validate_limit(limit: object, label: str) -> int | None:
+    if limit is None:
+        return None
+    if type(limit) is not int or limit < 1:
+        raise DataRecipeError(f"{label}: limit must be a positive integer (>= 1), got {limit!r}")
+    return limit
 
 
 def benchmark_data_dir(root: Path, state_dir: Path, benchmark_id: str) -> Path:
@@ -214,38 +233,79 @@ def classify_license_policy(license_str: str | None) -> str:
 def _run_fetch_script(root: Path, state_dir: Path, entry: dict, recipe: dict, target_dir: Path,
                       limit: int | None) -> dict:
     """Execute a benchmark-local on-demand fetch script into ``data/benchmarks/<id>/``."""
+    bid = entry["benchmark_id"]
+    limit = _validate_limit(limit, bid)
+    expected_sha = _validate_optional_sha256(recipe.get("sha256"), f"{bid}: data_recipe.sha256")
     script_rel = recipe.get("script")
     if not isinstance(script_rel, str) or not script_rel:
-        raise DataRecipeError(f"{entry['benchmark_id']}: script recipe requires 'script'")
+        raise DataRecipeError(f"{bid}: script recipe requires 'script'")
     script_path = (root / script_rel).resolve()
     root_resolved = root.resolve()
     if not script_path.is_relative_to(root_resolved) or not script_path.is_file():
-        raise DataRecipeError(f"{entry['benchmark_id']}: fetch script not found inside repo: {script_rel!r}")
+        raise DataRecipeError(f"{bid}: fetch script not found inside repo: {script_rel!r}")
+    target_dir.mkdir(parents=True, exist_ok=True)
     raw_dir = target_dir / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, str(script_path), "--out", str(target_dir), "--raw-dir", str(raw_dir),
-           "--benchmark-id", entry["benchmark_id"]]
-    if limit is not None:
-        cmd += ["--limit", str(limit)]
-    env = {**os.environ}
-    proxy = env.get("DYNBENCH_DATA_PROXY")
-    if proxy:
-        env.setdefault("HTTPS_PROXY", proxy)
-        env.setdefault("HTTP_PROXY", proxy)
+    target_tasks = resolve_tasks_path(root, entry, state_dir=state_dir) if entry.get("tasks") else (target_dir / "tasks.jsonl")
     try:
-        done = subprocess.run(cmd, cwd=str(root_resolved), env=env, capture_output=True, text=True, timeout=1800)
-    except (OSError, subprocess.SubprocessError) as exc:
-        raise DataRecipeError(f"{entry['benchmark_id']}: fetch script error: {exc}") from exc
-    if done.returncode != 0:
-        raise DataRecipeError(f"{entry['benchmark_id']}: fetch script failed ({done.returncode}): {(done.stderr or done.stdout)[-400:]}")
-    return {"script": script_rel, "stdout": done.stdout.strip()[-400:]}
+        rel_tasks = target_tasks.resolve().relative_to(target_dir.resolve())
+    except ValueError:
+        rel_tasks = Path(target_tasks.name)
+
+    staging_dir = Path(tempfile.mkdtemp(prefix=f".{target_dir.name}-stage-", dir=str(target_dir.parent)))
+    try:
+        staged_tasks = staging_dir / rel_tasks
+        staged_tasks.parent.mkdir(parents=True, exist_ok=True)
+        cmd = [sys.executable, str(script_path), "--out", str(staging_dir), "--raw-dir", str(raw_dir),
+               "--benchmark-id", bid]
+        if limit is not None:
+            cmd += ["--limit", str(limit)]
+        env = {**os.environ}
+        proxy = env.get("DYNBENCH_DATA_PROXY")
+        if proxy:
+            env["HTTPS_PROXY"] = proxy
+            env["HTTP_PROXY"] = proxy
+            env["https_proxy"] = proxy
+            env["http_proxy"] = proxy
+        try:
+            done = subprocess.run(cmd, cwd=str(root_resolved), env=env, capture_output=True, text=True, timeout=1800)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise DataRecipeError(f"{bid}: fetch script error: {exc}") from exc
+        if done.returncode != 0:
+            raise DataRecipeError(f"{bid}: fetch script failed ({done.returncode}): {(done.stderr or done.stdout)[-400:]}")
+        if not staged_tasks.is_file():
+            raise DataRecipeError(
+                f"{bid}: fetch script did not produce expected tasks file at {target_tasks}"
+            )
+        actual_sha = file_digest(staged_tasks)
+        if expected_sha and limit is None and actual_sha != expected_sha:
+            raise DataRecipeError(
+                f"{bid}: materialized {target_tasks.name} sha256 mismatch "
+                f"(expected {expected_sha}, got {actual_sha})"
+            )
+        target_tasks.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(staged_tasks, target_tasks)
+        return {
+            "script": script_rel,
+            "stdout": done.stdout.strip()[-400:],
+            "tasks_path": str(target_tasks),
+            "tasks_sha256": actual_sha,
+        }
+    finally:
+        shutil.rmtree(staging_dir, ignore_errors=True)
 
 
 def pull_benchmark(root: Path, state_dir: Path, entry: dict, *, force: bool = False,
                    limit: int | None = None) -> dict:
     """Download and verify all on-demand data & pinned remote assets for one benchmark."""
     bid = entry["benchmark_id"]
+    limit = _validate_limit(limit, bid)
     recipe = get_recipe(root, entry)
+    if recipe is not None:
+        if "sha256" in recipe and recipe.get("sha256") is not None:
+            _validate_optional_sha256(recipe.get("sha256"), f"{bid}: data_recipe.sha256")
+        if recipe.get("limit") is not None:
+            _validate_limit(recipe.get("limit"), f"{bid}: data_recipe.limit")
     tasks_path = resolve_tasks_path(root, entry, state_dir=state_dir) if entry.get("tasks") else None
     result: dict = {
         "benchmark_id": bid,
@@ -277,16 +337,23 @@ def pull_benchmark(root: Path, state_dir: Path, entry: dict, *, force: bool = Fa
             raise DataRecipeError(f"{bid}: unsupported data_recipe provider {provider!r}")
 
     # Verify optional pinned tasks_sha256 in source.json if tasks_path exists now.
-    if tasks_path and tasks_path.is_file() and entry.get("source"):
+    if tasks_path and tasks_path.is_file() and entry.get("source") and limit is None:
         src_path = root / entry["source"]
         if src_path.is_file():
             try:
                 src = json.loads(src_path.read_text(encoding="utf-8"))
-                expected = src.get("tasks_sha256")
-                if expected and file_digest(tasks_path) != expected:
-                    raise DataRecipeError(f"{bid}: materialized tasks.jsonl sha256 mismatch")
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as exc:
+                raise DataRecipeError(
+                    f"{bid}: unreadable or malformed source.json {entry['source']!r}: {exc}"
+                ) from exc
+            if not isinstance(src, dict):
+                raise DataRecipeError(f"{bid}: malformed source.json {entry['source']!r}: expected JSON object")
+            expected = _validate_optional_sha256(src.get("tasks_sha256"), f"{bid}: source.json tasks_sha256")
+            if expected and file_digest(tasks_path) != expected:
+                data_dir_resolved = default_data_dir(root, state_dir).resolve()
+                if result["materialized"] or tasks_path.resolve().is_relative_to(data_dir_resolved):
+                    tasks_path.unlink(missing_ok=True)
+                raise DataRecipeError(f"{bid}: materialized tasks.jsonl sha256 mismatch (expected {expected})")
 
     # Pre-fetch any pinned remote assets declared in composition or tasks.jsonl.
     specs = _collect_asset_specs(root, entry, tasks_path)

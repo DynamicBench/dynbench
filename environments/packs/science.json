@@ -1,0 +1,19 @@
+{
+  "schema": "dynbench-env-pack/v1",
+  "id": "science",
+  "description": "Scientific computing and symbolic math verification pack (numpy, scipy, sympy, pyarrow, math-verify).",
+  "target_os": "linux",
+  "apt_packages": [],
+  "pip_packages": [
+    "numpy",
+    "scipy",
+    "sympy",
+    "pyarrow",
+    "math-verify"
+  ],
+  "env": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "setup_commands": []
+}

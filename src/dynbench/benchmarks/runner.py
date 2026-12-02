@@ -31,6 +31,7 @@ def entry_limit(entry: dict, limit: int | None) -> int:
 
 def validate(root: Path, catalog: dict, entries: list[dict], limit: int | None = None, *,
              state_dir: Path | None = None) -> dict:
+    from ..core.data import get_recipe
     rows = []
     skipped = []
     for entry in entries:
@@ -41,6 +42,11 @@ def validate(root: Path, catalog: dict, entries: list[dict], limit: int | None =
             if len(entries) > 1 and kind.environment == "desktop-vm":
                 skipped.append({"benchmark_id": entry["benchmark_id"], "task_kind": kind.name,
                                 "environment": kind.environment, "reason": str(error)[:240]})
+                continue
+            if isinstance(error, FileNotFoundError) and len(entries) > 1 and get_recipe(root, entry) is not None:
+                skipped.append({"benchmark_id": entry["benchmark_id"], "task_kind": kind.name,
+                                "environment": kind.environment, "needs_data_pull": True,
+                                "reason": str(error)[:240]})
                 continue
             raise
         if any("reference" in r.task.payload for r in records) or any(r.reference is None for r in records):

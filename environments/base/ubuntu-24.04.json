@@ -1,0 +1,25 @@
+{
+  "schema": "dynbench-env-base/v1",
+  "id": "ubuntu-24.04",
+  "description": "Ubuntu 24.04 LTS base with tini init, CA certificates, curl, and git.",
+  "from_image": "ubuntu:24.04",
+  "target_os": "linux",
+  "apt_packages": [
+    "tini",
+    "ca-certificates",
+    "curl",
+    "git",
+    "python3",
+    "python3-pip",
+    "python3-venv"
+  ],
+  "pip_packages": [],
+  "env": {
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "setup_commands": [
+    "mkdir -p /workspace"
+  ]
+}

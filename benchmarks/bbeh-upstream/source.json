@@ -10,6 +10,6 @@
     "rows": 4520,
     "dropped": 0
   },
-  "built_by": "scripts/data/build_bbeh_upstream.py",
+  "built_by": "benchmarks/bbeh-upstream/fetch.py",
   "tasks_sha256": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771"
 }

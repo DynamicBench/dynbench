@@ -56,10 +56,10 @@ exists). If a precheck genuinely blocks onboarding, stop and report it.
    Keep temporary downloads and state inside the worktree's `.local/` (never committed).
 
 2. **Respect the T0-only & on-demand catalog rules.**
-   - Commit only lightweight metadata and hash manifests: `configs/benchmarks/entries/<id>.json`,
-     `benchmarks/<id>/source.json`, and `benchmarks/<id>/tasks.jsonl` (or an on-demand
-     `data_recipe` pointing to pinned immutable upstream revisions or
-     `DynamicBench/benchmark-slices`).
+   - Commit only lightweight integration logic, hash manifests, and acceleration recipes:
+     `configs/benchmarks/entries/<id>.json`, `benchmarks/<id>/source.json`, and an upstream-direct
+     `data_recipe` (`benchmarks/<id>/fetch.py` or pinned `hf-dataset` / `asset` pointing directly
+     to the official upstream commit — never re-upload accessible upstream data to a mirror).
    - Do **not** check raw upstream datasets or media blobs into git. Verify cold pull works via
      `dynbench data pull --select <id>` (populated under gitignored `data/benchmarks/`).
    - For non-commercial (`CC-BY-NC-*`) or `none-declared` / `other` licenses, commit IDs and

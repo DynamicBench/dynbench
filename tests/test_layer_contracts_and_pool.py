@@ -38,7 +38,7 @@ class LayerContractsTests(unittest.TestCase):
             GradeResult(passed=None, grader_status="completed")
 
     def test_data_recipe_and_budget_validation(self) -> None:
-        r = DataRecipe(provider="hf-dataset", uri="hf://datasets/dynbench/benchmark-slices", revision="abc123")
+        r = DataRecipe(provider="hf-dataset", uri="hf://datasets/DynamicBench/sota-fail", revision="abc123")
         self.assertEqual(len(r.recipe_sha256), 64)
         with self.assertRaises(ValueError):
             DataRecipe(provider="bad", uri="hf://datasets/a/b", revision="abc")
@@ -276,7 +276,7 @@ class OnDemandHFRecipeTests(unittest.TestCase):
                 "tasks": "data/benchmarks/demo-hf/tasks.jsonl",
                 "data_recipe": {
                     "provider": "hf-dataset",
-                    "uri": "hf://datasets/dynbench/benchmark-slices/slices/demo-hf/tasks.jsonl",
+                    "uri": "hf://datasets/DynamicBench/sota-fail/slices/demo-hf/tasks.jsonl",
                     "revision": "0123456789abcdef0123456789abcdef01234567",
                     "sha256": sha,
                 },

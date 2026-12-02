@@ -272,10 +272,76 @@ def add_env(commands) -> None:
     align.add_argument("--ram-gb", type=float, help="measured peak RAM in GB")
     align.add_argument("--disk-gb", type=float, help="measured image/disk footprint in GB")
     align.add_argument("--note", default="", help="audit note or parity report path")
+    comp = actions.add_parser("compose", help="Inspect, render, plan, or locally build 4-layer composable environments")
+    comp.add_argument("--list", action="store_true", help="list all declarative base recipes and shared capability packs")
+    comp.add_argument("--base", help="base recipe id from environments/base/ (e.g. python-3.12-slim, ubuntu-24.04, cuda-12.4, desktop-linux)")
+    comp.add_argument("--pack", action="append", default=[], help="shared capability pack id from environments/packs/ (repeatable)")
+    comp.add_argument("--extra-apt", action="append", default=[], help="extra apt package for benchmark overlay (repeatable)")
+    comp.add_argument("--extra-pip", action="append", default=[], help="extra pip package for benchmark overlay (repeatable)")
+    comp.add_argument("--target-os", default="linux", choices=["linux", "linux-desktop", "windows-desktop", "macos-desktop"],
+                      help="target execution OS")
+    comp.add_argument("--desktop-backend", default=None,
+                      help="optional desktop backend override (e.g. docker-linux, docker-kvm-linux, docker-kvm-macos, remote-macos-runner)")
+    comp.add_argument("--gpus", action="store_true", help="enable GPU passthrough for CUDA/GPU workloads")
+    comp.add_argument("--render", action="store_true", help="print deterministic Dockerfile, spec_hash, and image_tag")
+    comp.add_argument("--plan", action="store_true", help="print unified multi-OS host execution plan JSON")
+    comp.add_argument("--build", action="store_true", help="build the composed image locally via BuildKit")
 
 
 def run_env(args) -> int:
     cmd = getattr(args, "env_command", "pull")
+    if cmd == "compose":
+        from ..platforms.composable_env import (
+            ComposableEnvSpec, LocalImageBuilder, OverlaySpec,
+            list_bases, list_packs, resolve_host_execution_plan,
+        )
+        root = data_root()
+        if args.list:
+            payload = {
+                "schema": "dynbench-env-catalog/v1",
+                "bases": [b.to_dict() for b in list_bases(root)],
+                "packs": [p.to_dict() for p in list_packs(root)],
+            }
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            return 0
+        base_id = args.base or ("desktop-linux" if args.target_os == "linux-desktop" else "python-3.12-slim")
+        overlay = None
+        if args.extra_apt or args.extra_pip:
+            overlay = OverlaySpec(
+                name="cli-extra",
+                apt_packages=tuple(args.extra_apt),
+                pip_packages=tuple(args.extra_pip),
+            )
+        spec = ComposableEnvSpec(
+            base=base_id,
+            packs=tuple(args.pack or ()),
+            benchmark_overlay=overlay,
+            target_os=args.target_os,
+            gpus=bool(args.gpus),
+        )
+        builder = LocalImageBuilder(root)
+        digest_hex = spec.spec_hash(root)
+        result = {
+            "schema": "dynbench-env-compose/v1",
+            "base": spec.base,
+            "packs": list(spec.packs),
+            "target_os": spec.target_os,
+            "gpus": spec.gpus,
+            "spec_hash": digest_hex,
+            "image_tag": builder.image_tag(spec),
+        }
+        want_render = bool(args.render) or (not args.plan and not args.build)
+        if want_render:
+            result["dockerfile"] = spec.render_dockerfile(root)
+        if args.plan:
+            result["plan"] = resolve_host_execution_plan(
+                spec,
+                desktop_backend=getattr(args, "desktop_backend", None),
+            )
+        if args.build:
+            result["image"] = builder.ensure_built(spec)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
     if cmd == "profiles":
         from ..environments import profiles
         print(json.dumps(profiles.report(args.state_dir, target=getattr(args, "target", None)), indent=2, ensure_ascii=False))
