@@ -335,7 +335,7 @@
       ],
       "upstream": "https://huggingface.co/papers/2606.05405",
       "note": "UC Berkeley RDI 的长程专业工作任务（55 个子行业），v1.1 公开 122 题，其中 86 题只需命令行，用 composed 的 agent 交互 + script 判分器接入。Epoch AI 抽查 50 题发现 22 题可以不做正事拿满分，判为有缺陷；接入时要先补验证器，并用 controls 证明空操作拿不到分。",
-      "tier": "T0",
+      "tier": "T1",
       "license": "none-declared"
     },
     {
@@ -10083,7 +10083,7 @@
       "location": "git+https://github.com/Purewhiter/mobilegym",
       "note": "EMNLP 2026；高并行、可验证的移动端 GUI 智能体仿真与自动化评测平台（Apache-2.0）。",
       "license": "Apache-2.0",
-      "tier": "T0",
+      "tier": "T1",
       "reported_by": []
     },
     {
@@ -11002,7 +11002,7 @@
       "upstream": "https://github.com/baidu-frontier-research/OmegaUse-OfficeVal",
       "location": "git+https://github.com/baidu-frontier-research/OmegaUse-OfficeVal",
       "note": "arXiv 2607.27155；面向长程办公套件（文档、表格、演示）任务与端到端交付验证的智能体基准。",
-      "tier": "T0",
+      "tier": "T1",
       "license": "Apache-2.0",
       "reported_by": []
     },
@@ -11397,7 +11397,7 @@
       "upstream": "https://github.com/DiscoAILab/OSWorld-Science",
       "location": "git+https://github.com/DiscoAILab/OSWorld-Science",
       "note": "arXiv 2609.39903；面向科学软件学习与桌面操作（如分子可视化、科研绘图与数据分析）的 GUI 智能体基准。",
-      "tier": "T0",
+      "tier": "T1",
       "license": "CC-BY-4.0",
       "reported_by": []
     },
@@ -14378,7 +14378,7 @@
       "location": "git+https://github.com/microsoft/STATE-Bench",
       "note": "微软 2026 年 5 月发布的企业级有状态业务工作流智能体评测基准（MIT）。",
       "license": "MIT",
-      "tier": "T0",
+      "tier": "T1",
       "reported_by": []
     },
     {
@@ -14757,7 +14757,7 @@
       "note": "NVIDIA 2026 生产级推理服务工程基准（53 题，源自 SGLang 真实合并 PR：41 题需 H100 GPU、12 题仅需 CPU），原生采用 Harbor 任务格式。",
       "tasks": 53,
       "license": "Apache-2.0",
-      "tier": "T0",
+      "tier": "T1",
       "reported_by": []
     },
     {
