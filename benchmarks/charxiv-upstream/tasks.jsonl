@@ -1,1 +1,0 @@
-{"task_id": "charxiv:probe-0", "payload": {"row": 0, "question_sha256": "9b5159ef72fdf6fa3747a5f13a974bfe948f2459a584f0a5f75f9d70d6917299"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "reasoning_a"}}}}

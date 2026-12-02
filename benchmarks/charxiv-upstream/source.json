@@ -2,10 +2,32 @@
   "benchmark_id": "charxiv-upstream",
   "location": "hf://datasets/princeton-nlp/CharXiv",
   "revision": "f441eb632fc62f6f777830a0f47619e6e86459b0",
+  "code_repository": "https://github.com/princeton-nlp/CharXiv",
+  "code_revision": "7ebe88f78dee387691551f071abcb2b9e1a8025b",
   "license": "CC-BY-SA-4.0",
+  "license_note": "Questions are licensed under CC-BY-SA-4.0 (official evaluation code under Apache-2.0); chart copyright belongs to original arXiv preprint authors. Zero raw dataset or image files are committed to git.",
   "asset_file": "val.parquet",
   "asset_sha256": "ed0613ac7d5c045ac30a63d78529217bf267218948170a2b26ec37eaeea1605d",
-  "tasks_count": 1,
-  "tasks_sha256": "86e522eb30d584a406b7a5ac807f070fd3b1b99c169d5ab8909eccffda636e5e",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection": {
+    "rule": "100% of the official CharXiv validation reasoning split (all 1,000 reasoning questions across all 1,000 arXiv scientific charts in val.parquet; verified 1,000/1,000 exact match against princeton-nlp/CharXiv data/reasoning_val.json). Test split answers (1,323 charts) are withheld upstream; descriptive questions (4,000 template OCR questions) use a separate batched grader and are outside the flagship reasoning split.",
+    "split": "validation (reasoning)",
+    "upstream_validation_charts": 1000,
+    "upstream_validation_reasoning": 1000,
+    "inst_category_counts": {
+      "1_text_in_chart": 440,
+      "2_text_in_general": 99,
+      "3_number_in_chart": 232,
+      "4_number_in_general": 229
+    },
+    "rows": 1000,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "prompt_formatting": "Official princeton-nlp/CharXiv src/reasoning_utils.py build_reasoning_queries + REASONING_RESP_INST[1..4] + get_number_instruction for inst_category=4",
+    "grader": "Official princeton-nlp/CharXiv src/reasoning_utils.py + src/constants.py REASONING_GRADING_PREFIX + category-specific REASONING_GRADING_INST[1..4] in benchmarks/charxiv-upstream/judge_prompt.txt (JSON extracted_answer + binary score in {0, 1})",
+    "upstream_erratum": "Upstream HF README notes 0.jpg (charxiv:0) has a known annotation erratum; retained in full 1,000-task official split for 100% parity, while certify_tasks samples clean tasks across all 4 inst_category types."
+  },
+  "built_by": "benchmarks/charxiv-upstream/fetch.py",
+  "tasks_count": 1000,
+  "tasks_sha256": "f3542b3582349ef4cc2c7cc846db7dd280285435aabd10921a947901f7ce4b8b"
 }
