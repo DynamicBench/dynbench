@@ -1,0 +1,57 @@
+{
+  "benchmark_id": "androidworld-upstream",
+  "location": "git+https://github.com/google-research/android_world",
+  "revision": "55ddaf5edc6f6c25673aed343907d5b9dca66f84",
+  "license": "Apache-2.0",
+  "manifest": "benchmarks/androidworld-upstream/manifest.json",
+  "manifest_sha256": "f175609a6cc35289eff613a3e972c56b679ef018f7dfc8d46c68e63bfe206260",
+  "desktop_config": "benchmarks/androidworld-upstream/desktop.json",
+  "eval_bridge": "benchmarks/androidworld-upstream/eval_bridge.py",
+  "selection": {
+    "rule": "all 116 official AndroidWorld tasks from TaskRegistry.ANDROID_WORLD_FAMILY (91 Android app TaskEval classes in android_world/registry.py + 25 Information Retrieval tasks in android_world/task_evals/information_retrieval/proto/tasks.textproto) with official deterministic instance seeds (seed=30, n_task_combinations=1)",
+    "families": {
+      "android": 91,
+      "information_retrieval": 25
+    },
+    "difficulties": {
+      "easy": 61,
+      "hard": 19,
+      "medium": 36
+    },
+    "apps_count": 22,
+    "apps": {
+      "audio recorder": 2,
+      "broccoli app": 13,
+      "camera": 3,
+      "chrome": 3,
+      "clipper": 3,
+      "clock": 4,
+      "contacts": 3,
+      "dialer": 1,
+      "files": 2,
+      "joplin": 4,
+      "markor": 17,
+      "open tracks sports tracker": 6,
+      "osmand": 3,
+      "pro expense": 9,
+      "retro music": 4,
+      "settings": 15,
+      "simple calendar pro": 17,
+      "simple draw pro": 1,
+      "simple gallery pro": 4,
+      "simple sms messenger": 7,
+      "tasks": 6,
+      "vlc": 3
+    },
+    "rows": 116,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "protocol": "Official AndroidWorld ADB state-based grading (TaskEval.initialize_task(env) / TaskEval.is_successful(env) >= 1.0, plus env.interaction_cache matching for the 25 InformationRetrieval tasks) bridged via benchmarks/androidworld-upstream/eval_bridge.py on DynBench desktop os=android (ghcr.io/dynamicbench/base-android-emulator + AdbGuest).",
+    "deterministic_seed_formula": "int(sha256(f\"30_{task_name}_0\").hexdigest(), 16) % 2**32",
+    "host_requirements": "Live AndroidWorld episode execution and controls require a Linux x86_64 host with Docker + /dev/kvm (Android AVD API 33 + 20 AndroidWorld APKs installed) and an AndroidWorldAdapter bridge in src/dynbench/platforms/adapters.py."
+  },
+  "built_by": "benchmarks/androidworld-upstream/fetch.py",
+  "tasks_count": 116,
+  "tasks_sha256": "ae7424c3864235877cede50a47d2494d5294de1aed6124c9c00b448261ea8978"
+}

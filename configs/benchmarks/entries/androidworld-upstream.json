@@ -1,0 +1,61 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "androidworld-upstream",
+    "task_kind": "desktop",
+    "provenance": "upstream",
+    "desktop_config": "benchmarks/androidworld-upstream/desktop.json",
+    "adapter": "androidworld",
+    "environment": "android",
+    "source": "benchmarks/androidworld-upstream/source.json",
+    "tasks": "data/benchmarks/androidworld-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/androidworld-upstream/fetch.py",
+      "sha256": "ae7424c3864235877cede50a47d2494d5294de1aed6124c9c00b448261ea8978"
+    },
+    "upstream_repo": "https://github.com/google-research/android_world",
+    "upstream_commit": "55ddaf5edc6f6c25673aed343907d5b9dca66f84",
+    "host_needs": [
+      "docker",
+      "x86_64",
+      "kvm"
+    ],
+    "default_limit": 5,
+    "certify_tasks": [
+      "androidworld:SystemWifiTurnOff",
+      "androidworld:ClockTimerEntry",
+      "androidworld:ContactsAddContact",
+      "androidworld:MarkorCreateNote",
+      "androidworld:SimpleCalendarAddOneEvent",
+      "androidworld:ExpenseAddMultiple",
+      "androidworld:MarkorCreateNoteAndSms",
+      "androidworld:ExpenseAddMultipleFromGallery",
+      "androidworld:SimpleCalendarEventsOnDate",
+      "androidworld:SportsTrackerLongestDistanceActivity"
+    ],
+    "tags": [
+      "upstream",
+      "desktop",
+      "android",
+      "gui",
+      "mobile"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": [
+        "gui"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "androidworld",
+    "location": "git+https://github.com/google-research/android_world",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

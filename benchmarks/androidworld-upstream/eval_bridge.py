@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Official AndroidWorld setup / evaluator bridge over ADB for DynBench ``desktop`` (``os="android"``).
+
+Parallel to ``scripts/desktop/official_eval_bridge.py`` (which bridges OSWorld and WAA over HTTP
+:5000), this bridge connects a DynBench-managed ``AndroidEnvironment`` (ADB verifier channel on
+``127.0.0.1:<port>``) to the pinned upstream ``google-research/android_world`` package:
+
+1. Instantiates the exact ``TaskEval`` class from ``TaskRegistry.ANDROID_WORLD_FAMILY`` with its
+   deterministic official instance seed (``suite_utils._instantiate_task(cls, seed=task.seed)``).
+2. ``--phase setup`` calls ``task.initialize_task(env)`` and emits the concrete instantiated goal.
+3. ``--phase evaluate`` calls ``task.is_successful(env)`` (and sets ``env.interaction_cache`` for
+   Information Retrieval ``answer`` actions when provided via ``--final-answer``), emitting
+   ``DYNBENCH_RESULT {json}`` with ``score`` and ``passed = score >= 1.0``.
+4. ``--phase teardown`` calls ``task.tear_down(env)``.
+
+No model, prompt, or API key ever reaches this process.
+
+Offline verification (no KVM / ADB required, e.g. on macOS):
+
+    PYTHONPATH=src python benchmarks/androidworld-upstream/eval_bridge.py --self-test
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import subprocess
+import sys
+import traceback
+from pathlib import Path
+from typing import Any
+
+
+def emit(data: dict[str, Any]) -> None:
+    sys.stdout.write("\nDYNBENCH_RESULT " + json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def _parse_adb_port(adb_serial: str) -> int:
+    """Extract numeric console/ADB port from ``127.0.0.1:<port>`` or ``emulator-<port>``."""
+    if adb_serial.startswith("emulator-"):
+        return int(adb_serial.split("-", 1)[1])
+    if ":" in adb_serial:
+        return int(adb_serial.rsplit(":", 1)[1])
+    return int(adb_serial)
+
+
+def build_android_world_env(adb_serial: str, adb_path: str | None = None):
+    """Attach official ``android_world.env.env_launcher`` to an already-running DynBench AVD."""
+    from android_world.env import env_launcher
+
+    console_port = _parse_adb_port(adb_serial)
+    kwargs: dict[str, Any] = {"console_port": console_port}
+    if adb_path:
+        kwargs["adb_path"] = adb_path
+    return env_launcher.load_and_setup_env(**kwargs)
+
+
+def instantiate_official_task(task_spec: dict[str, Any], env: Any = None):
+    """Instantiate the pinned ``TaskRegistry.ANDROID_WORLD_FAMILY`` task with its official seed."""
+    from android_world import registry as aw_registry
+    from android_world import suite_utils
+
+    aw_meta = task_spec.get("android_world") or task_spec
+    task_name = str(aw_meta["task_name"])
+    seed = int(aw_meta["seed"])
+    reg = aw_registry.TaskRegistry().get_registry(aw_registry.TaskRegistry.ANDROID_WORLD_FAMILY)
+    if task_name not in reg:
+        raise KeyError(f"task {task_name!r} not in TaskRegistry.ANDROID_WORLD_FAMILY")
+    task_cls = reg[task_name]
+    return suite_utils._instantiate_task(task_cls, seed=seed, env=env)
+
+
+def run_live_phase(args: argparse.Namespace) -> int:
+    for key in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy", "ALL_PROXY"):
+        os.environ.pop(key, None)
+    if args.android_world_root:
+        sys.path.insert(0, str(Path(args.android_world_root).resolve()))
+    try:
+        task_spec = json.loads(Path(args.task).read_text(encoding="utf-8"))
+        env = build_android_world_env(args.adb_serial, adb_path=args.adb_path)
+        task = instantiate_official_task(task_spec, env=env)
+        if args.phase == "setup":
+            task.initialize_task(env)
+            emit(
+                {
+                    "ok": True,
+                    "phase": "setup",
+                    "task_name": task.name,
+                    "goal": task.goal,
+                    "complexity": float(task.complexity),
+                    "apps": list(task.app_names),
+                }
+            )
+            return 0
+        if args.phase == "evaluate":
+            # Mark initialized if invoked in a fresh bridge process after setup phase completed on the same AVD.
+            task.initialized = True
+            if args.final_answer is not None:
+                env.interaction_cache = str(args.final_answer)
+            score = float(task.is_successful(env))
+            emit(
+                {
+                    "ok": True,
+                    "phase": "evaluate",
+                    "task_name": task.name,
+                    "score": score,
+                    "passed": score >= 1.0,
+                    "evaluator": (task_spec.get("android_world") or {}).get("evaluator", {}).get("is_successful"),
+                }
+            )
+            return 0
+        task.tear_down(env)
+        emit({"ok": True, "phase": "teardown", "task_name": task.name})
+        return 0
+    except Exception as exc:
+        traceback.print_exc(file=sys.stderr)
+        emit({"ok": False, "phase": args.phase, "error": f"{type(exc).__name__}: {str(exc)[:240]}"})
+        return 0
+
+
+def run_offline_self_test() -> dict[str, Any]:
+    """Offline contract + positive/negative control verification on macOS/CI (no KVM or ADB needed)."""
+    repo_root = Path(__file__).resolve().parents[2]
+    src_dir = repo_root / "src"
+    if str(src_dir) not in sys.path:
+        sys.path.insert(0, str(src_dir))
+
+    from dynbench.benchmarks.base import get_kind
+    from dynbench.benchmarks.catalog import load_catalog, select
+    from dynbench.platforms.adapters import BenchmarkAdapter, GradeResult, LoadedTask
+    from dynbench.platforms.agent import run_episode
+    from dynbench.platforms.environments import AndroidEnvironment
+    from dynbench.platforms.guest import AdbGuest
+    from dynbench.platforms.qmp import encode_png
+
+    catalog = load_catalog(repo_root)
+    entry = select(catalog, ["androidworld-upstream"])[0]
+    kind = get_kind(entry["task_kind"])
+    records = kind.load(repo_root, entry, limit=None)
+    if len(records) != 116:
+        raise AssertionError(f"expected 116 loaded DesktopRecords, got {len(records)}")
+
+    certify_ids = list(entry.get("certify_tasks") or [])
+    by_id = {r.task.task_id: r for r in records}
+    sample_records = [by_id[tid] for tid in certify_ids] if certify_ids else list(records[:10])
+
+    # Mocked AndroidEnvironment + AdbGuest + Official-contract TaskEval adapter.
+    tiny_png = encode_png(bytes([0, 0, 0] * 4), 2, 2)
+
+    class _MockAndroidWorldAdapter(BenchmarkAdapter):
+        benchmark = "androidworld"
+        os_name = "android"
+        required_layer = "android-base"
+
+        def __init__(self, task_root: str):
+            super().__init__(task_root)
+            self._state_satisfied: dict[str, bool] = {}
+
+        def setup(self, env, task: LoadedTask) -> dict:
+            self._state_satisfied[task.task_id] = False
+            res = env.guest.run("am start -a android.intent.action.MAIN -c android.intent.category.HOME", timeout=30)
+            return {"ok": res.returncode == 0, "phase": "setup", "task_id": task.task_id}
+
+        def grade(self, env, task: LoadedTask, final_action: str | None) -> GradeResult:
+            # Verify via verifier channel whether oracle state marker was set on the mock guest.
+            probe = env.guest.run(f"getprop dynbench.aw.{task.raw['android_world']['task_name']}", timeout=30)
+            passed = probe.returncode == 0 and probe.stdout.strip() == "1"
+            return GradeResult(
+                score=1.0 if passed else 0.0,
+                passed=passed,
+                implementation="androidworld official is_successful(env) contract (mock ADB self-test)",
+                detail={
+                    "evaluator_class": task.raw["android_world"]["evaluator"]["evaluator_class"],
+                    "is_successful": task.raw["android_world"]["evaluator"]["is_successful"],
+                    "seed": task.raw["android_world"]["seed"],
+                },
+            )
+
+    def _make_mock_env():
+        props: dict[str, str] = {}
+
+        def fake_runner(cmd, timeout=120, stdin=None):
+            joined = " ".join(cmd)
+            if "getprop sys.boot_completed" in joined:
+                return subprocess.CompletedProcess(cmd, 0, stdout="1\n", stderr="")
+            if "dynbench-ready" in joined:
+                return subprocess.CompletedProcess(cmd, 0, stdout="dynbench-ready\n", stderr="")
+            if "setprop dynbench.aw." in joined:
+                parts = joined.split("setprop ", 1)[1].strip().split()
+                if len(parts) >= 2:
+                    props[parts[0]] = parts[1]
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+            if "getprop dynbench.aw." in joined:
+                key = joined.split("getprop ", 1)[1].strip()
+                return subprocess.CompletedProcess(cmd, 0, stdout=props.get(key, "0") + "\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="OK\n", stderr="")
+
+        def fake_bytes(cmd, timeout=30):
+            return subprocess.CompletedProcess(cmd, 0, stdout=tiny_png, stderr=b"")
+
+        def fake_docker(cmd):
+            if cmd[:2] == ["docker", "port"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="127.0.0.1:15555\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="mock-cid\n", stderr="")
+
+        guest = AdbGuest("127.0.0.1", 15555, runner=fake_runner, bytes_runner=fake_bytes)
+        return AndroidEnvironment(
+            name="android",
+            image="ghcr.io/dynamicbench/base-android-emulator@sha256:13c1d9a657b15b3d08136555c5873866a44ff5efb6a05fdde4c231de7bde9f37",
+            backend="kvm",
+            docker=fake_docker,
+            sleep=lambda _: None,
+            guest_factory=lambda _: guest,
+        )
+
+    adapter = _MockAndroidWorldAdapter(str(repo_root / "data/benchmarks/androidworld-upstream/tasks"))
+    control_rows: list[dict[str, Any]] = []
+    for rec in sample_records:
+        loaded = adapter.load(rec.relative_path)
+        tname = loaded.raw["android_world"]["task_name"]
+        neg = run_episode(_make_mock_env(), adapter, loaded, model=None, run_id=f"aw-neg-{tname[:18]}", sleep=lambda _: None)
+        pos = run_episode(
+            _make_mock_env(),
+            adapter,
+            loaded,
+            model=None,
+            run_id=f"aw-pos-{tname[:18]}",
+            oracle=[f"setprop dynbench.aw.{tname} 1"],
+            sleep=lambda _: None,
+        )
+        control_rows.append({"control": "negative_control", "task_id": loaded.task_id, "expected": False, "observed": neg["passed"], "ok": neg["passed"] is False and neg["reference_in_model_input"] is False})
+        control_rows.append({"control": "oracle", "task_id": loaded.task_id, "expected": True, "observed": pos["passed"], "ok": pos["passed"] is True and pos["reference_in_model_input"] is False})
+
+    ok = all(r["ok"] for r in control_rows)
+    return {
+        "schema": "dynbench-androidworld-selftest/v1",
+        "ok": ok,
+        "tasks_loaded": len(records),
+        "tasks_tested": len(sample_records),
+        "controls_total": len(control_rows),
+        "controls_passed": sum(1 for r in control_rows if r["ok"]),
+        "failed": [f"{r['control']}:{r['task_id']}" for r in control_rows if not r["ok"]],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="AndroidWorld official evaluator bridge over ADB.")
+    parser.add_argument("--self-test", action="store_true", help="Run offline mocked-ADB contract & control verification.")
+    parser.add_argument("--phase", choices=["setup", "evaluate", "teardown"])
+    parser.add_argument("--task", help="Path to materialized AndroidWorld desktop task JSON.")
+    parser.add_argument("--adb-serial", default="127.0.0.1:5555", help="ADB serial (host:port or emulator-port).")
+    parser.add_argument("--adb-path", default=None, help="Optional path to adb binary.")
+    parser.add_argument("--android-world-root", default=None, help="Path to pinned google-research/android_world checkout.")
+    parser.add_argument("--final-answer", default=None, help="Agent final answer string for Information Retrieval tasks.")
+    args = parser.parse_args()
+
+    logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
+    if args.self_test:
+        report = run_offline_self_test()
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if report["ok"] else 1
+    if not args.phase or not args.task:
+        parser.error("--phase and --task are required unless --self-test is passed")
+    return run_live_phase(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
