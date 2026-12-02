@@ -74,7 +74,7 @@ class DesktopTask(TaskKind):
             task_root = None
         return {"environment": self.environment, "os": env["os"], "runtime_image": runtime.get("image"),
                 "kvm": os.path.exists("/dev/kvm"), "task_root_present": bool(task_root and task_root.exists()),
-                "default_layer": env["default_layer"], "resources": env.get("resources")}
+                "default_layer": env.get("default_layer"), "resources": env.get("resources")}
 
     def load(self, root, entry, limit, *, state_dir=None, auto_pull: bool = False) -> tuple:
         from ...platforms.adapters import adapter_from_config
@@ -100,12 +100,23 @@ class DesktopTask(TaskKind):
         """Resolve ``--env-profile`` for this desktop OS and map to an explicit backend override when requested."""
         from ...environments.profiles import resolve_profile
         os_name = env_spec.get("os", "")
-        target = {"linux": "linux-desktop", "macos": "macos-desktop", "windows": "windows-desktop"}.get(os_name)
+        target = {
+            "linux": "linux-desktop",
+            "macos": "macos-desktop",
+            "windows": "windows-desktop",
+            "android": "android-desktop",
+        }.get(os_name)
         requested = ctx.options.get("env_profile") or "auto"
         if not target:
             return {"selected": requested, "status": "official", "requested": requested}, None
         res = resolve_profile(ctx.state_dir, target, requested)
-        backend_map = {"docker-container": "container", "tart-vm": "tart", "kvm-vm": "vm"}
+        backend_map = {
+            "docker-container": "container",
+            "tart-vm": "tart",
+            "kvm-vm": "vm",
+            "kvm-android": "vm",
+            "redroid-container": "redroid",
+        }
         desired = backend_map.get(res["profile"]["backend"])
         available = env_spec.get("backends") or ["vm"]
         # Honor explicit official/lite backend when configured; under auto fallback let choose_backend pick host-capable.
@@ -147,6 +158,8 @@ class DesktopTask(TaskKind):
             prof = {**prof, "selected": "linux-container", "status": "lite-unverified" if prof.get("status") != "lite-aligned" else "lite-aligned"}
         elif "tart" in actual_backend and prof.get("selected") == "macos-qemu":
             prof = {**prof, "selected": "macos-tart", "status": "lite-unverified" if prof.get("status") != "lite-aligned" else "lite-aligned"}
+        elif getattr(env, "backend", None) == "redroid" and prof.get("selected") == "android-kvm":
+            prof = {**prof, "selected": "android-redroid", "status": "lite-unverified" if prof.get("status") != "lite-aligned" else "lite-aligned"}
         out = run_episode(env, adapter, task, model=client, run_id=rid,
                           max_steps=int(ctx.options.get("max_steps") or self.max_steps), oracle=oracle)
         out["_env_profile"] = prof

@@ -899,6 +899,32 @@ class LiveSnapshotTests(unittest.TestCase):
             self.assertEqual(argv[-1], "/usr/local/bin/dynbench-vm-entry")
             self.assertIn("DYNBENCH_VM_OS=windows", argv)
 
+    def test_shipped_android_environment_and_profiles(self):
+        from dynbench.benchmarks.base import RunContext, get_kind
+        from dynbench.environments.profiles import BUILTIN_PROFILES
+        from dynbench.platforms.environments import AndroidEnvironment
+
+        self.assertIn("android-kvm", BUILTIN_PROFILES)
+        self.assertIn("android-redroid", BUILTIN_PROFILES)
+        config = json.loads((ROOT / "configs/platforms/desktop.json").read_text())
+        self.assertIn("android", config["environments"])
+        env_kvm = environment_from_config(config, "android", backend="vm")
+        self.assertIsInstance(env_kvm, AndroidEnvironment)
+        self.assertEqual(env_kvm.backend, "kvm")
+        env_redroid = environment_from_config(config, "android", backend="redroid")
+        self.assertIsInstance(env_redroid, AndroidEnvironment)
+        self.assertEqual(env_redroid.backend, "redroid")
+
+        # PortedTaskAdapter works cleanly with AndroidEnvironment without requiring DiskChain
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = PortedTaskAdapter(tmp, "android")
+            adapter.required_layer = "android-base"
+            adapter.check_environment(env_kvm)
+            ctx = RunContext(ROOT, Path(tmp), options={"env_profile": "official"})
+            prof, override = get_kind("desktop")._resolve_desktop_profile(ctx, config["environments"]["android"])
+            self.assertEqual(prof["selected"], "android-kvm")
+            self.assertEqual(override, "vm")
+
 
 if __name__ == "__main__":
     unittest.main()

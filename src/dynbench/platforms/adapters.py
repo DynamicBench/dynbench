@@ -93,8 +93,8 @@ class BenchmarkAdapter:
     def check_environment(self, env: DesktopEnvironment) -> None:
         if getattr(env, "os_name", None) != self.os_name:
             raise ValueError(f"{self.benchmark} tasks need a {self.os_name} environment")
-        if self.required_layer and getattr(env, "vm_backend", "vm") == "vm":
-            # VM backends must boot the benchmark's base layer; container backends carry their own image.
+        if self.required_layer and getattr(env, "vm_backend", "vm") == "vm" and hasattr(env, "chain"):
+            # VM backends must boot the benchmark's base layer; container/Android backends carry their own image.
             chain = [layer.name for layer in env.chain.chain(env.top_layer)]
             if self.required_layer not in chain:
                 raise ValueError(f"{self.benchmark} needs layer {self.required_layer}; chain is {chain}")

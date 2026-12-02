@@ -244,6 +244,42 @@ class TestWebHostAndComposedWeb(unittest.TestCase):
             controls = kind.controls(ctx, entry_rep, [rec])
             self.assertTrue(controls and all(c["ok"] for c in controls))
 
+    def test_composite_tool_host_merges_web_and_local_tools(self):
+        from dynbench.compose.tools import CompositeToolHost
+
+        closed = []
+
+        class FakeLocalHost:
+            def request(self, msg):
+                if msg["op"] == "tools":
+                    return {"tools": [{"name": "crop_image", "description": "crop", "parameters": {"type": "object"}}]}
+                if msg["op"] == "call":
+                    return {"ok": True, "result": f"cropped:{msg['arguments'].get('box')}"}
+                if msg["op"] == "state":
+                    return {"state": {"crops": 1}}
+                return {"ok": False, "error": "unknown"}
+
+            def close(self):
+                closed.append("local")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            web = WebHost({"allowlist": ["example.com"], "mode": "replay"}, Path(tmp))
+            orig_close = web.close
+            web.close = lambda: (closed.append("web"), orig_close())
+            host = CompositeToolHost([("web", web), ("environment", FakeLocalHost())])
+            names = [t["name"] for t in host.request({"op": "tools"})["tools"]]
+            self.assertEqual(names, ["web_fetch", "web_search", "crop_image"])
+            r_local = host.request({"op": "call", "name": "crop_image", "arguments": {"box": [0, 0, 10, 10]}})
+            self.assertTrue(r_local["ok"])
+            self.assertIn("cropped:", r_local["result"])
+            r_unknown = host.request({"op": "call", "name": "missing", "arguments": {}})
+            self.assertFalse(r_unknown["ok"])
+            st = host.request({"op": "state"})["state"]
+            self.assertIn("web", st)
+            self.assertEqual(st["environment"], {"crops": 1})
+            host.close()
+            self.assertEqual(closed, ["local", "web"])
+
 
 if __name__ == "__main__":
     unittest.main()
