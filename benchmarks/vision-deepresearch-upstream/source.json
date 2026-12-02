@@ -1,0 +1,53 @@
+{
+  "benchmark_id": "vision-deepresearch-upstream",
+  "dataset": "Osilly/VDR-Bench (vision-deepresearch_VDR-Bench-full.parquet)",
+  "location": "hf://datasets/Osilly/VDR-Bench",
+  "revision": "fd9f9ae6539ac72e62d11ca5279664e9d8c4a415",
+  "code_repository": "https://github.com/Osilly/Vision-DeepResearch",
+  "code_revision": "1f13ea7261de0ec8e9961d3ef2c9c33fcd6d27b1",
+  "eval_file": "rllm/eval/eval_runner.py",
+  "license": "CC-BY-NC-SA-4.0",
+  "code_license": "MIT",
+  "license_note": "The VDR-Bench dataset (hf://datasets/Osilly/VDR-Bench) is licensed under CC-BY-NC-SA-4.0 (non-commercial, pointer-only), while the official Vision-DeepResearch evaluation codebase (github.com/Osilly/Vision-DeepResearch) is licensed under MIT. Zero raw dataset questions, answers, or images are committed to git or stored in tasks.jsonl; all task inputs and references are hydrated on demand from the SHA-256-pinned upstream parquet with per-row SHA-256 verification.",
+  "asset_file": "vision-deepresearch_VDR-Bench-full.parquet",
+  "asset_sha256": "f03752b57be455205f023927f17557c5fd299a693490f4f7cd8c19d5f046c71d",
+  "judge_prompt": "benchmarks/vision-deepresearch-upstream/judge_prompt.txt",
+  "judge_prompt_sha256": "a4851dd8b2581912107fb2c583170bad45239473cfc683ea1d0e3e8f56650001",
+  "selection": {
+    "rule": "100% of the official full Vision-DeepResearch Benchmark (Osilly/VDR-Bench vision-deepresearch_VDR-Bench-full.parquet, all 2,000 multimodal visual deep-research tasks across 3 difficulty tiers and 10 domains; zero rows dropped, zero leaks, 2,000/2,000 valid JPEG/PNG/WEBP images). Not capped at the 500-task testmini subset.",
+    "split": "full",
+    "upstream_tasks": 2000,
+    "tier_counts": {
+      "base": 484,
+      "hard1": 593,
+      "hard": 923
+    },
+    "domain_counts": {
+      "Game": 413,
+      "Sports": 307,
+      "Sci&Tech": 242,
+      "Art&Music": 219,
+      "Architecture": 170,
+      "Movie": 159,
+      "Nature": 158,
+      "Object": 147,
+      "People": 131,
+      "Other": 54
+    },
+    "image_formats": {
+      "JPEG": 1506,
+      "PNG": 366,
+      "WEBP": 128
+    },
+    "rows": 2000,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "grader": "Official Vision-DeepResearch LLM-as-a-judge prompt from Osilly/Vision-DeepResearch rllm/eval/eval_runner.py (JUDGE_PROMPT, commit 1f13ea7261de0ec8e9961d3ef2c9c33fcd6d27b1) adapted to strict JSON output ({\"correct\": \"yes\" | \"no\", \"reasoning\": \"...\"}) for deterministic verdict parsing.",
+    "answer_extraction": "Whole-response judging (answer.extract='whole') matching the official judge rule that the correct answer may appear anywhere in a deep research report or concise direct response."
+  },
+  "interaction_note": "Runs with interaction.type='single' matching Vision-DeepResearch's Direct Answer baseline and model-native multimodal search APIs, and cleanly supports full multi-turn visual deep-research agents (including crop_and_search reverse visual search, open-web search/visit, and PythonInterpreter) via external --harness (dynbench-harness/v2). DynBench's composed WebHost (src/dynbench/compose/web.py) enforces deny-by-default egress with an explicit domain allowlist (no '*' wildcard) and requires per-task solution_calls controls for tools interactions, so unrestricted open-web search and third-party reverse image search engines cannot be represented as a closed WebHost allowlist without breaking offline certification.",
+  "built_by": "benchmarks/vision-deepresearch-upstream/fetch.py",
+  "tasks_count": 2000,
+  "tasks_sha256": "1f1b99c8cfbc75682124c00199baacd9f1654c8285f7bb09cebad1c3691e48dd"
+}

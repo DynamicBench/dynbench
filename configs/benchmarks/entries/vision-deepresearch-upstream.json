@@ -1,0 +1,119 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "vision-deepresearch-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/vision-deepresearch-upstream/source.json",
+    "tasks": "data/benchmarks/vision-deepresearch-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/vision-deepresearch-upstream/fetch.py",
+      "sha256": "1f1b99c8cfbc75682124c00199baacd9f1654c8285f7bb09cebad1c3691e48dd"
+    },
+    "default_limit": 5,
+    "certify_tasks": [
+      "vdr-bench:base_Game_464",
+      "vdr-bench:base_Sci&Tech_1307",
+      "vdr-bench:hard1_Object_1221_1",
+      "vdr-bench:hard_Game_22_3"
+    ],
+    "composition": {
+      "assets": {
+        "dataset_meta": {
+          "source": "hf://datasets/Osilly/VDR-Bench@fd9f9ae6539ac72e62d11ca5279664e9d8c4a415/vision-deepresearch_VDR-Bench-full.parquet",
+          "sha256": "f03752b57be455205f023927f17557c5fd299a693490f4f7cd8c19d5f046c71d",
+          "columns": [
+            "question",
+            "answer"
+          ]
+        },
+        "dataset_images": {
+          "source": "hf://datasets/Osilly/VDR-Bench@fd9f9ae6539ac72e62d11ca5279664e9d8c4a415/vision-deepresearch_VDR-Bench-full.parquet",
+          "sha256": "f03752b57be455205f023927f17557c5fd299a693490f4f7cd8c19d5f046c71d",
+          "columns": [
+            "image"
+          ]
+        }
+      },
+      "inputs": {
+        "template": "{question}\n\nExamine the image carefully and provide a concise, accurate final answer. If you explain your reasoning, clearly state your definitive final answer (you may enclose it in <answer>...</answer> tags).",
+        "fields": {
+          "question": {
+            "asset": "dataset_meta",
+            "row": "payload.row",
+            "column": "question",
+            "sha256": "payload.question_sha256"
+          }
+        },
+        "images": [
+          {
+            "asset": "dataset_images",
+            "row": "payload.row",
+            "column": "image"
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "max_tokens": 2048,
+        "template": {
+          "source": "file:benchmarks/vision-deepresearch-upstream/judge_prompt.txt",
+          "sha256": "a4851dd8b2581912107fb2c583170bad45239473cfc683ea1d0e3e8f56650001"
+        },
+        "fields": {
+          "question": "payload.question",
+          "correct_answer": "reference.answer"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "correct",
+          "pass": [
+            "YES"
+          ],
+          "fail": [
+            "NO"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "multimodal",
+      "composed",
+      "image",
+      "agent",
+      "web",
+      "factual",
+      "deepresearch"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    },
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "Official Vision-DeepResearch LLM judge (Osilly/Vision-DeepResearch rllm/eval/eval_runner.py JUDGE_PROMPT) verifying whether the deep research report or response contains and is consistent with the correct answer."
+      }
+    }
+  },
+  "upstream": {
+    "family": "vision-deepresearch",
+    "location": "hf://datasets/Osilly/VDR-Bench",
+    "observer": "hf-dataset",
+    "adapter": "composed-on-demand",
+    "license": "CC-BY-NC-SA-4.0"
+  }
+}
