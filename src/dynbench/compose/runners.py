@@ -75,7 +75,7 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
         from ..core.layer_contracts import ContainerBaseSpec
         base_spec = ContainerBaseSpec(
             image=image_ref, network="none", cpus=cpu, memory_mb=mem, pids_limit=pids,
-            read_only_root=True, gpus=bool(gpus), tmp_exec=bool(gpus), tmpfs_mb=1024 if gpus else 256,
+            read_only_root=True, gpus=bool(gpus), tmp_exec=bool(gpus), tmpfs_mb=2048 if gpus else 256,
         )
         ev = pool.execute_stateless(base_spec, {**job, "memory_mb": mem}, task_id=task_id, timeout=timeout + 30)
         result = ev.get("result") or {}
@@ -90,7 +90,7 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
     spec = HarnessSpec("script-grader/v1", image_ref, ("--",), network="none", result_mode="file",
                        max_seconds=timeout + 30, cpus=cpu, memory_mb=mem, pids_limit=pids, read_only_root=True,
                        cap_add=("SETUID", "SETGID", "DAC_READ_SEARCH"), private_input=True, transfer="copy",
-                       tmp_exec=bool(gpus), gpus=bool(gpus), tmpfs_mb=1024 if gpus else 256)
+                       tmp_exec=bool(gpus), gpus=bool(gpus), tmpfs_mb=2048 if gpus else 256)
     evidence = ctx.runner.run(spec, DockerTask(task_id, {**job, "memory_mb": mem}), run_id=rid, state_dir=ctx.state_dir)
     result = evidence.result or {}
     ok = evidence.status == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
