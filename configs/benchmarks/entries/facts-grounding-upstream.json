@@ -5,25 +5,22 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/facts-grounding-upstream/source.json",
-    "tasks": "benchmarks/facts-grounding-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/facts-grounding-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/facts-grounding-upstream/fetch.py",
+      "sha256": "c2817f39446e8723cfa9c6c55f7e7b2456e417da80ffcf42105065a184b995bb"
+    },
+    "default_limit": 5,
+    "certify_tasks": [
+      "facts-grounding:0000",
+      "facts-grounding:0002",
+      "facts-grounding:0003",
+      "facts-grounding:0001"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/google/FACTS-grounding-public@11b6961370aa0ac73c91d58e35317e724b2ac765/examples.csv",
-          "sha256": "bbfe3c0c21f08a381ea8a4671b1a655d30bf724e2ed6e3d9ac2d9d23f71eec5b"
-        }
-      },
       "inputs": {
-        "template": "{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "full_prompt",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}"
       },
       "interaction": {
         "type": "single"
@@ -33,25 +30,29 @@
       },
       "grader": {
         "type": "judge",
+        "max_tokens": 4096,
         "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+          "source": "file:benchmarks/facts-grounding-upstream/judge_prompt.txt",
+          "sha256": "849b5e5e91286680e40dc7f3106774393524e508c1818c9b94fe47a04ce4bee0"
+        },
+        "fields": {
+          "user_request": "reference.user_request",
+          "context_document": "reference.context_document"
         },
         "verdict": {
           "format": "json",
           "field": "verdict",
           "pass": [
-            "CORRECT"
+            "ACCURATE"
           ],
           "fail": [
-            "INCORRECT"
+            "INACCURATE"
           ]
         }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "factual",
       "composed",
       "text"
@@ -62,7 +63,7 @@
         "needs": [
           "text"
         ],
-        "note": "factual grounding judge against source context document"
+        "note": "Google DeepMind FACTS Grounding response-level factual grounding judge against source context document"
       }
     }
   },
