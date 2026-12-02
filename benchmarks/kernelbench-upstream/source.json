@@ -2,10 +2,39 @@
   "benchmark_id": "kernelbench-upstream",
   "location": "hf://datasets/ScalingIntelligence/KernelBench",
   "revision": "ca1464e5d4723fd14f87b8e68306aaa1fe66b81b",
-  "license": "none-declared",
-  "asset_file": "data/level_1-00000-of-00001.parquet",
-  "asset_sha256": "6e41d7c9ea4035d5b2dcc482a3c557f1b9322075388d26f8cc30d6231f996639",
-  "probe_mode": "t0-kernel-opt-ondemand",
-  "tasks_count": 1,
-  "tasks_sha256": "e5d6a7d8bf3ae3874621b002af7f52144f8fa20f87ec5dd3a97506d0a8fafec4"
+  "license": "MIT",
+  "license_source": "https://github.com/ScalingIntelligence/KernelBench/blob/main/LICENSE (MIT License; HuggingFace dataset card omits license metadata)",
+  "dataset_version": "v0.1 (2025-07-21)",
+  "assets": [
+    {
+      "split": "level_1",
+      "file": "data/level_1-00000-of-00001.parquet",
+      "rows": 100,
+      "sha256": "6e41d7c9ea4035d5b2dcc482a3c557f1b9322075388d26f8cc30d6231f996639"
+    },
+    {
+      "split": "level_2",
+      "file": "data/level_2-00000-of-00001.parquet",
+      "rows": 100,
+      "sha256": "9ffd15860b52730587bf19af01255c010973e64f55d46084e92ce5fab4167325"
+    },
+    {
+      "split": "level_3",
+      "file": "data/level_3-00000-of-00001.parquet",
+      "rows": 50,
+      "sha256": "49ffb983399d31c22423b5e20a9014caffaaf2ab934dee407cfc19296dc25c38"
+    }
+  ],
+  "selection_rule": "All 250 canonical KernelBench operator/fusion/architecture tasks across Level 1 (100), Level 2 (100), and Level 3 (50), sorted by (level, problem_id). Excludes the 20 experimental Level 4 HuggingFace model rows.",
+  "level_counts": {
+    "level_1": 100,
+    "level_2": 100,
+    "level_3": 50
+  },
+  "dropped_rows": 20,
+  "dropped_reason": "level_4 (20 experimental HuggingFace pretrained-model rows) is outside the canonical 250-task KernelBench L1-L3 benchmark.",
+  "tasks_count": 250,
+  "tasks_sha256": "7bdbb6c1807deee733f24e0cb772933ad1991b36fc20b0593a9442a17e2aed53",
+  "materialization": "on-demand via benchmarks/kernelbench-upstream/fetch.py into gitignored data/benchmarks/kernelbench-upstream/tasks.jsonl",
+  "grader_image": "benchmarks/kernelbench-upstream/grader/Dockerfile (PyTorch 2.6.0 + NumPy 2.2.3 + einops 0.8.1 over digest-pinned Python 3.12 base; CPU functional on arm64/non-GPU hosts, CUDA 12.x GPU-timed on NVIDIA x86_64 hosts)"
 }
