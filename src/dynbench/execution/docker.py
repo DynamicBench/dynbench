@@ -250,7 +250,7 @@ class DockerRunner:
         if spec.gpus:
             command += ["--gpus", "all"]
         if spec.read_only_root:
-            tmp_mb = spec.tmpfs_mb if spec.tmpfs_mb is not None else (1024 if spec.gpus else (512 if spec.tmp_exec else 256))
+            tmp_mb = spec.tmpfs_mb if spec.tmpfs_mb is not None else (2048 if spec.gpus else (512 if spec.tmp_exec else 256))
             tmp_exec_flag = "exec" if (spec.tmp_exec or spec.gpus) else "noexec"
             command += ["--read-only", "--tmpfs", f"/tmp:rw,{tmp_exec_flag},nosuid,size={tmp_mb}m"]
         for name in spec.env_passthrough:

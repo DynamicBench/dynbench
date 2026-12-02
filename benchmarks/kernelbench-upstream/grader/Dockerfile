@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt \
 # PyTorch + OpenMP/CUDA/Triton JIT map large virtual address space and write binary .npy IPC tensors.
 # Use passive single-thread OpenMP on CPU to avoid CFS spinlock contention inside CPU-capped containers.
 ENV GRADER_MEMORY=34359738368
-ENV GRADER_FSIZE=536870912
+ENV GRADER_FSIZE=2147483648
 ENV OMP_NUM_THREADS=1
 ENV OPENBLAS_NUM_THREADS=1
 ENV MKL_NUM_THREADS=1

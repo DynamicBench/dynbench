@@ -89,6 +89,10 @@ def _reply(path, payload):
 
 with open(req_path, "rb") as f:
     req = pickle.load(f)
+try:
+    os.remove(req_path)
+except OSError:
+    pass
 
 code = req["code"]
 entrypoint = req["entrypoint"]
@@ -190,6 +194,10 @@ def _reply(path, payload):
 
 with open(req_path, "rb") as f:
     req = pickle.load(f)
+try:
+    os.remove(req_path)
+except OSError:
+    pass
 
 code = req["code"]
 entrypoint = req["entrypoint"]
