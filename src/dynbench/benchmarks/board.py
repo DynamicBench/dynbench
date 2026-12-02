@@ -373,7 +373,7 @@ def lifecycle(load: Loader, status_rows: list[dict]) -> dict:
             problems.append(f"tracker {i['id']}: access {i['access']!r} is not one of {sorted(access)}")
         if i.get("priority") not in (None, 1, 2, 3):
             problems.append(f"tracker {i['id']}: priority must be 1, 2 or 3")
-        if i.get("tier") not in (None, "T0", "T1", "T2", "T3"):
+        if i.get("tier") not in (None, "T0", "T1", "T2", "T3", "S0"):
             problems.append(f"tracker {i['id']}: tier must be T0, T1, T2 or T3")
     if problems:
         raise SystemExit("configs/benchmarks/tracker.json:\n  " + "\n  ".join(problems))

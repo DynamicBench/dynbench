@@ -3088,7 +3088,7 @@
       "access": "private",
       "kind": "harbor",
       "priority": 1,
-      "tier": "T0",
+      "tier": "S0",
       "year": 2025,
       "tasks": null,
       "license": "CC-BY-4.0",
@@ -5074,7 +5074,7 @@
       "name": "FACTS Benchmark Suite",
       "area": "factual",
       "year": 2025,
-      "tier": "T0",
+      "tier": "S0",
       "priority": 1,
       "kind": "composed",
       "access": "private",
@@ -5622,7 +5622,7 @@
       "priority": 3,
       "upstream": "https://epoch.ai",
       "note": "Epoch AI 的研究级数学题（Tier 1–4，2026-06 修订版），绝大部分题目不公开；另有 Erdős 子集要求 Lean 证明。",
-      "tier": "T0",
+      "tier": "S0",
       "license": "none-declared",
       "reported_by": []
     },
@@ -13624,7 +13624,7 @@
       "access": "private",
       "kind": "composed",
       "priority": 1,
-      "tier": "T0",
+      "tier": "S0",
       "year": 2025,
       "tasks": 304,
       "license": "none-declared",
@@ -17003,6 +17003,7 @@
     "T0": "核心必接：行业标杆、高关注、高使用率、SOTA 核心对标基准",
     "T1": "重点专项：主流顶会/实验室发布、细分领域有明确差异化价值",
     "T2": "补充覆盖：其他有用、有价值的细分场景与论文期前沿跟踪",
-    "T3": "低优存档：高重复、多样性弱、已饱和或暂不投入适配的基准"
+    "T3": "低优存档：高重复、多样性弱、已饱和或暂不投入适配的基准",
+    "S0": "特级追踪（Special 0）：上游未公开或私有真值的旗舰基准，仅持续跟踪动态，待上游开放后再转入 T0 接入"
   }
 }

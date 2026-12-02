@@ -1,0 +1,32 @@
+{
+  "schema": "dynbench-env-base/v1",
+  "id": "android-emulator",
+  "description": "Ubuntu 24.04 Android mobile-agent runtime base with ADB, OpenJDK 17, and QEMU snapshot utilities (AVD system images pulled on demand).",
+  "from_image": "ubuntu:24.04",
+  "target_os": "android-emulator",
+  "apt_packages": [
+    "tini",
+    "ca-certificates",
+    "curl",
+    "unzip",
+    "adb",
+    "openjdk-17-jre-headless",
+    "qemu-utils",
+    "libgl1",
+    "libpulse0",
+    "libnss3",
+    "python3",
+    "python3-pip",
+    "python3-venv"
+  ],
+  "pip_packages": [],
+  "env": {
+    "ANDROID_HOME": "/opt/android-sdk",
+    "ANDROID_SDK_ROOT": "/opt/android-sdk",
+    "ANDROID_AVD_HOME": "/var/cache/dynbench/avd",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "setup_commands": [
+    "mkdir -p /workspace /opt/android-sdk /var/cache/dynbench/avd"
+  ]
+}

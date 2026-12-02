@@ -130,8 +130,8 @@ export function BenchComposition({ summary }: { summary: OverviewFeed }) {
 					</h2>
 					<p className="ed-lead">
 						{lang === 'zh'
-							? `框架面向 T0 至 T3 全量优先级设计：当前已有 ${activeAll} 个基准实际跑通，${blockedAll} 个如实标注受阻原因，其余纳入持续追踪队列。`
-							: `Built across T0 to T3 priority tiers: ${activeAll} live benchmarks, ${blockedAll} transparently marked blocked with reasons, and the rest tracked continuously.`}
+							? `框架面向 T0 至 T3 分层与 S0（私有特级追踪）设计：当前已有 ${activeAll} 个基准实际跑通，${blockedAll} 个如实标注受阻原因，其余纳入持续追踪队列。`
+							: `Built across T0–T3 priority tiers and S0 (special private tracking): ${activeAll} live benchmarks, ${blockedAll} transparently marked blocked with reasons, and the rest tracked continuously.`}
 					</p>
 				</div>
 				<a className="ed-more-link" href={link('benchmarks/', lang)}>

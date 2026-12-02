@@ -41,7 +41,7 @@ class ComposableEnvTests(unittest.TestCase):
 
         self.assertEqual(
             {b.id for b in bases},
-            {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux"},
+            {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux", "android-emulator"},
         )
         self.assertEqual({p.id for p in packs}, {"media", "code", "science", "browser", "kernel"})
 
@@ -354,6 +354,35 @@ class ComposableEnvTests(unittest.TestCase):
             self.assertIs(p_win["user_supplied_image_required"], True)
             self.assertIn("--device", p_win["docker_flags"])
 
+            # 5. Android Emulator (KVM AVD QuickBoot, Redroid lite container, remote ADB runner)
+            spec_android = ComposableEnvSpec(base="android-emulator", target_os="android-emulator")
+            p_and_kvm = resolve_host_execution_plan(spec_android, **host)
+            self.assertIs(p_and_kvm["runnable"], True)
+            self.assertEqual(p_and_kvm["backend"], "docker-kvm-android")
+            self.assertIn("--device", p_and_kvm["docker_flags"])
+            self.assertEqual(p_and_kvm["snapshot_acceleration"], "avd-quickboot-qcow2-overlay")
+
+            p_and_redroid = resolve_host_execution_plan(spec_android, desktop_backend="docker-redroid", **host)
+            self.assertIs(p_and_redroid["runnable"], True)
+            self.assertEqual(p_and_redroid["backend"], "docker-redroid")
+            self.assertIs(p_and_redroid["lite_alignment_required"], True)
+
+            p_and_remote = resolve_host_execution_plan(
+                spec_android,
+                desktop_backend="ssh://android-worker.internal",
+                host_os="darwin",
+                host_arch="arm64",
+                has_docker=False,
+                has_kvm=False,
+                has_gpu=False,
+            )
+            self.assertIs(p_and_remote["runnable"], True)
+            self.assertEqual(p_and_remote["backend"], "remote-android-runner")
+
+            p_and_bad = resolve_host_execution_plan(spec_android, desktop_backend="bogus-android", **host)
+            self.assertIs(p_and_bad["runnable"], False)
+            self.assertEqual(p_and_bad["backend"], "unsupported")
+
             # 4. macOS Desktop (pluggable contract on Linux KVM)
             spec_mac = ComposableEnvSpec(base="ubuntu-24.04", target_os="macos-desktop")
             p_mac_unconfigured = resolve_host_execution_plan(spec_mac, **host)
@@ -481,7 +510,7 @@ class ComposableEnvTests(unittest.TestCase):
         self.assertEqual(listed["schema"], "dynbench-env-catalog/v1")
         self.assertEqual(
             {b["id"] for b in listed["bases"]},
-            {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux"},
+            {"python-3.12-slim", "ubuntu-24.04", "cuda-12.4", "desktop-linux", "android-emulator"},
         )
         self.assertEqual({p["id"] for p in listed["packs"]}, {"media", "code", "science", "browser", "kernel"})
 

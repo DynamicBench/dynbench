@@ -703,7 +703,7 @@ def apply_tracker(update: dict, log: list) -> bool:
         changes.pop("location")  # tracker locations are URLs the intake understands; keep prose in the note
     if "priority" in changes and (type(changes["priority"]) is not int or changes["priority"] not in (1, 2, 3)):
         changes.pop("priority")
-    if "tier" in changes and changes["tier"] not in ("T0", "T1", "T2", "T3"):
+    if "tier" in changes and changes["tier"] not in ("T0", "T1", "T2", "T3", "S0"):
         changes.pop("tier")
     if "access" in changes and changes["access"] not in ("public", "gated", "private", "unknown"):
         changes.pop("access")
@@ -917,7 +917,7 @@ def main() -> None:
     a.add_argument("--wave", required=True)
     a.add_argument("--base", default="dev")
     a.add_argument("--select", nargs="*", default=[])
-    a.add_argument("--tier", choices=["T0", "T1", "T2", "T3"], help="auto-select ready benchmarks from this tier")
+    a.add_argument("--tier", choices=["T0", "T1", "T2", "T3", "S0"], help="auto-select ready benchmarks from this tier")
     a.add_argument("--limit", type=int, help="cap auto-selected benchmarks when --tier is set")
     a.add_argument("--allow-duplicate", action="store_true", help="allow preparing a benchmark active in another wave")
     a.add_argument("--kind-worker", nargs="*", default=[])

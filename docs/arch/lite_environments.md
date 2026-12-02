@@ -51,14 +51,15 @@ dynbench bench run --select osworld-linux --env-profile auto \
 
 为了避免维护庞大的外部预构建镜像仓库，DynBench 提供完全本地化、基于 BuildKit 内容哈希缓存的 4 层组合构建引擎（`src/dynbench/platforms/composable_env.py`）：
 
-1. **Layer A · 极简 OS 基座（`environments/base/`）**：`python-3.12-slim`、`ubuntu-24.04`、`cuda-12.4`、`desktop-linux`，统一内置 `tini` 与最小依赖。
+1. **Layer A · 极简 OS 基座（`environments/base/`）**：`python-3.12-slim`、`ubuntu-24.04`、`cuda-12.4`、`desktop-linux`、`android-emulator`，统一内置 `tini` 与最小依赖。
 2. **Layer B · 共享能力工具包（`environments/packs/`）**：`media`（新版加速 `ffmpeg` / `sox` / `imagemagick`）、`code`、`science`、`browser`、`kernel`（`cmake` / `ninja-build` / `triton` 算子编译与 CPU 预检），不同基准跨任务复用同一底层缓存并默认开启工程加速（如更快的媒体解码器与 `uv` 缓存），同时严格锁定上游基准自身版本与官方评分器。
 3. **Layer C · 基准专属适配层（`benchmark_overlay`）**：按需叠加单个基准特有的系统软件、依赖包或配置文件。
 4. **Layer D · 单题动态叠加层（`task_overlay`）**：针对“一题一环境”的场景，轻量任务直接挂载进常驻 `ContainerPool`，需独立软件环境的任务则在本地 BuildKit 之上增量叠薄层并按 `spec_hash` 复用。
 
-在单台支持 KVM（`/dev/kvm`）的 Linux 宿主机上，`resolve_host_execution_plan` 提供统一的多 OS 与无卡 GPU 调度接口：
+在单台支持 KVM（`/dev/kvm`）的 Linux 宿主机上，`resolve_host_execution_plan` 提供统一的多 OS（含移动端 Android）与无卡 GPU 调度接口：
 - `linux`（CLI / Code / SWE / Harbor / GPU）：本地 Docker + `--gpus` + `ContainerPool`；若本机无物理 GPU，可显式选择 `--gpu-backend remote-gpu-runner`（或 `DYNBENCH_GPU_BACKEND=ssh://...` / `modal:...` / `runpod:...`）派发远端 GPU 测速，或 `--gpu-backend cpu-kernel-precheck` 在无卡环境运行 `nvcc` 静态编译门禁与 `TRITON_INTERPRET=1` 数值正确性预检（禁用 GPU 速度指标且不混入正式 GPU 榜单）；
 - `linux-desktop`：轻量容器桌面（Xvfb + XFCE + VNC）或 KVM；
+- `android-emulator`：开源 AOSP/AVD + KVM（QuickBoot 快照 + qcow2 差分盘，2–4 秒任务级重置），或经等价门禁对齐后的轻量原生容器 `docker-redroid`（基于 Linux `binder_linux`，无 QEMU 开销），亦支持 `DYNBENCH_ANDROID_BACKEND` 远端 ADB/AVD 派发；
 - `windows-desktop`：Docker 封装的 KVM 来宾（`docker-kvm-windows`）；
 - `macos-desktop`：Apple Silicon 原生 `macos-tart`，或通过 `DYNBENCH_MACOS_BACKEND` / `--desktop-backend` 接入用户自备的统一 KVM/远端执行后端。
 
