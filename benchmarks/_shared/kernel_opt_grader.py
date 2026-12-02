@@ -318,21 +318,39 @@ def _check_allclose(got: Any, exp: Any, rtol: float, atol: float) -> tuple[bool,
             got = got.detach().cpu().numpy()
         if hasattr(exp, "detach"):
             exp = exp.detach().cpu().numpy()
-        g_arr = np.asarray(got, dtype=np.float64)
-        e_arr = np.asarray(exp, dtype=np.float64)
+        g_raw = np.asarray(got)
+        e_raw = np.asarray(exp)
+        if not (np.issubdtype(g_raw.dtype, np.number) or np.issubdtype(g_raw.dtype, np.bool_)):
+            raise TypeError(f"non-numeric got dtype {g_raw.dtype}")
+        if not (np.issubdtype(e_raw.dtype, np.number) or np.issubdtype(e_raw.dtype, np.bool_)):
+            raise TypeError(f"non-numeric exp dtype {e_raw.dtype}")
     except Exception as exc:
         try:
             eq = bool(np.array_equal(got, exp))
         except Exception:
             eq = bool(got == exp)
         return eq, 0.0, f"non-numeric compare ({type(exc).__name__})"
-    if g_arr.shape != e_arr.shape:
-        return False, float("inf"), f"shape mismatch: got {g_arr.shape} vs expected {e_arr.shape}"
-    if not (np.all(np.isfinite(g_arr)) and np.all(np.isfinite(e_arr))):
-        return False, float("inf"), "non-finite values (NaN or Inf)"
-    diff = float(np.max(np.abs(g_arr - e_arr))) if g_arr.size else 0.0
-    ok = bool(np.allclose(g_arr, e_arr, rtol=rtol, atol=atol))
-    return ok, diff, "ok" if ok else f"max_abs_err={diff:.6g} exceeds rtol={rtol}, atol={atol}"
+    if g_raw.shape != e_raw.shape:
+        return False, float("inf"), f"shape mismatch: got {g_raw.shape} vs expected {e_raw.shape}"
+    if g_raw.size == 0:
+        return True, 0.0, "ok"
+    # Chunked comparison avoids multi-GB float64 copies on large KernelBench L1 tensors (e.g. 512 MB float32).
+    g_flat = g_raw.reshape(-1)
+    e_flat = e_raw.reshape(-1)
+    chunk = 4_000_000
+    max_diff = 0.0
+    all_ok = True
+    for start in range(0, g_flat.size, chunk):
+        g_c = np.asarray(g_flat[start:start + chunk], dtype=np.float64)
+        e_c = np.asarray(e_flat[start:start + chunk], dtype=np.float64)
+        if not (np.all(np.isfinite(g_c)) and np.all(np.isfinite(e_c))):
+            return False, float("inf"), "non-finite values (NaN or Inf)"
+        diff_c = float(np.max(np.abs(g_c - e_c)))
+        if diff_c > max_diff:
+            max_diff = diff_c
+        if all_ok and not bool(np.allclose(g_c, e_c, rtol=rtol, atol=atol)):
+            all_ok = False
+    return all_ok, max_diff, "ok" if all_ok else f"max_abs_err={max_diff:.6g} exceeds rtol={rtol}, atol={atol}"
 
 
 def _ast_contract_check(code: str, mode: str, entrypoint: str, required_symbols: list[str]) -> tuple[bool, str]:
@@ -378,6 +396,10 @@ def _decode_wire(obj: Any, base_dir: Path) -> Any:
         if resolved.parent != base_dir.resolve():
             raise ValueError(f"npy output escaped temp dir: {fname!r}")
         arr = np.load(resolved, allow_pickle=False)
+        try:
+            resolved.unlink()
+        except OSError:
+            pass
         if not isinstance(arr, np.ndarray) or arr.dtype == object:
             raise ValueError("object arrays are forbidden in binary tensor IPC")
         return arr
@@ -663,7 +685,8 @@ def _run_pytorch_mode(answer: str, reference: dict[str, Any], policy: dict[str, 
     torch.manual_seed(0)
     ref_model = ref_ns[ref_entry](*_to_dev(_clone_obj(init_inputs))).to(device).eval()
     ref_sd = {k: v.detach().cpu() for k, v in ref_model.state_dict().items()} if hasattr(ref_model, "state_dict") else None
-    dev_inputs = _to_dev(_clone_obj(inputs))
+    dev_inputs = _to_dev(inputs)
+    del inputs
     with torch.no_grad():
         exp_out = None
         for _ in range(max(1, warmup)):
@@ -678,7 +701,7 @@ def _run_pytorch_mode(answer: str, reference: dict[str, Any], policy: dict[str, 
         b_ms = (time.perf_counter() - t0) * 1000.0 / max(1, repeats)
 
     exp_out_cpu = _to_cpu(exp_out)
-    del exp_out, ref_model, dev_inputs, inputs, init_inputs, ref_ns
+    del exp_out, ref_model, dev_inputs, init_inputs, ref_ns
     import gc
     gc.collect()
     if device == "cuda":
