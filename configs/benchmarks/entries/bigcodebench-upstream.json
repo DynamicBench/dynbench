@@ -5,50 +5,54 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/bigcodebench-upstream/source.json",
-    "tasks": "benchmarks/bigcodebench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/bigcodebench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/bigcodebench-upstream/fetch.py",
+      "sha256": "860e9c23e4d78ace43544162843ff453503ec900a157af6739a4ae4969d8ee2e"
+    },
+    "default_limit": 5,
     "host_needs": [
       "docker"
     ],
+    "certify_tasks": [
+      "bigcodebench:BigCodeBench/1",
+      "bigcodebench:BigCodeBench/70",
+      "bigcodebench:BigCodeBench/9",
+      "bigcodebench:BigCodeBench/36",
+      "bigcodebench:BigCodeBench/38",
+      "bigcodebench:BigCodeBench/80",
+      "bigcodebench:BigCodeBench/32",
+      "bigcodebench:BigCodeBench/177",
+      "bigcodebench:BigCodeBench/278",
+      "bigcodebench:BigCodeBench/403"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/bigcode/bigcodebench@b74c0d0bf70d2c0bc459be537895cca163007f1a/data/v0.1.1-00000-of-00001.parquet",
-          "sha256": "5ac99814c06388246f210005a735ca3c5ca4622cd868a74f2e15e6543c4abcc9"
-        }
-      },
       "inputs": {
-        "template": "{question}\n\nReturn a complete Python 3 implementation inside a single ```python code block.",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "instruct_prompt",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}\n\nReturn a complete Python 3 implementation inside a single ```python code block."
       },
       "interaction": {
         "type": "single"
       },
       "answer": {
-        "extract": "code"
+        "extract": "whole"
       },
       "grader": {
         "type": "script",
         "script": {
-          "source": "file:benchmarks/_shared/python_unittest_grader.py",
-          "sha256": "0478cc20254ea380e39dfc2b67e6f7bc43df5d2fff97bc908e2f004d79c753f5"
+          "source": "file:benchmarks/bigcodebench-upstream/grader.py",
+          "sha256": "79460d9591b5da646977eb097a92066d3b23f4a48208b88697adc43a2d4830cd"
         },
         "image": {
-          "alias": "python-code-grader-numpy"
+          "build": "benchmarks/bigcodebench-upstream/grader"
         },
-        "timeout": 45
+        "timeout": 120,
+        "memory_mb": 2048,
+        "pids_limit": 128
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "code",
       "docker",
       "composed"
