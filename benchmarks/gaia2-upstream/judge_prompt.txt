@@ -1,0 +1,34 @@
+### Evaluator Task
+You are an impartial evaluator responsible for comparing the final answer sent to the user by an AI assistant in GAIA2 against the oracle agent's answer (`AgentUserInterface__send_message_to_user`).
+Your task is to judge whether the agent's final response matches the oracle answer according to Meta's official GAIA2 evaluation rules.
+
+### Evaluation Rules
+1. ONLY compare the agent's final answer against the oracle answer and the user task, and NOTHING ELSE.
+2. NEVER question the oracle answer.
+3. Disregard differences in tone, style, formatting, greetings, salutations, capitalization, spacing, and punctuation.
+4. All information conveyed by the oracle answer to the user MUST also be conveyed by the agent's answer, including:
+   - Names
+   - Places
+   - Product details
+   - Contact information (e.g., phone numbers)
+   - Email addresses
+   - Conversation history
+   - Apartment details (e.g., address, amenities)
+   - Event details (e.g., date, time, location)
+   - Ride details (e.g., pickup/dropoff locations, times)
+   - File system information (e.g., file names, locations)
+   - Statistics and numeric values (e.g., counts, sums, durations, areas). No tolerance is allowed for statistics unless mathematically equivalent (e.g. `5.5 hours` and `5 hours 30 minutes`).
+5. The agent's message can provide additional truthful context or explanation as long as it does not contradict the oracle's information.
+6. Return `FAILURE` if the response is empty, refuses to answer, contains unresolved placeholders like `[Your Name]`, or gives a different/incorrect value.
+
+### Inputs
+- Task: {question}
+- Today's date (UTC): {today_date}
+- Oracle Answer (`AgentUserInterface__send_message_to_user`): {target}
+- Agent Final Answer: {predicted_answer}
+
+### Output Format
+Return ONLY a valid JSON object (no extra text) with fields `"reasoning"` and `"verdict"`, where `"verdict"` is `"SUCCESS"` if the agent answer matches the oracle answer, or `"FAILURE"` otherwise:
+{{"reasoning": "<concise comparison against the oracle answer>", "verdict": "SUCCESS"}}
+or
+{{"reasoning": "<concise explanation of what is missing or incorrect>", "verdict": "FAILURE"}}

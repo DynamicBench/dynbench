@@ -3,9 +3,44 @@
   "location": "hf://datasets/meta-agents-research-environments/gaia2",
   "revision": "78ea3bdbdeec2bdcd6afa5420915d8a22f23ed99",
   "license": "CC-BY-4.0",
-  "asset_file": "execution/validation-00000-of-00001.parquet",
-  "asset_sha256": "d6ded47be84b740866ca7617e45d4409f7ecf36f9b94b7beb3f1af6da99d0198",
-  "probe_mode": "t0-tools-sandbox-env-state",
-  "tasks_count": 1,
-  "tasks_sha256": "f0fb3c6e8f296bec18620d46b8a02ab4ea10e083d47a18aed455a6d908233be8"
+  "upstream_files": {
+    "search_validation": {
+      "path": "search/validation-00000-of-00001.parquet",
+      "sha256": "a8f2d1a0085a29b1e5de446d42187b0293d309c5e2b6722510c7ce005e625a14",
+      "rows": 160
+    },
+    "gaia2_filesystem": {
+      "location": "hf://datasets/meta-agents-research-environments/gaia2_filesystem",
+      "revision": "132e26376f5e963bb59f64bcccdd02188cb08dee",
+      "files": 296
+    }
+  },
+  "runtime_upstream": {
+    "repo": "https://github.com/facebookresearch/meta-agents-research-environments",
+    "commit": "a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4",
+    "tarball_sha256": "27c321b1507f6019625f2d18947120fd4484f8450c20d83b8fea1eeed591aca4",
+    "packages": [
+      "gaia2-cli/core",
+      "gaia2-cli/cli"
+    ],
+    "license": "MIT"
+  },
+  "selection": {
+    "rule": "All 160 official GAIA2 Search validation scenarios from search/validation-00000-of-00001.parquet (0 dropped). Every Search scenario executes cleanly inside Meta's official 10-app offline gaia2-cli Docker sandbox with zero async wall-clock ENV events and a single factual AgentUserInterface.send_message_to_user oracle answer. Splits requiring asynchronous real-time ENV daemons or per-event in-container LLM graph judges (execution=160, ambiguity=160, adaptability=160, time=160) are excluded from this offline --network none track.",
+    "rows": 160,
+    "dropped": 0,
+    "excluded_splits": {
+      "execution": 160,
+      "ambiguity": 160,
+      "adaptability": 160,
+      "time": 160
+    }
+  },
+  "grading_alignment": {
+    "environment": "Offline --network none --read-only Docker sandbox built from benchmarks/gaia2-upstream/env/Dockerfile running Meta's official gaia2-cli & gaia2-core (commit a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4) + all 296 gaia2_filesystem backing files, exposing all 10 official GAIA2 apps (calendar, contacts, emails, messages, chats, rent_a_flat, city, cabs, shopping, cloud_drive) with oracle events stripped prior to sandbox entry.",
+    "judge": "Official Meta GAIA2 AgentUserInterface__send_message_to_user content-checker rules from are/simulation/validation/prompts.py in benchmarks/gaia2-upstream/judge_prompt.txt (JSON verdict SUCCESS/FAILURE)."
+  },
+  "built_by": "benchmarks/gaia2-upstream/fetch.py",
+  "tasks_count": 160,
+  "tasks_sha256": "7370077f37a3c3fdb98e8c4df6831011ae7764a1273afa50fd9118f376c00167"
 }

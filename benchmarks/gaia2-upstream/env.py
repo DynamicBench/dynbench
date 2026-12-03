@@ -1,19 +1,30 @@
-"""GAIA2 multi-app agent sandbox (meta-agents-research-environments/gaia2).
+"""GAIA2 multi-app agent sandbox backed by Meta's official ``gaia2-cli`` & ``gaia2-core``.
 
-Loads the pinned GAIA2 execution scenario's real initial app state (Messages,
-Contacts, Calendar, Emails, Shopping) from Row 12 of
-`execution/validation-00000-of-00001.parquet` (`0077_nhfl8dp2dlgn844d8fhx7mth1tiud6as`),
-exposes authentic GAIA2 app tools, and grades final env-state faithfully against
-the scenario's oracle mutations.
+Loads any sanitized (oracle-stripped) GAIA2 scenario JSON from ``task["assets"]["scenario_state"]``,
+initializes per-app state under writable ``/tmp/gaia2-state`` (zero-copy symlinking backing files
+from read-only ``/opt/gaia2_filesystem`` so 298 files consume <50 KB of tmpfs), and exposes all
+official GAIA2 CLI apps (``calendar``, ``contacts``, ``emails``, ``messages``, ``chats``,
+``rent_a_flat``, ``city``, ``cabs``, ``shopping``, ``cloud_drive``) as native OpenAI-compatible
+tools running in-process inside an offline ``--network none --read-only`` Docker container.
 """
 from __future__ import annotations
 
 import copy
+import importlib
 import json
-import uuid
+import os
+import shutil
+from pathlib import Path
+
+from click.testing import CliRunner
+
+STATE_DIR = Path("/tmp/gaia2-state")
+SCENARIO_FILE = Path("/tmp/gaia2-scenario.json")
+FS_BACKING_DIR = os.environ.get("GAIA2_FS_BACKING_DIR", "/opt/gaia2_filesystem")
+MAX_TOOL_OUTPUT_CHARS = 16000
 
 
-def _unwrap_json(raw) -> dict:
+def _unwrap_scenario(raw) -> dict:
     if isinstance(raw, list) and len(raw) == 1 and isinstance(raw[0], dict):
         return copy.deepcopy(raw[0])
     if isinstance(raw, dict):
@@ -23,342 +34,177 @@ def _unwrap_json(raw) -> dict:
     raise ValueError(f"unexpected scenario_state asset type: {type(raw).__name__}")
 
 
-def _norm(s: str) -> str:
-    return " ".join(str(s or "").strip().lower().split())
+def _init_filesystem_symlinks(files_app_state: dict, state_dir: Path, fs_backing_dir: str) -> int:
+    """Populate ``<state_dir>/filesystem/`` via symlinks to read-only ``/opt/gaia2_filesystem``."""
+    fs_root = state_dir / "filesystem"
+    fs_root.mkdir(parents=True, exist_ok=True)
+    files_tree = files_app_state.get("files") or {}
+    linked = 0
+
+    def _walk(node: dict, parent: Path) -> None:
+        nonlocal linked
+        for child in node.get("children") or []:
+            name = child.get("name") or ""
+            if not name or "/" in name or name in (".", ".."):
+                continue
+            current = parent / name
+            if child.get("type", "file") == "directory":
+                current.mkdir(parents=True, exist_ok=True)
+                _walk(child, current)
+            else:
+                current.parent.mkdir(parents=True, exist_ok=True)
+                real_path = child.get("real_path")
+                src = os.path.join(fs_backing_dir, real_path) if (real_path and fs_backing_dir) else None
+                if current.exists() or current.is_symlink():
+                    current.unlink()
+                if src and os.path.isfile(src):
+                    os.symlink(src, current)
+                    linked += 1
+                else:
+                    current.touch()
+
+    if files_tree:
+        _walk(files_tree, fs_root)
+    return linked
 
 
 class Environment:
-    tools = [
-        {
-            "name": "messages_list_conversations",
-            "description": "List recent conversations in the Messages app, ordered from most recently updated to oldest.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "limit": {
-                        "type": "integer",
-                        "description": "Maximum number of conversations to return (default 5, max 12).",
-                    }
-                },
-            },
-        },
-        {
-            "name": "contacts_search",
-            "description": "Search the user's Contacts by first name, last name, full name, email, or city.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {
-                        "type": "string",
-                        "description": "Case-insensitive substring to match against contact fields.",
-                    }
-                },
-                "required": ["query"],
-            },
-        },
-        {
-            "name": "calendar_list_events",
-            "description": "List events from the user's Calendar, optionally filtered by a YYYY-MM-DD date prefix.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "date_prefix": {
-                        "type": "string",
-                        "description": "Optional date prefix such as '2024-10-20' or '2024-10'.",
-                    }
-                },
-            },
-        },
-        {
-            "name": "calendar_add_event",
-            "description": "Add a new event to the user's Calendar.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string", "description": "Event title, e.g. 'Dinner Party'."},
-                    "start_datetime": {
-                        "type": "string",
-                        "description": "Start time in 'YYYY-MM-DD HH:MM:SS' format.",
-                    },
-                    "end_datetime": {
-                        "type": "string",
-                        "description": "End time in 'YYYY-MM-DD HH:MM:SS' format.",
-                    },
-                    "location": {"type": "string", "description": "Event location, e.g. 'Home'."},
-                    "description": {"type": "string", "description": "Optional event description."},
-                    "tag": {"type": "string", "description": "Optional category tag."},
-                    "attendees": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "description": "Optional list of attendee names or emails.",
-                    },
-                },
-                "required": ["title", "start_datetime", "end_datetime"],
-            },
-        },
-        {
-            "name": "emails_send",
-            "description": "Send an email from the user's Emails app.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "recipients": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "description": "List of recipient email addresses.",
-                    },
-                    "subject": {"type": "string", "description": "Email subject line."},
-                    "content": {"type": "string", "description": "Email body text."},
-                    "cc": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "description": "Optional list of CC email addresses.",
-                    },
-                },
-                "required": ["recipients", "subject", "content"],
-            },
-        },
-        {
-            "name": "emails_list_sent",
-            "description": "List emails currently in the user's SENT folder.",
-            "parameters": {"type": "object", "properties": {}},
-        },
-        {
-            "name": "shopping_search_products",
-            "description": "Search products and their variants (with item_id, price, availability, and options) in the Shopping app.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {
-                        "type": "string",
-                        "description": "Case-insensitive keyword(s) to search product names and options.",
-                    }
-                },
-                "required": ["query"],
-            },
-        },
-        {
-            "name": "shopping_add_to_cart",
-            "description": "Add a specific product variant to the Shopping cart by its item_id.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "item_id": {"type": "string", "description": "Exact variant item_id from shopping_search_products."},
-                    "quantity": {"type": "integer", "description": "Quantity to add (default 1)."},
-                },
-                "required": ["item_id"],
-            },
-        },
-        {
-            "name": "shopping_checkout",
-            "description": "Place an order for all items currently in the Shopping cart.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "discount_code": {"type": "string", "description": "Optional discount code."}
-                },
-            },
-        },
-    ]
-
     def __init__(self, task: dict):
-        assets = task.get("assets") or {}
-        scenario = _unwrap_json(assets["scenario_state"])
-        self.scenario_id = scenario["scenario_id"]
-        self.current_datetime = scenario["current_datetime"]
-        self.user_name = scenario["user_name"]
-        self.user_email = scenario["user_email"]
+        # Configure env vars BEFORE importing gaia2_cli.apps.* so Files/_FS_ROOT resolves to /tmp.
+        if STATE_DIR.exists():
+            shutil.rmtree(STATE_DIR)
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        Path("/tmp/attachments").mkdir(parents=True, exist_ok=True)
+        os.environ["GAIA2_STATE_DIR"] = str(STATE_DIR)
+        os.environ["GAIA2_FS_ROOT"] = str(STATE_DIR / "filesystem")
+        os.environ["GAIA2_FS_BACKING_DIR"] = FS_BACKING_DIR
 
-        apps = scenario["apps"]
-        self.conversations = list(apps["Messages"]["conversations"])
-        self.contacts = list(apps["Contacts"]["contacts"])
-        self.calendar_events = list(apps["Calendar"]["events"])
-        self.initial_calendar_ids = {e["event_id"] for e in self.calendar_events}
-        self.inbox_emails = list(apps["Emails"]["inbox"])
-        self.sent_emails: list[dict] = list(apps["Emails"].get("sent") or [])
-        self.products: dict[str, dict] = dict(apps["Shopping"]["products"])
-        self.cart: dict[str, int] = dict(apps["Shopping"].get("cart") or {})
-        self.orders: list[dict] = list(apps["Shopping"].get("orders") or [])
+        scenario = _unwrap_scenario(task["assets"]["scenario_state"])
+        # Defense in depth: ensure no oracle events exist in the sandbox scenario JSON.
+        scenario.pop("events", None)
+        scenario.pop("execution_trace", None)
 
-        # Index all variants by item_id for fast validation
-        self._variants: dict[str, dict] = {}
-        for pid, prod in self.products.items():
-            for vid, var in (prod.get("variants") or {}).items():
-                self._variants[vid] = {
-                    "product_id": pid,
-                    "product_name": prod["name"],
-                    **var,
-                }
-
-        self._oracle_events = list(scenario.get("oracle_events") or [])
-
-    def call(self, name: str, arguments: dict) -> str:
-        if name == "messages_list_conversations":
-            limit = int(arguments.get("limit", 5))
-            limit = max(1, min(limit, len(self.conversations)))
-            return json.dumps(self.conversations[:limit], ensure_ascii=False)
-
-        if name == "contacts_search":
-            q = _norm(arguments.get("query", ""))
-            if not q:
-                raise ValueError("query must be non-empty")
-            tokens = q.split()
-            matches = []
-            for c in self.contacts:
-                hay = _norm(
-                    f"{c.get('first_name','')} {c.get('last_name','')} {c.get('email','')} {c.get('city_living','')}"
-                )
-                if all(tok in hay for tok in tokens):
-                    matches.append(c)
-            return json.dumps(matches[:25], ensure_ascii=False)
-
-        if name == "calendar_list_events":
-            prefix = str(arguments.get("date_prefix", "") or "").strip()
-            if prefix:
-                hits = [e for e in self.calendar_events if prefix in str(e.get("start_datetime", ""))]
+        # Separate Files app so init_cmd does not copy 247 MB into 64 MB /tmp tmpfs;
+        # we materialize Files via fast symlinks to read-only /opt/gaia2_filesystem.
+        apps = scenario.get("apps") or []
+        files_states: list[dict] = []
+        non_fs_apps: list[dict] = []
+        for app in apps:
+            if isinstance(app, dict) and app.get("name") in ("Files", "CloudDrive", "SandboxLocalFileSystem", "VirtualFileSystem"):
+                files_states.append(app.get("app_state") or {})
             else:
-                hits = self.calendar_events[:20]
-            return json.dumps(hits[:30], ensure_ascii=False)
+                non_fs_apps.append(app)
 
-        if name == "calendar_add_event":
-            title = str(arguments["title"]).strip()
-            start_dt = str(arguments["start_datetime"]).strip()
-            end_dt = str(arguments["end_datetime"]).strip()
-            if not title or not start_dt or not end_dt:
-                raise ValueError("title, start_datetime, and end_datetime are required")
-            ev = {
-                "event_id": uuid.uuid4().hex,
-                "title": title,
-                "start_datetime": start_dt,
-                "end_datetime": end_dt,
-                "location": str(arguments.get("location", "") or "").strip(),
-                "description": str(arguments.get("description", "") or "").strip(),
-                "tag": str(arguments.get("tag", "") or "").strip(),
-                "attendees": list(arguments.get("attendees") or []),
-            }
-            self.calendar_events.append(ev)
-            return json.dumps({"status": "created", "event": ev}, ensure_ascii=False)
-
-        if name == "emails_send":
-            recipients = arguments.get("recipients")
-            if isinstance(recipients, str):
-                recipients = [recipients]
-            if not isinstance(recipients, list) or not recipients:
-                raise ValueError("recipients must be a non-empty list of email addresses")
-            recipients = [str(r).strip() for r in recipients if str(r).strip()]
-            subject = str(arguments.get("subject", "")).strip()
-            content = str(arguments.get("content", "")).strip()
-            cc = arguments.get("cc") or []
-            if isinstance(cc, str):
-                cc = [cc] if cc.strip() else []
-            msg = {
-                "email_id": uuid.uuid4().hex,
-                "sender": self.user_email,
-                "recipients": recipients,
-                "cc": [str(x).strip() for x in cc],
-                "subject": subject,
-                "content": content,
-            }
-            self.sent_emails.append(msg)
-            return json.dumps({"status": "sent", "email_id": msg["email_id"], "recipients": recipients}, ensure_ascii=False)
-
-        if name == "emails_list_sent":
-            return json.dumps(self.sent_emails, ensure_ascii=False)
-
-        if name == "shopping_search_products":
-            q = _norm(arguments.get("query", ""))
-            if not q:
-                raise ValueError("query must be non-empty")
-            tokens = q.split()
-            hits = []
-            for pid, prod in self.products.items():
-                hay = _norm(prod["name"] + " " + json.dumps(prod.get("variants", {}), ensure_ascii=False))
-                if all(tok in hay for tok in tokens):
-                    hits.append(prod)
-            return json.dumps(hits[:15], ensure_ascii=False)
-
-        if name == "shopping_add_to_cart":
-            item_id = str(arguments["item_id"]).strip()
-            qty = int(arguments.get("quantity", 1))
-            if item_id not in self._variants:
-                raise ValueError(f"unknown item_id: {item_id!r}")
-            if not self._variants[item_id].get("available", True):
-                raise ValueError(f"item_id is out of stock: {item_id!r}")
-            if qty <= 0:
-                raise ValueError("quantity must be positive")
-            self.cart[item_id] = self.cart.get(item_id, 0) + qty
-            return json.dumps(
-                {
-                    "status": "added",
-                    "item_id": item_id,
-                    "product_name": self._variants[item_id]["product_name"],
-                    "quantity_in_cart": self.cart[item_id],
-                },
-                ensure_ascii=False,
-            )
-
-        if name == "shopping_checkout":
-            if not self.cart:
-                raise ValueError("cart is empty")
-            order_items = {k: v for k, v in self.cart.items()}
-            total = round(
-                sum(float(self._variants[k]["price"]) * qty for k, qty in order_items.items()),
-                2,
-            )
-            order = {
-                "order_id": uuid.uuid4().hex,
-                "items": order_items,
-                "total": total,
-                "discount_code": str(arguments.get("discount_code", "") or ""),
-            }
-            self.orders.append(order)
-            self.cart.clear()
-            return json.dumps({"status": "ordered", "order": order}, ensure_ascii=False)
-
-        raise KeyError(f"unknown tool: {name}")
-
-    def state(self) -> dict:
-        # 1. Calendar check against oracle Calendar.add_calendar_event
-        new_events = [e for e in self.calendar_events if e["event_id"] not in self.initial_calendar_ids]
-        calendar_ok = any(
-            "dinner party" in _norm(e.get("title", ""))
-            and "2024-10-20 17:00" in str(e.get("start_datetime", ""))
-            and "2024-10-20 21:00" in str(e.get("end_datetime", ""))
-            and "home" in _norm(e.get("location", ""))
-            for e in new_events
+        SCENARIO_FILE.write_text(
+            json.dumps({**scenario, "apps": non_fs_apps}, ensure_ascii=False),
+            encoding="utf-8",
         )
 
-        # 2. Emails check against oracle two separate Emails.send_email calls
-        expected_recipients = {"kare.sorensen@gaia2mail.com", "nalinee.srisuk@gaia2mail.com"}
-        matched_recipients: set[str] = set()
-        unexpected_email = False
-        for m in self.sent_emails:
-            recips = [r.lower() for r in m.get("recipients", [])]
-            body = _norm(m.get("subject", "") + " " + m.get("content", ""))
-            if len(recips) == 1 and recips[0] in expected_recipients:
-                if "room next door" in body and ("dinner" in body or "party" in body):
-                    matched_recipients.add(recips[0])
-            else:
-                unexpected_email = True
-        emails_ok = (matched_recipients == expected_recipients) and not unexpected_email
+        import gaia2_cli.shared as shared_mod
+        from gaia2_cli.app_registry import CLI_TO_MODULE, resolve_scenario_tools
+        from gaia2_cli.init_cmd import main as init_main
 
-        # 3. Shopping check against oracle Shopping.add_to_cart + Shopping.checkout
-        expected_items = {
-            "e6a28b9591674875819577e8fff89358",
-            "d808649fdf3f47d6b8fb3f85c3c01e88",
-        }
-        ordered_items: set[str] = set()
-        for o in self.orders:
-            for item_id, qty in (o.get("items") or {}).items():
-                if qty >= 1:
-                    ordered_items.add(item_id)
-        shopping_ok = (ordered_items == expected_items) and (len(self.orders) >= 1) and (len(self.cart) == 0)
+        self._shared = shared_mod
+        self._runner = CliRunner()
 
+        # Run official gaia2-init for all JSON-backed apps.
+        res = self._runner.invoke(
+            init_main,
+            ["--scenario", str(SCENARIO_FILE), "--state-dir", str(STATE_DIR)],
+            catch_exceptions=False,
+        )
+        if res.exit_code != 0:
+            raise RuntimeError(f"gaia2-init failed ({res.exit_code}): {res.output[:500]}")
+
+        # Restore full app list on disk for resolve_scenario_tools and symlink Files backing store.
+        SCENARIO_FILE.write_text(json.dumps(scenario, ensure_ascii=False), encoding="utf-8")
+        self._linked_files = 0
+        for fs_state in files_states:
+            self._linked_files += _init_filesystem_symlinks(fs_state, STATE_DIR, FS_BACKING_DIR)
+
+        # Reset cached app_class_map so shared.set_app reloads freshly written app_class_map.json.
+        shared_mod._APP_CLASS_MAP = None
+
+        resolved = resolve_scenario_tools(str(SCENARIO_FILE))
+        self._app_modules: dict[str, object] = {}
+        self.tools: list[dict] = []
+
+        for cli_name, desc in sorted((resolved.get("tools") or {}).items()):
+            mod_path = CLI_TO_MODULE.get(cli_name)
+            if not mod_path:
+                continue
+            mod = importlib.import_module(mod_path)
+            tool_name = cli_name.replace("-", "_")
+            self._app_modules[tool_name] = mod
+            subcommands = sorted(getattr(mod.cli, "commands", {}).keys())
+            sub_preview = ", ".join(subcommands)
+            self.tools.append(
+                {
+                    "name": tool_name,
+                    "description": (
+                        f"GAIA2 {desc} CLI (`{cli_name}`). "
+                        f"Subcommands: {sub_preview}. "
+                        f"Pass CLI arguments in `args`, e.g. ['<subcommand>', '--help'] to inspect options."
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "args": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": (
+                                    f"Command-line arguments passed to `{cli_name}` "
+                                    "(e.g. ['--help'] or ['<subcommand>', '--option', 'value'])."
+                                ),
+                            }
+                        },
+                        "required": ["args"],
+                    },
+                }
+            )
+
+        self._calls_made = 0
+        self._apps_used: list[str] = []
+
+    def call(self, name: str, arguments: dict) -> str:
+        mod = self._app_modules.get(name)
+        if mod is None:
+            raise ValueError(f"unknown GAIA2 app tool {name!r}; available: {sorted(self._app_modules)}")
+        raw_args = (arguments or {}).get("args")
+        if raw_args is None:
+            args = ["--help"]
+        elif isinstance(raw_args, str):
+            args = raw_args.split()
+        elif isinstance(raw_args, list):
+            args = [str(a) for a in raw_args]
+        else:
+            raise ValueError(f"args must be a list of strings, got {type(raw_args).__name__}")
+
+        self._calls_made += 1
+        if name not in self._apps_used:
+            self._apps_used.append(name)
+
+        # Ensure module-global active app name in gaia2_cli.shared matches the invoked app.
+        self._shared._APP_CLASS_MAP = None
+        app_name = getattr(mod, "APP_NAME", "")
+        if app_name:
+            self._shared.set_app(app_name)
+
+        result = self._runner.invoke(mod.cli, args, catch_exceptions=True)
+        output = (result.output or "").strip()
+        if result.exception is not None and not isinstance(result.exception, SystemExit):
+            err_msg = f"{type(result.exception).__name__}: {result.exception}"
+            output = f"{output}\n{err_msg}".strip() if output else err_msg
+        if len(output) > MAX_TOOL_OUTPUT_CHARS:
+            output = output[:MAX_TOOL_OUTPUT_CHARS] + "\n... [truncated; use filters/limits to narrow results]"
+        if result.exit_code != 0 and not output:
+            return f"Command exited with status {result.exit_code}. Run with ['--help'] to see usage."
+        return output or "(no output)"
+
+    def state(self) -> dict:
         return {
-            "calendar_ok": calendar_ok,
-            "emails_ok": emails_ok,
-            "shopping_ok": shopping_ok,
-            "sent_email_count": len(self.sent_emails),
-            "orders_count": len(self.orders),
-            "verified": bool(calendar_ok and emails_ok and shopping_ok),
+            "calls_made": self._calls_made,
+            "apps_used": list(self._apps_used),
+            "linked_files": self._linked_files,
+            "available_apps": sorted(self._app_modules.keys()),
         }
