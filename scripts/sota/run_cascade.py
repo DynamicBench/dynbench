@@ -273,7 +273,7 @@ def _check_forbidden_accounts(
                 "delta": round(b_bal - c_bal, 6),
             })
         b_served, c_served = base.get("last_served_at"), cur.get("last_served_at")
-        if c_served and b_served and c_served != b_served:
+        if c_served and c_served != b_served:
             reasons.append({
                 "metric": "last_served_at_changed",
                 "baseline": b_served,
@@ -419,7 +419,7 @@ def _classify_gate_journal(journal_path: Path, model_id: str) -> dict[tuple[str,
       - ``truncated_fail``: no pass/unscored, and any attempt failed with ``output_truncated=True``
       - ``scored_fail``: all attempts scored ``passed is False`` cleanly (not truncated)
     """
-    by_task: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    by_task_attempt: dict[tuple[str, str], dict[int, dict[str, Any]]] = defaultdict(dict)
     if not journal_path.is_file():
         return {}
     for raw in journal_path.read_text(encoding="utf-8").splitlines():
@@ -430,7 +430,7 @@ def _classify_gate_journal(journal_path: Path, model_id: str) -> dict[tuple[str,
             row = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(row, dict):
+        if not isinstance(row, dict) or row.get("resumed"):
             continue
         row_model = row.get("model_config_id") or row.get("model")
         if row_model and str(row_model) != model_id:
@@ -438,10 +438,12 @@ def _classify_gate_journal(journal_path: Path, model_id: str) -> dict[tuple[str,
         bid = str(row.get("benchmark_id") or row.get("benchmark") or "")
         tid = str(row.get("task_id") or row.get("task") or "")
         if bid and tid:
-            by_task[(bid, tid)].append(row)
+            attempt = int(row.get("attempt", 0) or 0)
+            by_task_attempt[(bid, tid)][attempt] = row
 
     outcomes: dict[tuple[str, str], str] = {}
-    for key, rows in sorted(by_task.items()):
+    for key, attempt_map in sorted(by_task_attempt.items()):
+        rows = list(attempt_map.values())
         if any(r.get("passed") is True for r in rows):
             outcomes[key] = "passed"
         elif any(r.get("passed") is None for r in rows) or not any(r.get("passed") is False for r in rows):

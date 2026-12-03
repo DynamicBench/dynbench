@@ -511,3 +511,30 @@ def test_skip_exhausted_all_protects_declared_gates_and_early_stop_empty(tmp_pat
     assert gb["admitted_count"] == 0
     assert gb["per_gate"]["gemini-4-neon"]["status"] == "not_needed_zero_residual"
 
+
+def test_classify_gate_journal_dedupes_resumed_attempts_and_never_served_forbidden(tmp_path: Path):
+    # 1) --resume retries an earlier unscored attempt=0 with a clean passed=False attempt=0 -> scored_fail
+    journal = tmp_path / "gate.jsonl"
+    rows = [
+        {"benchmark_id": "b", "task_id": "t_retried", "model_config_id": "gemini-4-neon", "attempt": 0, "passed": None},
+        {"benchmark_id": "b", "task_id": "t_retried", "model_config_id": "gemini-4-neon", "attempt": 0, "passed": False},
+        {"benchmark_id": "b", "task_id": "t_retried", "model_config_id": "gemini-4-neon", "attempt": 0, "passed": True, "resumed": True},
+        # Different attempt=1 still unscored -> remains unscored
+        {"benchmark_id": "b", "task_id": "t_still_u", "model_config_id": "gemini-4-neon", "attempt": 0, "passed": False},
+        {"benchmark_id": "b", "task_id": "t_still_u", "model_config_id": "gemini-4-neon", "attempt": 1, "passed": None},
+    ]
+    journal.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    outcomes = rc._classify_gate_journal(journal, "gemini-4-neon")
+    assert outcomes[("b", "t_retried")] == "scored_fail"
+    assert outcomes[("b", "t_still_u")] == "unscored"
+
+    # 2) Previously never-served forbidden account (lastServedAt=None -> timestamp) must trip!
+    q_never = rc._snapshot_quotas(_make_quotas(codex_25x_served=""))
+    q_now = rc._snapshot_quotas(_make_quotas(codex_25x_served="2026-12-03T09:15:00Z"))
+    forbid = rc._parse_forbid_accounts(["codex:yazwzay@gmail.com"])
+    violations = rc._check_forbidden_accounts(q_never, q_now, forbid)
+    assert len(violations) == 1
+    assert violations[0]["reasons"][0]["metric"] == "last_served_at_changed"
+    assert violations[0]["reasons"][0]["baseline"] is None
+
+
