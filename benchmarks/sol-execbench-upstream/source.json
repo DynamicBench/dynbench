@@ -1,11 +1,69 @@
 {
-  "asset_file": "data/L1.parquet",
-  "asset_sha256": "dbaf8476812194920e405118cc5f4abc65035b79a4307b5ee88fb07666ceed48",
   "benchmark_id": "sol-execbench-upstream",
-  "license": "other",
+  "repository": "https://huggingface.co/datasets/nvidia/SOL-ExecBench",
   "location": "hf://datasets/nvidia/SOL-ExecBench",
-  "probe_mode": "t0-kernel-opt-ondemand",
   "revision": "63699402f003496acc3af4eb534a5304a8ac1ea9",
-  "tasks_count": 1,
-  "tasks_sha256": "fd599261d8c8892fb051f51fbd7e0befc16332546b59c9380a7555bc7e7546cb"
+  "license": "LicenseRef-NVIDIA-Evaluation-ND",
+  "license_notes": "NVIDIA Evaluation Dataset License Agreement (SPDX-License-Identifier: LicenseRef-NVIDIA-Evaluation; non-transferable, non-sublicensable, internal AI evaluation/benchmarking only). Classified as non-commercial / pointer_only so ZERO raw dataset statements, reference implementations, or workloads are committed to git; materialized on demand into gitignored data/benchmarks/sol-execbench-upstream/tasks.jsonl via fetch.py.",
+  "pointer_only": true,
+  "assets": [
+    {
+      "split": "FlashInfer-Bench",
+      "file": "data/FlashInfer-Bench.parquet",
+      "total_rows": 26,
+      "included_rows": 17,
+      "dropped_rows": 9,
+      "sha256": "89d1feacf02b6f8c07ec8d67a9dbb2c531652251095a7f762f2bc296f6a1fe74"
+    },
+    {
+      "split": "L1",
+      "file": "data/L1.parquet",
+      "total_rows": 94,
+      "included_rows": 94,
+      "dropped_rows": 0,
+      "sha256": "dbaf8476812194920e405118cc5f4abc65035b79a4307b5ee88fb07666ceed48"
+    },
+    {
+      "split": "L2",
+      "file": "data/L2.parquet",
+      "total_rows": 82,
+      "included_rows": 82,
+      "dropped_rows": 0,
+      "sha256": "4a55a4bfbe9a6f9b2ad4c5c5c680977e66926175643739530bf5a8ca3e87cd54"
+    },
+    {
+      "split": "Quant",
+      "file": "data/Quant.parquet",
+      "total_rows": 33,
+      "included_rows": 33,
+      "dropped_rows": 0,
+      "sha256": "aa30e9a66ac2292499eacb1cc73ad789ddc7c5f5808ddb10d9dc211e94560036"
+    }
+  ],
+  "selection": {
+    "rule": "All 226 self-contained GPU kernel tasks across all 4 official nvidia/SOL-ExecBench splits (FlashInfer-Bench 17, L1 94, L2 82, Quant 33; total 235 upstream). Exactly 9 FlashInfer-Bench rows whose workloads require external flashinfer-trace .safetensors blobs not shipped in nvidia/SOL-ExecBench are excluded.",
+    "rows": 226,
+    "dropped": 9,
+    "dropped_reason": "External data/flashinfer-trace/blob/workloads/*.safetensors tensors referenced by 9 FlashInfer-Bench paged/ragged/MoE tasks are not bundled in nvidia/SOL-ExecBench.",
+    "dropped_tasks": [
+      "FlashInfer-Bench/012_gqa_paged_decode_h32_kv4_d128_ps1",
+      "FlashInfer-Bench/013_gqa_paged_decode_h32_kv8_d128_ps1",
+      "FlashInfer-Bench/014_gqa_paged_prefill_causal_h32_kv4_d128_ps1",
+      "FlashInfer-Bench/015_gqa_paged_prefill_causal_h32_kv8_d128_ps1",
+      "FlashInfer-Bench/016_gqa_ragged_prefill_causal_h32_kv4_d128",
+      "FlashInfer-Bench/017_gqa_ragged_prefill_causal_h32_kv8_d128",
+      "FlashInfer-Bench/018_mla_paged_decode_h16_ckv512_kpe64_ps1",
+      "FlashInfer-Bench/019_mla_paged_prefill_causal_h16_ckv512_kpe64_ps1",
+      "FlashInfer-Bench/020_moe_fp8_block_scale_ds_routing_topk8_ng8_kg4_e32_h7168_i2048"
+    ]
+  },
+  "built_by": "benchmarks/sol-execbench-upstream/fetch.py",
+  "grader": {
+    "image_context": "benchmarks/sol-execbench-upstream/grader",
+    "upstream_eval_reference": "NVIDIA/SOL-ExecBench@a9fa0804c793d438e70850c33fe34426e66d53dd",
+    "upstream_eval_license": "Apache-2.0",
+    "metric": "Numerical correctness across official SOL-ExecBench workloads (max_atol, max_rtol, required_matched_ratio, max_error_cap, allow_negative_inf, NaN/Inf/all-zeros sanity) + CUDA Event speedup/fast_p in isolated --network none --read-only Docker container (PyTorch 2.8.0 + Triton + GCC 13 + CUDA 12.4 nvcc)"
+  },
+  "tasks_count": 226,
+  "tasks_sha256": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663"
 }

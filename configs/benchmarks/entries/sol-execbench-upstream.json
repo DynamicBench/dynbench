@@ -5,48 +5,25 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/sol-execbench-upstream/source.json",
-    "tasks": "benchmarks/sol-execbench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/sol-execbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/sol-execbench-upstream/fetch.py",
+      "sha256": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663"
+    },
+    "default_limit": 4,
     "host_needs": [
       "docker"
     ],
+    "certify_tasks": [
+      "sol-execbench:FlashInfer-Bench/021_rmsnorm_h128",
+      "sol-execbench:L1/011_rotary_position_embedding",
+      "sol-execbench:L2/006_multimodal_rope_position_calculation",
+      "sol-execbench:Quant/014_fp8_yarn_rope_embedding"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/nvidia/SOL-ExecBench@63699402f003496acc3af4eb534a5304a8ac1ea9/data/L1.parquet",
-          "sha256": "dbaf8476812194920e405118cc5f4abc65035b79a4307b5ee88fb07666ceed48"
-        }
-      },
       "inputs": {
-        "template": "SOL-ExecBench L1 Operator: `{op_name}`\n\nDescription:\n{description}\n\nAxes:\n{axes_schema}\n\nInputs:\n{inputs_schema}\n\nOutputs:\n{outputs_schema}\n\nWrite an optimized GPU kernel (Triton / CUDA / PyTorch) exposing top-level `def run(x, conv1_weight, norm1_weight, norm1_bias, conv2_weight, norm2_weight, norm2_bias, eps):` matching the specification and numerical outputs. Return your code in a single ```python code block.",
-        "fields": {
-          "op_name": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "name"
-          },
-          "description": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "description",
-            "sha256": "payload.question_sha256"
-          },
-          "axes_schema": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "axes"
-          },
-          "inputs_schema": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "inputs"
-          },
-          "outputs_schema": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "outputs"
-          }
-        }
+        "template": "SOL-ExecBench ({split}) Operator: `{op_name}`\n\nDescription:\n{description}\n\nAxes:\n{axes_schema}\n\nInputs:\n{inputs_schema}\n\nOutputs:\n{outputs_schema}\n\nReference PyTorch Implementation:\n```python\n{reference_code}\n```\n\nWrite an optimized GPU kernel (Triton / CUDA C++ via `torch.utils.cpp_extension.load_inline` / PyTorch) exposing top-level `{run_signature}` that matches the reference numerical outputs across all workload shapes and dtypes. Include all necessary imports and helper definitions so the module is self-contained, and return your complete code in a single ```python code block."
       },
       "interaction": {
         "type": "single"
@@ -58,29 +35,33 @@
       "grader": {
         "type": "kernel-opt",
         "mode": "callable",
+        "image": {
+          "build": "benchmarks/sol-execbench-upstream/grader"
+        },
         "entrypoint": "run",
         "reference_entrypoint": "run",
-        "rtol": 0.001,
-        "atol": 0.001,
-        "target_speedup": 1.0,
-        "timeout": 90
+        "warmup": 1,
+        "repeats": 3,
+        "target_speedup": 0.0,
+        "timeout": 120,
+        "cpus": 4.0,
+        "memory_mb": 4096,
+        "pids_limit": 128
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "code",
       "kernel-opt",
       "docker",
       "composed"
-    ],
-    "tasks_sha256": "fd599261d8c8892fb051f51fbd7e0befc16332546b59c9380a7555bc7e7546cb"
+    ]
   },
   "upstream": {
     "family": "sol-execbench",
     "location": "hf://datasets/nvidia/SOL-ExecBench",
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
-    "license": "other"
+    "license": "LicenseRef-NVIDIA-Evaluation-ND"
   }
 }
