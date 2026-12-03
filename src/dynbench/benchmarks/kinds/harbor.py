@@ -624,9 +624,24 @@ class HarborTask(TerminalTask):
             docker("exec", target, "rm", "-rf", "/tests", "/logs/verifier", check=False)
             docker("exec", target, "mkdir", "-p", "/logs/verifier", check=False)
             docker("cp", str(task_dir / "tests"), f"{target}:/tests")
+            grader_network = entry["harbor"].get("verifier_network", "none") if separate else "none"
             try:
-                env = [a for k, v in verifier.get("env", {}).items() for a in ("-e", f"{k}={v}")]
-                done = docker("exec", *env, target, "timeout", "-k", "5", str(timeout), "bash", "/tests/test.sh",
+                verifier_env = dict(verifier.get("env", {}))
+                if grader_network == "none":
+                    verifier_env.setdefault("npm_config_offline", "true")
+                    test_cmd = (
+                        "bash",
+                        "-c",
+                        'if command -v node >/dev/null 2>&1 && '
+                        '[ "$(node -p \'parseInt(process.versions.node,10)\' 2>/dev/null || echo 0)" -ge 18 ]; then '
+                        'case " ${NODE_OPTIONS:-} " in *"--dns-result-order"*) ;; '
+                        '*) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--dns-result-order=ipv4first" ;; esac; '
+                        'fi; exec bash /tests/test.sh',
+                    )
+                else:
+                    test_cmd = ("bash", "/tests/test.sh")
+                env = [a for k, v in verifier_env.items() for a in ("-e", f"{k}={v}")]
+                done = docker("exec", *env, target, "timeout", "-k", "5", str(timeout), *test_cmd,
                               timeout=timeout + 60, check=False)
                 output, code = ((done.stdout or b"") + (done.stderr or b"")).decode("utf-8", "replace"), done.returncode
             except Exception:
@@ -639,7 +654,7 @@ class HarborTask(TerminalTask):
                 "grader_executed_in_docker": code is not None, "grader_exit_code": code,
                 "grader_seconds": round(time.time() - started, 2), "grader_output_sha256": sha(output),
                 "verifier_mode": "separate" if separate else "shared", "reward": reward, "reward_file": source,
-                "grader_network": entry["harbor"].get("verifier_network", "none") if separate else "none",
+                "grader_network": grader_network,
                 "passed": None if reward is None else reward >= 1.0}
 
     def _stop(self, ctx, name: str) -> None:

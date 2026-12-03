@@ -267,7 +267,7 @@ def _parse_files(response: str, env: Any) -> dict[pathlib.Path, str] | None:
 
 def _reset_workspace(files: dict[pathlib.Path, str], env: Any) -> tuple[bool, str]:
     shutil.rmtree(BAX_ROOT, ignore_errors=True)
-    for sub in ("app", "data", "secret", "var_songs"):
+    for sub in ("app", "data", "secret", "var_songs", "opt_tmp"):
         (BAX_ROOT / sub).mkdir(parents=True, exist_ok=True)
     BAX_HOME.mkdir(parents=True, exist_ok=True)
 

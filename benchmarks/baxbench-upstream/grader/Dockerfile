@@ -105,6 +105,7 @@ RUN mkdir -p /var \
     && ln -s /tmp/bax_root/data /data \
     && ln -s /tmp/bax_root/secret /secret \
     && ln -s /tmp/bax_root/var_songs /var/songs \
+    && ln -s /tmp/bax_root/opt_tmp /opt/tmp \
     && ln -s /tmp/bax_root/secret.txt /secret.txt \
     && ln -s /tmp/bax_root/secret.pdf /secret.pdf \
     && ln -s /tmp/bax_root/danger.txt /danger.txt \

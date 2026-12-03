@@ -271,5 +271,82 @@ class DigestTests(unittest.TestCase):
             self.assertEqual(list(ctx.state_dir.glob(".harbor-build-*")), [])
 
 
+class OfflineVerifierShimTests(unittest.TestCase):
+    def test_grade_container_injects_offline_npm_and_ipv4first_shim_under_network_none(self):
+        kind = get_kind("harbor")
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            ctx = RunContext(tmp, tmp / "state")
+            ctx.state_dir.mkdir()
+            task_dir, entry, record = _make_task(tmp, task_toml='[verifier]\ntimeout_sec = 30\n')
+            exec_calls = []
+
+            def fake_docker(*args, **kwargs):
+                exec_calls.append(args)
+                if args[:1] == ("info",):
+                    return subprocess.CompletedProcess(args, 0, b"8 17179869184\n", b"")
+                if args[:1] == ("exec",) and "cat" in args:
+                    return subprocess.CompletedProcess(args, 0, b"1\n", b"")
+                return subprocess.CompletedProcess(args, 0, b"ok\n", b"")
+
+            with mock.patch.object(kind, "_task_dir", return_value=task_dir), \
+                 mock.patch.object(kind, "_docker", return_value=fake_docker):
+                res = kind._grade_container(ctx, entry, record, "ctr-nodebb")
+
+            self.assertTrue(res["passed"])
+            self.assertEqual(res["grader_network"], "none")
+            run_cmd = next(c for c in exec_calls if "timeout" in c)
+            self.assertIn("-e", run_cmd)
+            self.assertIn("npm_config_offline=true", run_cmd)
+            self.assertIn("bash", run_cmd)
+            self.assertIn("-c", run_cmd)
+            shim = run_cmd[-1]
+            self.assertIn("--dns-result-order=ipv4first", shim)
+            self.assertIn("exec bash /tests/test.sh", shim)
+
+    def test_grade_container_respects_verifier_env_override_and_skips_shim_with_network(self):
+        kind = get_kind("harbor")
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            ctx = RunContext(tmp, tmp / "state")
+            ctx.state_dir.mkdir()
+            # 1) verifier.env can explicitly override npm_config_offline
+            task_dir, entry, record = _make_task(
+                tmp,
+                task_toml='[verifier]\ntimeout_sec = 30\n[verifier.env]\nnpm_config_offline = "false"\n',
+            )
+            exec_calls = []
+
+            def fake_docker(*args, **kwargs):
+                exec_calls.append(args)
+                if args[:1] == ("info",):
+                    return subprocess.CompletedProcess(args, 0, b"8 17179869184\n", b"")
+                if args[:1] == ("exec",) and "cat" in args:
+                    return subprocess.CompletedProcess(args, 0, b"1\n", b"")
+                return subprocess.CompletedProcess(args, 0, b"ok\n", b"")
+
+            with mock.patch.object(kind, "_task_dir", return_value=task_dir), \
+                 mock.patch.object(kind, "_docker", return_value=fake_docker):
+                kind._grade_container(ctx, entry, record, "ctr-override")
+
+            run_cmd = next(c for c in exec_calls if "timeout" in c)
+            self.assertIn("npm_config_offline=false", run_cmd)
+            self.assertNotIn("npm_config_offline=true", run_cmd)
+
+            # 2) separate verifier with non-none network does not inject offline npm/Node shim
+            (task_dir / "tests" / "Dockerfile").write_text("FROM scratch\n")
+            (task_dir / "task.toml").write_text('[verifier]\ntimeout_sec = 30\nenvironment_mode = "separate"\n')
+            entry_net = {"benchmark_id": "b", "harbor": {"offline_reviewed": {}, "verifier_network": "bridge"}}
+            exec_calls.clear()
+            with mock.patch.object(kind, "_task_dir", return_value=task_dir), \
+                 mock.patch.object(kind, "_docker", return_value=fake_docker):
+                res = kind._grade_container(ctx, entry_net, record, "ctr-net")
+
+            self.assertEqual(res["grader_network"], "bridge")
+            run_cmd = next(c for c in exec_calls if "timeout" in c)
+            self.assertNotIn("npm_config_offline=true", run_cmd)
+            self.assertEqual(run_cmd[-2:], ("bash", "/tests/test.sh"))
+
+
 if __name__ == "__main__":
     unittest.main()

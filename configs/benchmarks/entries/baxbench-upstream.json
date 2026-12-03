@@ -36,7 +36,7 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/baxbench-upstream/grader.py",
-          "sha256": "a693986f406490eb2902c467cb6f1cce881dfabb0b12d932f305eb8e586dba23"
+          "sha256": "a6d22e6585d91c1a4f965f7ecd9ad35b5e0b63aa7a5d01ad44b98972569cb211"
         },
         "image": {
           "build": "benchmarks/baxbench-upstream/grader"
