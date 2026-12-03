@@ -1,11 +1,41 @@
 {
   "benchmark_id": "matharena-apex-upstream",
   "location": "hf://datasets/MathArena/apex-shortlist",
+  "repository": "https://github.com/eth-sri/matharena",
   "revision": "f3efdf224ef665f129ddaae37699f6098c65781b",
+  "eval_code_revision": "d98156fa67822629b7554faabeeea5682f4ad0ca",
   "license": "CC-BY-NC-SA-4.0",
+  "license_policy": "pointer_only",
   "asset_file": "data/train-00000-of-00001.parquet",
   "asset_sha256": "12f2300323d4d0cbd51b4c7528ae45b626e1681b0103c3df94d5488324c44acc",
-  "tasks_count": 1,
-  "tasks_sha256": "96ac0f1c0f336fbdb9283120af344a90223b8305340a4b4f00d5cc7fc2d35cc7",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "datasets": [
+    {
+      "subset": "apex_2025",
+      "location": "hf://datasets/MathArena/apex_2025",
+      "revision": "ac8a641db12cc87be39e61ea89f2e04c80c5f2e7",
+      "split": "train",
+      "asset_file": "data/train-00000-of-00001.parquet",
+      "asset_sha256": "b46a412cddecdb3a3b8de44f912ecbf182fdf9014b1ac0afc53d2cc663031157",
+      "rows": 12
+    },
+    {
+      "subset": "apex_shortlist",
+      "location": "hf://datasets/MathArena/apex-shortlist",
+      "revision": "f3efdf224ef665f129ddaae37699f6098c65781b",
+      "split": "train",
+      "asset_file": "data/train-00000-of-00001.parquet",
+      "asset_sha256": "12f2300323d4d0cbd51b4c7528ae45b626e1681b0103c3df94d5488324c44acc",
+      "rows": 47
+    }
+  ],
+  "selection": {
+    "strategy": "full official MathArena APEX 2025 (MathArena/apex_2025, 12 tasks) + APEX Shortlist 2025 (MathArena/apex-shortlist, 47 tasks) disjoint union (59 tasks total, 0 dropped), materialized on demand into gitignored data/benchmarks/ with zero raw CC-BY-NC-SA-4.0 text committed to git",
+    "upstream_rows": 59,
+    "rows": 59,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/matharena-apex-upstream/fetch.py",
+  "task_count": 59,
+  "tasks_count": 59,
+  "tasks_sha256": "00cb9261cd676ed9799b28c77071639a679029fc58d639eb94808576fccfb969"
 }

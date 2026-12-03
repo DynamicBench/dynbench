@@ -1,0 +1,79 @@
+{
+  "benchmark_id": "matharena-apex-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/matharena-apex-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 59,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 236,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/MathArena/apex-shortlist",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "non-commercial",
+        "license": "CC-BY-NC-SA-4.0",
+        "note": "release may ship ids and hashes only"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "5731db1a1fe42fdfb72f37404eb20342b0b100ff0666b687b74cdbf95848bbee",
+    "source": "49056af92aad3cac83a01a5778b7be5b0734e24d6d583e543513647a2d597866",
+    "tasks": "00cb9261cd676ed9799b28c77071639a679029fc58d639eb94808576fccfb969"
+  },
+  "run": {
+    "certified_at": "2026-12-03T15:39:26Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gpt-6.1-terra"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
