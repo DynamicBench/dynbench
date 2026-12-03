@@ -1,13 +1,28 @@
 {
   "benchmark_id": "intphys2-upstream",
   "location": "hf://datasets/facebook/IntPhys2",
+  "eval_repo": "https://github.com/facebookresearch/IntPhys2",
+  "eval_repo_commit": "7f3f589b81168049c6330d077976ac4e76ef7d46",
   "revision": "a077a2f94e25889016fc6e5983cf21e2ddc25fb2",
   "license": "CC-BY-NC-4.0",
-  "asset_file": "Debug/metadata.csv",
-  "asset_sha256": "2831c3e9ce34cb0944dcf2de34bd89f8e7cf456528af7cc229815c85221d2d5b",
-  "media_file": "Debug/Videos/083861b17a8b3f4bef7e3aaad0b960318a5ea19ca98258fe2bfd700d11343e3d.mp4",
-  "media_sha256": "a6b0b020086c7b0e91e33066c1b3254718c3664c8a8c2ca0ba82a0ac33bd44e9",
-  "tasks_count": 1,
-  "tasks_sha256": "0d1518253387b8d524db6313498957249311ae5aa7c5c6601fb56f428867c6d6",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "asset_file": "Main/metadata.csv",
+  "asset_sha256": "0db123911e595e263e88dde19ac52bc2684d23d19d7c1f2dc49c67c916075422",
+  "videos_oid_map_sha256": "db32e49f9b5a689d9284d6409c08372343337a34137964eb67810518d6aeccfb",
+  "tasks_count": 1012,
+  "scenes_count": 253,
+  "tasks_sha256": "b9f86ce621e28d7da8fb66e4e3b3c3f63644a14f1197a297d2e4dc3934aa6e59",
+  "selection_rule": "Full official IntPhys 2 Main evaluation split (1,012 videos across 253 quadruplet scenes x 4 videos: 506 Possible -> 'yes', 506 Impossible -> 'no'; solidity 292, permanence 240, immutability 240, continuity 240; 416 Fixed camera + 596 Moving camera). Individual MP4s are fetched lazily per task via SHA-256-pinned HF pointers and sampled at official 1 fps (native 512x512).",
+  "excluded_splits": {
+    "Debug": {
+      "videos": 60,
+      "scenes": 5,
+      "reason": "Calibration/debugging split only per Meta FAIR README."
+    },
+    "Held-Out": {
+      "videos": 344,
+      "scenes": 86,
+      "reason": "Private leaderboard test split without public ground-truth labels."
+    }
+  },
+  "prompt_alignment": "Verbatim official prompt3 from facebookresearch/IntPhys2 (IntPhys2_openai.py & IntPhys2_google_api.py) with deterministic yes/no grading matching ComputeScoreIntPhys2.ipynb (0 judge calls)."
 }

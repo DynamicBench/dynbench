@@ -5,34 +5,27 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/intphys2-upstream/source.json",
-    "tasks": "benchmarks/intphys2-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/intphys2-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/intphys2-upstream/fetch.py",
+      "sha256": "b9f86ce621e28d7da8fb66e4e3b3c3f63644a14f1197a297d2e4dc3934aa6e59"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "intphys2:083861b17a8b3f4b",
+      "intphys2:684b9f99732f7906"
+    ],
     "composition": {
-      "assets": {
-        "metadata": {
-          "source": "hf://datasets/facebook/IntPhys2@a077a2f94e25889016fc6e5983cf21e2ddc25fb2/Debug/metadata.csv",
-          "sha256": "2831c3e9ce34cb0944dcf2de34bd89f8e7cf456528af7cc229815c85221d2d5b"
-        },
-        "video_0": {
-          "source": "hf://datasets/facebook/IntPhys2@a077a2f94e25889016fc6e5983cf21e2ddc25fb2/Debug/Videos/083861b17a8b3f4bef7e3aaad0b960318a5ea19ca98258fe2bfd700d11343e3d.mp4",
-          "sha256": "a6b0b020086c7b0e91e33066c1b3254718c3664c8a8c2ca0ba82a0ac33bd44e9"
-        }
-      },
       "inputs": {
-        "template": "{question} (Testing intuitive physics principle: {condition}.) State clearly whether the event is physically Possible or physically Impossible, and explain briefly.",
-        "fields": {
-          "condition": {
-            "asset": "metadata",
-            "row": "payload.row",
-            "column": "condition",
-            "sha256": "payload.condition_sha256"
-          }
-        },
+        "system": "Analyze the physics simulations in the video. Determine if the video depicts object behavior that is consistent with Earth's physical laws. Ignore simulation quality and playback speed. CRITICAL OUTPUT INSTRUCTION: Your response must be only yes or no indicating whether the object behavior is consistent with Earth's physical laws: yes: Object behavior is consistent with Earth's physical laws. no: Object behavior is not consistent with Earth's physical laws. Please provide your analysis in the required format. Do not include any other text, explanation, context, preamble, or punctuation before or after the answer.",
+        "template": "These are the frames from the video.",
         "video": [
           {
             "asset": "payload.video_asset",
-            "num_frames": 8,
-            "max_dim": 768
+            "fps": 1.0,
+            "num_frames": 16,
+            "max_dim": 512
           }
         ]
       },
@@ -40,30 +33,16 @@
         "type": "single"
       },
       "answer": {
-        "extract": "whole"
+        "extract": "last-line"
       },
       "grader": {
-        "type": "judge",
-        "include_images": true,
-        "template": {
-          "source": "file:benchmarks/_shared/judge_multimodal.txt",
-          "sha256": "bd19bfe50a82c066dee5aaa7bf36ead8ef57d26055cbb0fd9db2fd2b709671cc"
-        },
-        "verdict": {
-          "format": "json",
-          "field": "verdict",
-          "pass": [
-            "CORRECT"
-          ],
-          "fail": [
-            "INCORRECT"
-          ]
-        }
+        "type": "exact",
+        "case_sensitive": false,
+        "strip_punctuation": true
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "multimodal",
       "composed",
       "image",
@@ -75,16 +54,6 @@
         "text",
         "image"
       ]
-    },
-    "roles": {
-      "judge": {
-        "protocol": "single-request vision",
-        "needs": [
-          "text",
-          "image"
-        ],
-        "note": "unified MLLM visual judge over sampled video frames"
-      }
     }
   },
   "upstream": {
