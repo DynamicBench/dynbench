@@ -272,6 +272,15 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                     task_items.append((kind, entry, record))
 
             def run_task_fail_fast(kind, entry, record):
+                # On --resume, if any recorded attempt for this task already passed, return
+                # those recorded rows without re-paying for earlier transient/unscored attempts.
+                for attempt in range(attempts):
+                    key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
+                    if key in done and done[key].get("passed") is True:
+                        return [{**done[(model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a)],
+                                 "resumed": True}
+                                for a in range(attempt + 1)
+                                if (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a) in done]
                 out_rows = []
                 for attempt in range(attempts):
                     key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)

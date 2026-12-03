@@ -58,6 +58,13 @@ class ModelEndpoint:
     reasoning_effort: str | None = None
     # Seconds to wait for one HTTP reply; long reasoning replies can outlast the default.
     timeout_s: int = 120
+    # Maximum retries after a retryable HTTP/transport error (total HTTP tries = max_retries + 1).
+    # Transport-only: deliberately excluded from local_fingerprint() so --resume and caches stay compatible.
+    max_retries: int = 2
+    # Base exponential backoff delay in seconds between retries (delay = min(base * 2**retry, max)).
+    retry_base_delay_s: float = 1.0
+    # Upper cap on per-retry backoff delay in seconds.
+    retry_max_delay_s: float = 4.0
     # A model served from a local container (e.g. a reward model or judge): DynBench starts the pinned
     # image for the run, binds container_port to 127.0.0.1 and sets ``url`` to it; removed when the run ends.
     container_image: str | None = None
@@ -151,6 +158,12 @@ def load_config(path: Path, selected: list[str] | None = None) -> list[ModelEndp
             raise ValueError("requests_per_minute must be an integer between 1 and 60000")
         if type(model.timeout_s) is not int or not 1 <= model.timeout_s <= 3600:
             raise ValueError("timeout_s must be an integer between 1 and 3600")
+        if type(model.max_retries) is not int or not 0 <= model.max_retries <= 10:
+            raise ValueError("max_retries must be an integer between 0 and 10")
+        if type(model.retry_base_delay_s) not in {int, float} or not 0.0 <= float(model.retry_base_delay_s) <= 60.0:
+            raise ValueError("retry_base_delay_s must be a number between 0 and 60")
+        if type(model.retry_max_delay_s) not in {int, float} or not 0.0 <= float(model.retry_max_delay_s) <= 120.0:
+            raise ValueError("retry_max_delay_s must be a number between 0 and 120")
         if type(model.stream) is not bool:
             raise ValueError("stream must be a boolean")
         if model.token_parameter not in {"max_tokens", "max_completion_tokens"}:

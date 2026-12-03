@@ -134,13 +134,17 @@ def refusal_in(body: bytes) -> bool:
     return any(phrase in text for phrase in POLICY_REFUSAL)
 
 
+# Transient HTTP status codes worth retrying (including Cloudflare 520/522/523/524 origin errors & 529 overload).
+RETRYABLE_HTTP_STATUSES = frozenset({408, 429, 500, 502, 503, 504, 520, 522, 523, 524, 529})
+
+
 def validate_router_response(result: dict) -> None:
     metadata = result.get("routify_response")
     if not isinstance(metadata, dict) or type(metadata.get("status")) is not int or type(metadata.get("success")) is not bool:
         raise ModelError("response_error")
     if not metadata["success"] or not 200 <= metadata["status"] < 300:
         raise ModelError(status_error(metadata["status"]),
-                         retryable=metadata["status"] in {408, 429, 500, 502, 503, 504})
+                         retryable=metadata["status"] in RETRYABLE_HTTP_STATUSES)
     fallback = metadata.get("is_fall_back_triggered")
     if fallback is not None and fallback is not False:
         raise ModelError("fallback_error")
@@ -159,7 +163,7 @@ def http_error_status(code: int, headers, *, magpie: bool = False) -> tuple[str,
     if code == 429 and final:
         # A spent budget (magpie: gateway_key_limit) does not come back by retrying.
         return "budget_exhausted", False
-    return status_error(code), code in {408, 429, 500, 502, 503, 504} and not final
+    return status_error(code), code in RETRYABLE_HTTP_STATUSES and not final
 
 
 def served_by(endpoint: ModelEndpoint, result: dict) -> str | None:
@@ -174,7 +178,8 @@ def served_by(endpoint: ModelEndpoint, result: dict) -> str | None:
     return served
 
 
-def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024) -> dict:
+def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024,
+                      first_data_timeout_s: float | None = None) -> dict:
     """Assemble an OpenAI Chat Completions JSON response from a ``text/event-stream`` reply."""
     total_bytes = 0
     model: str | None = None
@@ -185,6 +190,8 @@ def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024) -> dict:
     usage: dict | None = None
     tool_calls: dict[int, dict] = {}
     saw_data = False
+    saw_done = False
+    started = time.monotonic()
 
     for raw_line in response:
         total_bytes += len(raw_line)
@@ -192,6 +199,8 @@ def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024) -> dict:
             raise ModelError("response_error")
         line = raw_line.decode("utf-8", errors="replace").strip()
         if not line or line.startswith(":"):
+            if first_data_timeout_s is not None and not saw_data and (time.monotonic() - started) > first_data_timeout_s:
+                raise ModelError("transport_error", retryable=True)
             continue
         if not line.startswith("data:"):
             continue
@@ -199,6 +208,7 @@ def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024) -> dict:
         if not payload:
             continue
         if payload == "[DONE]":
+            saw_done = True
             break
         chunk = json.loads(payload)
         if not isinstance(chunk, dict):
@@ -243,7 +253,11 @@ def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024) -> dict:
                 finish_reason = str(choice["finish_reason"])
 
     if not saw_data:
-        raise ModelError("response_error")
+        raise ModelError("response_error", retryable=True)
+    if finish_reason is None and not saw_done:
+        # Premature EOF mid-stream (neither finish_reason nor [DONE]): retry as transport_error
+        # rather than silently returning truncated text as finish_reason="unknown".
+        raise ModelError("transport_error", retryable=True)
     message: dict = {"role": "assistant"}
     if content_parts or (not refusal_parts and not tool_calls):
         message["content"] = "".join(content_parts)
@@ -266,6 +280,7 @@ def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024) -> dict:
 
 
 def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retries: int = 2,
+              retry_base_delay_s: float = 1.0, retry_max_delay_s: float = 4.0,
               before_request: Callable[[], None] | None = None, modelrouter: bool = False,
               magpie: bool = False) -> dict:
     opener = urllib.request.build_opener(NoRedirect)
@@ -280,11 +295,13 @@ def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retrie
                 kept = {name: received.get(name) for name in KEPT_HEADERS if received.get(name)}
                 content_type = str(received.get("Content-Type") or "").lower()
                 if body.get("stream") and "text/event-stream" in content_type:
-                    result = _parse_openai_sse(response)
+                    result = _parse_openai_sse(response, first_data_timeout_s=float(timeout))
                 else:
                     payload = response.read(16 * 1024 * 1024 + 1)
                     if len(payload) > 16 * 1024 * 1024:
                         raise ModelError("response_error")
+                    if not payload.strip():
+                        raise ModelError("response_error", retryable=True)
                     result = json.loads(payload)
             if not isinstance(result, dict):
                 raise ModelError("response_error")
@@ -307,7 +324,7 @@ def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retrie
             if not retryable or retry == retries:
                 raise ModelError(status) from None
         except ModelError as error:
-            # Router may signal transient failure inside an HTTP 200 envelope.
+            # Router or upstream may signal a transient failure (empty body, keepalive-only SSE, HTTP 200 envelope).
             if not error.retryable or retry == retries:
                 raise
         except (urllib.error.URLError, http.client.HTTPException, socket.timeout, TimeoutError, OSError):
@@ -315,7 +332,9 @@ def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retrie
                 raise ModelError("transport_error") from None
         except (ValueError, UnicodeError):
             raise ModelError("response_error") from None
-        time.sleep(min(2 ** retry, 4))
+        delay = min(float(retry_base_delay_s) * (2 ** retry), float(retry_max_delay_s))
+        if delay > 0:
+            time.sleep(delay)
     raise ModelError("api_error")
 
 
@@ -424,6 +443,8 @@ class APIModelAdapter:
             body["routifyConfig"] = {"disableAutoFallback": True}
         magpie = endpoint.gateway == "magpie"
         result = post_json(endpoint.url.rstrip("/") + route, headers, body, timeout=endpoint.timeout_s,
+                           retries=endpoint.max_retries, retry_base_delay_s=endpoint.retry_base_delay_s,
+                           retry_max_delay_s=endpoint.retry_max_delay_s,
                            before_request=self._pace, modelrouter=router, magpie=magpie)
         if router:
             validate_router_response(result)
