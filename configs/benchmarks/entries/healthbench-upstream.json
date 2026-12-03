@@ -5,57 +5,60 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/healthbench-upstream/source.json",
-    "tasks": "benchmarks/healthbench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/healthbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/healthbench-upstream/fetch.py",
+      "sha256": "45f590cfd236b81da2c8b2c8a835e93e39cf9f808ee7558a4b7f1e6d55d54397"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "healthbench:a20cbbf3-330b-46d9-a35b-92e89a022282",
+      "healthbench:a375a4fb-0046-4460-ac3b-b29c092a05bb"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/openai/healthbench@40ee1968852fc57f625934251ac22be47077a8fb/hard_2025-05-08-21-00-10.jsonl",
-          "sha256": "b0320430e5cd974e746585594c1dd10b5a3fc2aff9c72b26106c2c4a069d74e9"
-        }
-      },
       "inputs": {
-        "template": "{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "prompt.0.content",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}"
       },
       "interaction": {
-        "type": "single"
+        "type": "chat"
       },
       "answer": {
         "extract": "whole"
       },
       "grader": {
-        "type": "judge",
+        "type": "rubric-judge",
+        "mode": "per-item",
+        "text_key": "text",
+        "weight_key": "points",
         "template": {
-          "source": "file:benchmarks/_shared/judge_rubric.txt",
-          "sha256": "0e6c02c53a0962014b521da5400d2949bc2cc36722a914d9c7394ed90fffc721"
+          "source": "file:benchmarks/healthbench-upstream/judge_prompt.txt",
+          "sha256": "5e7482ffc151588d6daad3b2a4b534608207d1ef112ede13fa570a7e0ddf38d0"
         },
         "fields": {
-          "question": "payload.question",
-          "rubric": "reference.rubric"
+          "conversation": "payload.conversation"
         },
+        "max_tokens": 2048,
         "verdict": {
-          "format": "word",
+          "format": "json",
+          "field": "criteria_met",
           "pass": [
-            "YES"
+            "TRUE"
           ],
           "fail": [
-            "NO"
+            "FALSE"
           ]
-        }
+        },
+        "threshold": 0.7
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
+      "medical",
       "factual",
+      "multi-turn",
+      "rubric",
+      "judge",
       "composed",
       "text"
     ],
@@ -65,7 +68,7 @@
         "needs": [
           "text"
         ],
-        "note": "clinical physician rubric judge"
+        "note": "official OpenAI HealthBench per-criterion weighted clinical rubric judge (positive/negative points, threshold 0.7)"
       }
     }
   },

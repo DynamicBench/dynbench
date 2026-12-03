@@ -3,9 +3,39 @@
   "location": "hf://datasets/openai/healthbench",
   "revision": "40ee1968852fc57f625934251ac22be47077a8fb",
   "license": "MIT",
-  "asset_file": "hard_2025-05-08-21-00-10.jsonl",
-  "asset_sha256": "b0320430e5cd974e746585594c1dd10b5a3fc2aff9c72b26106c2c4a069d74e9",
-  "tasks_count": 1,
-  "tasks_sha256": "06d71df9f78ea5b8ec8abc7fdb49c22b39b46360324a0ee5eeb17219111db1b4",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "upstream_files": {
+    "eval": {
+      "path": "2025-05-07-06-14-12_oss_eval.jsonl",
+      "sha256": "e99dd3c6372c10d6fcc5e385c5fae69d0dd40392dae56836ef9493ae324ecd2f",
+      "rows": 5000
+    },
+    "hard": {
+      "path": "hard_2025-05-08-21-00-10.jsonl",
+      "sha256": "b0320430e5cd974e746585594c1dd10b5a3fc2aff9c72b26106c2c4a069d74e9",
+      "rows": 1000
+    }
+  },
+  "grader_upstream": {
+    "repo": "https://github.com/openai/simple-evals",
+    "commit": "496e4570446e9f0499a00557a231a440c446df76",
+    "file": "healthbench_eval.py",
+    "license": "MIT"
+  },
+  "selection": {
+    "rule": "All 5,000 official OpenAI HealthBench evaluation tasks from 2025-05-07-06-14-12_oss_eval.jsonl (2,915 single-turn + 2,085 multi-turn conversations across all 7 clinical themes; all 57,237 physician-written rubric items preserved including 17,575 negative-weight penalty criteria); 1,000 HealthBench-Hard tasks cross-tagged via payload.is_hard=true from hard_2025-05-08-21-00-10.jsonl; zero rows dropped.",
+    "rows": 5000,
+    "single_turn_rows": 2915,
+    "multi_turn_rows": 2085,
+    "hard_rows": 1000,
+    "total_rubric_items": 57237,
+    "negative_rubric_items": 17575,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "prompt": "Verbatim OpenAI simple-evals HealthBench GRADER_TEMPLATE (commit 496e4570446e9f0499a00557a231a440c446df76) in benchmarks/healthbench-upstream/judge_prompt.txt",
+    "scoring": "Per-criterion rubric-judge evaluating each physician rubric formatted as '[{points}] {criterion}' against the full conversation + assistant completion with JSON verdict field 'criteria_met' (true/false). Signed weighted score max(0, sum(points for met) / sum(positive points)) recorded continuously in row.score (metric_kind='rubric'); binary pass threshold >= 0.70."
+  },
+  "built_by": "benchmarks/healthbench-upstream/fetch.py",
+  "tasks_count": 5000,
+  "tasks_sha256": "45f590cfd236b81da2c8b2c8a835e93e39cf9f808ee7558a4b7f1e6d55d54397"
 }
