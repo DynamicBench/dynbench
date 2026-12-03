@@ -1,0 +1,30 @@
+{
+  "benchmark_id": "arxivlean-upstream",
+  "repository": "https://huggingface.co/datasets/MathArena/arxivlean-0926",
+  "location": "hf://datasets/MathArena/arxivlean-0926",
+  "revision": "e346a992a3da17797bc2ea616f5fca0e7d61570b",
+  "license": "CC-BY-SA-4.0",
+  "asset_file": "data/train-00000-of-00001.parquet",
+  "asset_sha256": "2b4e322b38e416af477668a1cb9b02ab40dffaa2daedf8cd844b398c7c6fc746",
+  "selection": {
+    "rule": "All 53 prove-or-disprove Lean 4.34.1 conjectures from MathArena/arxivlean-0926 (September 2026); zero rows dropped.",
+    "rows": 53,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/arxivlean-upstream/fetch.py",
+  "grader": {
+    "script": "benchmarks/arxivlean-upstream/grader.py",
+    "script_sha256": "5dc43a747aeec761a5c5b9f625635dea945a87fd93b4a842a63a01677164679c",
+    "image_context": "benchmarks/arxivlean-upstream/grader",
+    "upstream_eval_reference": "eth-sri/matharena@d98156fa67822629b7554faabeeea5682f4ad0ca",
+    "lean_project_identity": {
+      "toolchain": "leanprover/lean4:v4.34.1",
+      "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+      "lakefile_sha256": "50e05b964813ec231b946f589e6b07de7a9ff89d18c80cb3933eebc0dc9cf516",
+      "manifest_sha256": "9cdb0207e7a4904227af35eef1ddf5186f80cd1deef409fee3f6e0bfc8d07bfd"
+    },
+    "metric": "pass@1 (Lean 4.34.1 + Mathlib + Comparator prove-or-disprove kernel verification in isolated --network none --read-only Docker container)"
+  },
+  "tasks_count": 53,
+  "tasks_sha256": "d78a6eab2844e0a3c04b2af195513319d68722b8e18e3cbeec599947db98bab2"
+}

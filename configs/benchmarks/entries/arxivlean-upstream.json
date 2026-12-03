@@ -1,0 +1,61 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "arxivlean-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/arxivlean-upstream/source.json",
+    "tasks": "data/benchmarks/arxivlean-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/arxivlean-upstream/fetch.py",
+      "sha256": "d78a6eab2844e0a3c04b2af195513319d68722b8e18e3cbeec599947db98bab2"
+    },
+    "default_limit": 5,
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "inputs": {
+        "template": "Prove or disprove the following conjecture in Lean 4.34.1 with mathlib.\nThe frozen definition arxivleanConjecture is the original conjecture P.\nDo not infer that it is true or false from the task or the initial template.\n\nSubmit exactly one complete Lean code block, including the unchanged supplied\ndefinitions and all your helper lemmas. Choose EXACTLY ONE of these endings:\n  theorem arxivlean_proof : arxivleanConjecture := by\n    <proof of P>\nOR\n  theorem arxivlean_disproof : Not arxivleanConjecture := by\n    <proof of the negation of the entire P>\n\nThe theorem name is your explicit prove/disprove verdict. A Boolean answer,\nan informal counterexample, or a proof of the disjunction Or P (Not P) is not a\nsolution.\nPreserve all definitions and hypotheses. No sorry, admit, new axioms,\nnative_decide, additional assumptions, or weakened statements are allowed.\nThe comparator checks your theorem and its dependencies against a separate\nfrozen challenge. It does NOT replace or repair your theorem header.\n\nConjecture:\n{problem}\n\nFrozen definitions:\n```lean\n{formal_statement}\n```"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/arxivlean-upstream/grader.py",
+          "sha256": "5dc43a747aeec761a5c5b9f625635dea945a87fd93b4a842a63a01677164679c"
+        },
+        "image": {
+          "build": "benchmarks/arxivlean-upstream/grader"
+        },
+        "timeout": 900,
+        "memory_mb": 8192,
+        "pids_limit": 256,
+        "cpus": 4.0
+      }
+    },
+    "tags": [
+      "upstream",
+      "math",
+      "formal-math",
+      "lean",
+      "proof",
+      "docker",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "arxivlean",
+    "location": "hf://datasets/MathArena/arxivlean-0926",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-SA-4.0"
+  }
+}
