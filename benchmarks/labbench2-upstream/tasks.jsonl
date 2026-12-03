@@ -1,1 +1,0 @@
-{"task_id": "labbench2:e3b5a4af-41d9-48db-becf-29a08d0ad28e", "payload": {"row": 0, "question_sha256": "4bda47ca1a2ec8f10cebd4ffdeec1cee6b3558485b228b349bd102dfbbdf26a0"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "ideal"}}}}

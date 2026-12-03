@@ -1,11 +1,33 @@
 {
   "benchmark_id": "labbench2-upstream",
   "location": "hf://datasets/EdisonScientific/labbench2",
+  "eval_repo": "https://github.com/EdisonScientific/labbench2",
   "revision": "3678e7e38748477d0606407468db9cd7e2f2e667",
   "license": "CC-BY-SA-4.0",
+  "gated": "auto",
   "asset_file": "all/train-00000-of-00001.parquet",
   "asset_sha256": "6da036879f84315f98528e6586cf16297ab4285d3aabcaa5ae8525ca044e76f1",
-  "tasks_count": 1,
-  "tasks_sha256": "b51f677f06849d4b8adb5c53cec18a4050dca4f2944ec579d5f65b25a5bd0cc5",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "upstream_total_rows": 1912,
+  "tasks_count": 821,
+  "tasks_sha256": "63cf1eb199671afac8f3a41d4694e03eba4a39b6b90120c0f6f7492e24846ffd",
+  "selection_rule": "All 821 self-contained text-only tasks (files == '', ground_truth == True, non-empty question and ideal) across the 7 official text subsets: litqa3 (168), patentqa (121), trialqa (120), figqa2 (101), tableqa2 (100), suppqa2 (125), dbqa2 (86).",
+  "dropped_rows": {
+    "total": 1091,
+    "by_tag": {
+      "seqqa2": 400,
+      "sourcequality": 150,
+      "protocolqa2": 125,
+      "figqa2-img": 101,
+      "figqa2-pdf": 101,
+      "tableqa2-img": 100,
+      "tableqa2-pdf": 100,
+      "cloning": 14
+    },
+    "reason": "Excluded file-backed / multimodal / external-toolchain subsets from this text-only entry: PDF attachments (476: figqa2-pdf, tableqa2-pdf, protocolqa2, sourcequality), GCS image attachments (201: figqa2-img, tableqa2-img), GCS FASTA/GenBank sequence validators (400: seqqa2), and Go cloning simulator tasks (14: cloning)."
+  },
+  "judge_alignment": {
+    "structured_default": "benchmarks/labbench2-upstream/judge_structured.txt (litqa3, patentqa, trialqa)",
+    "exact_match_override": "benchmarks/labbench2-upstream/judge_exact_match.txt (figqa2, tableqa2, suppqa2)",
+    "dbqa2_recall_override": "benchmarks/labbench2-upstream/judge_dbqa2_recall.txt (dbqa2, Recall >= 0.95)"
+  }
 }

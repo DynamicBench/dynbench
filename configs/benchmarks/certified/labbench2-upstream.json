@@ -1,0 +1,82 @@
+{
+  "benchmark_id": "labbench2-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/labbench2-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 821,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "labbench2:e3b5a4af-41d9-48db-becf-29a08d0ad28e",
+          "labbench2:3badfda1-1a86-4295-9ace-799aabdee469"
+        ],
+        "controls": 8,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/EdisonScientific/labbench2",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "CC-BY-SA-4.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "97fae7fd8a7ad09978cdaeebe4bb165e1c604af85178d4027eaf4d538a94fe8e",
+    "source": "85735e413c8951e9ccebae87b34deea4e91ab33680953428404b599ddca8fdf8",
+    "tasks": "63cf1eb199671afac8f3a41d4694e03eba4a39b6b90120c0f6f7492e24846ffd"
+  },
+  "run": {
+    "certified_at": "2026-12-03T15:59:39Z",
+    "controls_limit": null,
+    "judge": "deepseek-flash",
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
