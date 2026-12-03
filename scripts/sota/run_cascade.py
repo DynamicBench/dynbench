@@ -61,7 +61,7 @@ def _fetch_magpie_quotas(base_url: str, key_env: str) -> list[dict[str, Any]] | 
         headers={"Authorization": f"Bearer {key}", "User-Agent": "dynbench/0.4"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with urllib.request.urlopen(req, timeout=45) as resp:
             payload = json.loads(resp.read().decode("utf-8", errors="replace"))
         rows = payload.get("data")
         return rows if isinstance(rows, list) else None
@@ -204,6 +204,25 @@ def main() -> int:
                     continue
 
         journal = args.out_dir / f"stage{idx}-{model_id}.jsonl"
+        next_filter = args.out_dir / f"stage{idx}-{model_id}.next-filter.json"
+        if next_filter.is_file() and journal.is_file() and journal.stat().st_size > 0:
+            plan = json.loads(next_filter.read_text(encoding="utf-8"))
+            kept = int(plan["summary"]["kept_for_frontier"])
+            print(f"[cascade] reusing completed stage {idx} ({model_id}): kept={kept}", file=sys.stderr, flush=True)
+            summary.append({
+                "stage": idx,
+                "model": model_id,
+                "attempts": stage_attempts,
+                "journal": str(journal),
+                "next_filter": str(next_filter),
+                "reused": True,
+                **plan["summary"],
+            })
+            if kept == 0:
+                print(f"[cascade] 0 residual tasks after reused stage {idx} ({model_id}); stopping early.", file=sys.stderr)
+                break
+            task_filter = next_filter
+            continue
         cmd = [
             sys.executable, "-m", "dynbench", "bench", "run",
             "--config", str(args.config),
