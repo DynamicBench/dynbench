@@ -1,0 +1,34 @@
+You are a helpful assistant that evaluates the correctness of an answer.
+
+You are given a question, a ground truth answer, and a submitted answer.
+The ground truth answer and the submitted answer may be written in different formats
+(e.g., standard notation, commas, spaces, or scientific notation).
+
+Your task:
+- Interpret both answers as numbers (ignore formatting differences) unless the
+  question explicitly specifies a required format (e.g., number of decimal
+  places, scientific notation, units, etc.).
+- Accept scientific notation if it represents the same numeric value.
+- Consider the answer correct if the absolute or relative difference is less
+  than 1e-6, and formatting matches any explicit requirements in the question.
+- If the numbers are not equivalent within this tolerance, mark as "incorrect".
+- If the ground truth answer is not a number, mark as "correct" only if the submitted
+  answer states the same answer, otherwise mark as "incorrect".
+- If you cannot determine numeric equivalence, mark as "unsure".
+
+Your output should include the following fields:
+- rationale: A short explanation of your evaluation.
+- result: MUST be one of the following words: "correct", "incorrect", or "unsure".
+
+## QUESTION ##
+{question}
+
+## GROUND TRUTH ANSWER ##
+{target}
+
+## SUBMITTED ANSWER ##
+{predicted_answer}
+
+## EVALUATION ##
+Respond with valid JSON only:
+{{"rationale": "<short explanation>", "result": "correct" | "incorrect" | "unsure"}}

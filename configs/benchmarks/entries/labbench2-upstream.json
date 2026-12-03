@@ -5,47 +5,67 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/labbench2-upstream/source.json",
-    "tasks": "benchmarks/labbench2-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/labbench2-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/labbench2-upstream/fetch.py",
+      "sha256": "63cf1eb199671afac8f3a41d4694e03eba4a39b6b90120c0f6f7492e24846ffd"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "labbench2:e3b5a4af-41d9-48db-becf-29a08d0ad28e",
+      "labbench2:3badfda1-1a86-4295-9ace-799aabdee469"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/EdisonScientific/labbench2@3678e7e38748477d0606407468db9cd7e2f2e667/all/train-00000-of-00001.parquet",
-          "sha256": "6da036879f84315f98528e6586cf16297ab4285d3aabcaa5ae8525ca044e76f1",
-          "row_groups": [
-            0
-          ]
-        }
-      },
       "inputs": {
-        "template": "Answer the following scientific biology question concisely.\n\nQuestion: {question}\n\nReply with the exact short answer on the last line in the format:\nFINAL: <answer>",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "question",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}"
       },
       "interaction": {
         "type": "single"
       },
       "answer": {
-        "extract": "final-line"
+        "extract": "whole"
       },
       "grader": {
-        "type": "exact"
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/labbench2-upstream/judge_structured.txt",
+          "sha256": "eb6dad09181e1a6a826e015b0a7f3f6786eed24c2ad890ab948acf7bf4b073dd"
+        },
+        "fields": {
+          "question": "payload.question",
+          "target": "reference.answer"
+        },
+        "max_tokens": 2048,
+        "verdict": {
+          "format": "json",
+          "field": "result",
+          "pass": [
+            "correct"
+          ],
+          "fail": [
+            "incorrect",
+            "unsure"
+          ]
+        }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "science",
       "biology",
+      "judge",
       "composed",
       "text"
-    ]
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "official LABBench2 HybridEvaluator LLM judges (structured semantic, exact-match numeric/string, and DBQA2 atomic-claim recall >= 0.95)"
+      }
+    }
   },
   "upstream": {
     "family": "labbench2",
