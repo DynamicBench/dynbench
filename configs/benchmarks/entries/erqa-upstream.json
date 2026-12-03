@@ -5,28 +5,29 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/erqa-upstream/source.json",
-    "tasks": "benchmarks/erqa-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/erqa-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/erqa-upstream/fetch.py",
+      "sha256": "a5dc9816dfc8aa6845b4280264e95a3cb37b84eb9314eee5fc7297bd6ca198b5"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "erqa:ERQA_1",
+      "erqa:ERQA_116"
+    ],
     "composition": {
       "assets": {
         "dataset": {
           "source": "hf://datasets/FlagEval/ERQA@6bf393250b0981c3f6dd77eb58b6d6879038633f/data/test-00000-of-00001.parquet",
           "sha256": "bf322be4c62c4d1a7b01f89921407133d3392f3f087a87e3298739298261649d",
-          "row_groups": [
-            0
+          "columns": [
+            "images"
           ]
         }
       },
       "inputs": {
-        "template": "{question}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "question",
-            "sha256": "payload.question_sha256"
-          }
-        },
+        "template": "{question}",
         "images": [
           {
             "asset": "dataset",
@@ -39,7 +40,7 @@
         "type": "single"
       },
       "answer": {
-        "extract": "final-line"
+        "extract": "last-line"
       },
       "grader": {
         "type": "choice"
@@ -47,11 +48,11 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "multimodal",
       "composed",
       "image",
-      "embodied"
+      "embodied",
+      "mcq"
     ],
     "requires": {
       "model": [
@@ -65,6 +66,6 @@
     "location": "hf://datasets/FlagEval/ERQA",
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
-    "license": "Apache-2.0"
+    "license": "CC-BY-4.0"
   }
 }

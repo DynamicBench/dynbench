@@ -1,12 +1,31 @@
 {
   "benchmark_id": "erqa-upstream",
   "location": "hf://datasets/FlagEval/ERQA",
-  "upstream_origin": "https://github.com/embodiedreasoning/ERQA",
   "revision": "6bf393250b0981c3f6dd77eb58b6d6879038633f",
-  "license": "Apache-2.0",
+  "license": "CC-BY-4.0",
+  "upstream_origin": {
+    "repo": "https://github.com/embodiedreasoning/ERQA",
+    "commit": "5bba488252c5b345a43335bfb9239b6bf12bd91c",
+    "file": "data/erqa.tfrecord",
+    "sha256": "1974f5e587eac144cc3ba325477477b8ad6a56c22ce4e419c34229520b4c93e2",
+    "license": "CC-BY-4.0",
+    "parity": "Verified 400/400 byte-for-byte identical across question, answer, question_type, visual_indices, and all encoded image bytes against FlagEval/ERQA data/test-00000-of-00001.parquet."
+  },
   "asset_file": "data/test-00000-of-00001.parquet",
   "asset_sha256": "bf322be4c62c4d1a7b01f89921407133d3392f3f087a87e3298739298261649d",
-  "tasks_count": 1,
-  "tasks_sha256": "232e1736ebec482f49b8260be547a6bcff7ec8896d6f101dfb11a18eebfa1ecf",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection": {
+    "rule": "All 400 official Google DeepMind ERQA embodied reasoning multiple-choice questions across all 8 question types (287 single-image + 113 multi-image [2-16 images], including 30 interleaved visual_indices rows); zero rows dropped.",
+    "rows": 400,
+    "single_image_rows": 287,
+    "multi_image_rows": 113,
+    "interleaved_rows": 30,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "prompt": "Verbatim official ERQA question text (all 400 questions include 'Please answer directly with only the letter of the correct option and nothing else.'); inline '[Image 1]..[Image N]' markers inserted at exact official visual_indices offsets for the 30 interleaved multi-image tasks.",
+    "scoring": "Deterministic multiple-choice single-letter grading (answer.extract='last-line' + grader.type='choice', A/B/C/D, 0 judge calls), matching embodiedreasoning/ERQA eval_harness.py exact letter match while rejecting hedged multi-letter outputs."
+  },
+  "built_by": "benchmarks/erqa-upstream/fetch.py",
+  "tasks_count": 400,
+  "tasks_sha256": "a5dc9816dfc8aa6845b4280264e95a3cb37b84eb9314eee5fc7297bd6ca198b5"
 }
