@@ -1,13 +1,22 @@
 {
   "benchmark_id": "vsi-bench-upstream",
   "location": "hf://datasets/nyu-visionx/VSI-Bench",
+  "eval_repo": "https://github.com/vision-x-nyu/thinking-in-space",
+  "eval_repo_commit": "51e089c3ae69b9435e9489058610f5b3964c56a8",
   "revision": "3a6a1cf9ac54c403509b15260897cc6ddc41b408",
   "license": "Apache-2.0",
-  "asset_file": "test_debiased.parquet",
-  "asset_sha256": "dd4fcb087f724652f9f178af4ff6ebf2be1eb11bf7ffba51ce2b8396329ee9e1",
-  "media_file": "scannetpp.zip#scannetpp/7b6477cb95.mp4",
-  "media_sha256": "164b2314107e070c7d8a652897404904adf36a8868c2293be04382727d9a19be",
-  "tasks_count": 1,
-  "tasks_sha256": "6b0619c177105c5e7f55cdb7a60ed5daa512ebecbd28c3924744a46a1120bf60",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "asset_files": {
+    "test_debiased.parquet": "dd4fcb087f724652f9f178af4ff6ebf2be1eb11bf7ffba51ce2b8396329ee9e1",
+    "test_pruned.parquet": "b029b219535db754c49b967a1739eb878078796eae3bc8b1252ea9d55cd7f5cc",
+    "scannetpp.zip": "164b2314107e070c7d8a652897404904adf36a8868c2293be04382727d9a19be",
+    "arkitscenes.zip": "005232fa20ccfa287255ca96c4d0c0c0863c24bdc1a40a89165b75f509bf4907",
+    "scannet.zip": "787b0c061bde5c1f5e076012c1239340fdb1330787c644977c7cad5cdbe1d548"
+  },
+  "grader_sha256": "7264d2b62335da532fe5f5f93f43e9df0de2ecab88c312f133828aff2b8e0376",
+  "tasks_count": 5130,
+  "debiased_count": 2362,
+  "pruned_count": 2768,
+  "tasks_sha256": "189ca3ec6009bd4988273ca5c6bf899456c38e1559dbd95fefe9cbc617697812",
+  "selection_rule": "Full official VSI-Bench evaluation split (5,130 tasks, 0 dropped): 2,490 multiple-choice (MCA: object_rel_distance 710, obj_appearance_order 618, object_rel_direction_medium 378, object_rel_direction_hard 373, object_rel_direction_easy 217, route_planning 194) + 2,640 numerical (NA: object_size_estimation 953, object_abs_distance 834, object_counting 565, room_size_estimation 288) across 512 videos (scannet 2,071, arkitscenes 1,601, scannetpp 1,458). Retains official 'pruned' boolean (2,362 debiased / 2,768 pruned) per HF README guidance.",
+  "grader_alignment": "Official vision-x-nyu/thinking-in-space prompts and metrics (0 judge calls): exact option-letter accuracy for MCA and continuous Mean Relative Accuracy MRA:.5:.95:.05 (10 thresholds from 0.50 to 0.95; passed when MRA >= 0.5) for NA via deterministic sandboxed grader.py."
 }

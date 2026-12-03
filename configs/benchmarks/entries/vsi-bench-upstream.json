@@ -5,43 +5,27 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/vsi-bench-upstream/source.json",
-    "tasks": "benchmarks/vsi-bench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/vsi-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/vsi-bench-upstream/fetch.py",
+      "sha256": "189ca3ec6009bd4988273ca5c6bf899456c38e1559dbd95fefe9cbc617697812"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "vsi-bench:1506",
+      "vsi-bench:1598"
+    ],
+    "host_needs": [
+      "docker"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/nyu-visionx/VSI-Bench@3a6a1cf9ac54c403509b15260897cc6ddc41b408/test_debiased.parquet",
-          "sha256": "dd4fcb087f724652f9f178af4ff6ebf2be1eb11bf7ffba51ce2b8396329ee9e1",
-          "row_groups": [
-            0
-          ]
-        },
-        "video_0": {
-          "source": "hf://datasets/nyu-visionx/VSI-Bench@3a6a1cf9ac54c403509b15260897cc6ddc41b408/scannetpp.zip",
-          "sha256": "164b2314107e070c7d8a652897404904adf36a8868c2293be04382727d9a19be",
-          "member": "scannetpp/7b6477cb95.mp4"
-        }
-      },
       "inputs": {
-        "template": "Watch the frames sampled from this 3D indoor scene video and answer the spatial reasoning question.\n\nQuestion: {question}\n\nOptions:\n{options}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "question",
-            "sha256": "payload.question_sha256"
-          },
-          "options": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "options",
-            "join": "\n"
-          }
-        },
+        "template": "{prompt}",
         "video": [
           {
             "asset": "payload.video_asset",
-            "num_frames": 8,
+            "num_frames": 16,
             "max_dim": 768
           }
         ]
@@ -50,15 +34,18 @@
         "type": "single"
       },
       "answer": {
-        "extract": "final-line"
+        "extract": "last-line"
       },
       "grader": {
-        "type": "choice"
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/vsi-bench-upstream/grader.py",
+          "sha256": "7264d2b62335da532fe5f5f93f43e9df0de2ecab88c312f133828aff2b8e0376"
+        }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "multimodal",
       "composed",
       "image",
