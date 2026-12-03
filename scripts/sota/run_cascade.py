@@ -229,11 +229,20 @@ def _check_forbidden_accounts(
     baseline: dict[str, dict[str, Any]],
     current: dict[str, dict[str, Any]],
     forbidden: list[tuple[str, str]],
+    *,
+    active_providers: set[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Detect any usage increase (>0%), remaining decrease (>0%), balance drop, or serve activity on forbidden accounts."""
+    """Detect forbidden account activity.
+
+    Always trips on ``lastServedAt`` changes (including ``None -> timestamp``).
+    Trips on external ``used``/``remaining``/``balance`` deltas when ``active_providers``
+    is ``None`` or includes the forbidden account's provider (preventing false trips from
+    personal non-Magpie usage on providers not targeted by the active cascade stages).
+    """
     if not forbidden or not baseline or not current:
         return []
     eps = 1e-9
+    active = {p.lower() for p in active_providers} if active_providers is not None else None
     violations: list[dict[str, Any]] = []
     for key, cur in sorted(current.items()):
         if not _matches_forbidden_entry(cur, forbidden):
@@ -242,36 +251,39 @@ def _check_forbidden_accounts(
         if not base:
             continue
         reasons: list[dict[str, Any]] = []
-        for wname, cwin in sorted((cur.get("windows") or {}).items()):
-            bwin = (base.get("windows") or {}).get(wname)
-            if not bwin:
-                continue
-            b_used, c_used = bwin.get("used"), cwin.get("used")
-            b_rem, c_rem = bwin.get("remaining"), cwin.get("remaining")
-            if b_used is not None and c_used is not None and (c_used - b_used) > eps:
+        prov = str(cur.get("provider") or "").strip().lower()
+        check_usage = active is None or prov in active
+        if check_usage:
+            for wname, cwin in sorted((cur.get("windows") or {}).items()):
+                bwin = (base.get("windows") or {}).get(wname)
+                if not bwin:
+                    continue
+                b_used, c_used = bwin.get("used"), cwin.get("used")
+                b_rem, c_rem = bwin.get("remaining"), cwin.get("remaining")
+                if b_used is not None and c_used is not None and (c_used - b_used) > eps:
+                    reasons.append({
+                        "metric": "used_increased",
+                        "window": wname,
+                        "baseline": b_used,
+                        "current": c_used,
+                        "delta": round(c_used - b_used, 6),
+                    })
+                if b_rem is not None and c_rem is not None and (b_rem - c_rem) > eps:
+                    reasons.append({
+                        "metric": "remaining_decreased",
+                        "window": wname,
+                        "baseline": b_rem,
+                        "current": c_rem,
+                        "delta": round(b_rem - c_rem, 6),
+                    })
+            b_bal, c_bal = base.get("balance"), cur.get("balance")
+            if b_bal is not None and c_bal is not None and (b_bal - c_bal) > eps:
                 reasons.append({
-                    "metric": "used_increased",
-                    "window": wname,
-                    "baseline": b_used,
-                    "current": c_used,
-                    "delta": round(c_used - b_used, 6),
+                    "metric": "balance_decreased",
+                    "baseline": b_bal,
+                    "current": c_bal,
+                    "delta": round(b_bal - c_bal, 6),
                 })
-            if b_rem is not None and c_rem is not None and (b_rem - c_rem) > eps:
-                reasons.append({
-                    "metric": "remaining_decreased",
-                    "window": wname,
-                    "baseline": b_rem,
-                    "current": c_rem,
-                    "delta": round(b_rem - c_rem, 6),
-                })
-        b_bal, c_bal = base.get("balance"), cur.get("balance")
-        if b_bal is not None and c_bal is not None and (b_bal - c_bal) > eps:
-            reasons.append({
-                "metric": "balance_decreased",
-                "baseline": b_bal,
-                "current": c_bal,
-                "delta": round(b_bal - c_bal, 6),
-            })
         b_served, c_served = base.get("last_served_at"), cur.get("last_served_at")
         if c_served and c_served != b_served:
             reasons.append({
@@ -715,6 +727,11 @@ def main(argv: list[str] | None = None) -> int:
     forbidden_accounts = _parse_forbid_accounts(args.forbid_accounts)
     free_providers = {p.lower() for p in _parse_csv(args.free_providers)}
     models_meta = _load_models_meta(args.config)
+    active_providers: set[str] = set()
+    for mid in stage_ids + ([args.judge] if args.judge else []):
+        mname = str((models_meta.get(mid) or {}).get("model_name") or mid)
+        if "/" in mname:
+            active_providers.add(mname.split("/", 1)[0].strip().lower())
     quota_monitoring = bool(args.check_quota or forbidden_accounts)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -723,6 +740,7 @@ def main(argv: list[str] | None = None) -> int:
     summary: list[dict[str, Any]] = []
     quota_audit: dict[str, Any] = {
         "enabled": quota_monitoring,
+        "active_providers": sorted(active_providers),
         "forbidden_accounts": [f"{p}:{a}" if p else a for p, a in forbidden_accounts],
         "max_quota_drop_5h_pct": args.max_quota_drop_pct,
         "max_quota_drop_7d_pct": min(args.max_quota_drop_7d_pct, args.max_quota_drop_pct),
@@ -869,7 +887,9 @@ def main(argv: list[str] | None = None) -> int:
                     baseline_snap = pre_snap
                     quota_audit["baseline"] = baseline_snap
                 else:
-                    violations = _check_forbidden_accounts(baseline_snap, pre_snap, forbidden_accounts)
+                    violations = _check_forbidden_accounts(
+                        baseline_snap, pre_snap, forbidden_accounts, active_providers=active_providers
+                    )
                     if violations:
                         return _halt_forbidden(idx, model_id, "pre_stage", violations)
                 if provider:
@@ -966,11 +986,15 @@ def main(argv: list[str] | None = None) -> int:
                     "post": post_snap,
                 })
                 if baseline_snap is not None:
-                    violations = _check_forbidden_accounts(baseline_snap, post_snap, forbidden_accounts)
+                    violations = _check_forbidden_accounts(
+                        baseline_snap, post_snap, forbidden_accounts, active_providers=active_providers
+                    )
                     if violations:
                         return _halt_forbidden(idx, model_id, "post_stage", violations)
                 if pre_snap is not None:
-                    pre_violations = _check_forbidden_accounts(pre_snap, post_snap, forbidden_accounts)
+                    pre_violations = _check_forbidden_accounts(
+                        pre_snap, post_snap, forbidden_accounts, active_providers=active_providers
+                    )
                     if pre_violations:
                         return _halt_forbidden(idx, model_id, "post_stage", pre_violations)
 

@@ -538,3 +538,60 @@ def test_classify_gate_journal_dedupes_resumed_attempts_and_never_served_forbidd
     assert violations[0]["reasons"][0]["baseline"] is None
 
 
+def test_forbidden_account_ignores_external_delta_on_inactive_provider_but_trips_last_served(tmp_path: Path):
+    cfg = _write_models_toml(tmp_path / "models.toml")
+    stage_rows = {
+        "muse-spark": [
+            {"benchmark_id": "bench-nc", "task_id": "t1", "model_config_id": "muse-spark", "attempt": 0, "passed": False},
+        ],
+    }
+
+    # Case A: Pure non-Codex run; external personal Codex usage moves 24%->26% while lastServedAt is unchanged -> NO false trip!
+    out_ok = tmp_path / "out_ok"
+    q_ext_only = [
+        _make_quotas(codex_25x_used=24.0, codex_25x_rem=76.0, codex_25x_served="2026-12-03T03:34:53Z"),
+        _make_quotas(codex_25x_used=26.0, codex_25x_rem=74.0, codex_25x_served="2026-12-03T03:34:53Z"),
+        _make_quotas(codex_25x_used=28.0, codex_25x_rem=72.0, codex_25x_served="2026-12-03T03:34:53Z"),
+    ]
+    executed_ok: list[str] = []
+    with (
+        mock.patch.object(rc, "_run", side_effect=_make_fake_runner(stage_rows, executed_ok)),
+        mock.patch.object(rc, "_fetch_magpie_quotas", side_effect=q_ext_only),
+    ):
+        code_ok = rc.main([
+            "--config", str(cfg),
+            "--stages", "muse-spark:1",
+            "--gates", "",
+            "--select", "bench-nc",
+            "--out-dir", str(out_ok),
+            "--check-quota",
+            "--forbid-accounts", "codex:yazwzay@gmail.com",
+        ])
+    assert code_ok == 0
+    assert executed_ok == ["muse-spark"]
+
+    # Case B: Even on pure non-Codex run, if Magpie lastServedAt changes (None -> ts), MUST still trip exit 42!
+    out_trip = tmp_path / "out_trip"
+    q_served = [
+        _make_quotas(codex_25x_used=24.0, codex_25x_rem=76.0, codex_25x_served=""),
+        _make_quotas(codex_25x_used=24.0, codex_25x_rem=76.0, codex_25x_served="2026-12-03T11:50:00Z"),
+    ]
+    executed_trip: list[str] = []
+    with (
+        mock.patch.object(rc, "_run", side_effect=_make_fake_runner(stage_rows, executed_trip)),
+        mock.patch.object(rc, "_fetch_magpie_quotas", side_effect=q_served),
+    ):
+        code_trip = rc.main([
+            "--config", str(cfg),
+            "--stages", "muse-spark:1",
+            "--gates", "",
+            "--select", "bench-nc",
+            "--out-dir", str(out_trip),
+            "--check-quota",
+            "--forbid-accounts", "codex:yazwzay@gmail.com",
+        ])
+    assert code_trip == 42
+    assert executed_trip == []
+
+
+
