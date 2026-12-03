@@ -1,11 +1,76 @@
 {
   "benchmark_id": "livecodebench-upstream",
+  "repository": "https://huggingface.co/datasets/livecodebench/code_generation_lite",
   "location": "hf://datasets/livecodebench/code_generation_lite",
   "revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
-  "license": "CC",
-  "asset_file": "test6.jsonl",
-  "asset_sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5",
-  "probe_mode": "t0-docker-program-ondemand",
-  "tasks_count": 1,
-  "tasks_sha256": "4d284a07a9f5812cba080c1307b38ee04f00a9d5b2cee53f6746b9974c7828fc"
+  "release": "release_v6",
+  "license": "none-declared",
+  "license_notes": "Hugging Face dataset card declares generic 'cc' without an SPDX version (code_generation_lite.py declares 'MIT License'; upstream GitHub LiveCodeBench/LiveCodeBench is MIT; contest statements originate from AtCoder, Codeforces, and LeetCode). Treated conservatively as none-declared / pointer_only so zero raw upstream statements or test cases are committed to git.",
+  "pointer_only": true,
+  "shards": {
+    "v1": {
+      "file": "test.jsonl",
+      "sha256": "2bd02b38beb48e8c46b5b9987095d999ff38cd8efc255ea5d58974317c48f63f",
+      "size_bytes": 1252609773,
+      "rows": 400,
+      "stdin": 219,
+      "functional": 181
+    },
+    "v2": {
+      "file": "test2.jsonl",
+      "sha256": "095df7c5daf15f882c51a9deb84085cff1e073495a5dbcf95015a564d485f3a3",
+      "size_bytes": 713377060,
+      "rows": 111,
+      "stdin": 57,
+      "functional": 54
+    },
+    "v3": {
+      "file": "test3.jsonl",
+      "sha256": "28ed26cc83363ce3f1fe2d5fad9f8393077beb1907b167a31bd3b32f80801b79",
+      "size_bytes": 623360766,
+      "rows": 101,
+      "stdin": 53,
+      "functional": 48
+    },
+    "v4": {
+      "file": "test4.jsonl",
+      "sha256": "d711138ddaebfcf5f8ec6a4283ee677298c0f5c5d374a235af92aaf0584510da",
+      "size_bytes": 1204644685,
+      "rows": 101,
+      "stdin": 65,
+      "functional": 36
+    },
+    "v5": {
+      "file": "test5.jsonl",
+      "sha256": "7f77571c2a6df0c2a72a3277650309f67e01e0008e18117e624633df53f81214",
+      "size_bytes": 557699297,
+      "rows": 167,
+      "stdin": 105,
+      "functional": 62
+    },
+    "v6": {
+      "file": "test6.jsonl",
+      "sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5",
+      "size_bytes": 134303240,
+      "rows": 175,
+      "stdin": 112,
+      "functional": 63
+    }
+  },
+  "selection": {
+    "rule": "All 1,055 problems from official LiveCodeBench code_generation_lite release_v6 (release_latest: test.jsonl..test6.jsonl, 4.48 GB total, fetched lazily per shard on demand; 611 stdin + 444 functional; AtCoder 602, LeetCode 444, Codeforces 9; easy 322, medium 383, hard 350); zero rows dropped. First 6 rows are representative test6.jsonl certify_tasks (3 stdin AtCoder + 3 functional LeetCode) with deterministic positive and negative controls.",
+    "rows": 1055,
+    "dropped": 0
+  },
+  "built_by": "benchmarks/livecodebench-upstream/build_manifest.py",
+  "grader": {
+    "script": "benchmarks/livecodebench-upstream/grader.py",
+    "script_sha256": "602f45b6f1bd7e4bdd77fdc37bde7a32b0717497c27552bbd98617ecfb46f1b7",
+    "image_context": "benchmarks/livecodebench-upstream/grader",
+    "upstream_eval_reference": "LiveCodeBench/LiveCodeBench@28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
+    "upstream_eval_license": "MIT",
+    "metric": "pass@1 over public_test_cases + private_test_cases (stdin line/Decimal comparison + call-based functional evaluation) in isolated --network none --read-only Docker container with UID 52004 privilege separation and safe string-only pickletools decoding (zero pickle.loads)"
+  },
+  "tasks_count": 1055,
+  "tasks_sha256": "9c1613fe0b8426d456e0ea90409626187867d19150b53d63acb6df79e4b07376"
 }
