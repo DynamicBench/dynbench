@@ -1,0 +1,84 @@
+{
+  "benchmark_id": "swe-bench-pro-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/swe-bench-pro-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "harbor"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 642,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "swe-bench-pro:instance_navidrome__navidrome-0130c6dc13438b48cf0fdfab08a89e357b5517c9",
+          "swe-bench-pro:instance_qutebrowser__qutebrowser-01d1d1494411380d97cac14614a829d3a69cecaf-v2ef375ac784985212b1805e1d0431dc8f1b3c171"
+        ],
+        "controls": 4,
+        "failed": [],
+        "tasks": 642,
+        "tasks_sampled": 2
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/scaleapi/SWE-bench_Pro-os",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "4d670d343e586bd73ef217dab1ca43d852fad11a9d034bec394f8ae92b57b8a8",
+    "source": "58a27655f10eb9baf901c00de2e7d69e1db15c1f06b116469c09cf757bf31eb9",
+    "tasks": "89562fb8f93bad887c49bf0b92b8817ccecf9a31817de89c6b155b52ae819767"
+  },
+  "run": {
+    "certified_at": "2026-12-02T21:18:03Z",
+    "controls_limit": 2,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
