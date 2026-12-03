@@ -1,0 +1,82 @@
+{
+  "benchmark_id": "vsi-bench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/vsi-bench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 5130,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "vsi-bench:1506",
+          "vsi-bench:1598"
+        ],
+        "controls": 9,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/nyu-visionx/VSI-Bench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "7f54aca436de8eafa8ae4744478659bf64585b739ac2c78b40d48ace1b764d8a",
+    "source": "805410eb5a3cf04ced64ef26471b1b729dc3f1f00c14618c78c7346af3cbb3e6",
+    "tasks": "189ca3ec6009bd4988273ca5c6bf899456c38e1559dbd95fefe9cbc617697812"
+  },
+  "run": {
+    "certified_at": "2026-12-03T17:26:23Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

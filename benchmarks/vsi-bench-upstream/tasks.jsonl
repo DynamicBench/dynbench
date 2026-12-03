@@ -1,1 +1,0 @@
-{"task_id": "vsi-bench:probe-0", "payload": {"row": 624, "video_asset": "video_0", "question_sha256": "642a7b90f215b88825461e88374bd4e637b179ea3ad3344d7996e95374c68cac"}, "reference": {"answer": {"from": {"asset": "dataset", "row": "payload.row", "column": "ground_truth"}}}}
