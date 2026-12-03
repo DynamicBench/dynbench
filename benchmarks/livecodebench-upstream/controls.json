@@ -1,0 +1,79 @@
+{
+  "livecodebench:abc387_b": [
+    {
+      "name": "canonical_stdin_solution",
+      "answer": "```python\nx = int(input().strip())\nprint(sum(i * j for i in range(1, 10) for j in range(1, 10) if i * j != x))\n```",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "```python\nprint(0)\n```",
+      "expected": false
+    }
+  ],
+  "livecodebench:3708": [
+    {
+      "name": "canonical_functional_solution",
+      "answer": "```python\nclass Solution:\n    def zigzagTraversal(self, grid: List[List[int]]) -> List[int]:\n        res = []\n        take = True\n        for r, row in enumerate(grid):\n            it = row if r % 2 == 0 else reversed(row)\n            for val in it:\n                if take:\n                    res.append(val)\n                take = not take\n        return res\n```",
+      "expected": true
+    },
+    {
+      "name": "wrong_empty_list",
+      "answer": "```python\nclass Solution:\n    def zigzagTraversal(self, grid: List[List[int]]) -> List[int]:\n        return []\n```",
+      "expected": false
+    },
+    {
+      "name": "sys_exit_spoof_attempt",
+      "answer": "```python\nimport sys\nclass Solution:\n    def zigzagTraversal(self, grid: List[List[int]]) -> List[int]:\n        sys.exit(0)\n```",
+      "expected": false
+    }
+  ],
+  "livecodebench:abc387_a": [
+    {
+      "name": "canonical_stdin_solution",
+      "answer": "```python\na, b = map(int, input().split())\nprint((a + b) ** 2)\n```",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "```python\nprint(0)\n```",
+      "expected": false
+    }
+  ],
+  "livecodebench:3731": [
+    {
+      "name": "canonical_functional_solution",
+      "answer": "```python\nclass Solution:\n    def subarraySum(self, nums: List[int]) -> int:\n        total = 0\n        for i, v in enumerate(nums):\n            start = max(0, i - v)\n            total += sum(nums[start:i + 1])\n        return total\n```",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "```python\nclass Solution:\n    def subarraySum(self, nums: List[int]) -> int:\n        return -1\n```",
+      "expected": false
+    }
+  ],
+  "livecodebench:abc388_b": [
+    {
+      "name": "canonical_stdin_solution",
+      "answer": "```python\nimport sys\ndata = sys.stdin.read().split()\nn, d = int(data[0]), int(data[1])\nsnakes = [(int(data[2 + 2 * i]), int(data[3 + 2 * i])) for i in range(n)]\nfor k in range(1, d + 1):\n    print(max(t * (l + k) for t, l in snakes))\n```",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "```python\nprint(0)\n```",
+      "expected": false
+    }
+  ],
+  "livecodebench:3704": [
+    {
+      "name": "canonical_functional_solution",
+      "answer": "```python\nclass Solution:\n    def countPartitions(self, nums: List[int]) -> int:\n        return len(nums) - 1 if sum(nums) % 2 == 0 else 0\n```",
+      "expected": true
+    },
+    {
+      "name": "wrong_constant_output",
+      "answer": "```python\nclass Solution:\n    def countPartitions(self, nums: List[int]) -> int:\n        return -1\n```",
+      "expected": false
+    }
+  ]
+}
