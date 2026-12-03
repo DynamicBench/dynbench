@@ -1,11 +1,30 @@
 {
   "benchmark_id": "deepresearch-bench-ii-upstream",
   "location": "git+https://github.com/imlrz/DeepResearch-Bench-II",
+  "repository": "https://github.com/imlrz/DeepResearch-Bench-II",
   "revision": "ca2d511449646318535fd88c00790f4e85f18a7f",
-  "license": "Apache-2.0",
+  "license": "Apache-2.0 (code); CC-BY-4.0 / CC-BY-NC-4.0 / CC0 (per-task data)",
+  "license_policy": "pointer_only",
   "asset_file": "tasks_and_rubrics.jsonl",
   "asset_sha256": "263aaabb8c279fb16cbe7c9499afe82d657a8ab3ccfb07ace084387e367d921a",
-  "tasks_count": 1,
-  "tasks_sha256": "ab71d42b1e3b10ec7101f978f5a6974d748de9d2b201d4e390097ca15e1b4273",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection": {
+    "strategy": "full official DeepResearch Bench II dataset (all 132 bilingual research tasks and all 9,415 atomic rubrics across info_recall=6983, analysis=1686, presentation=746; 0 dropped; idx 112 and 114 tagged reference.leaderboard_excluded=true per Oct 2026 upstream README; per-task licenses preserved: 129 CC-BY-4.0, 2 CC-BY-NC-4.0 [idx 26, 110], 1 CC0 [idx 119])",
+    "upstream_rows": 132,
+    "rows": 132,
+    "dropped": 0,
+    "total_rubrics": 9415,
+    "rubrics_by_dimension": {
+      "info_recall": 6983,
+      "analysis": 1686,
+      "presentation": 746
+    },
+    "leaderboard_excluded_idxs": [
+      112,
+      114
+    ]
+  },
+  "built_by": "benchmarks/deepresearch-bench-ii-upstream/fetch.py",
+  "task_count": 132,
+  "tasks_count": 132,
+  "tasks_sha256": "34565290bba77c26cc5adc7d11e8c0c41432adc59d3b23b12995a818c4342d62"
 }

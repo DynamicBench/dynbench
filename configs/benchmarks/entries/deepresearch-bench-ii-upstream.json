@@ -5,26 +5,20 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/deepresearch-bench-ii-upstream/source.json",
-    "tasks": "benchmarks/deepresearch-bench-ii-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/deepresearch-bench-ii-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/deepresearch-bench-ii-upstream/fetch.py",
+      "sha256": "34565290bba77c26cc5adc7d11e8c0c41432adc59d3b23b12995a818c4342d62"
+    },
+    "default_limit": 5,
+    "certify_tasks": [
+      "deepresearch-bench-ii:idx-80",
+      "deepresearch-bench-ii:idx-121"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "https://raw.githubusercontent.com/imlrz/DeepResearch-Bench-II/ca2d511449646318535fd88c00790f4e85f18a7f/tasks_and_rubrics.jsonl",
-          "sha256": "263aaabb8c279fb16cbe7c9499afe82d657a8ab3ccfb07ace084387e367d921a",
-          "format": "jsonl"
-        }
-      },
       "inputs": {
-        "template": "{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "content.task",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "{question}"
       },
       "interaction": {
         "type": "single"
@@ -35,16 +29,21 @@
       "grader": {
         "type": "rubric-judge",
         "mode": "batch",
+        "max_tokens": 8192,
         "template": {
-          "source": "file:benchmarks/_shared/judge_rubric_batch.txt",
-          "sha256": "e05ec531a2b7de92aef713442d2ae0144661d2fcaf88846f3ef3b49441824af0"
+          "source": "file:benchmarks/deepresearch-bench-ii-upstream/judge_prompt.txt",
+          "sha256": "94f88d96f889dd851b3164197ee0106d7bda958e32875cf706cf7bb203df3c68"
+        },
+        "fields": {
+          "question": "payload.question",
+          "blocked": "reference.blocked_json",
+          "rubric_count": "reference.rubric_count"
         },
         "threshold": 0.6
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "research",
       "agent",
       "composed",
@@ -52,10 +51,11 @@
     ],
     "roles": {
       "judge": {
+        "protocol": "single-request text",
         "needs": [
           "text"
         ],
-        "note": "unified rubric judge"
+        "note": "Official DeepResearch-Bench-II 3-dimension (info_recall, analysis, presentation) batched rubric judge with blocked-source penalty (imlrz/DeepResearch-Bench-II run_evaluation.py + aggregate_scores.py)."
       }
     }
   },
@@ -63,7 +63,7 @@
     "family": "deepresearch-bench-ii",
     "location": "git+https://github.com/imlrz/DeepResearch-Bench-II",
     "observer": "git-remote",
-    "adapter": "pinned-slice",
-    "license": "Apache-2.0"
+    "adapter": "composed-on-demand",
+    "license": "Apache-2.0 (code); CC-BY-4.0 / CC-BY-NC-4.0 / CC0 (per-task data)"
   }
 }

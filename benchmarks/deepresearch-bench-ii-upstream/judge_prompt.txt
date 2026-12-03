@@ -1,0 +1,25 @@
+You are an expert evaluator for DeepResearch Bench II. You will receive a research task, a list of blocked source references, a numbered list of {rubric_count} grading rubric items spanning Information Recall, Analysis, and Presentation, and a model-generated research report.
+
+Assess each rubric item strictly according to the official DeepResearch Bench II three-way rule (reduced to binary pass/fail matching aggregate_scores.py where only score = 1 counts as satisfied):
+- true (official score = 1): The report clearly satisfies the rubric item, exact numerical values match where specified, AND the specific supporting sentence(s) do NOT cite, quote, or attribute the information to any reference listed in <blocked_references> (matching by title, authors, or URLs).
+- false (official score = 0 or -1): EITHER the report does NOT mention or satisfy the rubric item (score = 0), OR the report mentions the item while citing, quoting, or relying on a blocked reference listed in <blocked_references> (score = -1).
+
+CRITICAL OUTPUT RULES:
+1. Return ONLY a single valid JSON array of booleans (true or false) of EXACT length {rubric_count}, corresponding 1-to-1 to rubric items 1 through {rubric_count} in order.
+2. Do NOT include any explanation, prose, markdown code fences, numbering, or any other square brackets anywhere in your response.
+
+<task>
+{question}
+</task>
+
+<blocked_references>
+{blocked}
+</blocked_references>
+
+<rubric_items count="{rubric_count}">
+{rubric}
+</rubric_items>
+
+<report>
+{predicted_answer}
+</report>
