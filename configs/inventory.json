@@ -1799,7 +1799,7 @@
             "swe-bench-pro-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
-          "note": "V2 Harbor 642 题已生成固定切片；待完成 3–5 题 oracle/no-op grader controls 后认证。",
+          "note": "Scale AI 官方 SWE-bench Pro V2（`v2.0.0`）全量 642 题（覆盖 11 个 Go/Python/JS/TS 开源仓库，含 51 道 HARD-51 难题，MIT 纯指针），每题预构建镜像按 `linux/amd64` digest 固定并走离线 Harbor 容器判分（4/4 实机对照 + 2/2 冒烟零裁判认证通过）。",
           "tier": "T0"
         },
         {
