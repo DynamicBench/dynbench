@@ -279,6 +279,23 @@ class StopOnPassResumeTests(unittest.TestCase):
             self.assertTrue(rows[0]["passed"])
             self.assertTrue(rows[0]["resumed"])
 
+    def test_at_suffix_in_model_name_is_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / "models.toml"
+            cfg.write_text(
+                'schema_version = 1\n\n'
+                '[[models]]\n'
+                'config_id = "grok-4.7"\n'
+                'model_name = "cursor/grok-4.7@256k"\n'
+                'protocol = "openai_compatible"\n'
+                'url = "https://example.invalid/v1"\n'
+                'key_env = "DUMMY_KEY"\n',
+                encoding="utf-8",
+            )
+            models = load_config(cfg)
+            self.assertEqual(len(models), 1)
+            self.assertEqual(models[0].model_name, "cursor/grok-4.7@256k")
+
 
 if __name__ == "__main__":
     unittest.main()

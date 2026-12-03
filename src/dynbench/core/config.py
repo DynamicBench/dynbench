@@ -146,7 +146,9 @@ def load_config(path: Path, selected: list[str] | None = None) -> list[ModelEndp
         if selected and entry.get("config_id") not in selected:
             continue
         model = ModelEndpoint(**entry)
-        if not SAFE_ID.fullmatch(model.config_id) or not SAFE_ID.fullmatch(model.model_name.replace("/", ".").replace(":", ".")):
+        if not SAFE_ID.fullmatch(model.config_id) or not SAFE_ID.fullmatch(
+            model.model_name.replace("/", ".").replace(":", ".").replace("@", ".")
+        ):
             raise ValueError("Invalid model identifier")
         if model.protocol not in PROTOCOLS:
             raise ValueError(f"Unsupported protocol for {model.config_id}")
