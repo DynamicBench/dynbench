@@ -1,0 +1,79 @@
+# Official SOL-ExecBench PyTorch/CUDA/Triton grader image (aligned with NVIDIA/SOL-ExecBench, Apache-2.0).
+# Built directly from DynBench's digest-pinned Python 3.12 base with GCC 13 + Ninja + SHA-256-pinned
+# CUDA 12.4 nvcc (on x86_64) and PyTorch 2.8.0 (native bfloat16, float8_e4m3fn, float4_e2m1fn_x2, Triton):
+# - On linux/arm64 (e.g. macOS Docker): installs gcc-13/g++-13/ninja + native ARM64 CPU PyTorch 2.8.0.
+# - On linux/amd64 (e.g. NVIDIA GPU hosts with --gpus all): installs official PyPI CUDA PyTorch 2.8.0
+#   + Triton + CUDA 12.4 nvcc so both torch.utils.cpp_extension.load_inline and @triton.jit compile offline
+#   inside --network none --read-only containers.
+FROM python@sha256:12316debbfb86890f6b2d825820612741ba527ad5a44e3902759141d572bfe8f
+
+RUN set -e; \
+    rm -f /etc/apt/apt.conf.d/docker-clean; \
+    apt_opts="-o Acquire::Retries=10 -o Acquire::http::Pipeline-Depth=0"; \
+    apt-get $apt_opts update -qq; \
+    ok=0; \
+    for attempt in 1 2 3 4 5; do \
+        if DEBIAN_FRONTEND=noninteractive apt-get $apt_opts install -y --no-install-recommends \
+            build-essential gcc-13 g++-13 ninja-build ca-certificates; then \
+            ok=1; break; \
+        fi; \
+        sleep 3; \
+    done; \
+    [ "$ok" -eq 1 ]; \
+    ln -sfn /usr/bin/gcc-13 /usr/local/bin/gcc; \
+    ln -sfn /usr/bin/gcc-13 /usr/local/bin/cc; \
+    ln -sfn /usr/bin/g++-13 /usr/local/bin/g++; \
+    ln -sfn /usr/bin/g++-13 /usr/local/bin/c++; \
+    command -v gcc g++ ninja; \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+RUN set -e; \
+    if [ "$(uname -m)" = "x86_64" ]; then \
+        python -c 'import hashlib, pathlib, subprocess, urllib.request; \
+base = "https://developer.download.nvidia.com/compute/cuda/repos/debian12/x86_64/"; \
+debs = [ \
+    ("cuda-toolkit-config-common_13.5.37-1_all.deb", "ef94d6916ea5a0117aea24913a5d7077b968eaee79a038668dc638c6973c64f9"), \
+    ("cuda-toolkit-12-config-common_12.9.79-1_all.deb", "ff767f224df30dc19faaf5b8b8f0393aadfa1ae9623aaeef7cdcbcc15b2f4271"), \
+    ("cuda-toolkit-12-4-config-common_12.4.99-1_all.deb", "a7655cb53ebeddcf5d4cda9f152e63aa712566b2c5f0693ff6c75b690357d373"), \
+    ("cuda-driver-dev-12-4_12.4.99-1_amd64.deb", "cf741cb80f64515c82de786e8dd0e05b5728fb31ee52ea4b302513e663bbb5eb"), \
+    ("cuda-cudart-12-4_12.4.99-1_amd64.deb", "a20bb20bd31396a766057c36a9dbd7750e6b88d532bdbb5cd9d7b8f7bbce8162"), \
+    ("cuda-cudart-dev-12-4_12.4.99-1_amd64.deb", "971eb8742ef5d5e7e80f1721ec6902c83b4680052c023f6828205f7448f82b30"), \
+    ("cuda-cccl-12-4_12.4.99-1_amd64.deb", "f25fbe6029dfe9ecb5d6bd22b8d1b1e848e6f7d0b13b0c542ac1bf63d4024758"), \
+    ("cuda-crt-12-4_12.4.99-1_amd64.deb", "b2cabf40b2d868720eec815f30e04d214b2de63cb888a71cf709305949d8847a"), \
+    ("cuda-nvvm-12-4_12.4.99-1_amd64.deb", "8abe2a37f0e14169039b3540e7b1dbf8165c9bfb0917e03d10cf3212ead338e5"), \
+    ("cuda-nvcc-12-4_12.4.99-1_amd64.deb", "e81aea421febb867607e8733c00368d80286ba548639df0219b1e634d1b74411"), \
+]; \
+tmp = pathlib.Path("/tmp/cuda_debs"); tmp.mkdir(parents=True, exist_ok=True); \
+paths = []; \
+[paths.append(str(tmp / name)) or (lambda data: (assert_ok := hashlib.sha256(data).hexdigest() == sha) or (_ for _ in ()).throw(AssertionError(f"sha256 mismatch for {name}")) if not (hashlib.sha256(data).hexdigest() == sha) else (tmp / name).write_bytes(data))(urllib.request.urlopen(base + name, timeout=180).read()) for name, sha in debs]; \
+subprocess.run(["dpkg", "-i", *paths], check=True)'; \
+        rm -rf /tmp/cuda_debs; \
+        ln -sfn /usr/local/cuda-12.4 /usr/local/cuda; \
+        /usr/local/cuda/bin/nvcc --version; \
+    fi
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt \
+    && rm -f /tmp/requirements.txt
+
+ENV CUDA_HOME=/usr/local/cuda \
+    PATH=/usr/local/cuda/bin:$PATH \
+    LD_LIBRARY_PATH=/usr/local/cuda/lib64 \
+    CC=/usr/local/bin/gcc \
+    CXX=/usr/local/bin/g++ \
+    CUDAHOSTCXX=/usr/local/bin/g++ \
+    HOME=/tmp \
+    TORCH_EXTENSIONS_DIR=/tmp/torch_extensions \
+    TRITON_CACHE_DIR=/tmp/triton_cache \
+    GRADER_MEMORY=34359738368 \
+    GRADER_FSIZE=2147483648 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    OMP_WAIT_POLICY=PASSIVE \
+    PYTHONUNBUFFERED=1
+
+COPY sol_execbench_grader.py /opt/sol_execbench_grader.py
+RUN chmod 0644 /opt/sol_execbench_grader.py
+
+ENTRYPOINT ["python", "/opt/sol_execbench_grader.py"]

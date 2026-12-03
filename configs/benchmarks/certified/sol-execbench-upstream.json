@@ -1,0 +1,87 @@
+{
+  "benchmark_id": "sol-execbench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/sol-execbench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 226,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "sol-execbench:FlashInfer-Bench/021_rmsnorm_h128",
+          "sol-execbench:L1/011_rotary_position_embedding",
+          "sol-execbench:L2/006_multimodal_rope_position_calculation",
+          "sol-execbench:Quant/014_fp8_yarn_rope_embedding"
+        ],
+        "controls": 20,
+        "failed": [],
+        "tasks": 226,
+        "tasks_sampled": 4
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/nvidia/SOL-ExecBench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "non-commercial",
+        "license": "LicenseRef-NVIDIA-Evaluation-ND",
+        "note": "release may ship ids and hashes only"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "4492395170a6926e5f80dcbb46ad5bdf68fb528148e6b36cf7f215d393823287",
+    "source": "cd1e803de017fe2451703dc3613720030a66bd448a70a52fe8bcd062f29017f0",
+    "tasks": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663"
+  },
+  "run": {
+    "certified_at": "2026-12-03T17:17:58Z",
+    "controls_limit": 4,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
