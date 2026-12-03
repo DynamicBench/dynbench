@@ -883,6 +883,19 @@
       "summary": "数值答案，抽取最后一个数后规则比对。",
       "items": [
         {
+          "id": "arxivlean",
+          "year": 2026,
+          "name": "ArXivLean",
+          "status": "integrated",
+          "tier": "T0",
+          "priority": 1,
+          "catalog": [
+            "arxivlean-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/MathArena/arxivlean-0926",
+          "note": "MathArena `arxivlean-0926` 全量 53 道 arXiv 研究级 Lean 4.34.1 + Mathlib 形式化证明/证伪基准（CC-BY-SA-4.0，按需拉取，零原始题库入库），采用离线 Docker 沙箱与官方 `comparator` 防作弊内核校验（15/15 对照 + 2/2 冒烟零裁判认证通过）。"
+        },
+        {
           "id": "omni-math",
           "year": 2024,
           "name": "Omni-MATH",
