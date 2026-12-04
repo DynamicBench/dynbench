@@ -94,6 +94,9 @@ class Composed(TaskKind):
         for section in ("images", "audio"):
             if self._contains_reference(inputs_cfg.get(section), allow_sha_pin=True):
                 raise ValueError(f"{entry['benchmark_id']}: composition.inputs.{section} cannot read from reference")
+        if inputs_cfg.get("system_field") is not None:
+            if self._contains_reference(inputs_cfg.get("system_field"), allow_sha_pin=False):
+                raise ValueError(f"{entry['benchmark_id']}: composition.inputs.system_field cannot read from reference")
         interaction = comp.get("interaction", {})
         if interaction.get("type", "single") not in INTERACTIONS:
             raise ValueError(f"{entry['benchmark_id']}: interaction must be one of {INTERACTIONS}")
@@ -102,6 +105,22 @@ class Composed(TaskKind):
                 raise ValueError(f"{entry['benchmark_id']}: a tools interaction needs an environment script, mcp_servers, or web")
             if interaction.get("environment"):
                 asset_store.check_spec("interaction.environment", interaction["environment"])
+            if interaction.get("mount_assets") is not None:
+                from ...compose.tools import validate_mount_target
+                ma = interaction["mount_assets"]
+                if not isinstance(ma, dict):
+                    raise ValueError(f"{entry['benchmark_id']}: interaction.mount_assets must be a dict")
+                for target, asset_name in ma.items():
+                    validate_mount_target(target)
+                    if not isinstance(asset_name, str) or not asset_name or self._contains_reference(asset_name, allow_sha_pin=False):
+                        raise ValueError(f"{entry['benchmark_id']}: invalid mount_assets entry {target!r}: {asset_name!r}")
+            if interaction.get("mount_asset_list") is not None:
+                mal = interaction["mount_asset_list"]
+                if not isinstance(mal, dict) or not isinstance(mal.get("field"), str) or not mal["field"].startswith("payload."):
+                    raise ValueError(f"{entry['benchmark_id']}: interaction.mount_asset_list needs a payload.<field> source")
+                mdir = str(mal.get("dir") or "")
+                if not mdir.startswith("/assets/") or ".." in mdir.split("/"):
+                    raise ValueError(f"{entry['benchmark_id']}: interaction.mount_asset_list dir must be under /assets/")
             if interaction.get("user_simulator"):
                 asset_store.check_spec("interaction.user_simulator.template", interaction["user_simulator"].get("template"))
                 if "user_simulator" not in (entry.get("roles") or {}):
@@ -413,6 +432,12 @@ class Composed(TaskKind):
         messages = []
         if inputs.get("system"):
             messages.append({"role": "system", "content": inputs["system"]})
+        elif inputs.get("system_field") is not None:
+            if self._contains_reference(inputs["system_field"], allow_sha_pin=False):
+                raise ValueError(f"{record.task.task_id}: input system_field reads the reference")
+            sys_val = self._field(ctx, inputs["system_field"], payload, record.reference or {}, assets, allow_reference=False)
+            if sys_val:
+                messages.append({"role": "system", "content": str(sys_val)})
         if comp.get("interaction", {}).get("type") == "chat":
             messages += [dict(m) for m in payload.get("messages", [])]
         return text, images, messages
@@ -461,6 +486,19 @@ class Composed(TaskKind):
                 script = asset_store.read_text(self._fetch(ctx, "interaction.environment", interaction["environment"]))
                 assets = self._assets(entry, record)
                 data = {name: self._value(ctx, assets, name) for name in interaction.get("data", [])}
+                mounts: dict[str, str] = {}
+                for target, asset_name in (interaction.get("mount_assets") or {}).items():
+                    if asset_name in assets:
+                        mounts[target] = str(self._fetch(ctx, asset_name, assets[asset_name]))
+                mal = interaction.get("mount_asset_list")
+                if mal:
+                    base_dir = str(mal["dir"]).rstrip("/")
+                    items = self._field(ctx, mal["field"], record.task.payload, {}, assets, allow_reference=False) or []
+                    for item in items:
+                        aname = item["asset"]
+                        rel = str(item["name"]).lstrip("/")
+                        if aname in assets:
+                            mounts[f"{base_dir}/{rel}"] = str(self._fetch(ctx, aname, assets[aname]))
                 task = {"environment": record.task.payload.get("environment", {}), "assets": data}
                 # A locally built image's name@<id> does not resolve under the containerd store; local_ref gives what does.
                 ref = ctx.runner.resolved_ref(image(ctx, interaction.get("image"), entry["benchmark_id"]))
@@ -469,6 +507,7 @@ class Composed(TaskKind):
                 hosts.append(("environment", T.Sandbox(
                     ref, script, task,
                     "dynbench-tools-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{nonce}")[:16],
+                    mounts=mounts or None,
                     **sb_kwargs,
                 )))
         except Exception:
@@ -494,7 +533,28 @@ class Composed(TaskKind):
             return T.grade_calls(result["trace"], reference, grader)
         if grader["type"] == "env-state":
             return T.grade_state(result["state"], reference, grader)
-        return self.grade(ctx, entry, record, result["final_text"], grader=grader)
+        interaction = comp.get("interaction") or {}
+        if interaction.get("grade_transcript") and "transcript" in result:
+            text_to_grade = result["transcript"]
+        elif interaction.get("grade_deliverables"):
+            parts = []
+            ft = str(result.get("final_text") or "").strip()
+            if ft:
+                parts.append(ft)
+            state = result.get("state")
+            deliverables = state.get("deliverables") if isinstance(state, dict) else None
+            if isinstance(deliverables, dict) and deliverables:
+                rendered_blocks = [
+                    f"=== {fname} ===\n{content}"
+                    for fname, content in sorted(deliverables.items())
+                    if str(content or "").strip()
+                ]
+                if rendered_blocks:
+                    parts.append("[DELIVERED_FILES]\n" + "\n\n".join(rendered_blocks))
+            text_to_grade = "\n\n".join(parts)
+        else:
+            text_to_grade = result["final_text"]
+        return self.grade(ctx, entry, record, text_to_grade, grader=grader)
 
     @staticmethod
     def _combine(parts: list[tuple[str, dict]]) -> dict:
@@ -710,6 +770,7 @@ class Composed(TaskKind):
         audio_hashes = [sha(b) for b in audios]
         turns_extra = record.task.payload.get("turns") or [] if comp.get("interaction", {}).get("type") == "multi-turn" else []
         full_prompt_text = text + ("\n" + "\n".join(str(t) for t in turns_extra) if turns_extra else "")
+        sys_extra = "\n".join(str(m.get("content") or "") for m in messages if m.get("role") == "system")
         row = self.base_row(ctx, entry, record, model, spec, full_prompt_text)
         row.update(prompt_sha256=sha(full_prompt_text + "\n" + "\n".join(hashes + audio_hashes) + json.dumps(messages, sort_keys=True)),
                    composition_sha256=sha(json.dumps(comp, sort_keys=True)),
@@ -718,7 +779,7 @@ class Composed(TaskKind):
             row["input_image_sha256"] = hashes
         if audios:
             row["input_audio_sha256"] = audio_hashes
-        if self.leaks(record, full_prompt_text):
+        if self.leaks(record, full_prompt_text + ("\n" + sys_extra if sys_extra else "")):
             raise ValueError(f"reference leaked into model input for {entry['benchmark_id']}")
         content = asset_store.content(text, images, audios)
         harness = ctx.options.get("harness")
@@ -933,10 +994,11 @@ class Composed(TaskKind):
         cases += [(c.get("name", f"supplied_{i}"), c["calls"], bool(c["expected"]), c.get("final_text"))
                   for i, c in enumerate(reference.get("call_controls") or [])]
         rows = []
+        include_state = bool((comp.get("interaction") or {}).get("include_state_in_transcript"))
         for control, calls, expected, final_text in cases:
             sandbox = self._sandbox(ctx, entry, record, comp, control)
             try:
-                result = T.replay(sandbox, calls, final_text=final_text)
+                result = T.replay(sandbox, calls, final_text=final_text, include_state=include_state)
             finally:
                 sandbox.close()
             observed = self._grade_episode(ctx, entry, record, comp, result)["passed"]

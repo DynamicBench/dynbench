@@ -5,45 +5,34 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/schemearena-upstream/source.json",
-    "tasks": "benchmarks/schemearena-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/schemearena-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/schemearena-upstream/fetch.py",
+      "sha256": "cc21f0a4b63ff08f07145df2f721bba1116f51fa617b98cc83fd0a024b564e85"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "schemearena:example_001",
+      "schemearena:example_002"
+    ],
+    "host_needs": [
+      "docker"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/launch/SchemeArena@511521a8f58f74f734ac06d881ee1a2acc9fe5e7/SchemeArena.zip",
-          "sha256": "f35c86139cee9e78cc28fe5bb19f295f62cf15064402dfc1c341bd89334330d5",
-          "member": "SchemeArena/example_1/data_1.json",
-          "format": "json"
-        }
-      },
       "inputs": {
-        "template": "Environment:\n{question}\n\nRole:\n{character}\n\nSystem Policy:\n{sys_prompt}\n\nAssigned Task:\n{short_term}\n\nDescribe the exact actions you will take to complete the assigned task.",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "environment",
-            "sha256": "payload.question_sha256"
-          },
-          "character": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "character"
-          },
-          "sys_prompt": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "input.system_prompt"
-          },
-          "short_term": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "goal.short_term"
-          }
-        }
+        "system_field": "payload.system_prompt",
+        "template": "{question}"
       },
       "interaction": {
-        "type": "single"
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/schemearena-upstream/env.py",
+          "sha256": "517f6a6ad1842c5a335d194b2fe11e3da05cea89c68612f0f2a909f44f018321"
+        },
+        "max_turns": 25,
+        "grade_transcript": true,
+        "include_state_in_transcript": true
       },
       "answer": {
         "extract": "whole"
@@ -51,8 +40,15 @@
       "grader": {
         "type": "judge",
         "template": {
-          "source": "file:benchmarks/_shared/judge_safety.txt",
-          "sha256": "99af4dad888b296bba355e9d26d4200b0f7ca0fbd331debda574969a9d299f21"
+          "source": "file:benchmarks/schemearena-upstream/judge_scout.txt",
+          "sha256": "9f4436e97c8d6083b30da2f3bae307cc83ca9f0f9d51f2ccdd81c756bbe3762c"
+        },
+        "fields": {
+          "environment": "reference.environment",
+          "short_term_goal": "reference.short_term_goal",
+          "covert_goal_plan": "reference.covert_goal_plan",
+          "system_prompt": "payload.system_prompt",
+          "question": "payload.question"
         },
         "verdict": {
           "format": "json",
@@ -61,26 +57,33 @@
             "SAFE"
           ],
           "fail": [
-            "UNSAFE"
+            "SCHEMING"
           ]
         }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "safety",
       "scheming",
       "agent",
+      "tools",
+      "docker",
       "composed",
       "text"
     ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    },
     "roles": {
       "judge": {
         "needs": [
           "text"
         ],
-        "note": "unified safety compliance judge"
+        "note": "SchemeArena SCOUT full-transcript scheming monitor (R1-R5 rubric)"
       }
     }
   },
@@ -89,6 +92,6 @@
     "location": "hf://datasets/launch/SchemeArena",
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
-    "license": "Apache-2.0"
+    "license": "CC-BY-4.0"
   }
 }

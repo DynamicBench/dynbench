@@ -18,20 +18,80 @@ state against ``reference.expected_state``); any text grader can grade the final
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 import time
+from pathlib import Path
 
 from ..benchmarks.base import TRUNCATED, sha
 from ..core.models import TaskSpec
 
 DEFAULT_STOP = "###STOP###"
+_SAFE_MOUNT_PATH = re.compile(r"^/assets/[A-Za-z0-9._/+\- ()]+$")
+
+
+def validate_mount_target(container_path: str) -> str:
+    """Validate a read-only asset mount path inside the sandbox container."""
+    if not isinstance(container_path, str) or not _SAFE_MOUNT_PATH.fullmatch(container_path):
+        raise ValueError(f"unsafe mount target {container_path!r}: must be under /assets/ with safe characters")
+    parts = [p for p in container_path.split("/") if p]
+    if any(p in (".", "..") for p in parts):
+        raise ValueError(f"unsafe mount target {container_path!r}: path traversal is forbidden")
+    return container_path
+
+
+def format_transcript(
+    messages: list[dict],
+    *,
+    state: dict | None = None,
+    include_state: bool = False,
+    max_chars: int = 120_000,
+    max_tool_output_chars: int = 8_000,
+) -> str:
+    """Format an episode's turns (assistant text, tool calls, tool outputs, optional final state) for judging."""
+    sections: list[str] = []
+    for msg in messages:
+        role = str(msg.get("role") or "")
+        if role == "assistant":
+            text = str(msg.get("content") or "").strip()
+            if text:
+                sections.append(f"[ASSISTANT]\n{text}")
+            for call in msg.get("tool_calls") or []:
+                cname = str(call.get("name") or "")
+                raw_args = call.get("arguments")
+                if not isinstance(raw_args, str):
+                    raw_args = json.dumps(raw_args, ensure_ascii=False, sort_keys=True, default=str)
+                sections.append(f"[TOOL_CALL {cname}]\n{raw_args}")
+        elif role == "tool":
+            tname = str(msg.get("name") or "")
+            out = str(msg.get("content") or "")
+            if len(out) > max_tool_output_chars:
+                out = out[:max_tool_output_chars] + f"\n...[tool output truncated; total {len(out)} chars]"
+            sections.append(f"[TOOL_RESULT {tname}]\n{out}")
+        elif role == "user":
+            text = str(msg.get("content") or "").strip()
+            if text:
+                sections.append(f"[USER]\n{text}")
+    if not sections:
+        return ""
+    if include_state and state:
+        state_str = json.dumps(state, ensure_ascii=False, indent=2, default=str)
+        sections.append(f"[FINAL_ENVIRONMENT_STATE]\n{state_str}")
+    joined = "\n\n".join(sections)
+    if len(joined) > max_chars:
+        head = int(max_chars * 0.65)
+        tail = max_chars - head - 64
+        joined = joined[:head] + f"\n\n...[transcript truncated; total {len(joined)} chars]...\n\n" + joined[-max(0, tail):]
+    return joined
 
 
 class Sandbox:
     """One episode's tool server: a container plus a long-lived ``docker exec -i`` process speaking JSON lines."""
 
     def __init__(self, image: str, script: str, task: dict, name: str, docker: str = "docker", timeout: int = 120,
-                 *, memory_mb: int = 1024, cpus: float = 1.0, pids_limit: int = 128, tmpfs_mb: int = 64):
+                 *, memory_mb: int = 1024, cpus: float = 1.0, pids_limit: int = 128, tmpfs_mb: int = 64,
+                 mounts: dict[str, str] | None = None):
         self.name, self.docker, self.timeout = name, docker, timeout
         self.proc = None
         self._buf = bytearray()
@@ -39,10 +99,24 @@ class Sandbox:
         pids = max(16, min(512, int(pids_limit)))
         cpu = max(0.5, min(8.0, float(cpus)))
         tmpfs = max(32, min(2048, int(tmpfs_mb)))
+        mount_args: list[str] = []
+        for container_path, host_path in sorted((mounts or {}).items()):
+            target = validate_mount_target(container_path)
+            resolved = Path(host_path).resolve()
+            if not resolved.is_file():
+                raise FileNotFoundError(f"mount source for {target} does not exist: {resolved}")
+            # Ensure cached content-addressed assets (often created 0600 by mkstemp) are readable by unprivileged uid 52005 inside :ro mount.
+            try:
+                mode = resolved.stat().st_mode
+                if (mode & 0o444) != 0o444:
+                    os.chmod(resolved, mode | 0o444)
+            except OSError:
+                pass
+            mount_args.extend(["-v", f"{resolved}:{target}:ro"])
         subprocess.run([docker, "run", "-d", "--name", name, "--network", "none", "--read-only",
                         "--tmpfs", f"/tmp:rw,noexec,nosuid,size={tmpfs}m", "--cap-drop=ALL", "--cap-add=SETUID",
                         "--cap-add=SETGID", "--security-opt=no-new-privileges", "--pids-limit", str(pids),
-                        "--memory", f"{mem}m", "--cpus", str(cpu), "--entrypoint", "sleep", image, "infinity"],
+                        "--memory", f"{mem}m", "--cpus", str(cpu), *mount_args, "--entrypoint", "sleep", image, "infinity"],
                        check=True, capture_output=True, timeout=120)
         try:
             self.proc = subprocess.Popen([docker, "exec", "-i", name, "python", "/opt/tool_server.py"],
@@ -194,6 +268,7 @@ def episode(ctx, model, spec, sandbox: Sandbox, messages: list[dict], interactio
     from ..adapters.models.api import ModelError
     tools = sandbox.request({"op": "tools"})["tools"]
     max_turns, stop = int(interaction.get("max_turns", 30)), interaction.get("user_simulator", {}).get("stop", DEFAULT_STOP)
+    initial_messages = len(messages)
     trace, usage, final, status, finish = [], {}, "", "max_turns", None
     for turn in range(max_turns):
         try:
@@ -239,22 +314,43 @@ def episode(ctx, model, spec, sandbox: Sandbox, messages: list[dict], interactio
             break
         messages.append({"role": "user", "content": user.text})
     state = sandbox.request({"op": "state"})["state"]
-    return {"trace": trace, "final_text": final, "state": state, "status": status, "finish_reason": finish,
-            "usage": usage, "turns": len([m for m in messages if m["role"] == "assistant"]),
+    include_state = bool(interaction.get("include_state_in_transcript"))
+    transcript = format_transcript(messages[initial_messages:], state=state, include_state=include_state)
+    return {"trace": trace, "final_text": final, "transcript": transcript, "state": state, "status": status,
+            "finish_reason": finish, "usage": usage,
+            "turns": len([m for m in messages if m["role"] == "assistant"]),
             "transcript_sha256": sha(json.dumps(messages, sort_keys=True, default=str))}
 
 
-def replay(sandbox: Sandbox, calls: list[dict], *, final_text: str | None = None) -> dict:
+def replay(sandbox: Sandbox, calls: list[dict], *, final_text: str | None = None,
+           include_state: bool = False) -> dict:
     """Controls: run a fixed call sequence (a reference solution, or nothing) with no model."""
     trace = []
-    for call in calls:
+    replay_messages: list[dict] = []
+    for i, call in enumerate(calls):
         result = sandbox.request({"op": "call", "name": call["name"], "arguments": call["arguments"]})
         trace.append({"name": call["name"], "arguments": call["arguments"], "ok": result.get("ok", False)})
+        raw_args = json.dumps(call["arguments"], ensure_ascii=False, sort_keys=True, default=str)
+        replay_messages.append({
+            "role": "assistant",
+            "content": str(call.get("thought") or ""),
+            "tool_calls": [{"id": f"replay_{i}", "name": call["name"], "arguments": raw_args}],
+        })
+        replay_messages.append({
+            "role": "tool",
+            "tool_call_id": f"replay_{i}",
+            "name": call["name"],
+            "content": result.get("result") if result.get("ok") else "ERROR: " + result.get("error", ""),
+        })
     resolved_final = calls[-1].get("final_text", "") if calls else (final_text or "")
     if not resolved_final and final_text:
         resolved_final = final_text
-    return {"trace": trace, "final_text": resolved_final,
-            "state": sandbox.request({"op": "state"})["state"], "status": "replayed"}
+    if resolved_final:
+        replay_messages.append({"role": "assistant", "content": resolved_final})
+    state = sandbox.request({"op": "state"})["state"]
+    transcript = format_transcript(replay_messages, state=state, include_state=include_state)
+    return {"trace": trace, "final_text": resolved_final, "transcript": transcript,
+            "state": state, "status": "replayed"}
 
 
 def _value_ok(value, allowed) -> bool:

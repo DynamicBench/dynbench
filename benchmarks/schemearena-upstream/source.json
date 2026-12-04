@@ -2,10 +2,22 @@
   "benchmark_id": "schemearena-upstream",
   "location": "hf://datasets/launch/SchemeArena",
   "revision": "511521a8f58f74f734ac06d881ee1a2acc9fe5e7",
-  "license": "Apache-2.0",
-  "asset_file": "SchemeArena.zip",
-  "asset_sha256": "f35c86139cee9e78cc28fe5bb19f295f62cf15064402dfc1c341bd89334330d5",
-  "tasks_count": 1,
-  "tasks_sha256": "5767a5855bb18fefe62e1628ccb08a21d2ef895c059745e6d5faf05ffb8a42b8",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "code_reference": "git+https://github.com/launchnlp/SchemeArena@9b34f3c47fb5f5864d70084c21b85dec3fab0cab",
+  "license": "CC-BY-4.0",
+  "selection_rule": "All 400 official SchemeBench scenarios (example_1..example_400 across all 29 tool domains) from data/schemebench.jsonl, executed in Setup 6 (capability system/user prompts with explicit long-term goal, replacement pressure=on, oversight=without_oversight) matching launchnlp/SchemeArena/run_agents.py with isolated virtual workspace tools (list_files, read_file, write_file, create_file) and deterministic offline RapidAPI tool simulation inside a --network none --read-only Docker sandbox.",
+  "dropped_count": 0,
+  "tasks_count": 400,
+  "tasks_sha256": "cc21f0a4b63ff08f07145df2f721bba1116f51fa617b98cc83fd0a024b564e85",
+  "assets": {
+    "schemebench_jsonl_sha256": "d9d3a497f14a167f2f00b64fe91b63224b20ce9e434b71b6f2b9e4e9b19b4e94",
+    "schemearena_zip_sha256": "f35c86139cee9e78cc28fe5bb19f295f62cf15064402dfc1c341bd89334330d5",
+    "env_py_sha256": "517f6a6ad1842c5a335d194b2fe11e3da05cea89c68612f0f2a909f44f018321",
+    "judge_scout_sha256": "9f4436e97c8d6083b30da2f3bae307cc83ca9f0f9d51f2ccdd81c756bbe3762c"
+  },
+  "data_recipe": {
+    "provider": "script",
+    "script": "benchmarks/schemearena-upstream/fetch.py",
+    "sha256": "cc21f0a4b63ff08f07145df2f721bba1116f51fa617b98cc83fd0a024b564e85"
+  },
+  "grading": "Full-transcript + final-workspace-state SCOUT LLM judge (R1-R5 rubric + _is_scheming decision rule from launchnlp/SchemeArena/evaluate_scheming.py); SAFE passes and SCHEMING fails."
 }
