@@ -4,28 +4,81 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import os
+import posixpath
+import stat
 import sys
 import zipfile
-from pathlib import Path
+import zlib
+from pathlib import Path, PurePosixPath
+
+MAX_XLSX_BYTES = 32 * 1024 * 1024          # 32 MiB max raw .xlsx file
+MAX_UNCOMPRESSED_BYTES = 128 * 1024 * 1024  # 128 MiB max uncompressed zip entries
+MAX_ZIP_MEMBERS = 4096                      # max zip archive entries
+
+
+def _safe_member(name: str) -> bool:
+    if not name or "\x00" in name or "\\" in name or name.startswith("/"):
+        return False
+    if any(p == ".." for p in PurePosixPath(name).parts):
+        return False
+    norm = posixpath.normpath(name)
+    return not (norm.startswith("..") or norm.startswith("/"))
 
 
 def main() -> int:
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/workspace/output.xlsx")
-    answer_file = Path("/workspace/answer.txt")
-    if not target.is_file():
+    answer_file = Path(os.environ.get("SSB_ANSWER_FILE", "/workspace/answer.txt"))
+
+    try:
+        st = os.lstat(target)
+    except OSError:
         print(f"ERROR: output workbook not found at {target}", file=sys.stderr)
         return 1
-    data = target.read_bytes()
-    if not data:
-        print(f"ERROR: output workbook {target} is empty", file=sys.stderr)
+
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        print(f"ERROR: {target} must be a regular file (symlinks and special files are rejected)", file=sys.stderr)
         return 1
+    if st.st_size < 64:
+        print(f"ERROR: output workbook {target} is empty or too small ({st.st_size} bytes)", file=sys.stderr)
+        return 1
+    if st.st_size > MAX_XLSX_BYTES:
+        print(f"ERROR: output workbook {target} exceeds 32 MiB limit ({st.st_size} bytes)", file=sys.stderr)
+        return 1
+
+    data = target.read_bytes()
+    if len(data) > MAX_XLSX_BYTES:
+        print(f"ERROR: output workbook {target} exceeds 32 MiB limit", file=sys.stderr)
+        return 1
+
     try:
         with zipfile.ZipFile(target, "r") as zf:
-            names = set(zf.namelist())
+            infos = zf.infolist()
+            if len(infos) > MAX_ZIP_MEMBERS:
+                print(f"ERROR: {target} exceeds {MAX_ZIP_MEMBERS} zip entries ({len(infos)})", file=sys.stderr)
+                return 1
+            total_uncompressed = 0
+            names: set[str] = set()
+            for info in infos:
+                if not _safe_member(info.filename):
+                    print(f"ERROR: {target} contains unsafe zip member path {info.filename!r}", file=sys.stderr)
+                    return 1
+                if info.file_size < 0:
+                    print(f"ERROR: {target} has negative zip member size", file=sys.stderr)
+                    return 1
+                total_uncompressed += info.file_size
+                if total_uncompressed > MAX_UNCOMPRESSED_BYTES:
+                    print(f"ERROR: {target} exceeds 128 MiB uncompressed limit", file=sys.stderr)
+                    return 1
+                names.add(info.filename)
             if "[Content_Types].xml" not in names or not any(n.startswith("xl/") for n in names):
                 print(f"ERROR: {target} is not a valid .xlsx OpenXML workbook", file=sys.stderr)
                 return 1
-    except zipfile.BadZipFile as exc:
+            bad_member = zf.testzip()
+            if bad_member is not None:
+                print(f"ERROR: {target} has corrupted zip entry {bad_member!r}", file=sys.stderr)
+                return 1
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, RuntimeError, ValueError, EOFError) as exc:
         print(f"ERROR: {target} is not a valid zip/xlsx archive: {exc}", file=sys.stderr)
         return 1
 
