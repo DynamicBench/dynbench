@@ -68,6 +68,17 @@ if [ ! -x "${AW_VENV}/bin/python" ]; then
 fi
 
 echo "=== [4/4] Booting Pixel_6_API_33 KVM AVD for one-time 20-APK AndroidWorld setup ==="
+# Ensure host ~/.android/adbkey{.pub} exists so we can mount it into the container and
+# let the emulator pre-authorize host `adb` via androidboot.qemu.adb.pubkey (zero UI prompt).
+"${HOST_BIN}/adb" start-server >/dev/null 2>&1 || true
+ADB_KEY_ARGS=()
+if [ -f "${HOME}/.android/adbkey" ] && [ -f "${HOME}/.android/adbkey.pub" ]; then
+  ADB_KEY_ARGS+=(
+    -v "${HOME}/.android/adbkey:/root/.android/adbkey:ro"
+    -v "${HOME}/.android/adbkey.pub:/root/.android/adbkey.pub:ro"
+  )
+fi
+
 SETUP_CID="dynbench-androidworld-setup-$$"
 cleanup_setup() {
   docker rm -f "${SETUP_CID}" >/dev/null 2>&1 || true
@@ -80,11 +91,15 @@ docker run -d --name "${SETUP_CID}" \
   -p 127.0.0.1:5554:5554 \
   -p 127.0.0.1:5555:5555 \
   -p 127.0.0.1:8554:8554 \
+  "${ADB_KEY_ARGS[@]}" \
   "${IMAGE_TAG}"
 
 echo "Waiting for Android API 33 KVM boot_completed=1 on emulator-5554..."
 BOOTED=0
-for _ in $(seq 1 120); do
+for i in $(seq 1 120); do
+  if [ $((i % 10)) -eq 0 ]; then
+    "${HOST_BIN}/adb" reconnect offline >/dev/null 2>&1 || true
+  fi
   if "${HOST_BIN}/adb" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | grep -q '^1$'; then
     echo "Android API 33 KVM booted!"
     BOOTED=1
@@ -94,6 +109,7 @@ for _ in $(seq 1 120); do
 done
 if [ "${BOOTED}" -ne 1 ]; then
   echo "ERROR: Android API 33 KVM emulator did not reach sys.boot_completed=1 within 240s." >&2
+  "${HOST_BIN}/adb" devices -l >&2 || true
   docker logs --tail 80 "${SETUP_CID}" >&2 || true
   exit 1
 fi

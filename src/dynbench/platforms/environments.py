@@ -744,6 +744,13 @@ class AndroidEnvironment(DesktopEnvironment):
             avd_dir = self.options.get("avd_dir")
             if avd_dir:
                 argv += ["-v", f"{expand_path(avd_dir)}:/var/cache/dynbench/avd:ro"]
+            adb_key = Path.home() / ".android" / "adbkey"
+            adb_pub = Path.home() / ".android" / "adbkey.pub"
+            if adb_key.is_file() and adb_pub.is_file():
+                argv += [
+                    "-v", f"{adb_key}:/root/.android/adbkey:ro",
+                    "-v", f"{adb_pub}:/root/.android/adbkey.pub:ro",
+                ]
         else:
             argv += ["--privileged"]
         for k, v in sorted((self.options.get("env") or {}).items()):
