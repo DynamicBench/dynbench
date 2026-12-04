@@ -87,10 +87,11 @@ trap cleanup_setup EXIT
 
 docker run -d --name "${SETUP_CID}" \
   --device /dev/kvm \
+  --network host \
+  -e ANDROID_HOST_NETWORK=1 \
+  -e ANDROID_CONSOLE_PORT=5554 \
+  -e ANDROID_GRPC_PORT=8554 \
   --cpus 4 --memory 6g \
-  -p 127.0.0.1:5554:5554 \
-  -p 127.0.0.1:5555:5555 \
-  -p 127.0.0.1:8554:8554 \
   "${ADB_KEY_ARGS[@]}" \
   "${IMAGE_TAG}"
 
