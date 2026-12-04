@@ -5,98 +5,71 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/spreadsheetbench-2-upstream/source.json",
-    "tasks": "benchmarks/spreadsheetbench-2-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/spreadsheetbench-2-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/spreadsheetbench-2-upstream/fetch.py",
+      "sha256": "89ecaf6f62d41cf217929e2b296b9be9f23b9619689055872e0ece66b7195261"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "spreadsheetbench-2:template_02_01",
+      "spreadsheetbench-2:debugging_09_03",
+      "spreadsheetbench-2:financial_model_02_03"
+    ],
     "host_needs": [
       "docker"
     ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/KAKA22/SpreadsheetBench-v2@5a2215ed4121945ab09d8723df2995602090b042/data_example_05_11.zip",
-          "sha256": "f0e0b89741bb5dea7fa42a3e2150f06d85c4af6b4b1c17202409ae52dc4ba915",
-          "member": "data_example_05_11/Debugging/dataset.json",
-          "format": "json"
-        },
-        "input_xlsx": {
-          "source": "hf://datasets/KAKA22/SpreadsheetBench-v2@5a2215ed4121945ab09d8723df2995602090b042/data_example_05_11.zip",
-          "sha256": "f0e0b89741bb5dea7fa42a3e2150f06d85c4af6b4b1c17202409ae52dc4ba915",
-          "member": "data_example_05_11/Debugging/spreadsheet/01_Debugging/input_files/Double Counting_input.xlsx"
-        }
-      },
       "inputs": {
-        "template": "SpreadsheetBench-2 Task `{task_code}`\n\nThe input workbook is located at `/workspace/input.xlsx`.\nTarget answer ranges: {answer_position}\n\nInstruction:\n{question}\n\nAudit and fix `/workspace/input.xlsx`, save the corrected workbook to `/workspace/output.xlsx`, and reply DONE.",
-        "fields": {
-          "task_code": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "id"
-          },
-          "answer_position": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "answer_position"
-          },
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "instruction",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "template": "SpreadsheetBench-2 Verified Task `{task_code}` ({category})\n\n## Important Rules\n- Strictly avoid altering any cells that already contain values unless explicitly instructed. Modify only the cells required for the task.\n- Preserve existing workbook structure, sheet names, layout, data tables, and formatting.\n- Available tools in this offline container: `view_xlsx` (inspect sheets/cells), `python3` (`openpyxl==3.1.5`, `pandas`, `numpy`, `xlsxwriter`), `libreoffice`/`soffice`, and `submit`.\n\n## Input and Output\n- Input workbook: `/workspace/input.xlsx`\n- Output workbook: `/workspace/output.xlsx`\n- Target evaluation range(s): {answer_position}\n\n## Task Instruction\n{instruction}\n\n## Submission Procedure (CRITICAL)\n1. Inspect `/workspace/input.xlsx` using `view_xlsx /workspace/input.xlsx list` and `view_xlsx /workspace/input.xlsx content \"<Sheet>\" 1 50` or Python `openpyxl`.\n2. Edit the workbook with Python (`openpyxl`) and save the final workbook to `/workspace/output.xlsx`.\n3. Verify `/workspace/output.xlsx` carefully (you may test recalculation with `soffice --headless --convert-to xlsx --outdir /tmp /workspace/output.xlsx`).\n4. Run `submit /workspace/output.xlsx` — this validates `/workspace/output.xlsx` and automatically writes the packaged submission to `/workspace/answer.txt`. Do NOT manually overwrite `/workspace/answer.txt` with prose.\n5. After `submit` succeeds, reply `DONE`."
       },
       "interaction": {
         "type": "agent",
         "image": {
-          "build": "benchmarks/script-grader"
+          "build": "benchmarks/spreadsheetbench-2-upstream/env",
+          "dockerfile": "Dockerfile"
         },
         "workdir": "/workspace",
         "files": {
           "/workspace/input.xlsx": "input_xlsx"
         },
-        "deliverables": [
-          "/workspace/output.xlsx"
-        ],
-        "max_steps": 25,
+        "answer_file": "/workspace/answer.txt",
+        "max_steps": 30,
         "command_timeout": 120
       },
       "answer": {
         "extract": "whole"
       },
       "grader": {
-        "type": "judge",
-        "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/spreadsheetbench-2-upstream/grader.py",
+          "sha256": "4c96fd484ffaa3629353e23c6d5addf6564fedbf1e339c835356b63ecc02f07c"
         },
-        "verdict": {
-          "format": "json",
-          "field": "verdict",
-          "pass": [
-            "CORRECT"
-          ],
-          "fail": [
-            "INCORRECT"
-          ]
-        }
+        "image": {
+          "build": "benchmarks/spreadsheetbench-2-upstream/grader",
+          "dockerfile": "Dockerfile"
+        },
+        "timeout": 240,
+        "memory_mb": 4096,
+        "pids_limit": 256,
+        "cpus": 2.0
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "office",
       "spreadsheet",
       "docker",
       "agent",
-      "composed"
+      "composed",
+      "text"
     ],
-    "roles": {
-      "judge": {
-        "needs": [
-          "text"
-        ],
-        "note": "spreadsheet formula & audit equivalence judge on rendered xlsx deliverables"
-      }
+    "requires": {
+      "model": [
+        "text"
+      ]
     }
   },
   "upstream": {

@@ -1,11 +1,32 @@
 {
   "benchmark_id": "spreadsheetbench-2-upstream",
   "location": "hf://datasets/KAKA22/SpreadsheetBench-v2",
-  "revision": "5a2215ed4121945ab09d8723df2995602090b042",
+  "revision": "11bbddcf0034ac421c0741d8ff1aab2395d27f03",
   "license": "MIT",
-  "asset_file": "data_example_05_11.zip#data_example_05_11/Debugging/dataset.json",
-  "asset_sha256": "f0e0b89741bb5dea7fa42a3e2150f06d85c4af6b4b1c17202409ae52dc4ba915",
-  "probe_mode": "t0-agent-office-ondemand",
-  "tasks_count": 1,
-  "tasks_sha256": "d91ce4aa706ed9870fbfd6f8f73d7c835393e32c040e4c92eb373a92f59f90ff"
+  "selection_rule": "All 247 official SpreadsheetBench-2 Verified deterministic spreadsheet tasks from spreadsheetbench-2-verified.zip at KAKA22/SpreadsheetBench-v2@11bbddcf0034ac421c0741d8ff1aab2395d27f03 across all 3 verified deterministic categories: Template (81), Debugging (99), and Financial_Model (67). Visualization tasks (which upstream excludes from spreadsheetbench-2-verified.zip and requires a VLM checklist judge) are not part of the Verified release.",
+  "dropped_count": 0,
+  "tasks_count": 247,
+  "by_category": {
+    "Template": 81,
+    "Debugging": 99,
+    "Financial_Model": 67
+  },
+  "evaluator_upstream": {
+    "repo": "https://github.com/RUCKBReasoning/SpreadsheetBench-2",
+    "commit": "cc015911452a9940dc397432af34090d61f8013a",
+    "tarball_sha256": "59dd50efb520ac3d938ea66de3a24bb9244586017e199f984afaa22186df2e8d",
+    "libreoffice_build": "26.8.1.1",
+    "openpyxl_version": "3.1.5"
+  },
+  "assets": {
+    "archive": "spreadsheetbench-2-verified.zip",
+    "archive_sha256": "2ef282ea7bbdf96ac400fbea6a3d57a95941b62639538c0a7b30bace8d4aad7a"
+  },
+  "data_recipe": {
+    "provider": "script",
+    "script": "benchmarks/spreadsheetbench-2-upstream/fetch.py",
+    "sha256": "89ecaf6f62d41cf217929e2b296b9be9f23b9619689055872e0ece66b7195261"
+  },
+  "tasks_sha256": "89ecaf6f62d41cf217929e2b296b9be9f23b9619689055872e0ece66b7195261",
+  "grading": "Deterministic zero-leak offline Docker grader (LibreOffice 26.8.1.1 symmetric recalculation via official evaluation/recalc.py + openpyxl 3.1.5 cell-by-cell regression & modification comparison + data-table definition matching via official evaluation/evaluation.py; passed iff accuracy == 1.0; zero LLM judge)."
 }
