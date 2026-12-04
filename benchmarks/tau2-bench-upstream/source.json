@@ -1,11 +1,27 @@
 {
-  "asset_file": "data/tau2/domains/airline/tasks.json",
-  "asset_sha256": "ccd8ba737b4cc371415af70151187788f728d6108d0916e73bb4317b40542052",
   "benchmark_id": "tau2-bench-upstream",
-  "license": "MIT",
   "location": "git+https://github.com/sierra-research/tau2-bench",
-  "probe_mode": "t0-ondemand-hash-pinned",
   "revision": "768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
-  "tasks_count": 1,
-  "tasks_sha256": "d226e7fab9c17192ad7cd85fda60872adca6cfb2f807e6cf612a7f73ffa05103"
+  "license": "MIT",
+  "domain": "telecom",
+  "mode": "solo",
+  "split": "base",
+  "selection_rule": "All 114 official Telecom base-split tasks (data/tau2/domains/telecom/split_tasks.json['base']) executed in official solo mode (main_policy_solo.md + tech_support_manual.md + task['ticket']) against Sierra's real tau2.domains.telecom.environment.get_environment(solo_mode=True) inside an offline --network none --read-only Docker sandbox. Airline (50) and Retail (114) domains require an LLM user simulator and are not included in this deterministic solo split.",
+  "dropped_count": 0,
+  "tasks_count": 114,
+  "assets": {
+    "tarball_sha256": "cd247f592114c9b9192a94f847987a69a07a62fa7520e593668f30d99189bf18",
+    "tasks_json_sha256": "37e562e1ae3242577407e1303b1548bc64e7ea68e37d36173e6747990ceaf8a4",
+    "split_tasks_json_sha256": "605b488bb9a6acb3c7f4505240a855fdc8681d09aadb16a8f38b2efcfc5c3aec",
+    "main_policy_solo_sha256": "781296ae5419169cb64aac0c4fa2aa6129c78f3c1592f64abd80df6fbabb7042",
+    "tech_support_manual_sha256": "015a3ee49ec8c199c5e1a059c922081937b92cf3a5ea74fedbc4357816f389ba",
+    "db_toml_sha256": "562d647ef9d7df8df91eafd8ee76036e707c8f9e32aaedc4a7fde06975aea2c0",
+    "user_db_toml_sha256": "4886107ea0c16f8e16d74bef91cfb557de61822afe9361f5a9b241806aea2e4c"
+  },
+  "data_recipe": {
+    "provider": "script",
+    "script": "benchmarks/tau2-bench-upstream/fetch.py",
+    "sha256": "caf6730ff2a37eeb8e15f0ec764bcfead835dc192c681ac16e60754fc7ba1c3c"
+  },
+  "grading": "Deterministic zero-leak env-state grading matching tau2.evaluator.evaluator_env.EnvironmentEvaluator: 94 tasks graded on official Telecom env_assertions and 20 unfixable tasks graded on env_assertions + transfer_to_human_agents ACTION."
 }

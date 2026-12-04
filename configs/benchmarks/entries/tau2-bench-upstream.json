@@ -5,74 +5,73 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/tau2-bench-upstream/source.json",
-    "tasks": "benchmarks/tau2-bench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/tau2-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/tau2-bench-upstream/fetch.py",
+      "sha256": "caf6730ff2a37eeb8e15f0ec764bcfead835dc192c681ac16e60754fc7ba1c3c"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "tau2-telecom:033_9f1414206d83",
+      "tau2-telecom:061_dd05bfd089c0"
+    ],
+    "host_needs": [
+      "docker"
+    ],
     "composition": {
       "assets": {
-        "policy": {
-          "source": "https://raw.githubusercontent.com/sierra-research/tau2-bench/768f3d8fe8528b4f32a5096f9ed008ae50f48ead/data/tau2/domains/airline/policy.md",
-          "sha256": "10dc0525421521208be39cee235bba84a16e2bcba9899eb93d92cd81d2f62fc4",
+        "main_policy_solo": {
+          "source": "https://raw.githubusercontent.com/sierra-research/tau2-bench/768f3d8fe8528b4f32a5096f9ed008ae50f48ead/data/tau2/domains/telecom/main_policy_solo.md",
+          "sha256": "781296ae5419169cb64aac0c4fa2aa6129c78f3c1592f64abd80df6fbabb7042",
           "format": "text"
         },
-        "tasks": {
-          "source": "https://raw.githubusercontent.com/sierra-research/tau2-bench/768f3d8fe8528b4f32a5096f9ed008ae50f48ead/data/tau2/domains/airline/tasks.json",
-          "sha256": "ccd8ba737b4cc371415af70151187788f728d6108d0916e73bb4317b40542052",
-          "format": "json"
+        "tech_support_manual": {
+          "source": "https://raw.githubusercontent.com/sierra-research/tau2-bench/768f3d8fe8528b4f32a5096f9ed008ae50f48ead/data/tau2/domains/telecom/tech_support_manual.md",
+          "sha256": "015a3ee49ec8c199c5e1a059c922081937b92cf3a5ea74fedbc4357816f389ba",
+          "format": "text"
         }
       },
       "inputs": {
-        "template": "You are an airline customer service agent operating strictly under the policy below.\n\n## Policy\n{policy}\n\n## Customer Context\n{known_info}\n\n## Customer Request\n{question}\n\nAdditional customer statement: {task_instructions}\n\nNote: Reservation EHGLP3 was booked more than 24 hours ago in basic economy without travel insurance.\n\nRespond to the customer accurately according to policy.",
+        "template": "<instructions>\nYou are a customer service agent that helps the user according to the <policy> provided below.\nYou are provided with a ticket that contains the user's request.\nPlan and call the appropriate tools (both telecom agent tools and customer device tools) to diagnose and solve the ticket.\n\nYou cannot communicate with the user, only make tool calls.\nAlways follow the policy. When you have finished solving the ticket (or called `transfer_to_human_agents` when required by policy), reply with a brief final summary without further tool calls.\n</instructions>\n<policy>\n<main_policy>\n{main_policy_solo}\n</main_policy>\n<tech_support_policy>\n{tech_support_manual}\n</tech_support_policy>\n</policy>\n<ticket>\n{ticket}\n</ticket>",
         "fields": {
-          "policy": "asset:policy",
-          "known_info": {
-            "asset": "tasks",
-            "row": "payload.row",
-            "column": "user_scenario.instructions.known_info"
-          },
-          "question": {
-            "asset": "tasks",
-            "row": "payload.row",
-            "column": "user_scenario.instructions.reason_for_call",
-            "sha256": "payload.question_sha256"
-          },
-          "task_instructions": {
-            "asset": "tasks",
-            "row": "payload.row",
-            "column": "user_scenario.instructions.task_instructions"
-          }
+          "main_policy_solo": "asset:main_policy_solo",
+          "tech_support_manual": "asset:tech_support_manual"
         }
       },
       "interaction": {
-        "type": "single"
+        "type": "tools",
+        "image": {
+          "build": "benchmarks/tau2-bench-upstream/env",
+          "dockerfile": "Dockerfile"
+        },
+        "environment": {
+          "source": "file:benchmarks/tau2-bench-upstream/env.py",
+          "sha256": "753bb3dee4dffa7f8d85aa90ab07abb8cdf1c6c65643f3ae7078f034f928e548"
+        },
+        "max_turns": 30
       },
       "answer": {
         "extract": "whole"
       },
       "grader": {
-        "type": "rubric-judge",
-        "mode": "per-item",
-        "template": {
-          "source": "file:benchmarks/_shared/judge_rubric.txt",
-          "sha256": "0e6c02c53a0962014b521da5400d2949bc2cc36722a914d9c7394ed90fffc721"
-        },
-        "threshold": 1.0
+        "type": "env-state"
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "agent",
+      "tools",
+      "docker",
       "tool-policy",
       "composed",
       "text"
     ],
-    "roles": {
-      "judge": {
-        "needs": [
-          "text"
-        ],
-        "note": "unified rubric judge"
-      }
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
     }
   },
   "upstream": {
