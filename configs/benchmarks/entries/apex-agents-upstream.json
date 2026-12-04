@@ -5,29 +5,42 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/apex-agents-upstream/source.json",
-    "tasks": "benchmarks/apex-agents-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/apex-agents-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/apex-agents-upstream/fetch.py",
+      "sha256": "3438795e5cef892e9d3e5c868ac16b74434cc0d78d2cfcbfa60aaad9f3093412"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "apex-agents:task_11893dcabbe34b0aa991516dfe7edcba",
+      "apex-agents:task_8d501efe0f924f69aeee070f2e08b576"
+    ],
+    "host_needs": [
+      "docker"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/mercor/apex-agents@92c86856cf1b11f9833a8a076b3a45a63afa3929/tasks_and_rubrics.json",
-          "sha256": "94a85655bb983bb8bfff693182026f05f1df41ff17b2cd4589dd42a071531cb6",
-          "format": "json"
-        }
-      },
       "inputs": {
-        "template": "{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "prompt",
-            "sha256": "payload.question_sha256"
-          }
-        }
+        "system": "You are an expert professional services analyst working inside an offline workspace containing documents (.docx, .xlsx, .pptx, .pdf), task attachments, emails, chat messages, calendar events, and a Python execution tool. Always inspect the relevant workspace documents, attachments, emails, and chats with tools before answering, and verify every factual or numerical claim directly against the workspace.",
+        "template": "World: {world_name} ({domain})\nContext: {world_description}\nAttachments: {attached_note}\n\nTask:\n{question}\n\nDeliverable Instructions:\n{output_instruction}"
       },
       "interaction": {
-        "type": "single"
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/apex-agents-upstream/env.py",
+          "sha256": "80218e04683efa59dbcc16ba34845b8a18b8c804ec13886b80a2a3223386d7f6"
+        },
+        "mount_assets": {
+          "/assets/world.zip": "world_zip"
+        },
+        "mount_asset_list": {
+          "field": "payload.task_file_mounts",
+          "dir": "/assets/task_files"
+        },
+        "max_turns": 30,
+        "memory_mb": 2048,
+        "tmpfs_mb": 256,
+        "grade_deliverables": true
       },
       "answer": {
         "extract": "whole"
@@ -45,18 +58,28 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "office",
       "agent",
+      "tools",
+      "docker",
+      "finance",
+      "legal",
+      "consulting",
       "composed",
       "text"
     ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    },
     "roles": {
       "judge": {
         "needs": [
           "text"
         ],
-        "note": "unified rubric judge"
+        "note": "APEX-Agents official binary rubric judge (all criteria required, threshold 1.0)"
       }
     }
   },

@@ -3,9 +3,23 @@
   "location": "hf://datasets/mercor/apex-agents",
   "revision": "92c86856cf1b11f9833a8a076b3a45a63afa3929",
   "license": "CC-BY-4.0",
-  "asset_file": "tasks_and_rubrics.json",
-  "asset_sha256": "94a85655bb983bb8bfff693182026f05f1df41ff17b2cd4589dd42a071531cb6",
-  "tasks_count": 1,
-  "tasks_sha256": "5032dcec241dcf123c483b06950fff6e6ecfaefe72c4d86db32282914f7bb79d",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection_rule": "All 480 official APEX-Agents tasks across all 3 professional domains (160 Law, 160 Investment Banking, 160 Management Consulting) and all 33 worlds (422 console-response tasks + 58 office file-deliverable tasks, including all 141 tasks with extra task_files attachments). Each task lazily downloads and read-only mounts its pinned world_files_zipped/<world_id>.zip and task_files/<task_id>/ into an offline --network none --read-only Docker tool sandbox with office/PDF rendering, Mail/Chat/Calendar readers, file creation, and Python execution.",
+  "dropped_count": 0,
+  "tasks_count": 480,
+  "tasks_sha256": "3438795e5cef892e9d3e5c868ac16b74434cc0d78d2cfcbfa60aaad9f3093412",
+  "assets": {
+    "tasks_and_rubrics_sha256": "94a85655bb983bb8bfff693182026f05f1df41ff17b2cd4589dd42a071531cb6",
+    "world_descriptions_sha256": "3836f308d122b7204a463ce43d23ec63fb27460f36f6bd5ac32d724183a3fdd8",
+    "asset_manifest_sha256": "621bc814ab41aa04085f81f89d5804706311dcc4783d59aa1f2020498b93c2e9",
+    "env_py_sha256": "80218e04683efa59dbcc16ba34845b8a18b8c804ec13886b80a2a3223386d7f6",
+    "worlds_count": 33,
+    "task_files_tasks_count": 141,
+    "gold_files_tasks_count": 58
+  },
+  "data_recipe": {
+    "provider": "script",
+    "script": "benchmarks/apex-agents-upstream/fetch.py",
+    "sha256": "3438795e5cef892e9d3e5c868ac16b74434cc0d78d2cfcbfa60aaad9f3093412"
+  },
+  "grading": "Official binary criterion-level rubric judge (1,948 criteria across 480 tasks; mean 4.06/task; batch rubric-judge with threshold=1.0 matching Mercor's all-or-nothing Pass@1 rule over final response and rendered office deliverables)."
 }
