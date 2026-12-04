@@ -310,16 +310,20 @@ def _check_rapid_quota_drop(
     max_drop_7d_pct: float = 5.0,
     free_providers: set[str] | None = None,
     max_balance_drop: float | None = None,
+    active_providers: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Detect any non-free provider account dropping faster than threshold within a single stage."""
     if not before or not after:
         return []
     free = {p.lower() for p in (free_providers if free_providers is not None else DEFAULT_FREE_PROVIDERS)}
+    active = {p.lower() for p in active_providers} if active_providers is not None else None
     eff_7d = min(max_drop_7d_pct, max_drop_5h_pct)
     alerts: list[dict[str, Any]] = []
     for key, cur in sorted(after.items()):
         prov = str(cur.get("provider") or "").lower()
         if prov in free:
+            continue
+        if active is not None and prov not in active:
             continue
         prev = before.get(key)
         if not prev:
@@ -1052,6 +1056,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_drop_7d_pct=args.max_quota_drop_7d_pct,
                 free_providers=free_providers,
                 max_balance_drop=args.max_balance_drop,
+                active_providers=active_providers,
             )
             if drop_alerts:
                 return _halt_rapid_drop(idx, model_id, drop_alerts)

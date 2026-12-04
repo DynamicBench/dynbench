@@ -594,4 +594,16 @@ def test_forbidden_account_ignores_external_delta_on_inactive_provider_but_trips
     assert executed_trip == []
 
 
+def test_rapid_quota_drop_scoped_to_active_providers():
+    before = rc._snapshot_quotas(_make_quotas(agy_5h=100.0, agy_7d=100.0))
+    after = rc._snapshot_quotas(_make_quotas(agy_5h=50.0, agy_7d=20.0))
+    # Unrelated agy-cli drop must NOT trip when only muse-web/cursor are active.
+    assert rc._check_rapid_quota_drop(before, after, active_providers={"muse-web", "cursor"}) == []
+    # Same drop MUST trip when agy-cli is active.
+    alerts = rc._check_rapid_quota_drop(before, after, active_providers={"agy-cli"})
+    assert len(alerts) >= 1
+    assert alerts[0]["provider"] == "agy-cli"
+
+
+
 
