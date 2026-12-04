@@ -30,14 +30,19 @@ DEFAULT_STOP = "###STOP###"
 class Sandbox:
     """One episode's tool server: a container plus a long-lived ``docker exec -i`` process speaking JSON lines."""
 
-    def __init__(self, image: str, script: str, task: dict, name: str, docker: str = "docker", timeout: int = 120):
+    def __init__(self, image: str, script: str, task: dict, name: str, docker: str = "docker", timeout: int = 120,
+                 *, memory_mb: int = 1024, cpus: float = 1.0, pids_limit: int = 128, tmpfs_mb: int = 64):
         self.name, self.docker, self.timeout = name, docker, timeout
         self.proc = None
         self._buf = bytearray()
+        mem = max(256, min(16384, int(memory_mb)))
+        pids = max(16, min(512, int(pids_limit)))
+        cpu = max(0.5, min(8.0, float(cpus)))
+        tmpfs = max(32, min(2048, int(tmpfs_mb)))
         subprocess.run([docker, "run", "-d", "--name", name, "--network", "none", "--read-only",
-                        "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--cap-drop=ALL", "--cap-add=SETUID",
-                        "--cap-add=SETGID", "--security-opt=no-new-privileges", "--pids-limit", "128",
-                        "--memory", "1g", "--cpus", "1", "--entrypoint", "sleep", image, "infinity"],
+                        "--tmpfs", f"/tmp:rw,noexec,nosuid,size={tmpfs}m", "--cap-drop=ALL", "--cap-add=SETUID",
+                        "--cap-add=SETGID", "--security-opt=no-new-privileges", "--pids-limit", str(pids),
+                        "--memory", f"{mem}m", "--cpus", str(cpu), "--entrypoint", "sleep", image, "infinity"],
                        check=True, capture_output=True, timeout=120)
         try:
             self.proc = subprocess.Popen([docker, "exec", "-i", name, "python", "/opt/tool_server.py"],
@@ -239,13 +244,16 @@ def episode(ctx, model, spec, sandbox: Sandbox, messages: list[dict], interactio
             "transcript_sha256": sha(json.dumps(messages, sort_keys=True, default=str))}
 
 
-def replay(sandbox: Sandbox, calls: list[dict]) -> dict:
+def replay(sandbox: Sandbox, calls: list[dict], *, final_text: str | None = None) -> dict:
     """Controls: run a fixed call sequence (a reference solution, or nothing) with no model."""
     trace = []
     for call in calls:
         result = sandbox.request({"op": "call", "name": call["name"], "arguments": call["arguments"]})
         trace.append({"name": call["name"], "arguments": call["arguments"], "ok": result.get("ok", False)})
-    return {"trace": trace, "final_text": calls[-1].get("final_text", "") if calls else "",
+    resolved_final = calls[-1].get("final_text", "") if calls else (final_text or "")
+    if not resolved_final and final_text:
+        resolved_final = final_text
+    return {"trace": trace, "final_text": resolved_final,
             "state": sandbox.request({"op": "state"})["state"], "status": "replayed"}
 
 

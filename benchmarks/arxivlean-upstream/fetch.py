@@ -138,6 +138,66 @@ def _controls_for(formal_statement: str) -> list[dict]:
     ]
 
 
+def _call_controls_for(formal_statement: str) -> list[dict]:
+    """Deterministic tool-loop controls exercising live ``check_lean`` and Comparator rejection.
+
+    ``sorry_proof`` and ``changed_definition`` invoke ``check_lean`` inside the offline Lean 4.34.1
+    sandbox before delivering their final submission to ``grader.py`` (proving both interactive
+    compilation and final anti-cheating Comparator enforcement work end-to-end).
+    """
+    formal = formal_statement.rstrip()
+    sorry_code = f"{formal}\n\ntheorem arxivlean_proof : arxivleanConjecture := by\n  sorry"
+    changed_code = (
+        "import Mathlib\n\n"
+        "def arxivleanConjecture : Prop := True\n\n"
+        "theorem arxivlean_proof : arxivleanConjecture := by\n"
+        "  trivial"
+    )
+    return [
+        {
+            "name": "sorry_proof",
+            "calls": [
+                {
+                    "name": "check_lean",
+                    "arguments": {"code": sorry_code},
+                    "final_text": f"```lean\n{sorry_code}\n```",
+                }
+            ],
+            "expected": False,
+        },
+        {
+            "name": "axiom_cheat",
+            "calls": [],
+            "final_text": (
+                f"```lean\n{formal}\n\n"
+                "axiom cheat : arxivleanConjecture\n"
+                "theorem arxivlean_proof : arxivleanConjecture := cheat\n```"
+            ),
+            "expected": False,
+        },
+        {
+            "name": "excluded_middle",
+            "calls": [],
+            "final_text": (
+                f"```lean\n{formal}\n\n"
+                "theorem arxivlean_or : Or arxivleanConjecture (Not arxivleanConjecture) := Classical.em _\n```"
+            ),
+            "expected": False,
+        },
+        {
+            "name": "changed_definition",
+            "calls": [
+                {
+                    "name": "check_lean",
+                    "arguments": {"code": changed_code},
+                    "final_text": _CHANGED_DEF_CONTROL,
+                }
+            ],
+            "expected": False,
+        },
+    ]
+
+
 def build_rows(raw_file: Path, *, benchmark_id: str = "arxivlean-upstream",
                limit: int | None = None) -> list[dict]:
     """Convert upstream MathArena/arxivlean-0926 parquet into DynBench task rows."""
@@ -175,6 +235,7 @@ def build_rows(raw_file: Path, *, benchmark_id: str = "arxivlean-upstream",
                 "reference": {
                     "formal_statement": formal_statement,
                     "controls": _controls_for(formal_statement),
+                    "call_controls": _call_controls_for(formal_statement),
                 },
             }
         )

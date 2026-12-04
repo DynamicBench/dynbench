@@ -19,6 +19,7 @@ def _load_module(rel_path: str, name: str):
 
 GRADER = _load_module("benchmarks/arxivlean-upstream/grader.py", "arxivlean_grader")
 FETCH = _load_module("benchmarks/arxivlean-upstream/fetch.py", "arxivlean_fetch")
+ENV = _load_module("benchmarks/arxivlean-upstream/env.py", "arxivlean_env")
 
 SAMPLE_FORMAL = (
     "import Mathlib\n\n"
@@ -116,6 +117,102 @@ class ArXivLeanGraderTests(unittest.TestCase):
         names = [c["name"] for c in controls]
         self.assertEqual(names, ["sorry_proof", "axiom_cheat", "excluded_middle", "changed_definition"])
         self.assertTrue(all(c["expected"] is False for c in controls))
+
+        call_controls = FETCH._call_controls_for(SAMPLE_FORMAL)
+        self.assertEqual([c["name"] for c in call_controls], names)
+        self.assertTrue(all(c["expected"] is False for c in call_controls))
+        by_name = {c["name"]: c for c in call_controls}
+        self.assertEqual(by_name["sorry_proof"]["calls"][0]["name"], "check_lean")
+        self.assertEqual(by_name["changed_definition"]["calls"][0]["name"], "check_lean")
+        self.assertIn("arxivleanConjecture", by_name["changed_definition"]["calls"][0]["arguments"]["code"])
+
+    def test_env_helpers_and_readiness(self):
+        fenced = f"```lean\n{SAMPLE_FORMAL}\n\ntheorem arxivlean_proof : arxivleanConjecture := by\n  intro n; rfl\n```"
+        stripped = ENV.strip_markdown_fences(fenced)
+        self.assertNotIn("```", stripped)
+        src_with_imp, auto = ENV.normalize_lean_source(fenced)
+        self.assertFalse(auto)
+        self.assertTrue(src_with_imp.startswith("import Mathlib"))
+
+        src_no_imp, auto2 = ENV.normalize_lean_source("def foo : Nat := 1")
+        self.assertTrue(auto2)
+        self.assertTrue(src_no_imp.startswith("import Mathlib\n\n"))
+
+        ok_ready = ENV.readiness_summary(fenced)
+        self.assertIn("verdict=prove (arxivlean_proof)", ok_ready)
+        self.assertIn("forbidden_tokens=none", ok_ready)
+
+        sorry_ready = ENV.readiness_summary(f"{SAMPLE_FORMAL}\ntheorem arxivlean_proof : arxivleanConjecture := by sorry")
+        self.assertIn("forbidden_tokens=sorry", sorry_ready)
+
+        missing_ready = ENV.readiness_summary("import Mathlib\n#check Nat")
+        self.assertIn("verdict=MISSING", missing_ready)
+        self.assertIn("arxivleanConjecture=MISSING", missing_ready)
+
+
+class ArXivLeanEnvToolTests(unittest.TestCase):
+    def test_env_check_lean_ok_error_and_timeout(self):
+        import subprocess
+        import tempfile
+        from unittest.mock import MagicMock
+
+        with tempfile.TemporaryDirectory() as td:
+            proj = Path(td) / "external" / "comparator_project"
+            (proj / ".lake" / "packages").mkdir(parents=True)
+            (proj / "lean-toolchain").write_text(f"{ENV.TOOLCHAIN}\n", encoding="utf-8")
+            (proj / "lakefile.lean").write_text("import Lake\n", encoding="utf-8")
+            (proj / "lake-manifest.json").write_text('{"packages":[{"name":"mathlib","rev":"0"}]}', encoding="utf-8")
+            work = Path(td) / "work"
+
+            def fake_run(cmd, **kwargs):
+                res = MagicMock()
+                res.returncode = 0
+                res.stderr = ""
+                if cmd == ["lean", "--print-prefix"]:
+                    res.stdout = "/opt/lean\n"
+                else:
+                    res.stdout = "/opt/mathlib/olean\n"
+                return res
+
+            with patch.dict("os.environ", {"MATHARENA_LEAN_RUNTIME_ROOT": td, "ARXIVLEAN_ENV_WORKDIR": str(work)}):
+                with patch.object(ENV, "verify_runtime_identity", return_value=ENV.EXPECTED_RUNTIME_IDENTITY):
+                    with patch.object(ENV.subprocess, "run", side_effect=fake_run):
+                        env = ENV.Environment({})
+                        self.assertEqual([t["name"] for t in env.tools], ["check_lean"])
+
+                        p_ok = MagicMock(pid=99999, returncode=0)
+                        p_ok.communicate.return_value = ("", "")
+                        with patch.object(ENV.subprocess, "Popen", return_value=p_ok):
+                            out = env.call("check_lean", {"code": f"{SAMPLE_FORMAL}\ntheorem arxivlean_proof : arxivleanConjecture := by intro n; rfl"})
+                        self.assertIn("STATUS: OK", out)
+                        self.assertIn("verdict=prove", out)
+
+                        p_err = MagicMock(pid=99999, returncode=1)
+                        p_err.communicate.return_value = ("Check.lean:5:2: error: unsolved goals", "")
+                        with patch.object(ENV.subprocess, "Popen", return_value=p_err):
+                            out_err = env.call("check_lean", {"code": f"{SAMPLE_FORMAL}\ntheorem arxivlean_proof : arxivleanConjecture := by sorry"})
+                        self.assertIn("STATUS: ERROR", out_err)
+                        self.assertIn("unsolved goals", out_err)
+                        self.assertIn("forbidden_tokens=sorry", out_err)
+
+                        p_to = MagicMock(pid=99999, returncode=-9)
+                        p_to.communicate.side_effect = [
+                            subprocess.TimeoutExpired(cmd=["lean"], timeout=10),
+                            ("partial", ""),
+                        ]
+                        with patch.object(ENV.subprocess, "Popen", return_value=p_to), patch.object(ENV.os, "killpg"):
+                            out_to = env.call("check_lean", {"code": "import Mathlib\n#check Nat", "timeout_s": 10})
+                        self.assertIn("STATUS: TIMEOUT", out_to)
+
+                        st = env.state()
+                        self.assertEqual(st["calls_made"], 3)
+                        self.assertEqual(st["compiled_ok_count"], 1)
+                        self.assertEqual(st["last_status"], "timeout")
+
+                        with self.assertRaises(ValueError):
+                            env.call("unknown_tool", {"code": "x"})
+                        with self.assertRaises(ValueError):
+                            env.call("check_lean", {"code": "   "})
 
 
 if __name__ == "__main__":
