@@ -5,8 +5,19 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/game-arena-upstream/source.json",
-    "tasks": "benchmarks/game-arena-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/game-arena-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/game-arena-upstream/fetch.py",
+      "sha256": "ce9a65d06fa88ee4053f906f9fe433c4cf61e8fd9d1aaa9a9a56dfea6022736f"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "game-arena:chess-01-opera-m2",
+      "game-arena:c4-02-empty-d1",
+      "game-arena:go-05-atari-capture",
+      "game-arena:ttt-03-center-edge-fork"
+    ],
     "host_needs": [
       "docker"
     ],
@@ -26,6 +37,36 @@
           "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/connect_four/prompt_templates.py",
           "sha256": "d773aacf7a49099e450a05ed33cdc5f5cf72bb07cdb948ad51bd36f1796f096f",
           "format": "text"
+        },
+        "chess_game": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/chess/game.py",
+          "sha256": "5ac2051deba9d04401de32e61850f453b9f14e487569e757e7bf756ef0c30a7e",
+          "format": "text"
+        },
+        "chess_parsers": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/chess/parsers.py",
+          "sha256": "b854a4edd56ebb88da4d5a29f89d587b7127837ad8a0f6600246628909362085",
+          "format": "text"
+        },
+        "go_game": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/go/game.py",
+          "sha256": "143c3a6ab8748e87641174b0061be196c3af2236766aaa8955e521b7fb915de3",
+          "format": "text"
+        },
+        "go_parsers": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/go/parsers.py",
+          "sha256": "a59b4b093e8d5112bd907cf1089d38429aa347c0190ddb6d748165b7d1aa50fd",
+          "format": "text"
+        },
+        "ttt_game": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/tic_tac_toe/game.py",
+          "sha256": "170b80712715abc21e1eb35bee188a071063c5d64509b362eb62c2162bdd92c5",
+          "format": "text"
+        },
+        "ttt_parsers": {
+          "source": "https://raw.githubusercontent.com/google-deepmind/game_arena/6ddcc7dac06321472f2f22fabdeceab97eebeb73/game_arena/harness/games/tic_tac_toe/parsers.py",
+          "sha256": "c5b1dab251a367c0b21402b82a34a8e5b2b5b6a6f3721c5fa564f6ab6573c7c0",
+          "format": "text"
         }
       },
       "inputs": {
@@ -33,15 +74,25 @@
       },
       "interaction": {
         "type": "tools",
+        "image": {
+          "build": "benchmarks/game-arena-upstream/env",
+          "dockerfile": "Dockerfile"
+        },
         "environment": {
           "source": "file:benchmarks/game-arena-upstream/env.py",
-          "sha256": "bb601271ffc857c16582d36e4e2cc58a8cf583536483179c88be96c15d828e68"
+          "sha256": "a53d4424eed1ab441341f0a654f82c44d25e0c163ac43c197ec296025d1bd72d"
         },
         "data": [
           "connect_four_game",
-          "connect_four_parsers"
+          "connect_four_parsers",
+          "chess_game",
+          "chess_parsers",
+          "go_game",
+          "go_parsers",
+          "ttt_game",
+          "ttt_parsers"
         ],
-        "max_turns": 25
+        "max_turns": 35
       },
       "answer": {
         "extract": "whole"
@@ -55,12 +106,12 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "reasoning",
       "game",
       "tools",
       "docker",
-      "composed"
+      "composed",
+      "text"
     ],
     "requires": {
       "model": [

@@ -3,9 +3,31 @@
   "location": "git+https://github.com/google-deepmind/game_arena",
   "revision": "6ddcc7dac06321472f2f22fabdeceab97eebeb73",
   "license": "Apache-2.0",
-  "asset_file": "game_arena/harness/games/connect_four/game.py",
-  "asset_sha256": "7cc58dba4494a683cc2842543e0a58796045afe6eaff3d0896d3b0f0bc567bfc",
-  "probe_mode": "t0-tools-sandbox-env-state",
-  "tasks_count": 1,
-  "tasks_sha256": "4d626b31768e044db7f2f1c1a99a928e025c26cd71fe557153a2b254d3850881"
+  "selection_rule": "40 live multi-turn matches across all 4 official deterministic complete-information OpenSpiel games implemented in google-deepmind/game_arena@6ddcc7dac06321472f2f22fabdeceab97eebeb73: 16 Chess mating/endgame matches (10 White, 6 Black; FEN + chess_soft_parser_v1 + python-chess vs deterministic alpha-beta engine), 12 Connect Four matches (6x7 ASCII + connect_four_soft_parser vs deterministic alpha-beta engine at depths 1-3), 6 Go 5x5 matches (a1..e5/pass + GoSoftParser + Tromp-Taylor area scoring vs deterministic tactical opponent), and 6 Tic-Tac-Toe fork matches (3x3 ASCII + TicTacToeSoftParser vs deterministic tactical opponent). Poker (1 game in upstream repo) is excluded from deterministic single-agent evaluation because it relies on stochastic card deals and multi-agent betting ranges.",
+  "dropped_count": 1,
+  "tasks_count": 40,
+  "by_game": {
+    "chess": 16,
+    "connect_four": 12,
+    "go": 6,
+    "tic_tac_toe": 6
+  },
+  "assets": {
+    "connect_four_game_sha256": "7cc58dba4494a683cc2842543e0a58796045afe6eaff3d0896d3b0f0bc567bfc",
+    "connect_four_parsers_sha256": "d24afc59a2db4b6f7e0874a4df1cdc49e55358f4a16f486e5aef23fd073e8680",
+    "connect_four_prompts_sha256": "d773aacf7a49099e450a05ed33cdc5f5cf72bb07cdb948ad51bd36f1796f096f",
+    "chess_game_sha256": "5ac2051deba9d04401de32e61850f453b9f14e487569e757e7bf756ef0c30a7e",
+    "chess_parsers_sha256": "b854a4edd56ebb88da4d5a29f89d587b7127837ad8a0f6600246628909362085",
+    "go_game_sha256": "143c3a6ab8748e87641174b0061be196c3af2236766aaa8955e521b7fb915de3",
+    "go_parsers_sha256": "a59b4b093e8d5112bd907cf1089d38429aa347c0190ddb6d748165b7d1aa50fd",
+    "ttt_game_sha256": "170b80712715abc21e1eb35bee188a071063c5d64509b362eb62c2162bdd92c5",
+    "ttt_parsers_sha256": "c5b1dab251a367c0b21402b82a34a8e5b2b5b6a6f3721c5fa564f6ab6573c7c0"
+  },
+  "data_recipe": {
+    "provider": "script",
+    "script": "benchmarks/game-arena-upstream/fetch.py",
+    "sha256": "ce9a65d06fa88ee4053f906f9fe433c4cf61e8fd9d1aaa9a9a56dfea6022736f"
+  },
+  "tasks_sha256": "ce9a65d06fa88ee4053f906f9fe433c4cf61e8fd9d1aaa9a9a56dfea6022736f",
+  "grading": "Deterministic zero-leak env-state grading inside offline --network none --read-only Docker sandbox (won == true iff agent wins the live match against the deterministic local opponent with illegal_moves == 0 under pinned Game Arena move parser semantics)."
 }
