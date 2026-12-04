@@ -9,7 +9,7 @@
     "data_recipe": {
       "provider": "script",
       "script": "benchmarks/arxivlean-upstream/fetch.py",
-      "sha256": "d78a6eab2844e0a3c04b2af195513319d68722b8e18e3cbeec599947db98bab2"
+      "sha256": "6247c88b0612901cc99a57bcfcdf2f23906e43060e9395b880cc7ccc6f7858cc"
     },
     "default_limit": 5,
     "host_needs": [
@@ -17,10 +17,23 @@
     ],
     "composition": {
       "inputs": {
-        "template": "Prove or disprove the following conjecture in Lean 4.34.1 with mathlib.\nThe frozen definition arxivleanConjecture is the original conjecture P.\nDo not infer that it is true or false from the task or the initial template.\n\nSubmit exactly one complete Lean code block, including the unchanged supplied\ndefinitions and all your helper lemmas. Choose EXACTLY ONE of these endings:\n  theorem arxivlean_proof : arxivleanConjecture := by\n    <proof of P>\nOR\n  theorem arxivlean_disproof : Not arxivleanConjecture := by\n    <proof of the negation of the entire P>\n\nThe theorem name is your explicit prove/disprove verdict. A Boolean answer,\nan informal counterexample, or a proof of the disjunction Or P (Not P) is not a\nsolution.\nPreserve all definitions and hypotheses. No sorry, admit, new axioms,\nnative_decide, additional assumptions, or weakened statements are allowed.\nThe comparator checks your theorem and its dependencies against a separate\nfrozen challenge. It does NOT replace or repair your theorem header.\n\nConjecture:\n{problem}\n\nFrozen definitions:\n```lean\n{formal_statement}\n```"
+        "template": "Prove or disprove the following conjecture in Lean 4.34.1 with mathlib.\nThe frozen definition arxivleanConjecture is the original conjecture P.\nDo not infer that it is true or false from the task or the initial template.\n\nYou have access to the offline Lean 4.34.1 + mathlib compiler tool `check_lean`\nrunning in the exact grading toolchain. Use `check_lean` iteratively to test\nhelper lemmas, inspect tactic goals, and verify that your complete Lean file\ncompiles with zero errors and no forbidden declarations before submitting.\n\nWhen ready to submit (stop calling tools), return exactly one complete Lean code\nblock including the unchanged supplied definitions and all your helper lemmas.\nChoose EXACTLY ONE of these endings:\n  theorem arxivlean_proof : arxivleanConjecture := by\n    <proof of P>\nOR\n  theorem arxivlean_disproof : Not arxivleanConjecture := by\n    <proof of the negation of the entire P>\n\nThe theorem name is your explicit prove/disprove verdict. A Boolean answer,\nan informal counterexample, or a proof of the disjunction Or P (Not P) is not a\nsolution.\nPreserve all definitions and hypotheses. No sorry, admit, new axioms,\nnative_decide, additional assumptions, or weakened statements are allowed.\nThe comparator checks your theorem and its dependencies against a separate\nfrozen challenge. It does NOT replace or repair your theorem header.\n\nConjecture:\n{problem}\n\nFrozen definitions:\n```lean\n{formal_statement}\n```"
       },
       "interaction": {
-        "type": "single"
+        "type": "tools",
+        "image": {
+          "build": "benchmarks/arxivlean-upstream/grader"
+        },
+        "environment": {
+          "source": "file:benchmarks/arxivlean-upstream/env.py",
+          "sha256": "64089a826722654ad09fddd731cbf25eadd674ce7923cbfe0d4f3f525c98786e"
+        },
+        "max_turns": 20,
+        "timeout": 180,
+        "memory_mb": 8192,
+        "cpus": 4.0,
+        "pids_limit": 256,
+        "tmpfs_mb": 256
       },
       "answer": {
         "extract": "whole"
@@ -46,10 +59,17 @@
       "formal-math",
       "lean",
       "proof",
+      "tools",
       "docker",
       "composed",
       "text"
-    ]
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
   },
   "upstream": {
     "family": "arxivlean",

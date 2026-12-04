@@ -464,7 +464,13 @@ class Composed(TaskKind):
                 task = {"environment": record.task.payload.get("environment", {}), "assets": data}
                 # A locally built image's name@<id> does not resolve under the containerd store; local_ref gives what does.
                 ref = ctx.runner.resolved_ref(image(ctx, interaction.get("image"), entry["benchmark_id"]))
-                hosts.append(("environment", T.Sandbox(ref, script, task, "dynbench-tools-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{nonce}")[:16])))
+                sb_kwargs = {k: interaction[k] for k in ("timeout", "memory_mb", "cpus", "pids_limit", "tmpfs_mb")
+                             if interaction.get(k) is not None}
+                hosts.append(("environment", T.Sandbox(
+                    ref, script, task,
+                    "dynbench-tools-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{nonce}")[:16],
+                    **sb_kwargs,
+                )))
         except Exception:
             for _, h in reversed(hosts):
                 try:
@@ -918,16 +924,19 @@ class Composed(TaskKind):
         """No model: the reference call sequence must pass and doing nothing must fail (plus supplied sequences)."""
         from ...compose import tools as T
         reference = self.reference(ctx, entry, record)
-        if not reference.get("solution_calls"):
-            raise ValueError(f"{record.task.task_id}: a tools task needs reference.solution_calls for its controls")
-        cases = [("reference_calls", reference["solution_calls"], True), ("no_calls", [], False)]
-        cases += [(c.get("name", f"supplied_{i}"), c["calls"], bool(c["expected"]))
+        cases = []
+        if reference.get("solution_calls"):
+            cases.append(("reference_calls", reference["solution_calls"], True, None))
+        elif not reference.get("call_controls"):
+            raise ValueError(f"{record.task.task_id}: a tools task needs reference.solution_calls or reference.call_controls for its controls")
+        cases.append(("no_calls", [], False, None))
+        cases += [(c.get("name", f"supplied_{i}"), c["calls"], bool(c["expected"]), c.get("final_text"))
                   for i, c in enumerate(reference.get("call_controls") or [])]
         rows = []
-        for control, calls, expected in cases:
+        for control, calls, expected, final_text in cases:
             sandbox = self._sandbox(ctx, entry, record, comp, control)
             try:
-                result = T.replay(sandbox, calls)
+                result = T.replay(sandbox, calls, final_text=final_text)
             finally:
                 sandbox.close()
             observed = self._grade_episode(ctx, entry, record, comp, result)["passed"]

@@ -53,4 +53,5 @@ RUN python3 /tmp/setup_runtime.py /opt/lean-runtime /opt/lean-runtime/elan/bin/e
     && chmod -R a+rX /opt/lean-runtime
 
 COPY script_grader.py /opt/script_grader.py
+COPY tool_server.py /opt/tool_server.py
 ENTRYPOINT ["python", "/opt/script_grader.py"]
