@@ -1,0 +1,82 @@
+{
+  "benchmark_id": "loca-bench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/loca-bench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 35,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "loca-bench:course_assistant_8k_s42",
+          "loca-bench:course_assistant_8k_s123"
+        ],
+        "controls": 12,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/hkust-nlp/LOCA-bench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "2d1277f5964c82b8e297502791d00d2fc1a01f697d9e182a850f1d2508f24d65",
+    "source": "1f5e5bf2aa87d0382f172459b816d55b8fb92ebe9d0a1d5cdf7eb15f82f0fe32",
+    "tasks": "17cd73ac6918066806ddc2c043d07c0ef792194890915bd2890bd76133a9bf61"
+  },
+  "run": {
+    "certified_at": "2026-12-04T18:10:15Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
