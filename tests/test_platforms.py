@@ -977,6 +977,62 @@ class LiveSnapshotTests(unittest.TestCase):
             self.assertIn("127.0.0.1:55551", calls[0])
             self.assertIn("--adb-serial", calls[0])
 
+    def test_android_world_paired_console_adb_and_grpc_ports(self):
+        from dynbench.platforms.adapters import AndroidWorldAdapter
+        from dynbench.platforms.environments import AdbGuest, AndroidEnvironment
+
+        env = AndroidEnvironment(
+            name="android",
+            image="ghcr.io/dynamicbench/base-android-emulator@" + DIGEST,
+            backend="kvm",
+            options={"android_world_ports": True},
+        )
+        argv = env.docker_run_argv("aw_run1")
+        self.assertIsNotNone(env.console_port)
+        self.assertIsNotNone(env.grpc_port)
+        self.assertEqual(env.console_port % 2, 0)
+        self.assertGreaterEqual(env.console_port, 5554)
+        self.assertLessEqual(env.console_port, 5584)
+        self.assertIn(f"127.0.0.1:{env.console_port}:5554", argv)
+        self.assertIn(f"127.0.0.1:{env.console_port + 1}:5555", argv)
+        self.assertIn(f"127.0.0.1:{env.grpc_port}:8554", argv)
+        self.assertIn("/dev/kvm", argv)
+
+        env._guest = AdbGuest("127.0.0.1", env.console_port + 1)
+        calls = []
+
+        def fake_runner(cmd, child_env, timeout):
+            calls.append(list(cmd))
+            out = 'DYNBENCH_RESULT {"ok": true, "phase": "setup", "goal": "Turn off Wi-Fi"}\n'
+            return subprocess.CompletedProcess(cmd, 0, out, "")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp) / "tasks" / "SystemWifiTurnOff.json"
+            tpath.parent.mkdir(parents=True)
+            tpath.write_text(json.dumps({
+                "id": "androidworld:SystemWifiTurnOff",
+                "instruction": "Turn off Wi-Fi.",
+                "android_world": {"task_name": "SystemWifiTurnOff", "seed": 7},
+            }))
+            adapter = AndroidWorldAdapter(
+                tmp,
+                bridge_command=["python3"],
+                package_root="/opt/android_world",
+                bridge_script="/opt/eval_bridge.py",
+                cache_dir=tmp,
+                runner=fake_runner,
+            )
+            res = adapter.setup(env, adapter.load("tasks/SystemWifiTurnOff.json"))
+            self.assertTrue(res["ok"])
+            self.assertIn(f"emulator-{env.console_port}", calls[0])
+            self.assertIn("--grpc-port", calls[0])
+            self.assertIn(str(env.grpc_port), calls[0])
+
+        env.stop()
+        self.assertIsNone(env.console_port)
+        self.assertIsNone(env._host_adb_port)
+        self.assertIsNone(env.grpc_port)
+
 
 if __name__ == "__main__":
     unittest.main()

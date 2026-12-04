@@ -599,6 +599,9 @@ class ContainerDesktop(DesktopEnvironment):
             self.docker(["docker", "rm", "-f", "-v", self.container])
             self._evidence["removed"] = True
             self.container = None
+        self.console_port = None
+        self._host_adb_port = None
+        self.grpc_port = None
         return dict(self._evidence)
 
     def evidence(self) -> dict:
@@ -645,6 +648,8 @@ class AndroidEnvironment(DesktopEnvironment):
 
     os_name = "android"
     adb_port = 5555
+    console_port_container = 5554
+    grpc_port_container = 8554
 
     def __init__(self, *, name: str, image: str, backend: str = "kvm", resources: Resources | None = None,
                  network: NetworkPolicy | None = None, boot_timeout: int = 300, options: dict | None = None,
@@ -665,18 +670,74 @@ class AndroidEnvironment(DesktopEnvironment):
         self.guest_factory = guest_factory or (lambda port: AdbGuest("127.0.0.1", port))
         self.container: str | None = None
         self._guest: AdbGuest | None = None
+        self.console_port: int | None = None
+        self._host_adb_port: int | None = None
+        self.grpc_port: int | None = None
         self.screen = (0, 0)
         self._evidence: dict = {}
 
+    @staticmethod
+    def _allocate_android_world_ports() -> tuple[int, int, int]:
+        """Pick a free loopback even/odd (console, adb=console+1) pair plus a gRPC port for android_env."""
+        import socket
+
+        def _can_bind(port: int) -> bool:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                try:
+                    s.bind(("127.0.0.1", port))
+                    return True
+                except OSError:
+                    return False
+
+        console = None
+        for candidate in range(5554, 5586, 2):
+            if _can_bind(candidate) and _can_bind(candidate + 1):
+                console = candidate
+                break
+        if console is None:
+            raise EnvironmentError_(
+                "no free paired (console, adb) loopback ports in 5554..5585 for Android KVM AVD"
+            )
+        grpc = None
+        for candidate in range(8554, 8654):
+            if _can_bind(candidate):
+                grpc = candidate
+                break
+        if grpc is None:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                grpc = int(s.getsockname()[1])
+        return console, console + 1, grpc
+
     def docker_run_argv(self, run_id: str) -> list[str]:
         cname = f"dynbench-android-{run_id}"[:120]
+        use_aw_ports = self.backend == "kvm" and bool(
+            self.options.get("android_world_ports") or self.options.get("expose_grpc")
+        )
+        port_args: list[str] = []
+        if use_aw_ports:
+            if self.console_port is None or self.grpc_port is None:
+                cport, aport, gport = self._allocate_android_world_ports()
+                self.console_port = cport
+                self._host_adb_port = aport
+                self.grpc_port = gport
+            else:
+                aport = getattr(self, "_host_adb_port", self.console_port + 1)
+            port_args = [
+                "-p", f"127.0.0.1:{self.console_port}:{self.console_port_container}",
+                "-p", f"127.0.0.1:{aport}:{self.adb_port}",
+                "-p", f"127.0.0.1:{self.grpc_port}:{self.grpc_port_container}",
+            ]
+        else:
+            port_args = ["-p", f"127.0.0.1::{self.adb_port}"]
         argv = [
             "docker", "run", "-d", "--name", cname,
             "--label", f"dynbench=android-{self.backend}",
             "--network", self.network.network,
             "--cpus", str(self.resources.cpus),
             "--memory", f"{self.resources.ram_gb}g",
-            "-p", f"127.0.0.1::{self.adb_port}",
+            *port_args,
         ]
         if self.backend == "kvm":
             argv += ["--device", "/dev/kvm"]
@@ -729,6 +790,8 @@ class AndroidEnvironment(DesktopEnvironment):
             "image": self.image,
             "container": self.container,
             "adb_port": port,
+            **({"console_port": self.console_port} if self.console_port is not None else {}),
+            **({"grpc_port": self.grpc_port} if self.grpc_port is not None else {}),
             "boot_seconds": round(self.clock() - started, 1),
             "screen": list(self.screen),
             "guest_channel": self._guest.describe(),
@@ -818,6 +881,9 @@ class AndroidEnvironment(DesktopEnvironment):
             self.docker(["docker", "rm", "-f", "-v", self.container])
             self._evidence["removed"] = True
             self.container = None
+        self.console_port = None
+        self._host_adb_port = None
+        self.grpc_port = None
         return dict(self._evidence)
 
     def evidence(self) -> dict:

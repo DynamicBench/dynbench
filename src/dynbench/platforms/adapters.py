@@ -227,12 +227,48 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
     os_name = "android"
     flavor = "androidworld"
 
-    def bridge_argv(self, task_path: Path, host: str, port: int, cache_dir: str) -> list[str]:
+    def bridge_argv(self, task_path: Path, host: str, port: int, cache_dir: str, *,
+                    console_port: int | None = None, grpc_port: int | None = None) -> list[str]:
+        serial = f"emulator-{console_port}" if console_port is not None else f"{host}:{port}"
         args = [*self.bridge_command, self.bridge_script, "--task", str(task_path),
-                "--adb-serial", f"{host}:{port}"]
+                "--adb-serial", serial]
+        if grpc_port is not None:
+            args += ["--grpc-port", str(grpc_port)]
         if self.package_root:
             args += ["--android-world-root", self.package_root]
         return args
+
+    def _bridge(self, env: DesktopEnvironment, task: LoadedTask, phase: str, final_action: str | None = None,
+                timeout: int = 900) -> dict:
+        host, port = env.guest_endpoint()
+        args = self.bridge_argv(
+            (self.task_root / task.source_path).resolve(),
+            host,
+            port,
+            self.cache_dir,
+            console_port=getattr(env, "console_port", None),
+            grpc_port=getattr(env, "grpc_port", None),
+        )
+        args += ["--phase", phase]
+        if final_action:
+            args += ["--final-action", final_action]
+        child_env = {k: v for k, v in os.environ.items()
+                     if not k.endswith("_API_KEY") and k not in {"DYNBENCH_API_KEY"} and "proxy" not in k.lower()}
+        started = time.time()
+        try:
+            proc = self.runner(args, child_env, timeout)
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "error": "bridge timeout", "duration_s": round(time.time() - started, 2)}
+        lines = [line for line in (proc.stdout or "").splitlines() if line.startswith("DYNBENCH_RESULT ")]
+        if proc.returncode != 0 or not lines:
+            return {"ok": False, "error": f"bridge exit {proc.returncode}",
+                    "stderr_sha256": sha256_text(proc.stderr or ""), "stderr_tail": (proc.stderr or "")[-600:],
+                    "duration_s": round(time.time() - started, 2)}
+        data = json.loads(lines[-1][len("DYNBENCH_RESULT "):])
+        if not data.get("ok"):
+            data["stderr_tail"] = (proc.stderr or "")[-600:]
+        data["duration_s"] = round(time.time() - started, 2)
+        return data
 
     def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None) -> GradeResult:
         data = self._bridge(env, task, "evaluate", final_action)
