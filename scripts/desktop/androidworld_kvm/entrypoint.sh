@@ -36,8 +36,9 @@ export ANDROID_AVD_HOME="${RUNTIME_AVD_HOME}"
 mkdir -p "${HOME}"
 : > "${HOME}/.emulator_console_auth_token"
 
-# Forward container-external Docker ports to the emulator's loopback-bound console, ADB, and gRPC sockets.
-# Bind strictly to the container's non-loopback IPv4 address so 127.0.0.1:{5554,5555,8554} stay free for `emulator`.
+# Forward container-external Docker ports to the emulator's loopback-bound console and ADB sockets.
+# Bind strictly to the container's non-loopback IPv4 address so 127.0.0.1:{5554,5555} stay free for `emulator`.
+# Note: `emulator -grpc <port>` binds directly to wildcard 0.0.0.0/<[::]>, so do NOT run socat on GRPC_PORT.
 BIND_IP="$(hostname -i | awk '{for (i=1; i<=NF; i++) if ($i != "127.0.0.1" && $i !~ /:/) {print $i; exit}}')"
 if [ -z "${BIND_IP}" ]; then
   echo "ERROR: could not determine non-loopback container IPv4 address for socat port forwarding." >&2
@@ -47,11 +48,9 @@ socat TCP-LISTEN:"${CONSOLE_PORT}",bind="${BIND_IP}",reuseaddr,fork TCP:127.0.0.
 SOCAT_CONSOLE_PID=$!
 socat TCP-LISTEN:"${ADB_PORT}",bind="${BIND_IP}",reuseaddr,fork TCP:127.0.0.1:"${ADB_PORT}" &
 SOCAT_ADB_PID=$!
-socat TCP-LISTEN:"${GRPC_PORT}",bind="${BIND_IP}",reuseaddr,fork TCP:127.0.0.1:"${GRPC_PORT}" &
-SOCAT_GRPC_PID=$!
 
 cleanup() {
-  kill "${EMU_PID:-}" "${SOCAT_CONSOLE_PID}" "${SOCAT_ADB_PID}" "${SOCAT_GRPC_PID}" 2>/dev/null || true
+  kill "${EMU_PID:-}" "${SOCAT_CONSOLE_PID}" "${SOCAT_ADB_PID}" 2>/dev/null || true
 }
 trap cleanup TERM INT EXIT
 
