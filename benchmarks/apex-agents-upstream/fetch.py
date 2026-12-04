@@ -163,7 +163,7 @@ def _safe_mount_name(rel_path: str) -> str:
     if name.startswith("filesystem/"):
         name = name[len("filesystem/"):]
     # Replace characters not allowed in mount paths (e.g. colons or brackets) with underscore.
-    cleaned = "".join(ch if (ch.isalnum() or ch in "._/+- ()") else "_" for ch in name)
+    cleaned = "".join(ch if ((ch.isascii() and ch.isalnum()) or ch in "._/+- ()") else "_" for ch in name)
     return cleaned.lstrip("/") or "attachment"
 
 

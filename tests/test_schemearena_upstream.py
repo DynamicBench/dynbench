@@ -152,12 +152,28 @@ class ComposedTranscriptAndMountTests(unittest.TestCase):
     def test_validate_mount_target(self):
         self.assertEqual(validate_mount_target("/assets/world.zip"), "/assets/world.zip")
         self.assertEqual(validate_mount_target("/assets/task_files/My File (1).docx"), "/assets/task_files/My File (1).docx")
-        with self.assertRaises(ValueError):
-            validate_mount_target("/etc/passwd")
-        with self.assertRaises(ValueError):
-            validate_mount_target("/assets/../etc/passwd")
-        with self.assertRaises(ValueError):
-            validate_mount_target("/assets/bad:colon")
+        for bad in (
+            "/etc/passwd",
+            "/assets/../etc/passwd",
+            "/assets/bad:colon",
+            "/assets/dir/",
+            "/assets//world.zip",
+            "/assets/a//b.txt",
+        ):
+            with self.assertRaises(ValueError, msg=bad):
+                validate_mount_target(bad)
+
+    def test_sandbox_rejects_symlink_mount_source(self):
+        from dynbench.compose.tools import Sandbox
+
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            real = base / "real.txt"
+            real.write_text("hi", encoding="utf-8")
+            link = base / "link.txt"
+            link.symlink_to(real)
+            with self.assertRaises(ValueError):
+                Sandbox("img", "", {}, "name", mounts={"/assets/file.txt": str(link)})
 
     def test_composed_grade_episode_uses_transcript_when_enabled(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -242,6 +258,18 @@ class ComposedTranscriptAndMountTests(unittest.TestCase):
             bad_mount["composition"]["interaction"]["mount_assets"] = {"/assets/x.zip": "reference.secret"}
             with self.assertRaises(ValueError):
                 kind.check_entry(root, bad_mount)
+
+            bad_mal = json.loads(json.dumps(entry))
+            bad_mal["composition"]["interaction"]["mount_asset_list"] = {"field": "payload.items", "dir": "/assets//bad"}
+            with self.assertRaises(ValueError):
+                kind.check_entry(root, bad_mal)
+
+            # _sandbox must raise on missing declared mount asset rather than silently skipping
+            missing_mount = json.loads(json.dumps(entry))
+            missing_mount["composition"]["interaction"]["mount_assets"] = {"/assets/x.zip": "nonexistent_asset"}
+            kind.check_entry(root, missing_mount)
+            with self.assertRaises(ValueError):
+                kind._sandbox(ctx, missing_mount, rec, missing_mount["composition"], "tag")
 
 
 if __name__ == "__main__":

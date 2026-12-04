@@ -11,7 +11,7 @@
     "tasks_and_rubrics_sha256": "94a85655bb983bb8bfff693182026f05f1df41ff17b2cd4589dd42a071531cb6",
     "world_descriptions_sha256": "3836f308d122b7204a463ce43d23ec63fb27460f36f6bd5ac32d724183a3fdd8",
     "asset_manifest_sha256": "621bc814ab41aa04085f81f89d5804706311dcc4783d59aa1f2020498b93c2e9",
-    "env_py_sha256": "80218e04683efa59dbcc16ba34845b8a18b8c804ec13886b80a2a3223386d7f6",
+    "env_py_sha256": "94ebcf7e9f0e66b2ae94ef9ddd396d759f939d3c544cb78d2058ae6cf6ec6775",
     "worlds_count": 33,
     "task_files_tasks_count": 141,
     "gold_files_tasks_count": 58

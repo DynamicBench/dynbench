@@ -33,8 +33,13 @@ _SAFE_MOUNT_PATH = re.compile(r"^/assets/[A-Za-z0-9._/+\- ()]+$")
 
 def validate_mount_target(container_path: str) -> str:
     """Validate a read-only asset mount path inside the sandbox container."""
-    if not isinstance(container_path, str) or not _SAFE_MOUNT_PATH.fullmatch(container_path):
-        raise ValueError(f"unsafe mount target {container_path!r}: must be under /assets/ with safe characters")
+    if (
+        not isinstance(container_path, str)
+        or not _SAFE_MOUNT_PATH.fullmatch(container_path)
+        or container_path.endswith("/")
+        or "//" in container_path
+    ):
+        raise ValueError(f"unsafe mount target {container_path!r}: must be a normalized file path under /assets/")
     parts = [p for p in container_path.split("/") if p]
     if any(p in (".", "..") for p in parts):
         raise ValueError(f"unsafe mount target {container_path!r}: path traversal is forbidden")
@@ -102,9 +107,14 @@ class Sandbox:
         mount_args: list[str] = []
         for container_path, host_path in sorted((mounts or {}).items()):
             target = validate_mount_target(container_path)
-            resolved = Path(host_path).resolve()
+            raw_host = Path(host_path)
+            if raw_host.is_symlink():
+                raise ValueError(f"mount source for {target} cannot be a symlink: {host_path}")
+            resolved = raw_host.resolve()
             if not resolved.is_file():
                 raise FileNotFoundError(f"mount source for {target} does not exist: {resolved}")
+            if any(ch in str(resolved) for ch in (":", ",", "\n", "\r", "\x00")):
+                raise ValueError(f"mount source for {target} contains unsafe path characters: {resolved}")
             # Ensure cached content-addressed assets (often created 0600 by mkstemp) are readable by unprivileged uid 52005 inside :ro mount.
             try:
                 mode = resolved.stat().st_mode
@@ -112,7 +122,7 @@ class Sandbox:
                     os.chmod(resolved, mode | 0o444)
             except OSError:
                 pass
-            mount_args.extend(["-v", f"{resolved}:{target}:ro"])
+            mount_args.extend(["--mount", f"type=bind,source={resolved},target={target},readonly"])
         subprocess.run([docker, "run", "-d", "--name", name, "--network", "none", "--read-only",
                         "--tmpfs", f"/tmp:rw,noexec,nosuid,size={tmpfs}m", "--cap-drop=ALL", "--cap-add=SETUID",
                         "--cap-add=SETGID", "--security-opt=no-new-privileges", "--pids-limit", str(pids),

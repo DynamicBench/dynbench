@@ -131,6 +131,43 @@ class ApexAgentsEnvTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             env.call("write_file", {"path": "../../escape.txt", "content": "bad"})
 
+    def test_run_python_subprocess_isolation_and_symlink_rejection(self):
+        env = self.env_mod.Environment(
+            {
+                "environment": {
+                    "world_zip_path": str(self.world_zip),
+                    "task_files_dir": str(self.task_files),
+                    "output_dir": str(self.output_dir),
+                }
+            }
+        )
+        # sys.exit(0) must only terminate the isolated child subprocess, never the tool server.
+        out_exit = env.call("run_python", {"code": "import sys; print('before-exit'); sys.exit(0)"})
+        self.assertIn("before-exit", out_exit)
+
+        # Direct fd 1 writes must stay captured inside the child pipe, never corrupting parent stdout.
+        out_fd1 = env.call("run_python", {"code": "import os; os.write(1, b'raw-fd1-bytes\\n')"})
+        self.assertIn("raw-fd1-bytes", out_fd1)
+
+        # Symlinked deliverables (whether created by run_python or directly) must be ignored by state() and blocked by read_file().
+        outside_secret = Path(self.tmp.name) / "secret.txt"
+        outside_secret.write_text("TOP_SECRET_DATA", encoding="utf-8")
+        env.call(
+            "run_python",
+            {
+                "code": (
+                    "import os, pathlib\n"
+                    f"os.symlink({str(outside_secret)!r}, os.path.join(OUTPUT_DIR, 'leak.txt'))\n"
+                    "pathlib.Path(OUTPUT_DIR, 'legit.txt').write_text('LEGIT_RESULT', encoding='utf-8')\n"
+                )
+            },
+        )
+        state = env.state()
+        self.assertEqual(list(state["deliverables"].keys()), ["legit.txt"])
+        self.assertNotIn("leak.txt", state["deliverables"])
+        with self.assertRaises(ValueError):
+            env.call("read_file", {"path": "output/leak.txt"})
+
 
 class ApexAgentsFetchAndContractTests(unittest.TestCase):
     def test_fetch_row_and_entry_pins(self):

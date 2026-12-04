@@ -28,7 +28,7 @@
         "type": "tools",
         "environment": {
           "source": "file:benchmarks/apex-agents-upstream/env.py",
-          "sha256": "80218e04683efa59dbcc16ba34845b8a18b8c804ec13886b80a2a3223386d7f6"
+          "sha256": "94ebcf7e9f0e66b2ae94ef9ddd396d759f939d3c544cb78d2058ae6cf6ec6775"
         },
         "mount_assets": {
           "/assets/world.zip": "world_zip"

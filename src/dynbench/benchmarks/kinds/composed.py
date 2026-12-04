@@ -115,12 +115,12 @@ class Composed(TaskKind):
                     if not isinstance(asset_name, str) or not asset_name or self._contains_reference(asset_name, allow_sha_pin=False):
                         raise ValueError(f"{entry['benchmark_id']}: invalid mount_assets entry {target!r}: {asset_name!r}")
             if interaction.get("mount_asset_list") is not None:
+                from ...compose.tools import validate_mount_target
                 mal = interaction["mount_asset_list"]
                 if not isinstance(mal, dict) or not isinstance(mal.get("field"), str) or not mal["field"].startswith("payload."):
                     raise ValueError(f"{entry['benchmark_id']}: interaction.mount_asset_list needs a payload.<field> source")
                 mdir = str(mal.get("dir") or "")
-                if not mdir.startswith("/assets/") or ".." in mdir.split("/"):
-                    raise ValueError(f"{entry['benchmark_id']}: interaction.mount_asset_list dir must be under /assets/")
+                validate_mount_target(mdir.rstrip("/") + "/_")
             if interaction.get("user_simulator"):
                 asset_store.check_spec("interaction.user_simulator.template", interaction["user_simulator"].get("template"))
                 if "user_simulator" not in (entry.get("roles") or {}):
@@ -488,8 +488,9 @@ class Composed(TaskKind):
                 data = {name: self._value(ctx, assets, name) for name in interaction.get("data", [])}
                 mounts: dict[str, str] = {}
                 for target, asset_name in (interaction.get("mount_assets") or {}).items():
-                    if asset_name in assets:
-                        mounts[target] = str(self._fetch(ctx, asset_name, assets[asset_name]))
+                    if asset_name not in assets:
+                        raise ValueError(f"{record.task.task_id}: mount_assets references unknown asset {asset_name!r} for {target}")
+                    mounts[target] = str(self._fetch(ctx, asset_name, assets[asset_name]))
                 mal = interaction.get("mount_asset_list")
                 if mal:
                     base_dir = str(mal["dir"]).rstrip("/")
@@ -497,8 +498,9 @@ class Composed(TaskKind):
                     for item in items:
                         aname = item["asset"]
                         rel = str(item["name"]).lstrip("/")
-                        if aname in assets:
-                            mounts[f"{base_dir}/{rel}"] = str(self._fetch(ctx, aname, assets[aname]))
+                        if aname not in assets:
+                            raise ValueError(f"{record.task.task_id}: mount_asset_list references unknown asset {aname!r} for {base_dir}/{rel}")
+                        mounts[f"{base_dir}/{rel}"] = str(self._fetch(ctx, aname, assets[aname]))
                 task = {"environment": record.task.payload.get("environment", {}), "assets": data}
                 # A locally built image's name@<id> does not resolve under the containerd store; local_ref gives what does.
                 ref = ctx.runner.resolved_ref(image(ctx, interaction.get("image"), entry["benchmark_id"]))

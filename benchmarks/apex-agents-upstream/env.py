@@ -20,17 +20,14 @@ and office file deliverables.
 """
 from __future__ import annotations
 
-import contextlib
 import email
 import email.policy
-import io
 import json
 import os
 import posixpath
 import re
-import signal
+import subprocess
 import sys
-import traceback
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -334,11 +331,14 @@ class Environment:
         if f"task_files/{norm}" in self._task_files:
             key = f"task_files/{norm}"
             return key, self._task_files[key].read_bytes()
-        # 2. Output files
+        # 2. Output files (reject symlinks)
         out_rel = norm[len("output/"):] if norm.startswith("output/") else None
         if out_rel is not None:
-            candidate = (self.output_dir / out_rel).resolve()
-            if self.output_dir.resolve() in candidate.parents and candidate.is_file():
+            raw_cand = self.output_dir / out_rel
+            if raw_cand.is_symlink():
+                raise ValueError(f"symlinked output file is forbidden: {path!r}")
+            candidate = raw_cand.resolve()
+            if candidate.is_relative_to(self.output_dir.resolve()) and candidate.is_file():
                 return f"output/{out_rel}", candidate.read_bytes()
         # 3. World filesystem match (with or without 'filesystem/' prefix)
         wf_key = norm if norm in self._world_file_set else f"filesystem/{norm}" if f"filesystem/{norm}" in self._world_file_set else None
@@ -526,31 +526,41 @@ class Environment:
 
         if name == "run_python":
             code = str(args["code"])
-            buf_out = io.StringIO()
-            buf_err = io.StringIO()
-            ns: dict[str, Any] = {
-                "__name__": "__main__",
-                "WORLD_ZIP": str(self.world_zip_path),
-                "TASK_FILES_DIR": str(self.task_files_dir),
-                "OUTPUT_DIR": str(self.output_dir),
+            preamble = (
+                "import os as _apex_os\n"
+                "WORLD_ZIP = _apex_os.environ['APEX_WORLD_ZIP']\n"
+                "TASK_FILES_DIR = _apex_os.environ['APEX_TASK_FILES_DIR']\n"
+                "OUTPUT_DIR = _apex_os.environ['APEX_OUTPUT_DIR']\n"
+                "del _apex_os\n"
+            )
+            child_env = {
+                "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+                "HOME": str(self.output_dir),
+                "TMPDIR": "/tmp",
+                "PYTHONNOUSERSITE": "1",
+                "PYTHONDONTWRITEBYTECODE": "1",
+                "APEX_WORLD_ZIP": str(self.world_zip_path),
+                "APEX_TASK_FILES_DIR": str(self.task_files_dir),
+                "APEX_OUTPUT_DIR": str(self.output_dir),
             }
-
-            def _alarm(signum, frame):
-                raise TimeoutError(f"python execution timed out after {PYTHON_TIMEOUT_S}s")
-
-            prev_handler = signal.signal(signal.SIGALRM, _alarm)
-            signal.alarm(PYTHON_TIMEOUT_S)
             try:
-                with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
-                    exec(compile(code, "<apex_python>", "exec"), ns)
-            except Exception:
-                traceback.print_exc(file=buf_err)
-            finally:
-                signal.alarm(0)
-                signal.signal(signal.SIGALRM, prev_handler)
-            out_s = buf_out.getvalue()
-            err_s = buf_err.getvalue()
-            combined = out_s + (("\n[stderr]\n" + err_s) if err_s else "")
+                proc = subprocess.run(
+                    [sys.executable, "-I", "-"],
+                    input=preamble + code + "\n",
+                    cwd=str(self.output_dir),
+                    env=child_env,
+                    capture_output=True,
+                    text=True,
+                    timeout=PYTHON_TIMEOUT_S,
+                )
+                out_s = proc.stdout or ""
+                err_s = proc.stderr or ""
+                status_note = f"\n[exit_code={proc.returncode}]" if proc.returncode != 0 else ""
+            except subprocess.TimeoutExpired as exc:
+                out_s = (exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or ""))
+                err_s = (exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or ""))
+                status_note = f"\n[timeout after {PYTHON_TIMEOUT_S}s]"
+            combined = out_s + (("\n[stderr]\n" + err_s) if err_s else "") + status_note
             if not combined.strip():
                 combined = "(completed with no output)"
             return combined[:MAX_READ_CHARS]
@@ -558,13 +568,20 @@ class Environment:
         raise KeyError(f"unknown tool: {name}")
 
     def state(self) -> dict[str, Any]:
-        """Observable deliverables written under output/, rendered to structured text."""
+        """Observable deliverables written under output/, rendered to structured text (symlinks rejected)."""
         deliverables: dict[str, str] = {}
         if self.output_dir.is_dir():
+            root_resolved = self.output_dir.resolve()
             for p in sorted(self.output_dir.rglob("*")):
-                if not p.is_file():
+                if p.is_symlink() or not p.is_file():
+                    continue
+                try:
+                    resolved = p.resolve(strict=True)
+                except OSError:
+                    continue
+                if not resolved.is_relative_to(root_resolved):
                     continue
                 rel = p.relative_to(self.output_dir).as_posix()
-                text = _render_bytes(rel, p.read_bytes())
+                text = _render_bytes(rel, resolved.read_bytes())
                 deliverables[rel] = text[:MAX_DELIVERABLE_RENDER_CHARS]
         return {"deliverables": deliverables, "deliverable_count": len(deliverables)}

@@ -63,12 +63,12 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "ea47222532065cfcbf2ee42787844c1d914f5d2911701e102b8904c1561570b0",
-    "source": "35f13f80709f7c9b287c5a8b703a21362844920265685d1effe47859b51f4fe9",
+    "entry": "6608ca786c3cce20520698225b93a4d414ef88ce72035d4c909e57c7cb0045c8",
+    "source": "8726a00908cc7bc846ca560a604c2b3bc1d37209f493a93a0c45a16114a32c28",
     "tasks": "3438795e5cef892e9d3e5c868ac16b74434cc0d78d2cfcbfa60aaad9f3093412"
   },
   "run": {
-    "certified_at": "2026-12-04T19:05:01Z",
+    "certified_at": "2026-12-04T19:23:48Z",
     "controls_limit": null,
     "judge": "grok-4.7",
     "limit": 2,
