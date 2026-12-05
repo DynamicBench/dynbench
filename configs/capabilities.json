@@ -60,6 +60,7 @@
       ],
       "kinds": [
         "harbor",
+        "livecve",
         "repo-patch",
         "swe-patch",
         "terminal"
@@ -184,6 +185,18 @@
         "text"
       ],
       "actions": []
+    },
+    "livecve": {
+      "grader": "docker/livecve-pytest/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ]
     },
     "math": {
       "grader": "rule/final-integer/v2",

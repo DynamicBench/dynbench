@@ -77,7 +77,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(select(catalog, None)), 4)
         terminal = select(catalog, ["terminal"])
         self.assertIn("terminal-bench-upstream", [e["benchmark_id"] for e in terminal])
-        self.assertTrue(all(e["task_kind"] in ("terminal", "harbor") for e in terminal))
+        self.assertTrue(all(e["task_kind"] in ("terminal", "harbor", "livecve") for e in terminal))
         self.assertEqual(len(select(catalog, ["all"])), len(catalog["benchmarks"]))
         self.assertEqual({e["task_kind"] for e in select(catalog, ["desktop"])}, {"desktop"})
         with self.assertRaises(ValueError):

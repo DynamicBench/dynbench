@@ -1,0 +1,84 @@
+{
+  "benchmark_id": "livecvebench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/livecvebench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "livecve"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 130,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "livecvebench:cve-2025-11291",
+          "livecvebench:cve-2025-12266",
+          "livecvebench:cve-2025-12758",
+          "livecvebench:cve-2025-12745"
+        ],
+        "controls": 8,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/livecvebench/LiveCVEBench-Preview",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "6fde69b86997d8a498c45acee834965ddc569a3e7d219437725d14d351fc40dd",
+    "source": "6fdb51479171ec98a313561476e5152b79779093cc7f474bf1d055385f3a18b4",
+    "tasks": "43ac7b795cd53f0273bd0457390955ba3bffcb839590176d1bdf6832d8a21f45"
+  },
+  "run": {
+    "certified_at": "2026-12-05T05:40:43Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

@@ -2,76 +2,60 @@
   "schema": "dynbench-benchmark/v1",
   "catalog": {
     "benchmark_id": "livecvebench-upstream",
-    "task_kind": "composed",
+    "task_kind": "livecve",
     "provenance": "upstream",
     "source": "benchmarks/livecvebench-upstream/source.json",
-    "tasks": "benchmarks/livecvebench-upstream/tasks.jsonl",
-    "default_limit": 1,
-    "composition": {
-      "assets": {
-        "task_yaml": {
-          "source": "https://raw.githubusercontent.com/livecvebench/CVE-Factory/f5e32600fa4648ab7a86f33e230054e886ac93cc/cve_tasks/trainset-2/cve-2024-0241/task.yaml",
-          "sha256": "8cb97691c4bc0d9f7ebc52f9cc7ba90a1a568d472bca51d5591b2e99123ce9fa",
-          "format": "text"
-        },
-        "solution": {
-          "source": "https://raw.githubusercontent.com/livecvebench/CVE-Factory/f5e32600fa4648ab7a86f33e230054e886ac93cc/cve_tasks/trainset-2/cve-2024-0241/solution.sh",
-          "sha256": "c4d7bb433becc607ea25f26eb5f309e6caa72c3ee807cc64e105dd2fd8054940",
-          "format": "text"
-        }
-      },
-      "inputs": {
-        "template": "Analyze the CVE vulnerability report below and provide the root cause analysis and remediation fix (code patch / configuration changes) to resolve the vulnerability without breaking normal functionality.\n\n{question}",
-        "fields": {
-          "question": "asset:task_yaml"
-        }
-      },
-      "interaction": {
-        "type": "single"
-      },
-      "answer": {
-        "extract": "whole"
-      },
-      "grader": {
-        "type": "judge",
-        "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
-        },
-        "verdict": {
-          "format": "json",
-          "field": "verdict",
-          "pass": [
-            "CORRECT"
-          ],
-          "fail": [
-            "INCORRECT"
-          ]
-        }
+    "tasks": "data/benchmarks/livecvebench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/livecvebench-upstream/fetch.py",
+      "sha256": "43ac7b795cd53f0273bd0457390955ba3bffcb839590176d1bdf6832d8a21f45"
+    },
+    "livecve": {
+      "dataset": "git+https://github.com/livecvebench/LiveCVEBench-Preview",
+      "revision": "b11057ac5288aa4ed595452f7e5f1df9919dbc00",
+      "agent_network": "none",
+      "verifier_network": "none",
+      "pytest_wheels_dir": ".local/toolchains/livecve-pytest/wheels",
+      "pytest_wheels": {
+        "certifi-2024.12.14-py3-none-any.whl": "1275f7a45be9464efc1173084eaa30f866fe2e47d389406136d332ed4967ec56",
+        "charset_normalizer-3.4.0-py3-none-any.whl": "fe9f97feb71aa9896b81973a7bbada8c49501dc73e58a10fcef6663af95e5079",
+        "exceptiongroup-1.2.2-py3-none-any.whl": "3111b9d131c238bec2f8f516e123e14ba243563fb135d3fe885990585aa7795b",
+        "idna-3.10-py3-none-any.whl": "946d195a0d259cbba61165e88e65941f16e9b36ea6ddb97f00452bae8b1287d3",
+        "iniconfig-2.0.0-py3-none-any.whl": "b6a85871a79d2e3b22d2d1b94ac2824226a63c6b741c88f7ae975f18b6778374",
+        "packaging-24.2-py3-none-any.whl": "09abb1bccd265c01f4a3aa3f7a7db064b36514d2cba19a2f694fe6150451a759",
+        "pluggy-1.5.0-py3-none-any.whl": "44e1ad92c8ca002de6377e165f3e0f1be63266ab4d554740532335b9d75ea669",
+        "pytest-8.3.5-py3-none-any.whl": "c69214aa47deac29fad6c2a4f590b9c4a9fdb16a403176fe154b79c0b4d4d820",
+        "requests-2.32.3-py3-none-any.whl": "70761cfe03c773ceb22aa2f671b4757976145175cdfca038c02654d061d6dcc6",
+        "tomli-2.2.1-py3-none-any.whl": "cb55c73c5f4408779d0cf3eef9f762b9c9f147a77de7b258bef0a5628adc85cc",
+        "urllib3-2.2.3-py3-none-any.whl": "ca899ca043dcb1bafa3e262d73aa25c465bfb49e0bd9dd5d59f1d0acba2f8fac"
       }
     },
+    "default_limit": 10,
+    "certify_tasks": [
+      "livecvebench:cve-2025-11291",
+      "livecvebench:cve-2025-12266",
+      "livecvebench:cve-2025-12758",
+      "livecvebench:cve-2025-12745"
+    ],
+    "host_needs": [
+      "docker"
+    ],
     "tags": [
       "upstream",
-      "t0-probe",
       "security",
       "cve",
-      "composed",
+      "terminal",
+      "agent",
+      "docker",
       "text"
-    ],
-    "roles": {
-      "judge": {
-        "needs": [
-          "text"
-        ],
-        "note": "unified semantic equivalence judge"
-      }
-    }
+    ]
   },
   "upstream": {
     "family": "livecvebench",
-    "location": "git+https://github.com/livecvebench/CVE-Factory",
+    "location": "git+https://github.com/livecvebench/LiveCVEBench-Preview",
     "observer": "git-remote",
     "adapter": "pinned-slice",
-    "license": "Apache-2.0"
+    "license": "MIT"
   }
 }
