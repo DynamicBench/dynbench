@@ -3,9 +3,31 @@
   "location": "git+https://github.com/eval-sys/mcpmark",
   "revision": "cd45b7f57923b9b3985467f5139927575f83141c",
   "license": "Apache-2.0",
-  "asset_file": "tasks/filesystem/easy/file_context/uppercase/description.md",
-  "asset_sha256": "8b837e7f422f00b54afab5c642f8d1317d4204ebcd1d6029cb61e0f47556128e",
-  "probe_mode": "t0-tools-sandbox-env-state",
-  "tasks_count": 1,
-  "tasks_sha256": "7a8e5d87d722a518a3d13d07fac9a639f67e2486c81b8d79d02e1eaeed37cf20"
+  "tarball_url": "https://github.com/eval-sys/mcpmark/archive/cd45b7f57923b9b3985467f5139927575f83141c.tar.gz",
+  "tarball_sha256": "cd1e67b1684e9cfc2354c023f1b3f61fc3d690af8dd5b69cd5e5fe1e6cf753c5",
+  "upstream_total_tasks": 177,
+  "tasks_count": 71,
+  "tasks_sha256": "f4eb698d00b2ce7ca2fe888c8ce28395662f8ebb2d7a93d58cef341305078040",
+  "dropped_count": 106,
+  "selection_rule": "All official offline-reproducible local MCP environments in eval-sys/mcpmark@cd45b7f5: filesystem (40 tasks: 10 easy + 30 standard across 10 pinned storage.mcpmark.ai zip archives) and postgres (31 tasks: 10 easy + 21 standard across 5 pinned storage.mcpmark.ai .backup dumps + 3 prepare_environment.py tasks including pgvector). Executed via official @modelcontextprotocol/server-filesystem@2025.12.18 and postgres-mcp==0.3.0 inside --network none sandboxes, and graded in a separate --network none container executing official upstream verify.py scripts.",
+  "dropped_breakdown": {
+    "notion": {
+      "count": 38,
+      "reason": "Requires live Notion SaaS API credentials (SOURCE_NOTION_API_KEY, EVAL_NOTION_API_KEY) and external cloud workspace duplication."
+    },
+    "github": {
+      "count": 33,
+      "reason": "Requires live GitHub API token pool (GITHUB_TOKENS) and remote repository importing on github.com."
+    },
+    "playwright_webarena": {
+      "count": 31,
+      "reason": "Requires multi-GB external WebArena Docker VM images (shopping, shopping_admin, postmill ~20+ GB) plus Chromium browser stack."
+    },
+    "playwright": {
+      "count": 4,
+      "reason": "Requires live Internet access to external hosts (eval-web.mcpmark.ai including Cloudflare Turnstile challenge, x.com, arxiv.org)."
+    }
+  },
+  "data_recipe": "benchmarks/mcpmark-upstream/fetch.py",
+  "notes": "Pointer-only integration: zero upstream payloads or verification scripts are committed to git; dynbench data pull materializes data/benchmarks/mcpmark-upstream/tasks.jsonl on demand with exact SHA-256 verification."
 }

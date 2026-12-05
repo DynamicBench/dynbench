@@ -5,95 +5,76 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/mcpmark-upstream/source.json",
-    "tasks": "benchmarks/mcpmark-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/mcpmark-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/mcpmark-upstream/fetch.py",
+      "sha256": "f4eb698d00b2ce7ca2fe888c8ce28395662f8ebb2d7a93d58cef341305078040"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "mcpmark:filesystem/easy/file_property/largest_rename",
+      "mcpmark:postgres/easy/dvdrental/create_payment_index",
+      "mcpmark:filesystem/standard/file_property/size_classification",
+      "mcpmark:postgres/standard/security/rls_business_access",
+      "mcpmark:postgres/easy/employees/department_summary_view"
+    ],
     "host_needs": [
       "docker"
     ],
     "composition": {
-      "assets": {
-        "description": {
-          "source": "https://raw.githubusercontent.com/eval-sys/mcpmark/cd45b7f57923b9b3985467f5139927575f83141c/tasks/filesystem/easy/file_context/uppercase/description.md",
-          "sha256": "8b837e7f422f00b54afab5c642f8d1317d4204ebcd1d6029cb61e0f47556128e",
-          "format": "text"
-        },
-        "file_01": {
-          "source": "https://storage.mcpmark.ai/filesystem/file_context.zip",
-          "sha256": "d133c03da0ea824a41dbae4ae9af38cf3c4086a0145174aad0ea5666249bbcd8",
-          "member": "file_context/file_01.txt",
-          "format": "text"
-        },
-        "file_02": {
-          "source": "https://storage.mcpmark.ai/filesystem/file_context.zip",
-          "sha256": "d133c03da0ea824a41dbae4ae9af38cf3c4086a0145174aad0ea5666249bbcd8",
-          "member": "file_context/file_02.txt",
-          "format": "text"
-        },
-        "file_03": {
-          "source": "https://storage.mcpmark.ai/filesystem/file_context.zip",
-          "sha256": "d133c03da0ea824a41dbae4ae9af38cf3c4086a0145174aad0ea5666249bbcd8",
-          "member": "file_context/file_03.txt",
-          "format": "text"
-        },
-        "file_04": {
-          "source": "https://storage.mcpmark.ai/filesystem/file_context.zip",
-          "sha256": "d133c03da0ea824a41dbae4ae9af38cf3c4086a0145174aad0ea5666249bbcd8",
-          "member": "file_context/file_04.txt",
-          "format": "text"
-        },
-        "file_05": {
-          "source": "https://storage.mcpmark.ai/filesystem/file_context.zip",
-          "sha256": "d133c03da0ea824a41dbae4ae9af38cf3c4086a0145174aad0ea5666249bbcd8",
-          "member": "file_context/file_05.txt",
-          "format": "text"
-        },
-        "file_06": {
-          "source": "https://storage.mcpmark.ai/filesystem/file_context.zip",
-          "sha256": "d133c03da0ea824a41dbae4ae9af38cf3c4086a0145174aad0ea5666249bbcd8",
-          "member": "file_context/file_06.txt",
-          "format": "text"
-        }
-      },
       "inputs": {
-        "template": "{question}\n\nUse the provided filesystem tools to inspect the workspace, create the `uppercase` directory, convert `file_01.txt` through `file_05.txt` to uppercase inside `uppercase/`, and leave the original files untouched.",
-        "fields": {
-          "question": "asset:description"
-        }
+        "template": "{question}\n\n## Environment Instructions\n{env_note}\n\nUse the provided MCP tools to complete all requirements directly in the environment. When finished, summarize what you did."
       },
       "interaction": {
         "type": "tools",
         "environment": {
           "source": "file:benchmarks/mcpmark-upstream/env.py",
-          "sha256": "27c77848cef79589bc9c40762ab7030b33e743643972c06e9fdb3fdf1ca5684c"
+          "sha256": "dc25a7e4f185d6621f30379c03a70b98985f5cfcc09ffc79b97db396b8504152"
         },
-        "data": [
-          "file_01",
-          "file_02",
-          "file_03",
-          "file_04",
-          "file_05",
-          "file_06"
-        ],
-        "max_turns": 20
+        "image": {
+          "build": "benchmarks/mcpmark-upstream/env",
+          "dockerfile": "Dockerfile"
+        },
+        "mount_asset_list": {
+          "field": "payload.environment.mount_assets",
+          "dir": "/assets"
+        },
+        "grade_deliverables": true,
+        "max_turns": 40,
+        "timeout": 180,
+        "memory_mb": 2048,
+        "cpus": 2.0,
+        "pids_limit": 256,
+        "tmpfs_mb": 1536
       },
       "answer": {
         "extract": "whole"
       },
       "grader": {
-        "type": "env-state",
-        "keys": [
-          "verified"
-        ]
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/mcpmark-upstream/grader.py",
+          "sha256": "d29d5d9fdde06ebcb1aa22a9df2cc0e7b90a3a844f82368e2727a3c8581c0325"
+        },
+        "image": {
+          "build": "benchmarks/mcpmark-upstream/grader",
+          "dockerfile": "Dockerfile"
+        },
+        "timeout": 240,
+        "memory_mb": 4096,
+        "pids_limit": 256,
+        "cpus": 2.0
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "agent",
       "mcp",
       "tools",
       "docker",
-      "composed"
+      "composed",
+      "text"
     ],
     "requires": {
       "model": [
