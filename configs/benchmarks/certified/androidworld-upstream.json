@@ -30,8 +30,8 @@
         "certify_tasks": [
           "androidworld:SystemWifiTurnOff",
           "androidworld:MarkorCreateNote",
-          "androidworld:SystemBrightnessMin",
-          "androidworld:SystemBrightnessMax"
+          "androidworld:TurnOnWifiAndOpenApp",
+          "androidworld:SimpleCalendarEventsOnDate"
         ],
         "controls": 8,
         "failed": []
@@ -65,12 +65,12 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "c950fb5d60a2a31dd44a6510e365a7caa629b583e714ccddeae22f475f8bf794",
+    "entry": "7b3e390e9ddb17638357744c22a49f66e6aa773de161be2fc2a62410ded0cfd8",
     "source": "8466ed66686dc3aea3c9ac1f289fbf3984b5a3a90a3f6c2b505f382ae4c9edff",
     "tasks": "ae7424c3864235877cede50a47d2494d5294de1aed6124c9c00b448261ea8978"
   },
   "run": {
-    "certified_at": "2026-12-05T04:09:45Z",
+    "certified_at": "2026-12-05T04:52:39Z",
     "controls_limit": null,
     "judge": null,
     "limit": 2,

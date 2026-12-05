@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import inspect
 import json
 import time
 import urllib.error
@@ -241,11 +242,14 @@ def run_episode(env: DesktopEnvironment, adapter: BenchmarkAdapter, task: Loaded
     if oracle and model:
         raise ValueError("oracle control cannot be combined with a model")
     oracle_final = None
+    oracle_answer = None
     if isinstance(oracle, dict):
         oracle_final = oracle.get("final_action")
         if oracle_final not in (None, "fail"):
             raise ValueError("oracle final_action must be 'fail'")
-        oracle = list(oracle.get("commands") or []) or ([] if oracle_final else None)
+        if oracle.get("final_answer") is not None:
+            oracle_answer = str(oracle["final_answer"])
+        oracle = list(oracle.get("commands") or []) or ([] if (oracle_final or oracle_answer is not None) else None)
     adapter.check_environment(env)
     record = {"schema": SCHEMA, "run_id": run_id, "benchmark": task.benchmark, "task_id": task.task_id,
               "task_source": task.source_path, "task_sha256": task.sha256, "instruction_sha256": sha(task.instruction),
@@ -262,19 +266,29 @@ def run_episode(env: DesktopEnvironment, adapter: BenchmarkAdapter, task: Loaded
     try:
         record["environment"] = env.start(run_id)
         record["setup"] = adapter.setup(env, task)
+        setup_goal = (record.get("setup") or {}).get("goal")
+        effective_instruction = (
+            str(setup_goal) if isinstance(setup_goal, str) and setup_goal.strip() else task.instruction
+        )
+        record["instruction_sha256"] = sha(effective_instruction)
         if not record["setup"].get("ok", False):
             record["harness_error"] = {"phase": "setup", "detail": record["setup"].get("error")}
         final_action = None
+        final_answer: str | None = None
         if oracle is not None and "harness_error" not in record:
             results = [env.guest.run(command, timeout=120) for command in oracle]
-            record["oracle"] = {"commands_sha256": sha(json.dumps(oracle)),
-                                "returncodes": [r.returncode for r in results], "final_action": oracle_final}
+            record["oracle"] = {
+                "commands_sha256": sha(json.dumps(oracle)),
+                "returncodes": [r.returncode for r in results],
+                "final_action": oracle_final,
+                **({"final_answer_sha256": sha(oracle_answer)} if oracle_answer is not None else {}),
+            }
             final_action = oracle_final
+            final_answer = oracle_answer
             sleep(settle_s)
         if model and "harness_error" not in record:
             history: list = []
             pending = None      # screenshot already taken while waiting for the screen to settle
-            effective_instruction = str((record.get("setup") or {}).get("goal") or task.instruction)
             for step in range(max_steps):
                 png, guest_size, shown = pending or env.observe(max_width)
                 pending = None
@@ -302,6 +316,10 @@ def run_episode(env: DesktopEnvironment, adapter: BenchmarkAdapter, task: Loaded
                 entry["action_sha256"] = sha(json.dumps(action.public(), sort_keys=True))
                 if action.kind in TERMINAL:
                     final_action = action.kind
+                    if action.kind == "done":
+                        ans = action.extra.get("answer") or action.extra.get("thought") or ""
+                        if ans:
+                            final_answer = ans
                     break
                 env.act(action, shown)
                 sleep(settle_s)
@@ -316,7 +334,12 @@ def run_episode(env: DesktopEnvironment, adapter: BenchmarkAdapter, task: Loaded
             else:
                 final_action = "max_steps"
         if "harness_error" not in record:
-            grade: GradeResult = adapter.grade(env, task, "FAIL" if final_action == "fail" else final_action)
+            grade_action = "FAIL" if final_action == "fail" else final_action
+            grade_sig = inspect.signature(adapter.grade)
+            if "final_answer" in grade_sig.parameters:
+                grade: GradeResult = adapter.grade(env, task, grade_action, final_answer=final_answer)
+            else:
+                grade = adapter.grade(env, task, grade_action)
             record["verifier"] = grade.to_dict()
             if grade.error:
                 record["harness_error"] = {"phase": "verifier", "detail": str(grade.error)[:300]}
@@ -343,6 +366,11 @@ def run_episode(env: DesktopEnvironment, adapter: BenchmarkAdapter, task: Loaded
         record["harness_error"] = {"phase": "runtime", "error": type(exc).__name__, "message": str(exc)[:300]}
         record.setdefault("passed", False)
     finally:
+        if hasattr(adapter, "close"):
+            try:
+                adapter.close()
+            except Exception:
+                pass
         if not keep_running:
             record["teardown"] = env.stop()
     return record

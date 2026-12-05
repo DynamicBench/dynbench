@@ -1094,6 +1094,144 @@ class LiveSnapshotTests(unittest.TestCase):
         self.assertEqual(ev["adb_port"], env.console_port + 1)
         env.stop()
 
+    def test_android_back_key_and_done_answer_and_instruction_sha(self):
+        from dynbench.platforms.agent import sha
+
+        # Every key advertised in the Android system prompt must parse cleanly.
+        for key_name in ("back", "home", "enter", "tab", "esc", "space", "backspace", "delete", "up", "down", "left", "right"):
+            act = A.parse_action(json.dumps({"action": "key", "keys": key_name}), 1080, 2400)
+            self.assertEqual(act.kind, "key")
+        self.assertEqual(A.key_to_qcodes("back"), ("back",))
+
+        # done action captures explicit "answer" and falls back to "thought"; run_episode forwards it to grade().
+        done_ans = A.parse_action('{"action":"done","answer":"Trivia Night","thought":"checked calendar"}', 100, 100)
+        self.assertEqual(done_ans.extra["answer"], "Trivia Night")
+
+        seen: dict = {}
+
+        class _IRAdapter(PortedTaskAdapter):
+            def setup(self, env, task):
+                return {"ok": True, "goal": "Concrete instantiated goal for seed 42"}
+
+            def grade(self, env, task, final_action, final_answer=None):
+                from dynbench.platforms.adapters import GradeResult
+                seen["final_action"] = final_action
+                seen["final_answer"] = final_answer
+                passed = final_answer == "Trivia Night"
+                return GradeResult(1.0 if passed else 0.0, passed, "mock-ir")
+
+            def close(self):
+                seen["closed"] = seen.get("closed", 0) + 1
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "ir.json").write_text(json.dumps({"id": "ir1", "instruction": "template {x}", "source": "test"}))
+            adapter = _IRAdapter(str(root), "macos")
+            task = adapter.load("ir.json")
+            # Positive via model "answer" field
+            model = ModelClient(
+                "x", "https://api.example", "sk-test",
+                transport=lambda *a: (200, json.dumps({
+                    "model": "x",
+                    "choices": [{"message": {"content": '{"action":"done","answer":"Trivia Night"}'}, "finish_reason": "stop"}],
+                }).encode()),
+            )
+            rec = run_episode(FakeEnv(), adapter, task, model=model, run_id="ir_pos", sleep=lambda _: None)
+            self.assertTrue(rec["passed"])
+            self.assertEqual(seen["final_answer"], "Trivia Night")
+            self.assertEqual(rec["instruction_sha256"], sha("Concrete instantiated goal for seed 42"))
+            self.assertGreaterEqual(seen["closed"], 1)
+
+            # Negative via wrong answer
+            model_wrong = ModelClient(
+                "x", "https://api.example", "sk-test",
+                transport=lambda *a: (200, json.dumps({
+                    "model": "x",
+                    "choices": [{"message": {"content": '{"action":"done","answer":"Wrong"}'}, "finish_reason": "stop"}],
+                }).encode()),
+            )
+            rec_wrong = run_episode(FakeEnv(), adapter, task, model=model_wrong, run_id="ir_neg", sleep=lambda _: None)
+            self.assertFalse(rec_wrong["passed"])
+            self.assertEqual(seen["final_answer"], "Wrong")
+
+            # Positive via IR dict oracle {"final_answer": ...}
+            rec_oracle = run_episode(FakeEnv(), adapter, task, model=None, run_id="ir_ora",
+                                     oracle={"final_answer": "Trivia Night"}, sleep=lambda _: None)
+            self.assertTrue(rec_oracle["passed"])
+            self.assertNotIn("Trivia Night", json.dumps(rec_oracle))
+
+    def test_android_world_persistent_serve_session_and_port_parsing(self):
+        import importlib.util
+        from dynbench.platforms.adapters import AndroidWorldAdapter
+        from dynbench.platforms.environments import AdbGuest, AndroidEnvironment
+
+        # P1-3: odd host:port ADB port derives even console_port = port - 1
+        bridge_path = ROOT / "benchmarks/androidworld-upstream/eval_bridge.py"
+        spec = importlib.util.spec_from_file_location("aw_eval_bridge_test", bridge_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(mod._parse_adb_port("emulator-5554"), 5554)
+        self.assertEqual(mod._parse_adb_port("127.0.0.1:5555"), 5554)
+        self.assertEqual(mod._parse_adb_port("127.0.0.1:5554"), 5554)
+        self.assertEqual(mod._parse_adb_port("127.0.0.1:5557", console_port=5556), 5556)
+
+        # P0-2: persistent --serve subprocess retains stateful TaskEval across setup -> evaluate -> teardown
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp) / "tasks" / "StatefulIr.json"
+            tpath.parent.mkdir(parents=True)
+            tpath.write_text(json.dumps({
+                "id": "androidworld:StatefulIr",
+                "instruction": "Template",
+                "android_world": {"task_name": "StatefulIr", "seed": 9},
+            }))
+            fake_worker = Path(tmp) / "fake_bridge.py"
+            fake_worker.write_text(
+                "import json, sys\n"
+                "state = {'before': None}\n"
+                "for line in sys.stdin:\n"
+                "    req = json.loads(line)\n"
+                "    p = req['phase']\n"
+                "    if p == 'setup':\n"
+                "        state['before'] = 'persisted-token'\n"
+                "        print('noise log before result', flush=True)\n"
+                "        print('DYNBENCH_RESULT ' + json.dumps({'ok': True, 'phase': 'setup', 'goal': 'Goal 9'}), flush=True)\n"
+                "    elif p == 'evaluate':\n"
+                "        ok = state['before'] == 'persisted-token' and req.get('final_answer') == 'Trivia Night'\n"
+                "        print('DYNBENCH_RESULT ' + json.dumps({'ok': True, 'phase': 'evaluate', 'score': 1.0 if ok else 0.0, 'passed': ok}), flush=True)\n"
+                "    elif p == 'teardown':\n"
+                "        print('DYNBENCH_RESULT ' + json.dumps({'ok': True, 'phase': 'teardown'}), flush=True)\n"
+                "        break\n"
+                "    elif p == 'close':\n"
+                "        break\n",
+                encoding="utf-8",
+            )
+            env = AndroidEnvironment(name="android", image="dynbench/androidworld-avd-api33@" + DIGEST)
+            env.console_port = 5554
+            env.grpc_port = 8554
+            env._guest = AdbGuest("127.0.0.1", 5555, serial="emulator-5554")
+            adapter = AndroidWorldAdapter(
+                tmp,
+                bridge_command=[sys.executable],
+                package_root="/opt/android_world",
+                bridge_script=str(fake_worker),
+                cache_dir=tmp,
+            )
+            loaded = adapter.load("tasks/StatefulIr.json")
+            setup_res = adapter.setup(env, loaded)
+            self.assertTrue(setup_res["ok"])
+            self.assertEqual(setup_res["goal"], "Goal 9")
+            self.assertIsNotNone(adapter._session)
+            grade_pos = adapter.grade(env, loaded, "done", final_answer="Trivia Night")
+            self.assertTrue(grade_pos.passed)
+            self.assertEqual(grade_pos.score, 1.0)
+            self.assertIsNone(adapter._session)  # cleanly reaped after grade+teardown
+
+            # Negative control with wrong answer fails cleanly and closes session
+            self.assertTrue(adapter.setup(env, loaded)["ok"])
+            grade_neg = adapter.grade(env, loaded, "done", final_answer="Wrong")
+            self.assertFalse(grade_neg.passed)
+            self.assertIsNone(adapter._session)
+
 
 if __name__ == "__main__":
     unittest.main()

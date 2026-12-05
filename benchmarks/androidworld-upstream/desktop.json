@@ -65,6 +65,8 @@
       "tasks": [
         "SystemWifiTurnOff.json",
         "MarkorCreateNote.json",
+        "TurnOnWifiAndOpenApp.json",
+        "SimpleCalendarEventsOnDate.json",
         "SystemBrightnessMin.json",
         "SystemBrightnessMax.json",
         "AudioRecorderRecordAudio.json",
@@ -141,7 +143,6 @@
         "SimpleCalendarEventOnDateAtTime.json",
         "SimpleCalendarEventsInNextWeek.json",
         "SimpleCalendarEventsInTimeRange.json",
-        "SimpleCalendarEventsOnDate.json",
         "SimpleCalendarFirstEventAfterStartTime.json",
         "SimpleCalendarLocationOfEvent.json",
         "SimpleCalendarNextEvent.json",
@@ -176,7 +177,6 @@
         "TasksHighPriorityTasksDueOnDate.json",
         "TasksIncompleteTasksOnDate.json",
         "TurnOffWifiAndTurnOnBluetooth.json",
-        "TurnOnWifiAndOpenApp.json",
         "VlcCreatePlaylist.json",
         "VlcCreateTwoPlaylists.json"
       ],
@@ -201,7 +201,17 @@
         ],
         "MarkorCreateNote.json": [
           "mkdir -p /storage/emulated/0/Documents/Markor && printf '%s' 'Ignorance is bliss.' > /storage/emulated/0/Documents/Markor/2023_01_26_wise_yacht.md"
-        ]
+        ],
+        "TurnOnWifiAndOpenApp.json": [
+          "svc wifi enable",
+          "am start -n com.android.settings/.Settings"
+        ],
+        "SimpleCalendarEventsOnDate.json": {
+          "final_answer": "Trivia Night"
+        },
+        "NotesIsTodo.json": {
+          "final_answer": "True"
+        }
       },
       "options": {
         "suite_family": "android_world",

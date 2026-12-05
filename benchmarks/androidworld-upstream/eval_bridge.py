@@ -33,18 +33,27 @@ from pathlib import Path
 from typing import Any
 
 
-def emit(data: dict[str, Any]) -> None:
-    sys.stdout.write("\nDYNBENCH_RESULT " + json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n")
-    sys.stdout.flush()
+def emit(data: dict[str, Any], stream: Any = None) -> None:
+    out = stream if stream is not None else sys.stdout
+    out.write("\nDYNBENCH_RESULT " + json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n")
+    out.flush()
 
 
-def _parse_adb_port(adb_serial: str) -> int:
-    """Extract numeric console/ADB port from ``127.0.0.1:<port>`` or ``emulator-<port>``."""
+def _parse_adb_port(adb_serial: str, console_port: int | None = None) -> int:
+    """Extract numeric emulator console port from ``emulator-<port>`` or ``127.0.0.1:<port>``.
+
+    When given an odd ``host:port`` ADB port (e.g. ``127.0.0.1:5555``), derive the paired even
+    emulator console port (``port - 1`` = ``5554``).
+    """
+    if console_port is not None:
+        return int(console_port)
     if adb_serial.startswith("emulator-"):
         return int(adb_serial.split("-", 1)[1])
     if ":" in adb_serial:
-        return int(adb_serial.rsplit(":", 1)[1])
-    return int(adb_serial)
+        port = int(adb_serial.rsplit(":", 1)[1])
+        return port - 1 if port % 2 == 1 else port
+    port = int(adb_serial)
+    return port - 1 if port % 2 == 1 else port
 
 
 def build_android_world_env(
@@ -52,6 +61,7 @@ def build_android_world_env(
     adb_path: str | None = None,
     grpc_port: int = 8554,
     *,
+    console_port: int | None = None,
     freeze_datetime: bool = True,
 ):
     """Attach official ``android_world`` ``AsyncAndroidEnv`` to an already-running DynBench AVD.
@@ -65,11 +75,11 @@ def build_android_world_env(
     from android_env.components import config_classes
     from android_world.env import android_world_controller, env_launcher, interface
 
-    console_port = _parse_adb_port(adb_serial)
+    resolved_console_port = _parse_adb_port(adb_serial, console_port=console_port)
     resolved_adb = adb_path or shutil.which("adb") or android_world_controller.DEFAULT_ADB_PATH
     emulator_launcher = config_classes.EmulatorLauncherConfig(
-        emulator_console_port=console_port,
-        adb_port=console_port + 1,
+        emulator_console_port=resolved_console_port,
+        adb_port=resolved_console_port + 1,
         grpc_port=int(grpc_port),
     )
     if hasattr(emulator_launcher, "connect_to_existing"):
@@ -143,6 +153,7 @@ def run_live_phase(args: argparse.Namespace) -> int:
             args.adb_serial,
             adb_path=args.adb_path,
             grpc_port=args.grpc_port,
+            console_port=args.console_port,
             freeze_datetime=(args.phase == "setup"),
         )
         task = instantiate_official_task(task_spec, env=env)
@@ -189,6 +200,124 @@ def run_live_phase(args: argparse.Namespace) -> int:
                 env.close()
             except Exception:
                 pass
+
+
+def run_serve_loop(args: argparse.Namespace) -> int:
+    """Persistent JSON-line worker holding one ``env`` + ``task`` across ``setup -> evaluate -> teardown``."""
+    # Isolate protocol stdin/stdout onto non-inheritable FDs before spawning any android_env/adb
+    # subprocesses so `adb shell` / `adb logcat` can never consume JSON requests from fd 0 or
+    # pollute the protocol stdout stream on fd 1.
+    proto_in_fd = os.dup(0)
+    proto_out_fd = os.dup(1)
+    os.set_inheritable(proto_in_fd, False)
+    os.set_inheritable(proto_out_fd, False)
+    devnull_fd = os.open(os.devnull, os.O_RDWR)
+    try:
+        os.dup2(devnull_fd, 0)
+        os.dup2(2, 1)
+    finally:
+        os.close(devnull_fd)
+    proto_in = os.fdopen(proto_in_fd, "r", encoding="utf-8", buffering=1)
+    proto_out = os.fdopen(proto_out_fd, "w", encoding="utf-8", buffering=1)
+
+    for key in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy", "ALL_PROXY"):
+        os.environ.pop(key, None)
+    if args.android_world_root:
+        sys.path.insert(0, str(Path(args.android_world_root).resolve()))
+    env = None
+    task = None
+    task_spec: dict[str, Any] = {}
+    try:
+        task_spec = json.loads(Path(args.task).read_text(encoding="utf-8"))
+        env = build_android_world_env(
+            args.adb_serial,
+            adb_path=args.adb_path,
+            grpc_port=args.grpc_port,
+            console_port=args.console_port,
+            freeze_datetime=True,
+        )
+        task = instantiate_official_task(task_spec, env=env)
+    except Exception as exc:
+        traceback.print_exc(file=sys.stderr)
+        # Answer the first incoming command (if any) with the init error so the caller does not hang.
+        first_line = proto_in.readline()
+        req_phase = "setup"
+        if first_line.strip():
+            try:
+                req_phase = str(json.loads(first_line).get("phase") or "setup")
+            except ValueError:
+                pass
+        emit({"ok": False, "phase": req_phase, "error": f"{type(exc).__name__}: {str(exc)[:240]}"}, proto_out)
+        if env is not None:
+            try:
+                env.close()
+            except Exception:
+                pass
+        return 0
+
+    try:
+        for raw_line in proto_in:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                req = json.loads(line)
+            except ValueError as exc:
+                emit({"ok": False, "phase": "unknown", "error": f"invalid json: {exc}"}, proto_out)
+                continue
+            phase = str(req.get("phase") or "")
+            if phase == "close":
+                return 0
+            try:
+                if phase == "setup":
+                    task.initialize_task(env)
+                    emit(
+                        {
+                            "ok": True,
+                            "phase": "setup",
+                            "task_name": task.name,
+                            "goal": task.goal,
+                            "complexity": float(task.complexity),
+                            "apps": list(task.app_names),
+                        },
+                        proto_out,
+                    )
+                elif phase == "evaluate":
+                    final_answer = req.get("final_answer")
+                    if final_answer is not None:
+                        env.interaction_cache = str(final_answer)
+                    score = float(task.is_successful(env))
+                    emit(
+                        {
+                            "ok": True,
+                            "phase": "evaluate",
+                            "task_name": task.name,
+                            "score": score,
+                            "passed": score >= 1.0,
+                            "evaluator": (task_spec.get("android_world") or {}).get("evaluator", {}).get("is_successful"),
+                        },
+                        proto_out,
+                    )
+                elif phase == "teardown":
+                    task.tear_down(env)
+                    emit({"ok": True, "phase": "teardown", "task_name": task.name}, proto_out)
+                    return 0
+                else:
+                    emit({"ok": False, "phase": phase, "error": f"unknown phase {phase!r}"}, proto_out)
+            except Exception as exc:
+                traceback.print_exc(file=sys.stderr)
+                emit({"ok": False, "phase": phase, "error": f"{type(exc).__name__}: {str(exc)[:240]}"}, proto_out)
+    finally:
+        if env is not None:
+            try:
+                env.close()
+            except Exception:
+                pass
+        try:
+            proto_out.flush()
+        except Exception:
+            pass
+    return 0
 
 
 def run_offline_self_test() -> dict[str, Any]:
@@ -319,9 +448,11 @@ def run_offline_self_test() -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="AndroidWorld official evaluator bridge over ADB.")
     parser.add_argument("--self-test", action="store_true", help="Run offline mocked-ADB contract & control verification.")
+    parser.add_argument("--serve", action="store_true", help="Run persistent JSON-line worker over stdin/stdout across setup->evaluate->teardown.")
     parser.add_argument("--phase", choices=["setup", "evaluate", "teardown"])
     parser.add_argument("--task", help="Path to materialized AndroidWorld desktop task JSON.")
     parser.add_argument("--adb-serial", default="127.0.0.1:5555", help="ADB serial (host:port or emulator-port).")
+    parser.add_argument("--console-port", type=int, default=None, help="Explicit emulator console port (overrides --adb-serial parsing).")
     parser.add_argument("--adb-path", default=None, help="Optional path to adb binary.")
     parser.add_argument("--grpc-port", type=int, default=8554, help="Android emulator gRPC port (default 8554).")
     parser.add_argument("--android-world-root", default=None, help="Path to pinned google-research/android_world checkout.")
@@ -334,8 +465,12 @@ def main() -> int:
         report = run_offline_self_test()
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0 if report["ok"] else 1
+    if args.serve:
+        if not args.task:
+            parser.error("--task is required with --serve")
+        return run_serve_loop(args)
     if not args.phase or not args.task:
-        parser.error("--phase and --task are required unless --self-test is passed")
+        parser.error("--phase and --task are required unless --self-test or --serve is passed")
     return run_live_phase(args)
 
 

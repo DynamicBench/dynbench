@@ -17,7 +17,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import queue
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -102,8 +104,12 @@ class BenchmarkAdapter:
     def setup(self, env: DesktopEnvironment, task: LoadedTask) -> dict:
         raise NotImplementedError
 
-    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None) -> GradeResult:
+    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None,
+              final_answer: str | None = None) -> GradeResult:
         raise NotImplementedError
+
+    def close(self) -> None:
+        return None
 
     def describe(self) -> dict:
         return {"benchmark": self.benchmark, "os": self.os_name, "task_root": public_path(str(self.task_root)),
@@ -173,7 +179,8 @@ class OfficialEvaluatorAdapter(BenchmarkAdapter):
             data["reset"] = reset
         return data
 
-    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None) -> GradeResult:
+    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None,
+              final_answer: str | None = None) -> GradeResult:
         data = self._bridge(env, task, "evaluate", final_action)
         impl = f"{self.benchmark} official evaluator ({self.flavor} getters+metrics via bridge)"
         if not data.get("ok"):
@@ -221,25 +228,203 @@ class OSWorldAdapter(OfficialEvaluatorAdapter):
 
 
 class AndroidWorldAdapter(OfficialEvaluatorAdapter):
-    """Official AndroidWorld adapter connecting an ADB-backed ``AndroidEnvironment`` to ``eval_bridge.py``."""
+    """Official AndroidWorld adapter connecting an ADB-backed ``AndroidEnvironment`` to ``eval_bridge.py``.
+
+    During live episodes (when no custom one-shot ``runner`` is injected), runs ``eval_bridge.py --serve``
+    as a persistent JSON-line worker for the lifetime of the episode so stateful/composite/IR ``TaskEval``
+    instances retain in-memory state (``before`` snapshots, sub-tasks, initialized IR protos) across
+    ``setup -> evaluate -> teardown``.
+    """
 
     benchmark = "androidworld"
     os_name = "android"
     flavor = "androidworld"
 
+    def __init__(self, task_root: str, *, session_factory=None, **kwargs):
+        self._custom_runner = kwargs.get("runner") is not None
+        super().__init__(task_root, **kwargs)
+        self._session_factory = session_factory
+        self._session: subprocess.Popen | None = None
+        self._session_queue: queue.Queue[str | None] | None = None
+        self._session_task_id: str | None = None
+
+    @staticmethod
+    def _clean_child_env() -> dict[str, str]:
+        return {
+            k: v for k, v in os.environ.items()
+            if not k.endswith("_API_KEY") and k not in {"DYNBENCH_API_KEY"} and "proxy" not in k.lower()
+        }
+
     def bridge_argv(self, task_path: Path, host: str, port: int, cache_dir: str, *,
-                    console_port: int | None = None, grpc_port: int | None = None) -> list[str]:
+                    console_port: int | None = None, grpc_port: int | None = None,
+                    serve: bool = False) -> list[str]:
         serial = f"emulator-{console_port}" if console_port is not None else f"{host}:{port}"
         args = [*self.bridge_command, self.bridge_script, "--task", str(task_path),
                 "--adb-serial", serial]
+        if console_port is not None:
+            args += ["--console-port", str(console_port)]
         if grpc_port is not None:
             args += ["--grpc-port", str(grpc_port)]
         if self.package_root:
             args += ["--android-world-root", self.package_root]
+        if serve:
+            args += ["--serve"]
         return args
 
+    def _use_persistent_session(self) -> bool:
+        return self._session_factory is not None or not self._custom_runner
+
+    def _start_session(self, env: DesktopEnvironment, task: LoadedTask) -> subprocess.Popen:
+        self.close()
+        host, port = env.guest_endpoint()
+        args = self.bridge_argv(
+            (self.task_root / task.source_path).resolve(),
+            host,
+            port,
+            self.cache_dir,
+            console_port=getattr(env, "console_port", None),
+            grpc_port=getattr(env, "grpc_port", None),
+            serve=True,
+        )
+        child_env = self._clean_child_env()
+        if self._session_factory is not None:
+            proc = self._session_factory(args, child_env)
+        else:
+            proc = subprocess.Popen(
+                args,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                bufsize=1,
+                env=child_env,
+            )
+        self._session = proc
+        self._session_task_id = task.task_id
+        line_q: queue.Queue[str | None] = queue.Queue()
+        self._session_queue = line_q
+        stderr_buf: list[str] = []
+        self._session_stderr = stderr_buf
+
+        def _reader() -> None:
+            assert proc.stdout is not None
+            try:
+                for raw in proc.stdout:
+                    line_q.put(raw)
+            except Exception:
+                pass
+            finally:
+                line_q.put(None)
+
+        def _stderr_drainer() -> None:
+            if proc.stderr is None:
+                return
+            try:
+                for raw in proc.stderr:
+                    stderr_buf.append(raw)
+                    if len(stderr_buf) > 200:
+                        del stderr_buf[:100]
+            except Exception:
+                pass
+
+        threading.Thread(target=_reader, daemon=True).start()
+        threading.Thread(target=_stderr_drainer, daemon=True).start()
+        return proc
+
+    def _read_session_result(self, proc: subprocess.Popen, timeout: int) -> tuple[dict | None, str | None]:
+        line_q = self._session_queue
+        if line_q is None:
+            return None, "bridge session queue missing"
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None, "bridge timeout"
+            try:
+                line = line_q.get(timeout=min(remaining, 1.0))
+            except queue.Empty:
+                if proc.poll() is not None and line_q.empty():
+                    return None, f"bridge exit {proc.returncode}"
+                continue
+            if line is None:
+                rc = proc.poll()
+                return None, f"bridge exit {rc if rc is not None else -1}"
+            if line.startswith("DYNBENCH_RESULT "):
+                return json.loads(line[len("DYNBENCH_RESULT "):]), None
+
+    def _session_call(self, payload: dict, timeout: int = 900) -> dict:
+        proc = self._session
+        if proc is None or proc.stdin is None or proc.stdout is None:
+            return {"ok": False, "error": "bridge session not started"}
+        started = time.time()
+        try:
+            proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            proc.stdin.flush()
+            data, err = self._read_session_result(proc, timeout)
+        except Exception as exc:
+            err = f"bridge io error: {type(exc).__name__}"
+            data = None
+        if err is not None or data is None:
+            stderr_tail = "".join(getattr(self, "_session_stderr", []))
+            return {
+                "ok": False,
+                "error": err or "bridge empty response",
+                "stderr_sha256": sha256_text(stderr_tail),
+                "stderr_tail": stderr_tail[-600:],
+                "duration_s": round(time.time() - started, 2),
+            }
+        data["duration_s"] = round(time.time() - started, 2)
+        return data
+
+    @staticmethod
+    def _drain_stderr(proc: subprocess.Popen) -> str:
+        if proc.stderr is None:
+            return ""
+        try:
+            if proc.poll() is not None:
+                return proc.stderr.read() or ""
+        except Exception:
+            pass
+        return ""
+
+    def close(self) -> None:
+        proc = self._session
+        self._session = None
+        self._session_queue = None
+        self._session_task_id = None
+        if proc is None:
+            return
+        try:
+            if proc.poll() is None and proc.stdin is not None:
+                try:
+                    proc.stdin.write(json.dumps({"phase": "close"}) + "\n")
+                    proc.stdin.flush()
+                except Exception:
+                    pass
+                try:
+                    proc.stdin.close()
+                except Exception:
+                    pass
+            if proc.poll() is None:
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait(timeout=5)
+        finally:
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except Exception:
+                        pass
+
     def _bridge(self, env: DesktopEnvironment, task: LoadedTask, phase: str, final_action: str | None = None,
-                timeout: int = 900) -> dict:
+                final_answer: str | None = None, timeout: int = 900) -> dict:
         host, port = env.guest_endpoint()
         args = self.bridge_argv(
             (self.task_root / task.source_path).resolve(),
@@ -252,8 +437,9 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
         args += ["--phase", phase]
         if final_action:
             args += ["--final-action", final_action]
-        child_env = {k: v for k, v in os.environ.items()
-                     if not k.endswith("_API_KEY") and k not in {"DYNBENCH_API_KEY"} and "proxy" not in k.lower()}
+        if final_answer is not None:
+            args += ["--final-answer", str(final_answer)]
+        child_env = self._clean_child_env()
         started = time.time()
         try:
             proc = self.runner(args, child_env, timeout)
@@ -270,9 +456,38 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
         data["duration_s"] = round(time.time() - started, 2)
         return data
 
-    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None) -> GradeResult:
-        data = self._bridge(env, task, "evaluate", final_action)
+    def setup(self, env: DesktopEnvironment, task: LoadedTask) -> dict:
+        reset = self.run_resets(env, task)
+        if reset and not reset["ok"]:
+            return {"ok": False, "error": "pre-setup reset failed", "reset": reset}
+        if self._use_persistent_session():
+            self._start_session(env, task)
+            data = self._session_call({"phase": "setup"})
+            if not data.get("ok"):
+                self.close()
+        else:
+            data = self._bridge(env, task, "setup")
+        if reset:
+            data["reset"] = reset
+        return data
+
+    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None,
+              final_answer: str | None = None) -> GradeResult:
         impl = "androidworld official evaluator (TaskRegistry is_successful via ADB bridge)"
+        if self._use_persistent_session() and self._session is not None and self._session_task_id == task.task_id:
+            try:
+                req: dict = {"phase": "evaluate"}
+                if final_action is not None:
+                    req["final_action"] = final_action
+                if final_answer is not None:
+                    req["final_answer"] = str(final_answer)
+                data = self._session_call(req)
+                if data.get("ok"):
+                    self._session_call({"phase": "teardown"}, timeout=120)
+            finally:
+                self.close()
+        else:
+            data = self._bridge(env, task, "evaluate", final_action, final_answer=final_answer)
         if not data.get("ok"):
             return GradeResult(0.0, False, impl, {k: v for k, v in data.items() if k != "ok"}, data.get("error"))
         score = float(data.get("score", 0.0))
@@ -303,7 +518,8 @@ class PortedTaskAdapter(BenchmarkAdapter):
             results.append(res.returncode)
         return {"ok": all(code == 0 for code in results), "setup_returncodes": results}
 
-    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None) -> GradeResult:
+    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None,
+              final_answer: str | None = None) -> GradeResult:
         check = task.raw["check"]
         impl = "DynBench ported-task verifier (guest shell check over verifier channel)"
         if check.get("infeasible") or final_action == "FAIL":

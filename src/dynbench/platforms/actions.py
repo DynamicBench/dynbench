@@ -22,7 +22,7 @@ KEY_ALIASES = {
     "cmd": "meta_l", "command": "meta_l", "win": "meta_l", "windows": "meta_l", "super": "meta_l",
     "meta": "meta_l", "enter": "ret", "return": "ret", "ret": "ret", "esc": "esc", "escape": "esc",
     "tab": "tab", "space": "spc", "spc": "spc", "backspace": "backspace", "delete": "delete", "del": "delete",
-    "up": "up", "down": "down", "left": "left", "right": "right", "home": "home", "end": "end",
+    "up": "up", "down": "down", "left": "left", "right": "right", "home": "home", "back": "back", "end": "end",
     "pageup": "pgup", "pgup": "pgup", "pagedown": "pgdn", "pgdn": "pgdn", "insert": "insert",
     "minus": "minus", "-": "minus", "equal": "equal", "=": "equal", "plus": "equal", "comma": "comma",
     ",": "comma", "period": "dot", "dot": "dot", ".": "dot", "slash": "slash", "/": "slash",
@@ -142,7 +142,11 @@ def parse_action(text: str, width: int, height: int) -> Action:
     kind = str(data.get("action", "")).lower()
     if kind not in KINDS:
         raise ActionError(f"unknown action {kind!r}")
-    extra = {"thought": data["thought"]} if isinstance(data.get("thought"), str) else {}
+    extra: dict[str, str] = {}
+    if isinstance(data.get("thought"), str):
+        extra["thought"] = data["thought"]
+    if isinstance(data.get("answer"), str):
+        extra["answer"] = data["answer"]
     if kind in POINTER:
         x, y = _int(data.get("x"), "x"), _int(data.get("y"), "y")
         if not (0 <= x < width and 0 <= y < height):
@@ -169,8 +173,8 @@ def system_prompt(os_name: str, width: int, height: int) -> str:
             '{"action":"type","text":str} | {"action":"key","keys":"back"} '
             "(keys: back, home, enter, tab, esc, space, backspace, delete, up, down, left, right) | "
             '{"action":"scroll","x":int,"y":int,"amount":int} (positive scrolls up) | {"action":"wait"} | '
-            '{"action":"done"} when the task is complete (or include "thought" with the retrieved answer for '
-            'information-retrieval tasks) | {"action":"fail"} if it is impossible.\n'
+            '{"action":"done"} when the task is complete (for information-retrieval tasks, include '
+            '"answer":"..." with the retrieved answer) | {"action":"fail"} if it is impossible.\n'
             'You may add "thought": a short string. Typing supports ASCII characters.'
         )
     shortcut = {"macos": "cmd", "windows": "ctrl", "linux": "ctrl"}.get(os_name, "ctrl")
