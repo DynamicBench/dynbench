@@ -2,69 +2,33 @@
   "schema": "dynbench-benchmark/v1",
   "catalog": {
     "benchmark_id": "hwe-bench-upstream",
-    "task_kind": "composed",
+    "task_kind": "repo-patch",
     "provenance": "upstream",
     "source": "benchmarks/hwe-bench-upstream/source.json",
-    "tasks": "benchmarks/hwe-bench-upstream/tasks.jsonl",
-    "default_limit": 1,
-    "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/henryen/hwe-bench@ef3f000af6abdb4a8b4ba6292069694f4d17f14d/chipsalliance__rocket-chip.jsonl",
-          "sha256": "895c0c168669146db6089e28c42f80732af8e04dec39535fb8ef3d0761d684d4"
-        }
-      },
-      "inputs": {
-        "template": "Propose a minimal unified diff git patch fixing the RTL/hardware bug described below:\n\n{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "problem_statement",
-            "sha256": "payload.question_sha256"
-          }
-        }
-      },
-      "interaction": {
-        "type": "single"
-      },
-      "answer": {
-        "extract": "whole"
-      },
-      "grader": {
-        "type": "judge",
-        "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
-        },
-        "verdict": {
-          "format": "json",
-          "field": "verdict",
-          "pass": [
-            "CORRECT"
-          ],
-          "fail": [
-            "INCORRECT"
-          ]
-        }
-      }
+    "tasks": "data/benchmarks/hwe-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/hwe-bench-upstream/fetch.py",
+      "sha256": "f8295ad89c78e6fdeab8cdd2c8c84606eb44df83136f7d43c5e8d8b920a74e53"
     },
+    "default_limit": 2,
+    "certify_tasks": [
+      "hwe-bench:lowRISC__ibex-pr-104",
+      "hwe-bench:openhwgroup__cva6-pr-2017",
+      "hwe-bench:chipsalliance__caliptra-rtl-pr-134"
+    ],
+    "host_needs": [
+      "docker"
+    ],
     "tags": [
       "upstream",
-      "t0-probe",
       "swe",
       "hardware",
-      "composed",
+      "rtl",
+      "agent",
+      "docker",
       "text"
-    ],
-    "roles": {
-      "judge": {
-        "needs": [
-          "text"
-        ],
-        "note": "unified semantic equivalence judge"
-      }
-    }
+    ]
   },
   "upstream": {
     "family": "hwe-bench",
