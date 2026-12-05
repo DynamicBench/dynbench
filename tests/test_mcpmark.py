@@ -113,6 +113,97 @@ def test_mcpmark_grader_malformed_and_path_traversal(tmp_path):
     assert res_fail["score"] == 0.0
 
 
+def test_mcpmark_grader_hardening_filesystem_and_postgres():
+    grader = _load_module("mcpmark_grader_sec", MCPMARK_DIR / "grader.py")
+    fs_ref = {"service": "filesystem", "verify_py": "import sys; sys.exit(0)"}
+
+    def _wrap(state_obj: dict) -> str:
+        return f"[DELIVERED_FILES]\n=== mcpmark_state.json ===\n{json.dumps(state_obj)}"
+
+    # Non-list dirs rejected deterministically.
+    out = grader.grade(_wrap({"service": "filesystem", "snapshot": {"dirs": "not-a-list", "files": []}}), fs_ref, {})
+    assert out["passed"] is False and out["detail"]["error"] == "invalid_dir_list"
+
+    # Traversal dir rejected (never silently skipped).
+    out = grader.grade(_wrap({"service": "filesystem", "snapshot": {"dirs": ["../escape"], "files": []}}), fs_ref, {})
+    assert out["passed"] is False and out["detail"]["error"] == "unsafe_snapshot_path"
+
+    # Bad sparse size (string, negative, bool, oversized).
+    for bad_size in ("1024", -1, True, 999_999_999):
+        snap = {"dirs": [], "files": [{"path": "a.bin", "sparse": True, "size": bad_size}]}
+        out = grader.grade(_wrap({"service": "filesystem", "snapshot": snap}), fs_ref, {})
+        assert out["passed"] is False and out["detail"]["error"] == "invalid_sparse_size"
+
+    # Bad mtime (NaN/Inf/negative/out-of-range/bool) — call _grade_filesystem directly for NaN/Inf.
+    for bad_mt in (-1.0, float("nan"), float("inf"), 9e12, True, "1700000000"):
+        snap = {"dirs": [], "files": [{"path": "a.txt", "b64": base64.b64encode(b"x").decode(), "mtime": bad_mt}]}
+        out = grader._grade_filesystem({"service": "filesystem", "snapshot": snap}, fs_ref)
+        assert out["passed"] is False and out["detail"]["error"] == "invalid_mtime"
+
+    # Missing both b64 and sparse rejected.
+    snap = {"dirs": [], "files": [{"path": "empty.txt", "size": 5}]}
+    out = grader.grade(_wrap({"service": "filesystem", "snapshot": snap}), fs_ref, {})
+    assert out["passed"] is False and out["detail"]["error"] == "missing_file_payload"
+
+    # Dir/file collision returns passed=False (never None).
+    snap = {"dirs": ["dup"], "files": [{"path": "dup", "b64": base64.b64encode(b"x").decode()}]}
+    out = grader.grade(_wrap({"service": "filesystem", "snapshot": snap}), fs_ref, {})
+    assert out["passed"] is False and out["score"] == 0.0
+
+    # File/dir nested collision (file at 'a', then file at 'a/b') returns passed=False (never None).
+    snap = {
+        "dirs": [],
+        "files": [
+            {"path": "a", "b64": base64.b64encode(b"x").decode()},
+            {"path": "a/b", "b64": base64.b64encode(b"y").decode()},
+        ],
+    }
+    out = grader.grade(_wrap({"service": "filesystem", "snapshot": snap}), fs_ref, {})
+    assert out["passed"] is False and out["score"] == 0.0
+
+    # Postgres: bad PGDMP header rejected deterministically before touching postgres.
+    pg_ref = {"service": "postgres", "db_name": "mcpmark_task", "verify_py": "import sys; sys.exit(0)"}
+    bad_dump = base64.b64encode(b"NOT_A_PG_DUMP_PAYLOAD").decode()
+    out = grader.grade(_wrap({"service": "postgres", "dump_b64": bad_dump, "roles_sql": ""}), pg_ref, {})
+    assert out["passed"] is False and out["detail"]["error"] == "invalid_pgdmp_header"
+
+    # Postgres: roles_sql injection allowlist checks.
+    bad_roles_cases = [
+        "CREATE ROLE evil; COPY t TO PROGRAM 'id';",
+        "COPY pg_shadow TO PROGRAM 'sh -c id';",
+        "CREATE ROLE evil WITH SUPERUSER LOGIN;",
+        'ALTER ROLE "postgres" WITH PASSWORD \'hacked\';',
+        "ALTER ROLE postgres WITH PASSWORD 'hacked';",
+        "ALTER USER postgres WITH SUPERUSER;",
+        "CREATE DATABASE pwned;",
+        "\\! id",
+        "SELECT 1;",
+        "GRANT analytics_user TO postgres;",
+    ]
+    for bad_sql in bad_roles_cases:
+        ok, err = grader._validate_roles_sql(bad_sql)
+        assert ok is False, f"expected rejection for roles_sql={bad_sql!r}, got ok={ok}"
+
+    # Valid pg_dumpall --roles-only output passes allowlist.
+    good_roles = "\n".join([
+        "-- PostgreSQL database cluster dump",
+        "\\restrict abcdefghijklmnop1234567890",
+        "SET default_transaction_read_only = off;",
+        "SET client_encoding = 'UTF8';",
+        "SET standard_conforming_strings = on;",
+        "CREATE ROLE postgres;",
+        "ALTER ROLE postgres WITH SUPERUSER INHERIT CREATEROLE CREATEDB LOGIN REPLICATION BYPASSRLS PASSWORD 'SCRAM-SHA-256$4096:abc==$def:ghi';",
+        "CREATE ROLE analytics_user;",
+        "ALTER ROLE analytics_user WITH NOSUPERUSER INHERIT NOCREATEROLE NOCREATEDB LOGIN NOREPLICATION NOBYPASSRLS;",
+        "GRANT analytics_user TO marketing_user;",
+        "\\unrestrict abcdefghijklmnop1234567890",
+    ])
+    ok, stmts = grader._validate_roles_sql(good_roles)
+    assert ok is True
+    assert len(stmts) == 3
+    assert all("postgres" not in s.lower() for s in stmts)
+
+
 def test_mcpmark_build_rows_zero_leak_synthetic(tmp_path, monkeypatch):
     fetch = _load_module("mcpmark_fetch_syn", MCPMARK_DIR / "fetch.py")
     monkeypatch.setattr(fetch, "EXPECTED_FILESYSTEM_ROWS", 1)

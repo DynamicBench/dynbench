@@ -55,7 +55,7 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/mcpmark-upstream/grader.py",
-          "sha256": "d29d5d9fdde06ebcb1aa22a9df2cc0e7b90a3a844f82368e2727a3c8581c0325"
+          "sha256": "b1f509b9b19cf29290462e6ccbbb545b478ea68ab39d0e501b5a4dbd250b5f92"
         },
         "image": {
           "build": "benchmarks/mcpmark-upstream/grader",

@@ -6,16 +6,18 @@ Runs official Terminal-Bench-v1-structured CVE tasks from ``livecvebench/LiveCVE
 Zero-leak isolation & offline grading contract:
 * Each task container starts from its digest-pinned upstream image (``ghcr.io/fghccv/<cve>@sha256:...``)
   with ``--network none``; ``tests/`` and ``solution.sh`` never enter the container during the agent episode.
-* If ``docker-compose.yaml`` defines a background service command (e.g. ``apache2-foreground``,
-  ``php -S ...``, ``/entrypoint.sh``), the container starts it alongside ``sleep infinity`` so the
-  vulnerable service is live on localhost before Turn 1.
+* Before Turn 1, the container's Python interpreter, ``/bin/bash``, and ``timeout`` binaries are
+  SHA-256 fingerprinted; before grading, those digests are re-verified so tampered grader binaries
+  deterministically fail (``passed: False``, ``grader_status: "tampered_grader_binary"``).
 * After the agent finishes, ``/tests`` and a SHA-256-pinned offline pure-Python ``pytest`` + ``requests``
-  wheelhouse are copied into the container and executed with ``--network none``.
-* Controls verify both ``noop`` (unpatched container fails ``test_vuln.py`` -> ``passed: False``) and
-  ``oracle`` (upstream ``solution.sh`` passes all ``test_func.py`` + ``test_vuln.py`` -> ``passed: True``).
+  wheelhouse are copied into the container and executed with ``-s``, ``PYTHONNOUSERSITE=1``, and
+  overwritten ``PYTHONPATH=/opt/dynbench-livecve-site`` under ``--network none``.
+* Pass requires ``exit_code == 0``, stdout-only pytest summary parsing, ``tests_run > 0``, and
+  ``failed_tests == 0``.
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
@@ -38,6 +40,43 @@ from .terminal import TerminalTask, parse_pytest, writable_path
 DIGEST_RE = re.compile(r".+@sha256:[0-9a-f]{64}")
 SAFE_ENV_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 SLEEP_ONLY_RE = re.compile(r"^\s*(?:sh\s+-c\s+['\"]?)?sleep\s+infinity['\"]?(?:\s*;\s*tail\s+-f\s+/dev/null)?\s*$")
+DENYLIST_TEST_ENV = frozenset({
+    "PYTHONPATH",
+    "PYTHONSTARTUP",
+    "PYTHONHOME",
+    "PYTHONUSERBASE",
+    "PYTHONNOUSERSITE",
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
+    "LD_PRELOAD",
+    "LD_LIBRARY_PATH",
+    "BASH_ENV",
+    "ENV",
+    "PATH",
+    "TEST_DIR",
+})
+
+_PROBE_BINARIES_SH = (
+    'PY=""; '
+    'for cand in /opt/venv/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do '
+    '  if [ -n "$cand" ] && [ -x "$cand" ]; then PY="$cand"; break; fi; '
+    'done; '
+    'BASH_BIN="$(command -v bash 2>/dev/null || echo /bin/bash)"; '
+    'TIMEOUT_BIN="$(command -v timeout 2>/dev/null || echo /usr/bin/timeout)"; '
+    'if [ -z "$PY" ]; then echo "NO_PYTHON3"; exit 127; fi; '
+    '"$PY" -s -c "'
+    'import hashlib, json, os, sys; '
+    'paths = [sys.argv[1], sys.argv[2], sys.argv[3]]; '
+    'out = {\"python\": sys.argv[1], \"digests\": {}}; '
+    'for p in paths:\n'
+    '    rp = os.path.realpath(p)\n'
+    '    h = hashlib.sha256()\n'
+    '    with open(rp, \"rb\") as fh:\n'
+    '        for chunk in iter(lambda: fh.read(1 << 20), b\"\"): h.update(chunk)\n'
+    '    out[\"digests\"][p] = {\"realpath\": rp, \"sha256\": h.hexdigest()}\n'
+    'print(json.dumps(out, sort_keys=True))'
+    '" "$PY" "$BASH_BIN" "$TIMEOUT_BIN"'
+)
 
 
 def _is_sleep_only(cmd) -> bool:
@@ -82,6 +121,17 @@ def _download_wheel(name: str, dest: Path, expected_sha256: str) -> None:
         os.replace(tmp, dest)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def _filter_test_env(test_env: dict) -> list[tuple[str, str]]:
+    """Return safe (key, value) pairs from test_env, dropping denylisted security-sensitive keys."""
+    safe: list[tuple[str, str]] = []
+    for k, v in sorted((test_env or {}).items()):
+        ks = str(k)
+        if ks in DENYLIST_TEST_ENV or not SAFE_ENV_KEY.fullmatch(ks):
+            continue
+        safe.append((ks, "" if v is None else str(v)))
+    return safe
 
 
 @register
@@ -136,13 +186,21 @@ class LiveCVETask(TerminalTask):
         spec = entry["livecve"]
         wheels_dir = writable_path(ctx, spec["pytest_wheels_dir"])
         wheels = spec["pytest_wheels"]
-        for name, expected in sorted(wheels.items()):
-            wpath = wheels_dir / name
-            if not wpath.is_file() or file_digest(wpath) != expected:
-                _download_wheel(name, wpath, expected)
-        site = ctx.state_dir / "livecve" / ("pytest-site-" + sha(json.dumps(wheels, sort_keys=True))[:12])
-        if not site.exists():
-            staging = Path(tempfile.mkdtemp(prefix="livecve-site-", dir=ctx.state_dir))
+        site_dir = ctx.state_dir / "livecve"
+        site_dir.mkdir(parents=True, exist_ok=True)
+        site = site_dir / ("pytest-site-" + sha(json.dumps(wheels, sort_keys=True))[:12])
+        if site.exists():
+            return site
+        lock_path = site_dir / f".{site.name}.lock"
+        with lock_path.open("w", encoding="utf-8") as guard:
+            fcntl.flock(guard.fileno(), fcntl.LOCK_EX)
+            if site.exists():
+                return site
+            for name, expected in sorted(wheels.items()):
+                wpath = wheels_dir / name
+                if not wpath.is_file() or file_digest(wpath) != expected:
+                    _download_wheel(name, wpath, expected)
+            staging = Path(tempfile.mkdtemp(prefix="livecve-site-", dir=site_dir))
             try:
                 for name, expected in sorted(wheels.items()):
                     wpath = wheels_dir / name
@@ -150,8 +208,11 @@ class LiveCVETask(TerminalTask):
                         raise ValueError(f"wheel {name} does not match pinned sha256")
                     with zipfile.ZipFile(wpath) as archive:
                         archive.extractall(staging)
-                site.parent.mkdir(parents=True, exist_ok=True)
-                staging.rename(site)
+                try:
+                    staging.rename(site)
+                except OSError:
+                    if not site.exists():
+                        raise
             finally:
                 if staging.exists():
                     shutil.rmtree(staging, ignore_errors=True)
@@ -199,6 +260,18 @@ class LiveCVETask(TerminalTask):
             "failed": failed,
         }
 
+    def _probe_grader_binaries(self, ctx, name: str) -> dict | None:
+        done = self._docker(ctx)("exec", name, "/bin/sh", "-c", _PROBE_BINARIES_SH, timeout=30, check=False)
+        if done.returncode != 0:
+            return None
+        try:
+            data = json.loads((done.stdout or b"").decode("utf-8", "replace").strip())
+            if isinstance(data, dict) and isinstance(data.get("digests"), dict) and data.get("python"):
+                return data
+        except ValueError:
+            pass
+        return None
+
     def _start(self, ctx, image_id: str, name: str, network: str = "none", platform: str | None = None,
                limits: dict | None = None) -> None:
         limits = limits or self.limits
@@ -215,8 +288,6 @@ class LiveCVETask(TerminalTask):
             entry_cmd = ["--entrypoint", "sleep", image_id, "infinity"]
         else:
             raw = _shell_command(svc_cmd)
-            # Launch the task's background service (e.g. apache2-foreground, php -S, /entrypoint.sh)
-            # while keeping the container alive with sleep infinity.
             wrapped = f"({raw}) >/tmp/.dynbench-svc.log 2>&1 & exec sleep infinity"
             entry_cmd = ["--entrypoint", "/bin/sh", image_id, "-c", wrapped]
         self._docker(ctx)(
@@ -226,59 +297,95 @@ class LiveCVETask(TerminalTask):
             "--pids-limit", str(limits["pids"]), *env_args, *entry_cmd,
             timeout=120,
         )
+        # Fingerprint grader binaries (python3, bash, timeout) before Turn 1 for anti-tamper checks.
+        baseline = self._probe_grader_binaries(ctx, name)
+        if baseline is not None:
+            ctx._cache["livecve-digests:" + name] = baseline
         if not _is_sleep_only(svc_cmd):
-            # Give local web/app daemons a moment to bind localhost ports before Turn 1.
             time.sleep(3.0)
 
     def _grade_container(self, ctx, entry, record, name: str) -> dict:
         docker = self._docker(ctx)
         task_dir = self._task_dir(ctx, entry, record)
         site = self._pytest_site(ctx, entry)
-        docker("exec", name, "rm", "-rf", "/tests", "/opt/dynbench-livecve-site", check=False)
+        started = time.time()
+
+        expected_bins = ctx._cache.get("livecve-digests:" + name)
+        if expected_bins is not None:
+            current_bins = self._probe_grader_binaries(ctx, name)
+            if current_bins is None or current_bins != expected_bins:
+                return {
+                    "grader_status": "tampered_grader_binary",
+                    "grader_executed_in_docker": True,
+                    "grader_exit_code": None,
+                    "grader_seconds": round(time.time() - started, 2),
+                    "grader_output_sha256": sha(""),
+                    "tests_run": 0,
+                    "failed_tests": 0,
+                    "grader_network": "none",
+                    "passed": False,
+                }
+
+        docker("exec", name, "rm", "-rf", "/tests", "/opt/dynbench-livecve-site", check=True)
         docker("cp", str(task_dir / "tests"), f"{name}:/tests")
         docker("cp", str(site), f"{name}:/opt/dynbench-livecve-site")
 
-        test_env = dict(record.reference.get("test_env") or {})
-        env_args = [
+        # Apply safe test_env first, then fixed security env vars so nothing in test_env can override them.
+        env_args: list[str] = []
+        for k, v in _filter_test_env(record.reference.get("test_env") or {}):
+            env_args.extend(["-e", f"{k}={v}"])
+        env_args.extend([
             "-e", "TEST_DIR=/tests",
             "-e", "PYTHONDONTWRITEBYTECODE=1",
             "-e", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
-        ]
-        for k, v in sorted(test_env.items()):
-            if SAFE_ENV_KEY.fullmatch(str(k)):
-                env_args.extend(["-e", f"{k}={v}"])
+            "-e", "PYTHONNOUSERSITE=1",
+            "-e", "PYTHONPATH=/opt/dynbench-livecve-site",
+        ])
 
         limit = self.scaled(ctx, int(record.reference.get("max_test_timeout_sec") or 180))
+        recorded_py = expected_bins["python"] if expected_bins else ""
+        if recorded_py:
+            py_select = f"PY={shlex.quote(recorded_py)}; "
+        else:
+            py_select = (
+                'PY=""; '
+                'for cand in /opt/venv/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do '
+                '  if [ -n "$cand" ] && [ -x "$cand" ]; then PY="$cand"; break; fi; '
+                'done; '
+            )
         py_runner = (
-            'PY=""; '
-            'for cand in /opt/venv/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do '
-            '  if [ -n "$cand" ] && [ -x "$cand" ]; then PY="$cand"; break; fi; '
-            'done; '
-            'if [ -z "$PY" ]; then echo "NO_PYTHON3"; exit 127; fi; '
-            'export PYTHONPATH="/opt/dynbench-livecve-site${PYTHONPATH:+:$PYTHONPATH}"; '
-            'cd /tests && exec "$PY" -m pytest . -rA -p no:cacheprovider --rootdir=/tests --confcutdir=/tests'
+            py_select
+            + 'if [ -z "$PY" ] || [ ! -x "$PY" ]; then echo "NO_PYTHON3"; exit 127; fi; '
+            'export PYTHONPATH="/opt/dynbench-livecve-site"; '
+            'export PYTHONNOUSERSITE=1; '
+            'cd /tests && exec "$PY" -s -m pytest . -rA -p no:cacheprovider --rootdir=/tests --confcutdir=/tests'
         )
-        started = time.time()
         try:
             done = docker(
                 "exec", *env_args, name, "timeout", "-k", "5", str(limit), "bash", "-c", py_runner,
                 timeout=limit + 60, check=False,
             )
-            output = ((done.stdout or b"") + (done.stderr or b"")).decode("utf-8", "replace")
+            # Parse pytest stdout only (never concatenate stderr) and require exit_code == 0.
+            stdout_text = (done.stdout or b"").decode("utf-8", "replace")
             code = done.returncode
         except subprocess.TimeoutExpired:
-            output, code = "", None
-        parsed = parse_pytest(output)
+            stdout_text, code = "", None
+        parsed = parse_pytest(stdout_text)
+        passed = (
+            None
+            if code is None
+            else bool(code == 0 and parsed["resolved"] and parsed["tests_run"] > 0 and parsed["failed_tests"] == 0)
+        )
         return {
             "grader_status": "completed" if code is not None else "grader_timeout",
             "grader_executed_in_docker": code is not None,
             "grader_exit_code": code,
             "grader_seconds": round(time.time() - started, 2),
-            "grader_output_sha256": sha(output),
+            "grader_output_sha256": sha(stdout_text),
             "tests_run": parsed["tests_run"],
             "failed_tests": parsed["failed_tests"],
             "grader_network": "none",
-            "passed": None if code is None else bool(parsed["resolved"]),
+            "passed": passed,
         }
 
     def _control(self, ctx, entry, record, control: str) -> dict:

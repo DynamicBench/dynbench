@@ -10,7 +10,13 @@ from types import SimpleNamespace
 import pytest
 
 from dynbench.benchmarks.base import get_kind
-from dynbench.benchmarks.kinds.livecve import LiveCVETask, _is_sleep_only, _shell_command
+from dynbench.benchmarks.kinds.livecve import (
+    DENYLIST_TEST_ENV,
+    LiveCVETask,
+    _filter_test_env,
+    _is_sleep_only,
+    _shell_command,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 LIVECVE_DIR = ROOT / "benchmarks" / "livecvebench-upstream"
@@ -139,4 +145,108 @@ def test_livecve_grade_container_parsing(tmp_path):
     assert res["tests_run"] == 2
     assert res["failed_tests"] == 0
     assert res["grader_network"] == "none"
-    assert any("-e" in c and "APP_URL=http://localhost:8080" in c for c in calls)
+    exec_pytest = next(c for c in calls if c[1] == "exec" and "pytest" in " ".join(c))
+    assert "APP_URL=http://localhost:8080" in exec_pytest
+    assert "PYTHONNOUSERSITE=1" in exec_pytest
+    assert "PYTHONPATH=/opt/dynbench-livecve-site" in exec_pytest
+    assert exec_pytest.index("APP_URL=http://localhost:8080") < exec_pytest.index("TEST_DIR=/tests")
+    assert "-s -m pytest" in " ".join(exec_pytest)
+
+
+def test_livecve_anti_cheat_exit_code_stderr_tamper_and_env_denylist(tmp_path):
+    kind = LiveCVETask()
+    tdir = tmp_path / "task"
+    (tdir / "tests").mkdir(parents=True)
+    site = tmp_path / "site"
+    site.mkdir()
+
+    # P1-1: Dangerous test_env keys must be dropped; safe keys preserved.
+    filtered = dict(
+        _filter_test_env(
+            {
+                "APP_URL": "http://localhost:8080",
+                "PYTHONPATH": "/evil",
+                "PYTHONSTARTUP": "/evil.py",
+                "LD_PRELOAD": "/evil.so",
+                "BASH_ENV": "/evil.sh",
+                "TEST_DIR": "/fake",
+                "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "0",
+                "PYTHONNOUSERSITE": "0",
+            }
+        )
+    )
+    assert filtered == {"APP_URL": "http://localhost:8080"}
+    assert {"PYTHONPATH", "PYTHONSTARTUP", "LD_PRELOAD", "BASH_ENV", "TEST_DIR", "PYTEST_DISABLE_PLUGIN_AUTOLOAD"} <= DENYLIST_TEST_ENV
+
+    spoofed_summary = (
+        b"=========================== short test summary info ============================\n"
+        b"PASSED test_func.py::test_ok\n"
+        b"PASSED test_vuln.py::test_blocked\n"
+    )
+
+    # P0-3a: Non-zero exit code MUST fail even if stdout prints a passing summary.
+    def nonzero_run(cmd, **kwargs):
+        if cmd[1] == "exec" and "pytest" in " ".join(cmd):
+            return SimpleNamespace(returncode=1, stdout=spoofed_summary, stderr=b"")
+        return SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+
+    ctx = SimpleNamespace(
+        root=tmp_path, state_dir=tmp_path, stamp="t0",
+        options={"docker_run": nonzero_run}, _cache={}, cached=lambda k, fn: fn(),
+    )
+    kind._task_dir = lambda c, e, r: tdir
+    kind._pytest_site = lambda c, e: site
+    rec = SimpleNamespace(
+        task=SimpleNamespace(task_id="livecvebench:cve-2025-11291", payload={"instruction": "Fix"}),
+        reference={"test_env": {"PYTHONPATH": "/evil", "APP_URL": "http://localhost"}, "max_test_timeout_sec": 60},
+    )
+    res_nz = kind._grade_container(ctx, {"benchmark_id": "livecvebench-upstream"}, rec, "c-nz")
+    assert res_nz["passed"] is False
+    assert res_nz["grader_exit_code"] == 1
+
+    # P0-3b: Stderr spoofing MUST fail (parse stdout only).
+    def stderr_spoof_run(cmd, **kwargs):
+        if cmd[1] == "exec" and "pytest" in " ".join(cmd):
+            return SimpleNamespace(returncode=0, stdout=b"no tests here\n", stderr=spoofed_summary)
+        return SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+
+    ctx_err = SimpleNamespace(
+        root=tmp_path, state_dir=tmp_path, stamp="t0",
+        options={"docker_run": stderr_spoof_run}, _cache={}, cached=lambda k, fn: fn(),
+    )
+    res_spoof = kind._grade_container(ctx_err, {"benchmark_id": "livecvebench-upstream"}, rec, "c-spoof")
+    assert res_spoof["passed"] is False
+    assert res_spoof["tests_run"] == 0
+
+    # P0-3c: Tampered python3/bash/timeout binary digest MUST fail with tampered_grader_binary.
+    baseline = {
+        "python": "/usr/bin/python3",
+        "digests": {
+            "/usr/bin/python3": {"realpath": "/usr/bin/python3.11", "sha256": "a" * 64},
+            "/bin/bash": {"realpath": "/bin/bash", "sha256": "b" * 64},
+            "/usr/bin/timeout": {"realpath": "/usr/bin/timeout", "sha256": "c" * 64},
+        },
+    }
+    tampered = {
+        "python": "/usr/bin/python3",
+        "digests": {
+            "/usr/bin/python3": {"realpath": "/usr/bin/python3.11", "sha256": "f" * 64},
+            "/bin/bash": {"realpath": "/bin/bash", "sha256": "b" * 64},
+            "/usr/bin/timeout": {"realpath": "/usr/bin/timeout", "sha256": "c" * 64},
+        },
+    }
+
+    def tamper_run(cmd, **kwargs):
+        if cmd[1] == "exec" and "/bin/sh" in cmd:
+            return SimpleNamespace(returncode=0, stdout=json.dumps(tampered).encode(), stderr=b"")
+        raise AssertionError(f"pytest should not execute after tamper detection: {cmd}")
+
+    ctx_t = SimpleNamespace(
+        root=tmp_path, state_dir=tmp_path, stamp="t0",
+        options={"docker_run": tamper_run},
+        _cache={"livecve-digests:c-tamper": baseline},
+        cached=lambda k, fn: fn(),
+    )
+    res_t = kind._grade_container(ctx_t, {"benchmark_id": "livecvebench-upstream"}, rec, "c-tamper")
+    assert res_t["passed"] is False
+    assert res_t["grader_status"] == "tampered_grader_binary"
