@@ -60,6 +60,7 @@
       ],
       "kinds": [
         "harbor",
+        "repo-patch",
         "swe-patch",
         "terminal"
       ]
@@ -224,6 +225,18 @@
         "image"
       ],
       "actions": []
+    },
+    "repo-patch": {
+      "grader": "docker/repo-patch-resolved/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ]
     },
     "swe-patch": {
       "grader": "docker/swe-bench-resolved/v1",
