@@ -3,9 +3,47 @@
   "location": "hf://datasets/nebius/SWE-rebench-V2",
   "revision": "d7608f017a29ab256400ad4b73d5248d97204966",
   "license": "CC-BY-4.0",
-  "asset_file": "data/train-00000-of-00001.parquet",
-  "asset_sha256": "0e0bf9355f892ad74ae98d4e1c404f39fd6654a8e351ee3e6ab162e4a64cd3ad",
-  "tasks_count": 1,
-  "tasks_sha256": "3b9edb1f338039bc04af3e34d16902f13158bc0471b942c86a787e5e6e911887",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection_rule": "Full official SWE-rebench-V2 dataset (all 32,079 tasks across 20 programming languages from data/train-00000-of-00001.parquet at nebius/SWE-rebench-V2@d7608f017a29ab256400ad4b73d5248d97204966). All 32,079 rows have non-empty prebuilt Docker image_name, patch, test_patch, install_config.test_cmd, install_config.log_parser, and FAIL_TO_PASS; for the 46 rows with empty problem_statement, upstream pr_description is used as the issue description.",
+  "dropped_count": 0,
+  "tasks_count": 32079,
+  "by_language": {
+    "python": 7243,
+    "go": 6144,
+    "ts": 4204,
+    "js": 4138,
+    "rust": 3123,
+    "java": 1716,
+    "php": 1445,
+    "kotlin": 889,
+    "julia": 793,
+    "elixir": 416,
+    "scala": 411,
+    "swift": 362,
+    "dart": 251,
+    "c": 230,
+    "cpp": 182,
+    "csharp": 173,
+    "r": 157,
+    "clojure": 105,
+    "ocaml": 58,
+    "lua": 39
+  },
+  "pr_description_fallbacks": 46,
+  "evaluator_upstream": {
+    "repo": "https://github.com/SWE-rebench/SWE-rebench-V2",
+    "commit": "5792b7851d20bb30b60bf5841834cacd6ce07582",
+    "license": "MIT",
+    "parsers_ported": "lib/agent/log_parsers.py (all 34 dataset log_parser names) + _normalize_test_name from scripts/eval.py"
+  },
+  "assets": {
+    "parquet": "data/train-00000-of-00001.parquet",
+    "parquet_sha256": "0e0bf9355f892ad74ae98d4e1c404f39fd6654a8e351ee3e6ab162e4a64cd3ad"
+  },
+  "data_recipe": {
+    "provider": "script",
+    "script": "benchmarks/swe-rebench-v2-upstream/fetch.py",
+    "sha256": "39f8dd22caa631fbc6b979921930eb38fc937599f6c68dacd465d20641bae04a"
+  },
+  "tasks_sha256": "39f8dd22caa631fbc6b979921930eb38fc937599f6c68dacd465d20641bae04a",
+  "grading": "Deterministic zero-leak fresh-container Docker grader (--network none; applies candidate patch, restores test files and applies hidden test_patch, runs install_config.test_cmd, parses test output with official SWE-rebench-V2 log_parsers + timing normalization; passed iff all FAIL_TO_PASS and PASS_TO_PASS tests pass; zero LLM judge)."
 }

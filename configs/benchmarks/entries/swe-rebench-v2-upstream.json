@@ -2,71 +2,32 @@
   "schema": "dynbench-benchmark/v1",
   "catalog": {
     "benchmark_id": "swe-rebench-v2-upstream",
-    "task_kind": "composed",
+    "task_kind": "repo-patch",
     "provenance": "upstream",
     "source": "benchmarks/swe-rebench-v2-upstream/source.json",
-    "tasks": "benchmarks/swe-rebench-v2-upstream/tasks.jsonl",
-    "default_limit": 1,
-    "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/nebius/SWE-rebench-V2@d7608f017a29ab256400ad4b73d5248d97204966/data/train-00000-of-00001.parquet",
-          "sha256": "0e0bf9355f892ad74ae98d4e1c404f39fd6654a8e351ee3e6ab162e4a64cd3ad",
-          "row_groups": [
-            0
-          ]
-        }
-      },
-      "inputs": {
-        "template": "Propose a minimal unified diff git patch fixing the repository issue below:\n\n{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "problem_statement",
-            "sha256": "payload.question_sha256"
-          }
-        }
-      },
-      "interaction": {
-        "type": "single"
-      },
-      "answer": {
-        "extract": "whole"
-      },
-      "grader": {
-        "type": "judge",
-        "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
-        },
-        "verdict": {
-          "format": "json",
-          "field": "verdict",
-          "pass": [
-            "CORRECT"
-          ],
-          "fail": [
-            "INCORRECT"
-          ]
-        }
-      }
+    "tasks": "data/benchmarks/swe-rebench-v2-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/swe-rebench-v2-upstream/fetch.py",
+      "sha256": "39f8dd22caa631fbc6b979921930eb38fc937599f6c68dacd465d20641bae04a"
     },
+    "default_limit": 2,
+    "certify_tasks": [
+      "swe-rebench-v2:wtforms__wtforms-614",
+      "swe-rebench-v2:d5__tengo-221",
+      "swe-rebench-v2:dtolnay__cxx-839"
+    ],
+    "host_needs": [
+      "docker"
+    ],
     "tags": [
       "upstream",
-      "t0-probe",
       "swe",
-      "composed",
+      "agent",
+      "docker",
+      "multilingual",
       "text"
-    ],
-    "roles": {
-      "judge": {
-        "needs": [
-          "text"
-        ],
-        "note": "unified semantic equivalence judge"
-      }
-    }
+    ]
   },
   "upstream": {
     "family": "swe-rebench-v2",
