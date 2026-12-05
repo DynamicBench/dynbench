@@ -52,8 +52,8 @@ VALID_SHA40_RE = re.compile(r"^[0-9a-f]{40}\Z")
 VALID_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 
 SWE_REBENCH_APPLY = (
-    "git apply -v --3way --recount --ignore-space-change --whitespace=nowarn",
     "git apply --verbose --whitespace=nowarn",
+    "git apply -v --3way --recount --ignore-space-change --whitespace=nowarn",
 )
 HWE_BENCH_APPLY = (
     "git apply --whitespace=nowarn",
@@ -81,27 +81,47 @@ You have at most {steps} turns."""
 
 
 def extract_diff_paths(diff_text: str) -> list[str]:
-    """Extract safe relative repository paths touched by a unified diff (for test-file reset)."""
+    """Extract safe relative repository paths (both old ``a/`` and new ``b/``) touched by a unified diff."""
     paths: list[str] = []
     seen: set[str] = set()
     for line in diff_text.splitlines():
-        cand = None
+        cands: list[str] = []
         if line.startswith("diff --git "):
             parts = line.split()
-            if len(parts) >= 4 and parts[3].startswith("b/"):
-                cand = parts[3][2:]
+            if len(parts) >= 4:
+                if parts[2].startswith("a/"):
+                    cands.append(parts[2][2:])
+                if parts[3].startswith("b/"):
+                    cands.append(parts[3][2:])
+        elif line.startswith("--- a/"):
+            cands.append(line[6:].split("\t", 1)[0].strip())
         elif line.startswith("+++ b/"):
-            cand = line[6:].split("\t", 1)[0].strip()
-        if not cand or cand == "/dev/null":
-            continue
-        p = Path(cand)
-        if p.is_absolute() or ".." in p.parts:
-            continue
-        norm = p.as_posix()
-        if norm not in seen:
-            seen.add(norm)
-            paths.append(norm)
+            cands.append(line[6:].split("\t", 1)[0].strip())
+        for cand in cands:
+            if not cand or cand == "/dev/null":
+                continue
+            p = Path(cand)
+            if p.is_absolute() or ".." in p.parts:
+                continue
+            norm = p.as_posix()
+            if norm not in seen:
+                seen.add(norm)
+                paths.append(norm)
     return paths
+
+
+def build_test_restore_commands(test_files: list[str]) -> list[str]:
+    """Build bash commands restoring ``test_files`` strictly from HEAD (ignoring any staged index edits)."""
+    cmds: list[str] = []
+    for tf in test_files:
+        q = shlex.quote(tf)
+        head_ref = shlex.quote(f"HEAD:{tf}")
+        cmds.append(
+            f"if git cat-file -e {head_ref} 2>/dev/null; then "
+            f"rm -rf -- {q} && git checkout HEAD -- {q}; "
+            f"else git rm -f --ignore-unmatch -- {q} >/dev/null 2>&1 || true; rm -rf -- {q}; fi"
+        )
+    return cmds
 
 
 def parse_hwe_test_markers(test_log: str) -> dict[str, str]:
@@ -161,26 +181,37 @@ def evaluate_swe_rebench_log(
     parser = NAME_TO_PARSER.get(parser_name)
     if parser is None:
         raise ValueError(f"unknown SWE-rebench V2 log_parser: {parser_name!r}")
-    section = output
-    if START_MARKER in output:
-        after = output.split(START_MARKER, 1)[1]
-        section = after.split(END_MARKER, 1)[0] if END_MARKER in after else after
-    raw_parsed = parser(section)
-    if not raw_parsed and section is not output:
-        raw_parsed = parser(output)
-    parsed = {normalize_test_name(k): str(v) for k, v in raw_parsed.items()}
     norm_f2p = [normalize_test_name(t) for t in fail_to_pass]
     norm_p2p = [normalize_test_name(t) for t in pass_to_pass]
+    if START_MARKER not in output:
+        return {
+            "tests_run": 0,
+            "fail_to_pass": [0, len(norm_f2p)],
+            "pass_to_pass": [0, len(norm_p2p)],
+            "resolved": False,
+        }
+    after = output.split(START_MARKER, 1)[1]
+    section = after.split(END_MARKER, 1)[0] if END_MARKER in after else after
+    parser_error: str | None = None
+    try:
+        raw_parsed = parser(section) or {}
+    except Exception as exc:
+        raw_parsed = {}
+        parser_error = f"{type(exc).__name__}: {exc}"
+    parsed = {normalize_test_name(k): str(v) for k, v in raw_parsed.items()}
     ok = lambda t: parsed.get(t) in ("PASSED", "XFAIL")  # noqa: E731
     f2p_ok = sum(1 for t in norm_f2p if ok(t))
     p2p_ok = sum(1 for t in norm_p2p if ok(t))
     resolved = bool(norm_f2p) and f2p_ok == len(norm_f2p) and p2p_ok == len(norm_p2p)
-    return {
+    result = {
         "tests_run": len(parsed),
         "fail_to_pass": [f2p_ok, len(norm_f2p)],
         "pass_to_pass": [p2p_ok, len(norm_p2p)],
         "resolved": resolved,
     }
+    if parser_error is not None:
+        result["parser_error"] = parser_error
+    return result
 
 
 def _pull_ref(image: str, image_digest: str | None) -> str:
@@ -433,7 +464,7 @@ class RepoPatchTask(TerminalTask):
         if too_large:
             return {
                 "grader_status": "patch_too_large",
-                "grader_executed_in_docker": True,
+                "grader_executed_in_docker": False,
                 "grader_exit_code": None,
                 "grader_seconds": round(time.time() - started, 2),
                 "grader_output_sha256": sha(""),
@@ -443,6 +474,7 @@ class RepoPatchTask(TerminalTask):
                 "patch_bytes": len(patch),
                 "patch_applied_with": None,
                 "image_source": info.get("source", "official"),
+                "resolved": False,
                 "passed": False,
             }
 
@@ -455,22 +487,18 @@ class RepoPatchTask(TerminalTask):
         try:
             if mode == "hwe-bench":
                 base_sha = self._resolve_base_sha(ctx, name, record)
-                docker(
-                    "exec", "-w", workdir, name, "bash", "-c",
-                    f"git reset --hard && git clean -fdx && git checkout -q {shlex.quote(base_sha)}",
-                    timeout=300, check=False,
-                )
+                reset_cmd = f"git reset --hard && git clean -fdx && git checkout -q {shlex.quote(base_sha)}"
             else:
                 # Preserve gitignored pre-installed toolchains/deps (node_modules, target, .venv) in fresh images.
-                docker(
-                    "exec", "-w", workdir, name, "bash", "-c",
-                    "git reset --hard HEAD",
-                    timeout=300, check=False,
-                )
+                reset_cmd = "git reset --hard HEAD"
+            docker("exec", "-w", workdir, name, "bash", "-c", reset_cmd, timeout=300, check=False)
             if patch.strip():
                 self._copy_in(ctx, name, patch, "/tmp/candidate_patch.diff")
                 apply_cmds = HWE_BENCH_APPLY if mode == "hwe-bench" else SWE_REBENCH_APPLY
-                for cmd in apply_cmds:
+                for idx, cmd in enumerate(apply_cmds):
+                    if idx > 0:
+                        # Clean any partial conflict markers or index entries left by an earlier failed apply.
+                        docker("exec", "-w", workdir, name, "bash", "-c", reset_cmd, timeout=300, check=False)
                     done = docker(
                         "exec", "-w", workdir, name, "bash", "-c",
                         f"{cmd} /tmp/candidate_patch.diff",
@@ -516,24 +544,20 @@ class RepoPatchTask(TerminalTask):
                 test_cmd = str(ref["test_cmd"])
                 test_files = extract_diff_paths(test_patch)
                 self._copy_in(ctx, name, test_patch.encode("utf-8"), "/tmp/test_patch.diff")
-                restore_lines = []
-                for tf in test_files:
-                    q = shlex.quote(tf)
-                    restore_lines.append(
-                        f"if git ls-files --error-unmatch {q} >/dev/null 2>&1; then "
-                        f"git checkout -- {q} 2>/dev/null || true; else rm -f {q}; fi"
-                    )
+                restore_lines = build_test_restore_commands(test_files)
                 eval_script = "\n".join([
                     "#!/bin/bash",
                     "set -uo pipefail",
                     f"cd {shlex.quote(workdir)}",
                     *restore_lines,
-                    "if ! git apply -v --3way --recount --ignore-space-change --whitespace=nowarn /tmp/test_patch.diff; then",
-                    "  git apply --verbose --whitespace=nowarn /tmp/test_patch.diff || exit 97",
+                    "if ! git apply --verbose --whitespace=nowarn /tmp/test_patch.diff; then",
+                    "  git apply -v --3way --recount --ignore-space-change --whitespace=nowarn /tmp/test_patch.diff || exit 97",
                     "fi",
                     f"echo {shlex.quote(START_MARKER)}",
                     "set +e",
+                    "(",
                     test_cmd,
+                    ") 2>&1",
                     "RC=$?",
                     f"echo {shlex.quote(END_MARKER)}",
                     "exit $RC",
@@ -556,7 +580,7 @@ class RepoPatchTask(TerminalTask):
             self._stop(ctx, name)
 
         infra_timeout = code is None
-        test_timed_out = code == 124
+        test_timed_out = code in (124, 137)
         if infra_timeout:
             return {
                 "grader_status": "grader_timeout",
@@ -600,6 +624,7 @@ class RepoPatchTask(TerminalTask):
                 "fail_to_pass": detail["fail_to_pass"],
                 "pass_to_pass": detail["pass_to_pass"],
                 "log_parser": ref["log_parser"],
+                **({"parser_error": detail["parser_error"]} if "parser_error" in detail else {}),
             }
 
         passed = bool(patch.strip()) and applied is not None and resolved
@@ -657,8 +682,9 @@ class RepoPatchTask(TerminalTask):
             self._stop(ctx, name)
         grading = self.grade_patch(ctx, entry, record, patch, info=info)
         fields = self.episode_fields(episode)
+        model_failed = grading["grader_status"] in ("patch_apply_failed", "patch_too_large")
         scored = fields["status"] != "model_error" and (
-            grading["grader_executed_in_docker"] or not patch.strip()
+            grading["grader_executed_in_docker"] or not patch.strip() or model_failed
         )
         row.update(
             fields,
@@ -682,7 +708,11 @@ class RepoPatchTask(TerminalTask):
         return self.grade_patch(ctx, entry, record, submission or b"")
 
     def injected_scored(self, grading: dict, submission) -> bool:
-        return bool(grading["grader_executed_in_docker"]) or not (submission or b"").strip()
+        return (
+            bool(grading["grader_executed_in_docker"])
+            or not (submission or b"").strip()
+            or grading["grader_status"] in ("patch_apply_failed", "patch_too_large")
+        )
 
     # ---- controls: non-tautological empty_patch (tests fail) + malformed_patch + gold_patch (tests pass)
     def controls(self, ctx, entry, records) -> list[dict]:
