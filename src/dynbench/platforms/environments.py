@@ -667,6 +667,7 @@ class AndroidEnvironment(DesktopEnvironment):
         self.docker = docker or _docker
         self.sleep = sleep
         self.clock = clock
+        self._custom_guest_factory = guest_factory is not None
         self.guest_factory = guest_factory or (lambda port: AdbGuest("127.0.0.1", port))
         self.container: str | None = None
         self._guest: AdbGuest | None = None
@@ -675,6 +676,11 @@ class AndroidEnvironment(DesktopEnvironment):
         self.grpc_port: int | None = None
         self.screen = (0, 0)
         self._evidence: dict = {}
+
+    def _use_host_network(self) -> bool:
+        return self.backend == "kvm" and (
+            bool(self.options.get("host_network")) or self.network.network == "host"
+        )
 
     @staticmethod
     def _allocate_android_world_ports() -> tuple[int, int, int]:
@@ -712,8 +718,9 @@ class AndroidEnvironment(DesktopEnvironment):
 
     def docker_run_argv(self, run_id: str) -> list[str]:
         cname = f"dynbench-android-{run_id}"[:120]
-        use_aw_ports = self.backend == "kvm" and bool(
-            self.options.get("android_world_ports") or self.options.get("expose_grpc")
+        use_host_net = self._use_host_network()
+        use_aw_ports = self.backend == "kvm" and (
+            use_host_net or bool(self.options.get("android_world_ports") or self.options.get("expose_grpc"))
         )
         port_args: list[str] = []
         if use_aw_ports:
@@ -724,21 +731,26 @@ class AndroidEnvironment(DesktopEnvironment):
                 self.grpc_port = gport
             else:
                 aport = getattr(self, "_host_adb_port", self.console_port + 1)
-            port_args = [
-                "-p", f"127.0.0.1:{self.console_port}:{self.console_port_container}",
-                "-p", f"127.0.0.1:{aport}:{self.adb_port}",
-                "-p", f"127.0.0.1:{self.grpc_port}:{self.grpc_port_container}",
-            ]
-        else:
+            if not use_host_net:
+                port_args = [
+                    "-p", f"127.0.0.1:{self.console_port}:{self.console_port_container}",
+                    "-p", f"127.0.0.1:{aport}:{self.adb_port}",
+                    "-p", f"127.0.0.1:{self.grpc_port}:{self.grpc_port_container}",
+                ]
+        elif not use_host_net:
             port_args = ["-p", f"127.0.0.1::{self.adb_port}"]
+        network_name = "host" if use_host_net else self.network.network
         argv = [
             "docker", "run", "-d", "--name", cname,
             "--label", f"dynbench=android-{self.backend}",
-            "--network", self.network.network,
+            "--network", network_name,
             "--cpus", str(self.resources.cpus),
             "--memory", f"{self.resources.ram_gb}g",
-            *port_args,
         ]
+        shm_size = self.options.get("shm_size")
+        if shm_size:
+            argv += ["--shm-size", str(shm_size)]
+        argv += port_args
         if self.backend == "kvm":
             argv += ["--device", "/dev/kvm"]
             avd_dir = self.options.get("avd_dir")
@@ -753,7 +765,16 @@ class AndroidEnvironment(DesktopEnvironment):
                 ]
         else:
             argv += ["--privileged"]
-        for k, v in sorted((self.options.get("env") or {}).items()):
+        env_vars: dict[str, str] = {}
+        if use_host_net:
+            env_vars["ANDROID_HOST_NETWORK"] = "1"
+            if self.console_port is not None:
+                env_vars["ANDROID_CONSOLE_PORT"] = str(self.console_port)
+            if self.grpc_port is not None:
+                env_vars["ANDROID_GRPC_PORT"] = str(self.grpc_port)
+        for k, v in (self.options.get("env") or {}).items():
+            env_vars[str(k)] = str(v)
+        for k, v in sorted(env_vars.items()):
             argv += ["-e", f"{k}={v}"]
         argv.append(self.image)
         if self.backend == "redroid":
@@ -772,18 +793,30 @@ class AndroidEnvironment(DesktopEnvironment):
         if not _SAFE_RUN.fullmatch(run_id):
             raise ValueError("unsafe run id")
         started = self.clock()
+        use_host_net = self._use_host_network()
         argv = self.docker_run_argv(run_id)
         done = self.docker(argv)
         if done.returncode != 0:
             raise EnvironmentError_(f"{self.name}: docker run failed: {(done.stderr or '')[-400:]}")
         self.container = f"dynbench-android-{run_id}"[:120]
-        mapped = self.docker(["docker", "port", self.container, f"{self.adb_port}/tcp"])
-        port = int((mapped.stdout or "").strip().splitlines()[0].rsplit(":", 1)[1])
-        self._guest = self.guest_factory(port)
+        if use_host_net:
+            port = int(self._host_adb_port or (self.console_port + 1 if self.console_port is not None else self.adb_port))
+        else:
+            mapped = self.docker(["docker", "port", self.container, f"{self.adb_port}/tcp"])
+            port = int((mapped.stdout or "").strip().splitlines()[0].rsplit(":", 1)[1])
+        if self._custom_guest_factory:
+            self._guest = self.guest_factory(port)
+        elif use_host_net and self.console_port is not None:
+            self._guest = AdbGuest("127.0.0.1", port, serial=f"emulator-{self.console_port}")
+        else:
+            self._guest = self.guest_factory(port)
         deadline = started + self.boot_timeout
         while self.clock() < deadline:
             if self._guest.ready():
                 break
+            inspect = self.docker(["docker", "inspect", "-f", "{{.State.Running}}", self.container])
+            if inspect.returncode == 0 and inspect.stdout.strip() == "false":
+                raise EnvironmentError_(f"{self.name}: container {self.container} exited during boot")
             self.sleep(2)
         else:
             raise EnvironmentError_(f"{self.name}: adb guest not ready after {self.boot_timeout}s")
@@ -797,6 +830,7 @@ class AndroidEnvironment(DesktopEnvironment):
             "image": self.image,
             "container": self.container,
             "adb_port": port,
+            **({"host_network": True} if use_host_net else {}),
             **({"console_port": self.console_port} if self.console_port is not None else {}),
             **({"grpc_port": self.grpc_port} if self.grpc_port is not None else {}),
             "boot_seconds": round(self.clock() - started, 1),

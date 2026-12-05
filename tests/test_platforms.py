@@ -1033,6 +1033,67 @@ class LiveSnapshotTests(unittest.TestCase):
         self.assertIsNone(env._host_adb_port)
         self.assertIsNone(env.grpc_port)
 
+    def test_android_environment_host_network_mode(self):
+        from dynbench.platforms.environments import AndroidEnvironment
+        from dynbench.platforms.guest import AdbGuest
+
+        docker_calls = []
+
+        def fake_docker(cmd):
+            docker_calls.append(list(cmd))
+            return subprocess.CompletedProcess(cmd, 0, stdout="cid\n", stderr="")
+
+        tiny_png = encode_png(bytes([0, 0, 0] * 4), 2, 2)
+        adb_cmds = []
+
+        def fake_runner(cmd, timeout=120, stdin=None):
+            adb_cmds.append(list(cmd))
+            joined = " ".join(cmd)
+            if "getprop" in joined:
+                return subprocess.CompletedProcess(cmd, 0, stdout="1\n", stderr="")
+            if "dynbench-ready" in joined:
+                return subprocess.CompletedProcess(cmd, 0, stdout="dynbench-ready\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="OK\n", stderr="")
+
+        guest = AdbGuest("127.0.0.1", 5555, serial="emulator-5554", runner=fake_runner,
+                         bytes_runner=lambda cmd, timeout=30: subprocess.CompletedProcess(cmd, 0, stdout=tiny_png, stderr=b""))
+        self.assertEqual(guest.serial, "emulator-5554")
+        self.assertTrue(guest.ready())
+        self.assertEqual(adb_cmds[0], ["adb", "start-server"])
+        self.assertNotIn("connect", adb_cmds[0])
+
+        with mock.patch.dict(os.environ, {"DYNBENCH_IMAGES": "/srv/img"}):
+            env = AndroidEnvironment(
+                name="android",
+                image="dynbench/androidworld-avd-api33@" + DIGEST,
+                backend="kvm",
+                resources=Resources(cpus=4, ram_gb=12, disk_gb=32),
+                options={
+                    "host_network": True,
+                    "shm_size": "2g",
+                    "avd_dir": "${DYNBENCH_IMAGES}/layers/android-base",
+                    "env": {"ANDROID_SNAPSHOT": "ready"},
+                },
+                docker=fake_docker,
+                sleep=lambda _: None,
+                guest_factory=lambda port: guest,
+            )
+            ev = env.start("aw_hostnet")
+        run_argv = docker_calls[0]
+        self.assertEqual(run_argv[run_argv.index("--network") + 1], "host")
+        self.assertNotIn("-p", run_argv)
+        self.assertIn("--shm-size", run_argv)
+        self.assertIn("2g", run_argv)
+        self.assertIn("ANDROID_HOST_NETWORK=1", run_argv)
+        self.assertIn(f"ANDROID_CONSOLE_PORT={env.console_port}", run_argv)
+        self.assertIn(f"ANDROID_GRPC_PORT={env.grpc_port}", run_argv)
+        self.assertIn("ANDROID_SNAPSHOT=ready", run_argv)
+        self.assertIn("/srv/img/layers/android-base:/var/cache/dynbench/avd:ro", run_argv)
+        self.assertFalse(any(c[:2] == ["docker", "port"] for c in docker_calls))
+        self.assertTrue(ev["host_network"])
+        self.assertEqual(ev["adb_port"], env.console_port + 1)
+        env.stop()
+
 
 if __name__ == "__main__":
     unittest.main()

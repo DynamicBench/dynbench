@@ -77,10 +77,19 @@ class DesktopTask(TaskKind):
                 "default_layer": env.get("default_layer"), "resources": env.get("resources")}
 
     def load(self, root, entry, limit, *, state_dir=None, auto_pull: bool = False) -> tuple:
-        from ...core.data import ensure_tasks
+        from ...core.data import ensure_tasks, resolve_tasks_path
         from ...platforms.adapters import adapter_from_config
         if entry.get("data_recipe") and entry.get("tasks"):
-            ensure_tasks(root, entry, state_dir=state_dir, auto_pull=auto_pull)
+            sd = state_dir or (root / ".local")
+            if auto_pull:
+                ensure_tasks(root, sd, entry)
+            else:
+                tpath = resolve_tasks_path(root, entry, state_dir=sd)
+                if not tpath.is_file():
+                    raise FileNotFoundError(
+                        f"{entry['benchmark_id']}: tasks file missing at {tpath} "
+                        f"(run `dynbench data pull --select {entry['benchmark_id']}`)"
+                    )
         config = self._config(root, entry)
         adapter = adapter_from_config(config, entry["adapter"], str(root))
         records = []

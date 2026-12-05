@@ -332,8 +332,13 @@ def adapter_from_config(config: dict, name: str, repo_root: str = ".") -> Benchm
     if kind == "ported":
         adapter: BenchmarkAdapter = PortedTaskAdapter(root, spec["os"], spec.get("options"))
     else:
+        raw_script = spec.get("bridge_script")
+        if raw_script:
+            bridge_script = raw_script if raw_script.startswith(("/", "~", "$")) else os.path.join(repo_root, raw_script)
+        else:
+            bridge_script = os.path.join(repo_root, "scripts/desktop/official_eval_bridge.py")
         common = dict(package_root=spec["package_root"], cache_dir=spec["cache_dir"], options=spec.get("options"),
-                      bridge_script=spec.get("bridge_script") or os.path.join(repo_root, "scripts/desktop/official_eval_bridge.py"))
+                      bridge_script=bridge_script)
         if kind == "waa":
             adapter = WAAAdapter(root, client_image=config["runtimes"][spec["bridge_runtime"]]["image"],
                                  network=spec.get("network", "dynbench-egress"), **common)

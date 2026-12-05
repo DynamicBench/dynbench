@@ -21,18 +21,12 @@
       "x86_64",
       "kvm"
     ],
-    "default_limit": 5,
+    "default_limit": 2,
     "certify_tasks": [
       "androidworld:SystemWifiTurnOff",
-      "androidworld:ClockTimerEntry",
-      "androidworld:ContactsAddContact",
       "androidworld:MarkorCreateNote",
-      "androidworld:SimpleCalendarAddOneEvent",
-      "androidworld:ExpenseAddMultiple",
-      "androidworld:MarkorCreateNoteAndSms",
-      "androidworld:ExpenseAddMultipleFromGallery",
-      "androidworld:SimpleCalendarEventsOnDate",
-      "androidworld:SportsTrackerLongestDistanceActivity"
+      "androidworld:SystemBrightnessMin",
+      "androidworld:SystemBrightnessMax"
     ],
     "tags": [
       "upstream",

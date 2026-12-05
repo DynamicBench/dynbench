@@ -274,11 +274,12 @@ def run_episode(env: DesktopEnvironment, adapter: BenchmarkAdapter, task: Loaded
         if model and "harness_error" not in record:
             history: list = []
             pending = None      # screenshot already taken while waiting for the screen to settle
+            effective_instruction = str((record.get("setup") or {}).get("goal") or task.instruction)
             for step in range(max_steps):
                 png, guest_size, shown = pending or env.observe(max_width)
                 pending = None
                 system = system_prompt(env.os_name, *shown)
-                user_text = (f"Task: {task.instruction}\n"
+                user_text = (f"Task: {effective_instruction}\n"
                              f"Previous actions (most recent last): {json.dumps(history[-10:])}")
                 text, info = model.complete(system, user_text, png)
                 entry = {"step": step, "screenshot_sha256": sha(png), "guest_screen": list(guest_size),

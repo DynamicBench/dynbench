@@ -128,21 +128,23 @@ class AdbGuest(GuestChannel):
 
     kind = "adb"
 
-    def __init__(self, host: str, port: int = 5555, *, binary: str = "adb",
+    def __init__(self, host: str, port: int = 5555, *, binary: str = "adb", serial: str | None = None,
                  runner: SshRunner | None = None, bytes_runner=None):
         self.host = host
         self.port = int(port)
         self.binary = binary
+        self._serial = serial
         self.runner = runner or _ssh_runner
         self.bytes_runner = bytes_runner or _adb_bytes_runner
 
     @property
     def serial(self) -> str:
-        return f"{self.host}:{self.port}"
+        return self._serial or f"{self.host}:{self.port}"
 
     def connect(self, timeout: int = 15) -> CommandResult:
+        cmd = [self.binary, "start-server"] if self.serial.startswith("emulator-") else [self.binary, "connect", self.serial]
         try:
-            proc = self.runner([self.binary, "connect", self.serial], timeout)
+            proc = self.runner(cmd, timeout)
         except subprocess.TimeoutExpired:
             return CommandResult(-1, "", "timeout")
         return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")

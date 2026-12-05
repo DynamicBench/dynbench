@@ -25,6 +25,7 @@ import argparse
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import traceback
@@ -46,15 +47,73 @@ def _parse_adb_port(adb_serial: str) -> int:
     return int(adb_serial)
 
 
-def build_android_world_env(adb_serial: str, adb_path: str | None = None):
-    """Attach official ``android_world.env.env_launcher`` to an already-running DynBench AVD."""
-    from android_world.env import env_launcher
+def build_android_world_env(
+    adb_serial: str,
+    adb_path: str | None = None,
+    grpc_port: int = 8554,
+    *,
+    freeze_datetime: bool = True,
+):
+    """Attach official ``android_world`` ``AsyncAndroidEnv`` to an already-running DynBench AVD.
+
+    Uses ``A11yMethod.UIAUTOMATOR`` instead of ``A11Y_FORWARDER_APP`` because the
+    gRPC forwarder wrapper calls ``_env.reset()`` + ``attempt_enable_networking()`` on attach,
+    which would silently re-enable Wi-Fi right before ``--phase evaluate`` grades tasks such as
+    ``SystemWifiTurnOff``.
+    """
+    from android_env import loader
+    from android_env.components import config_classes
+    from android_world.env import android_world_controller, env_launcher, interface
 
     console_port = _parse_adb_port(adb_serial)
-    kwargs: dict[str, Any] = {"console_port": console_port}
-    if adb_path:
-        kwargs["adb_path"] = adb_path
-    return env_launcher.load_and_setup_env(**kwargs)
+    resolved_adb = adb_path or shutil.which("adb") or android_world_controller.DEFAULT_ADB_PATH
+    emulator_launcher = config_classes.EmulatorLauncherConfig(
+        emulator_console_port=console_port,
+        adb_port=console_port + 1,
+        grpc_port=int(grpc_port),
+    )
+    if hasattr(emulator_launcher, "connect_to_existing"):
+        setattr(emulator_launcher, "connect_to_existing", True)
+    config = config_classes.AndroidEnvConfig(
+        task=config_classes.FilesystemTaskConfig(
+            path=android_world_controller._write_default_task_proto(),
+        ),
+        simulator=config_classes.EmulatorConfig(
+            emulator_launcher=emulator_launcher,
+            adb_controller=config_classes.AdbControllerConfig(adb_path=resolved_adb),
+        ),
+    )
+    android_env_instance = loader.load(config)
+    controller = android_world_controller.AndroidWorldController(
+        android_env_instance,
+        a11y_method=android_world_controller.A11yMethod.UIAUTOMATOR,
+        install_a11y_forwarding_app=False,
+    )
+    env = interface.AsyncAndroidEnv(controller)
+    env_launcher.setup_env(env, emulator_setup=False, freeze_datetime=freeze_datetime)
+    return env
+
+
+def _mark_initialized_recursive(task: Any, _seen: set[int] | None = None) -> None:
+    """Mark a TaskEval and any delegated sub-TaskEval attributes initialized for fresh-process grading."""
+    seen = set() if _seen is None else _seen
+    oid = id(task)
+    if oid in seen:
+        return
+    seen.add(oid)
+    if hasattr(task, "initialized"):
+        task.initialized = True
+    try:
+        attrs = vars(task)
+    except TypeError:
+        return
+    for val in attrs.values():
+        if hasattr(val, "initialized"):
+            _mark_initialized_recursive(val, seen)
+        elif isinstance(val, (list, tuple)):
+            for item in val:
+                if hasattr(item, "initialized"):
+                    _mark_initialized_recursive(item, seen)
 
 
 def instantiate_official_task(task_spec: dict[str, Any], env: Any = None):
@@ -77,9 +136,15 @@ def run_live_phase(args: argparse.Namespace) -> int:
         os.environ.pop(key, None)
     if args.android_world_root:
         sys.path.insert(0, str(Path(args.android_world_root).resolve()))
+    env = None
     try:
         task_spec = json.loads(Path(args.task).read_text(encoding="utf-8"))
-        env = build_android_world_env(args.adb_serial, adb_path=args.adb_path)
+        env = build_android_world_env(
+            args.adb_serial,
+            adb_path=args.adb_path,
+            grpc_port=args.grpc_port,
+            freeze_datetime=(args.phase == "setup"),
+        )
         task = instantiate_official_task(task_spec, env=env)
         if args.phase == "setup":
             task.initialize_task(env)
@@ -96,7 +161,7 @@ def run_live_phase(args: argparse.Namespace) -> int:
             return 0
         if args.phase == "evaluate":
             # Mark initialized if invoked in a fresh bridge process after setup phase completed on the same AVD.
-            task.initialized = True
+            _mark_initialized_recursive(task)
             if args.final_answer is not None:
                 env.interaction_cache = str(args.final_answer)
             score = float(task.is_successful(env))
@@ -118,6 +183,12 @@ def run_live_phase(args: argparse.Namespace) -> int:
         traceback.print_exc(file=sys.stderr)
         emit({"ok": False, "phase": args.phase, "error": f"{type(exc).__name__}: {str(exc)[:240]}"})
         return 0
+    finally:
+        if env is not None:
+            try:
+                env.close()
+            except Exception:
+                pass
 
 
 def run_offline_self_test() -> dict[str, Any]:
@@ -252,7 +323,9 @@ def main() -> int:
     parser.add_argument("--task", help="Path to materialized AndroidWorld desktop task JSON.")
     parser.add_argument("--adb-serial", default="127.0.0.1:5555", help="ADB serial (host:port or emulator-port).")
     parser.add_argument("--adb-path", default=None, help="Optional path to adb binary.")
+    parser.add_argument("--grpc-port", type=int, default=8554, help="Android emulator gRPC port (default 8554).")
     parser.add_argument("--android-world-root", default=None, help="Path to pinned google-research/android_world checkout.")
+    parser.add_argument("--final-action", default=None, help="Terminal action emitted by the agent loop (done/fail/max_steps).")
     parser.add_argument("--final-answer", default=None, help="Agent final answer string for Information Retrieval tasks.")
     args = parser.parse_args()
 

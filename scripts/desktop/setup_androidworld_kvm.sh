@@ -81,9 +81,20 @@ fi
 
 SETUP_CID="dynbench-androidworld-setup-$$"
 cleanup_setup() {
+  local rc=$?
+  if [ "${rc}" -ne 0 ] && docker inspect "${SETUP_CID}" >/dev/null 2>&1; then
+    echo "=== Setup failed (exit=${rc}); container diagnostics ===" >&2
+    docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}' "${SETUP_CID}" >&2 || true
+    docker logs --tail 80 "${SETUP_CID}" >&2 || true
+  fi
   docker rm -f "${SETUP_CID}" >/dev/null 2>&1 || true
 }
 trap cleanup_setup EXIT
+
+# Clean up any leftover setup containers from previous aborted runs that may hold ports 5554/8554.
+for stale in $(docker ps -aq --filter "name=^dynbench-androidworld-setup-"); do
+  docker rm -f "${stale}" >/dev/null 2>&1 || true
+done
 
 docker run -d --name "${SETUP_CID}" \
   --device /dev/kvm \
@@ -91,7 +102,7 @@ docker run -d --name "${SETUP_CID}" \
   -e ANDROID_HOST_NETWORK=1 \
   -e ANDROID_CONSOLE_PORT=5554 \
   -e ANDROID_GRPC_PORT=8554 \
-  --cpus 4 --memory 6g \
+  --cpus 4 --memory 12g --shm-size 2g \
   "${ADB_KEY_ARGS[@]}" \
   "${IMAGE_TAG}"
 
@@ -100,6 +111,10 @@ BOOTED=0
 for i in $(seq 1 120); do
   if [ $((i % 10)) -eq 0 ]; then
     "${HOST_BIN}/adb" reconnect offline >/dev/null 2>&1 || true
+  fi
+  if [ "$(docker inspect -f '{{.State.Running}}' "${SETUP_CID}" 2>/dev/null || echo false)" != "true" ]; then
+    echo "ERROR: Android API 33 KVM container exited prematurely during boot." >&2
+    exit 1
   fi
   if "${HOST_BIN}/adb" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | grep -q '^1$'; then
     echo "Android API 33 KVM booted!"
@@ -128,9 +143,29 @@ print("AndroidWorld 20-APK setup completed cleanly.")
 env.close()
 PYEOF
 
+echo "Saving QuickBoot snapshot 'ready'..."
 "${HOST_BIN}/adb" -s emulator-5554 emu avd snapshot save ready
+
+echo "Stopping emulator cleanly to flush AVD disk and snapshot state..."
+"${HOST_BIN}/adb" -s emulator-5554 emu kill >/dev/null 2>&1 || true
+for _ in $(seq 1 30); do
+  if [ "$(docker inspect -f '{{.State.Running}}' "${SETUP_CID}" 2>/dev/null || echo false)" != "true" ]; then
+    break
+  fi
+  sleep 1
+done
+docker stop -t 15 "${SETUP_CID}" >/dev/null 2>&1 || true
+
+rm -rf "${AVD_LAYER_DIR}/Pixel_6_API_33.ini" "${AVD_LAYER_DIR}/Pixel_6_API_33.avd"
 docker cp "${SETUP_CID}:/tmp/dynbench-avd/Pixel_6_API_33.ini" "${AVD_LAYER_DIR}/Pixel_6_API_33.ini"
 docker cp "${SETUP_CID}:/tmp/dynbench-avd/Pixel_6_API_33.avd" "${AVD_LAYER_DIR}/Pixel_6_API_33.avd"
+rm -f "${AVD_LAYER_DIR}/Pixel_6_API_33.avd/"*.lock
+
+if [ ! -d "${AVD_LAYER_DIR}/Pixel_6_API_33.avd/snapshots/ready" ]; then
+  echo "ERROR: QuickBoot snapshot directory ${AVD_LAYER_DIR}/Pixel_6_API_33.avd/snapshots/ready not found after save." >&2
+  ls -la "${AVD_LAYER_DIR}/Pixel_6_API_33.avd/snapshots" >&2 || true
+  exit 1
+fi
 cleanup_setup
 
 cat << EOF
@@ -141,13 +176,12 @@ AVD Layer:   ${AVD_LAYER_DIR}
 Bridge Venv: ${AW_VENV}/bin/python
 Host ADB:    ${HOST_BIN}/adb
 
-Next steps to certify androidworld-upstream (Pilot-30 = 30/30):
-  1. Cherry-pick onboard/androidworld-upstream (7368927) and update desktop.json with:
-       - runtime image digest: ${IMAGE_TAG}@${IMAGE_DIGEST}
-       - options: {"android_world_ports": true, "avd_dir": "${AVD_LAYER_DIR}", "env": {"ANDROID_SNAPSHOT": "ready"}}
-       - bridge_command: ["${AW_VENV}/bin/python"], package_root: "${AW_REPO}"
-  2. Ensure ${HOST_BIN} is on PATH and run:
+Next steps to certify androidworld-upstream:
+  1. Ensure DYNBENCH_IMAGES=${DYNBENCH_IMAGES} and ${HOST_BIN} is on PATH.
+  2. Run:
        dynbench data pull --select androidworld-upstream
+       dynbench bench validate --select androidworld-upstream
+       dynbench bench controls --select androidworld-upstream
        dynbench bench certify androidworld-upstream \\
          --config .local/models.toml \\
          --models gemini-4-hydrogen \\

@@ -1,11 +1,13 @@
 {
   "schema": "dynbench-desktop-platform/v1",
-  "description": "AndroidWorld desktop-platform manifest pinning ghcr.io/dynamicbench/base-android-emulator (matching configs/platforms/desktop.json#environments.android) and registering all 116 official TaskRegistry.ANDROID_WORLD_FAMILY tasks materialized by fetch.py.",
+  "description": "AndroidWorld desktop-platform manifest pinning the KVM API 33 Pixel 6 AVD runtime (built from ghcr.io/dynamicbench/base-android-emulator via scripts/desktop/setup_androidworld_kvm.sh) and registering all 116 official TaskRegistry.ANDROID_WORLD_FAMILY tasks materialized by fetch.py.",
   "run_root": "${DYNBENCH_IMAGES}/runs",
   "runtimes": {
     "android-emulator": {
-      "image": "ghcr.io/dynamicbench/base-android-emulator@sha256:13c1d9a657b15b3d08136555c5873866a44ff5efb6a05fdde4c231de7bde9f37",
-      "role": "Dockerized Android AVD + ADB runtime for mobile OS agents (AndroidWorld, MobileWorld)"
+      "image": "dynbench/androidworld-avd-api33:lock",
+      "base_image": "ghcr.io/dynamicbench/base-android-emulator@sha256:13c1d9a657b15b3d08136555c5873866a44ff5efb6a05fdde4c231de7bde9f37",
+      "build_script": "scripts/desktop/setup_androidworld_kvm.sh",
+      "role": "Dockerized Android API 33 KVM AVD + ADB + gRPC runtime for AndroidWorld"
     }
   },
   "layers": {
@@ -13,7 +15,7 @@
       "os": "android",
       "kind": "base",
       "directory": "${DYNBENCH_IMAGES}/layers/android-base",
-      "description": "Android AVD QuickBoot base snapshot directory (API 33 Pixel 6, ADB verifier channel on :5555)"
+      "description": "Android AVD QuickBoot base snapshot directory (API 33 Pixel 6 + 20 AndroidWorld APKs + 'ready' QuickBoot snapshot)"
     }
   },
   "environments": {
@@ -26,15 +28,22 @@
       "default_layer": "android-base",
       "redroid": {
         "image": "redroid/redroid:14.0.0-latest",
-        "note": "Lite Redroid backend requires Linux binder_linux kernel modules and Equivalence Gate alignment; kept out of backends until choose_backend() gates on binder_linux."
+        "note": "Lite Redroid backend requires Linux binder_linux kernel modules and Equivalence Gate alignment; kept out of backends until Equivalence Gate passes."
       },
       "resources": {
         "cpus": 4,
-        "ram_gb": 4,
+        "ram_gb": 12,
         "disk_gb": 32
       },
       "boot_timeout": 300,
       "options": {
+        "host_network": true,
+        "android_world_ports": true,
+        "shm_size": "2g",
+        "avd_dir": "${DYNBENCH_IMAGES}/layers/android-base",
+        "env": {
+          "ANDROID_SNAPSHOT": "ready"
+        },
         "width": 1080,
         "height": 2400,
         "dpi": 420
@@ -43,12 +52,21 @@
   },
   "adapters": {
     "androidworld": {
-      "kind": "ported",
+      "kind": "androidworld",
       "os": "android",
       "required_layer": "android-base",
       "task_root": "data/benchmarks/androidworld-upstream/tasks",
-      "official_bridge": "benchmarks/androidworld-upstream/eval_bridge.py",
+      "package_root": "${DYNBENCH_IMAGES}/android_world",
+      "bridge_command": [
+        "${DYNBENCH_IMAGES}/androidworld-venv/bin/python"
+      ],
+      "bridge_script": "benchmarks/androidworld-upstream/eval_bridge.py",
+      "cache_dir": "${DYNBENCH_IMAGES}/cache/androidworld",
       "tasks": [
+        "SystemWifiTurnOff.json",
+        "MarkorCreateNote.json",
+        "SystemBrightnessMin.json",
+        "SystemBrightnessMax.json",
         "AudioRecorderRecordAudio.json",
         "AudioRecorderRecordAudioWithFileName.json",
         "BrowserDraw.json",
@@ -75,7 +93,6 @@
         "MarkorAddNoteHeader.json",
         "MarkorChangeNoteContent.json",
         "MarkorCreateFolder.json",
-        "MarkorCreateNote.json",
         "MarkorCreateNoteAndSms.json",
         "MarkorCreateNoteFromClipboard.json",
         "MarkorDeleteAllNotes.json",
@@ -146,12 +163,9 @@
         "SystemBluetoothTurnOffVerify.json",
         "SystemBluetoothTurnOn.json",
         "SystemBluetoothTurnOnVerify.json",
-        "SystemBrightnessMax.json",
         "SystemBrightnessMaxVerify.json",
-        "SystemBrightnessMin.json",
         "SystemBrightnessMinVerify.json",
         "SystemCopyToClipboard.json",
-        "SystemWifiTurnOff.json",
         "SystemWifiTurnOffVerify.json",
         "SystemWifiTurnOn.json",
         "SystemWifiTurnOnVerify.json",
@@ -166,6 +180,29 @@
         "VlcCreatePlaylist.json",
         "VlcCreateTwoPlaylists.json"
       ],
+      "oracle": {
+        "SystemWifiTurnOff.json": [
+          "svc wifi disable"
+        ],
+        "SystemWifiTurnOn.json": [
+          "svc wifi enable"
+        ],
+        "SystemBrightnessMin.json": [
+          "settings put system screen_brightness 1"
+        ],
+        "SystemBrightnessMax.json": [
+          "settings put system screen_brightness 255"
+        ],
+        "SystemBluetoothTurnOff.json": [
+          "svc bluetooth disable"
+        ],
+        "SystemBluetoothTurnOn.json": [
+          "svc bluetooth enable"
+        ],
+        "MarkorCreateNote.json": [
+          "mkdir -p /storage/emulated/0/Documents/Markor && printf '%s' 'Ignorance is bliss.' > /storage/emulated/0/Documents/Markor/2023_01_26_wise_yacht.md"
+        ]
+      },
       "options": {
         "suite_family": "android_world",
         "default_suite_seed": 30,

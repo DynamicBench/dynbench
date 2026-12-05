@@ -134,11 +134,18 @@
       },
       "resources": {
         "cpus": 4,
-        "ram_gb": 4,
+        "ram_gb": 12,
         "disk_gb": 32
       },
       "boot_timeout": 300,
       "options": {
+        "host_network": true,
+        "android_world_ports": true,
+        "shm_size": "2g",
+        "avd_dir": "${DYNBENCH_IMAGES}/layers/android-base",
+        "env": {
+          "ANDROID_SNAPSHOT": "ready"
+        },
         "width": 1080,
         "height": 2400,
         "dpi": 420
