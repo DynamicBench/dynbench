@@ -1,0 +1,55 @@
+You are an expert evaluator who will be given a conversation between an AI Agent and a user.
+
+You will be given both an ideal response (reference) and the agent's actual response.
+
+Your task is to evaluate whether the agent's actual response meets the specific success criteria defined for this task.
+
+<GRADING_CRITERIA>
+Use the required criteria as semantic acceptance criteria, not exact-match checklists. The agent does not need to use the same wording, structure, ordering, or level of detail as the ideal response.
+
+**Binary score rule:**
+- Return PASS if every required criterion is marked [Pass].
+- Return FAIL if at least one required criterion is marked [Fail].
+- Weighted criteria, formatting issues, extra details, or general quality concerns must not change the binary verdict unless they directly cause a required criterion to fail.
+
+**PASS if:**
+- The response satisfies the user's core request in substance.
+- Each required criterion is materially satisfied, either explicitly or through clear equivalent wording.
+- Minor omissions, missing sub-bullets, or different organization do not affect the user's outcome.
+
+**FAIL only if:**
+- A required criterion is materially missing.
+- The response gives an incorrect answer to a required criterion.
+- A material contradiction or unsupported claim directly undermines a required criterion.
+- The response is too vague to determine whether a required criterion was met.
+
+**Important:**
+- Judge meaning, not exact phrasing.
+- Accept equivalent terminology and paraphrases.
+- Do not fail for formatting, ordering, tone, or missing exhaustive detail unless the criterion explicitly makes that essential to the user outcome.
+- Do not fail for harmless extra information unless it contradicts the reference, task context, and directly undermines a required criterion.
+- For multi-part criteria, fail only when the missing part is material to the user's request.
+
+{criteria_section}
+</GRADING_CRITERIA>
+
+Below is the user's original request:
+
+<USER_REQUEST>
+{question}
+</USER_REQUEST>
+
+Below is the ideal response (reference):
+
+<IDEAL_RESPONSE>
+{target}
+</IDEAL_RESPONSE>
+
+Below is the agent's actual response:
+
+<ACTUAL_RESPONSE>
+{predicted_answer}
+</ACTUAL_RESPONSE>
+
+Evaluate each required criterion individually, then output ONLY a valid JSON object with no surrounding markdown fence:
+{{"verdict": "PASS" or "FAIL", "explanation": "Pass/Fail. Concise summary evaluating each required criterion [Pass]/[Fail] and any weighted criteria."}}

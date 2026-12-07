@@ -1,0 +1,120 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "devrev-enterprise-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/devrev-enterprise-bench-upstream/source.json",
+    "tasks": "data/benchmarks/devrev-enterprise-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/devrev-enterprise-bench-upstream/fetch.py",
+      "sha256": "a7a2731fc031d48a1c180d1df211a433bad8bf3793dc6f38c36f01454fca8f8d"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "devrev-enterprise-bench:eng-l1-a",
+      "devrev-enterprise-bench:sales-l1-a"
+    ],
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "assets": {
+        "data_zip": {
+          "source": "https://raw.githubusercontent.com/devrev/enterprise-bench/b603237f91c19f3deb34f307551f322ea7b8fa43/data.zip",
+          "sha256": "682ed699cf093202deecdea206c874d8aafc2978782d224958cc4cd872f34ece",
+          "format": "bytes"
+        },
+        "mcp_servers_zip": {
+          "source": "https://raw.githubusercontent.com/devrev/enterprise-bench/b603237f91c19f3deb34f307551f322ea7b8fa43/mcp-servers.zip",
+          "sha256": "7fabe233087ff32ab256d9d2df27f16df4aa15e415d3d37447b5b2b69ad577a1",
+          "format": "bytes"
+        }
+      },
+      "inputs": {
+        "template": "You are an enterprise AI assistant with read/query tools across six connected company systems for Maple:\n- **PM (`pm_*`, `wiki_*`)**: Jira-style issues (JQL search), comments, components, projects, and internal wiki pages.\n- **CRM (`crm_*`)**: SOQL queries and search over Accounts, Opportunities, and Users (Account ARR, tier, and ownership live here).\n- **File Server / Drive (`search_files`, `read_file_content`, `list_folders`, `get_folder_contents`, `get_file_metadata`, `list_recent_files`)**: Company documents, QBRs, account plans, and transcripts.\n- **Support / CS (`cs_*`)**: Customer support tickets, comments, users, and organizations (join to CRM accounts via `organization.external_id`, e.g. `ACC-xxx`).\n- **Mail (`search_threads`, `get_thread`, `get_message`, `list_labels`, `list_drafts`, ...)**: Enterprise email threads and messages.\n- **Calendar (`list_events`, `get_event`, `search_events`, `list_calendars`, ...)**: Calendar events, attendees, and meeting transcript links.\n\nUse the provided MCP tools to gather accurate, complete data across all relevant systems before writing your final response.\n\n## User Request\n{question}"
+      },
+      "interaction": {
+        "type": "tools",
+        "environment": {
+          "source": "file:benchmarks/devrev-enterprise-bench-upstream/env.py",
+          "sha256": "4af88e6551296deeaca4e61cbd10f656f3dcdb01bf57093f727e05d1d90446ca"
+        },
+        "image": {
+          "build": "benchmarks/devrev-enterprise-bench-upstream/env",
+          "dockerfile": "Dockerfile"
+        },
+        "mount_assets": {
+          "/assets/data.zip": "data_zip",
+          "/assets/mcp-servers.zip": "mcp_servers_zip"
+        },
+        "max_turns": 35,
+        "timeout": 240,
+        "memory_mb": 4096,
+        "cpus": 2.0,
+        "pids_limit": 256,
+        "tmpfs_mb": 1536
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/devrev-enterprise-bench-upstream/judge_prompt.txt",
+          "sha256": "3215208dabd40c29ce3d1bc50ef61c87cefb3b55312eaa54c6bcd756da0d9c71"
+        },
+        "fields": {
+          "question": "payload.question",
+          "target": "reference.answer",
+          "criteria_section": "reference.criteria_section"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "PASS"
+          ],
+          "fail": [
+            "FAIL"
+          ]
+        },
+        "max_tokens": 2048
+      }
+    },
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "Official Enterprise-Bench 2.0 binary semantic criteria judge (required_criteria + weighted_criteria from upstream tests/criteria.yaml and base-image/judge/judge_helper.py)"
+      }
+    },
+    "tags": [
+      "upstream",
+      "enterprise",
+      "mcp",
+      "tools",
+      "agent",
+      "docker",
+      "composed",
+      "judge",
+      "text"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "tools"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "devrev-enterprise-bench",
+    "location": "git+https://github.com/devrev/enterprise-bench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

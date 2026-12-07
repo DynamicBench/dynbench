@@ -1,0 +1,19 @@
+{
+  "benchmark_id": "devrev-enterprise-bench-upstream",
+  "location": "git+https://github.com/devrev/enterprise-bench",
+  "revision": "b603237f91c19f3deb34f307551f322ea7b8fa43",
+  "license": "Apache-2.0",
+  "license_class": "permissive",
+  "on_demand": true,
+  "data_recipe": "benchmarks/devrev-enterprise-bench-upstream/fetch.py",
+  "tarball_url": "https://github.com/devrev/enterprise-bench/archive/b603237f91c19f3deb34f307551f322ea7b8fa43.tar.gz",
+  "tarball_sha256": "3c69ddd2053d56c12119e43ecf76007229f17534ab78f4f7e11450732b31df33",
+  "assets": {
+    "data.zip": "682ed699cf093202deecdea206c874d8aafc2978782d224958cc4cd872f34ece",
+    "mcp-servers.zip": "7fabe233087ff32ab256d9d2df27f16df4aa15e415d3d37447b5b2b69ad577a1"
+  },
+  "selection_rule": "All 42 official Enterprise-Bench 2.0 L1-L2 tasks under tasks/*/ with all 6 official FastMCP servers (pm, crm, file-server, cs, mail-server, calendar-server) running offline inside --network none containers and graded with upstream criteria.yaml + trajectory.json judge rubric. Zero tasks dropped.",
+  "dropped_count": 0,
+  "tasks_count": 42,
+  "tasks_sha256": "a7a2731fc031d48a1c180d1df211a433bad8bf3793dc6f38c36f01454fca8f8d"
+}
