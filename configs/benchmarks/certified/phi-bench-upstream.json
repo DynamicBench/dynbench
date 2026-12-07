@@ -1,0 +1,83 @@
+{
+  "benchmark_id": "phi-bench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/phi-bench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "phibench"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 80,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "phi-bench:kfc/wre-verl-grpo-advantage-loop1",
+          "phi-bench:kfc/mamba-zoh-discretize",
+          "phi-bench:kfc/arch-tiling-dram-traffic-min"
+        ],
+        "controls": 9,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/one2piece2hello/faibench_Frontier_InfraBench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "f2390eb9ffac75ca73a5688f7115f882517985354bfda465693f76f16e02f404",
+    "source": "3333edce41a9208e735263e7ef2321868c0e5227a58722b2570e0c3521821eeb",
+    "tasks": "929d89c33b52c71bf486eb7749ad59817ad8d6a9b883bbee737545cb27077816"
+  },
+  "run": {
+    "certified_at": "2026-12-07T16:34:37Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

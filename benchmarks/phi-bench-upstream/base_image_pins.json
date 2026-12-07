@@ -1,0 +1,6 @@
+{
+  "debian:bookworm-slim": "sha256:311f7a192fd9a92b165a86b32fa3aae9005b11849bfb1db2d4fd784559ee464f",
+  "nvidia/cuda:12.6.2-devel-ubuntu22.04": "sha256:5ca91f87d9b4e2f2ccdc271f69cf8dc02a6750887cd462a3f84c0fc0bdd7c4a2",
+  "python:3.10-slim-bookworm": "sha256:db6ee5170ebce0f4d165af242e8e77addc08bd9ffc37e8b1815752cf027aa4f8",
+  "python:3.11-slim-bookworm": "sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898"
+}

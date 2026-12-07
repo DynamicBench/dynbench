@@ -1,0 +1,36 @@
+{
+  "benchmark_id": "phi-bench-upstream",
+  "location": "git+https://github.com/one2piece2hello/faibench_Frontier_InfraBench",
+  "revision": "90d7251b03f51ebf30a3ffdf0323aed764fd920e",
+  "license": "Apache-2.0",
+  "upstream_split": "tasks_index.json (kfc + lh + e2e)",
+  "upstream_split_total": 85,
+  "tasks_count": 80,
+  "dropped_count": 5,
+  "selection_rule": "Retains all 80 reproducible offline Docker tasks (40 CPU-only + 40 single-GPU SM_89-compatible across kfc=53, lh=17, e2e=10; 8 binary implementation + 72 performance) from one2piece2hello/faibench_Frontier_InfraBench. Drops 3 Hopper (sm_90)-only CuTe FlashAttention tasks (lh/wro-flashattn-cute-blocksparse, lh/wro-flashattn-cute-blocksparse-bwd, lh/wro-flashattn-cute-scoremod-tanh) whose upstream Dockerfiles explicitly state their CuTe DSL fused path targets Hopper sm_90 and cannot execute on RTX 4090 sm_89, plus 2 CPU tasks lacking an upstream oracle reference implementation (kfc/wro-offload-layer-prefetch-ring-pipeline-loop1, kfc/wro-offload-policy-grid-search-loop1, has_oracle=false, solve.sh exits 2).",
+  "dropped_tasks": {
+    "hopper_sm90_only": [
+      "lh/wro-flashattn-cute-blocksparse",
+      "lh/wro-flashattn-cute-blocksparse-bwd",
+      "lh/wro-flashattn-cute-scoremod-tanh"
+    ],
+    "no_upstream_oracle": [
+      "kfc/wro-offload-layer-prefetch-ring-pipeline-loop1",
+      "kfc/wro-offload-policy-grid-search-loop1"
+    ]
+  },
+  "breakdown": {
+    "cpu_tasks": 40,
+    "gpu_tasks": 40,
+    "implementation_tasks": 8,
+    "performance_tasks": 72
+  },
+  "tasks_index_sha256": "45760d5a39a93a60329c546451062a5c7173dff4153343deddc91029a16eb8f7",
+  "base_image_pins": "benchmarks/phi-bench-upstream/base_image_pins.json",
+  "base_image_pins_sha256": "b8d89053b122672a31cb00c6ca9cb95e5f8e67d7f1f41695a4be2d80e25b164b",
+  "fetch_script": "benchmarks/phi-bench-upstream/fetch.py",
+  "fetch_script_sha256": "4133e84b1f6ebcdb90a5dea6190c799d70ee5a56c71e4d49b8380dc6be0d003a",
+  "tasks_sha256": "929d89c33b52c71bf486eb7749ad59817ad8d6a9b883bbee737545cb27077816",
+  "pointer_only": true,
+  "data_isolation": "zero-leak-build-context-pre-turn-binary-digest-check-and-fresh-network-none-commit-grade"
+}

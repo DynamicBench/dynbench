@@ -1,0 +1,52 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "phi-bench-upstream",
+    "task_kind": "phibench",
+    "provenance": "upstream",
+    "source": "benchmarks/phi-bench-upstream/source.json",
+    "tasks": "data/benchmarks/phi-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/phi-bench-upstream/fetch.py",
+      "sha256": "929d89c33b52c71bf486eb7749ad59817ad8d6a9b883bbee737545cb27077816"
+    },
+    "default_limit": 2,
+    "certify_tasks": [
+      "phi-bench:kfc/wre-verl-grpo-advantage-loop1",
+      "phi-bench:kfc/mamba-zoh-discretize",
+      "phi-bench:kfc/arch-tiling-dram-traffic-min"
+    ],
+    "host_needs": [
+      "docker",
+      "x86_64",
+      "gpu"
+    ],
+    "phibench": {
+      "dataset": "git+https://github.com/one2piece2hello/faibench_Frontier_InfraBench",
+      "revision": "90d7251b03f51ebf30a3ffdf0323aed764fd920e",
+      "base_image_pins": "benchmarks/phi-bench-upstream/base_image_pins.json"
+    },
+    "tags": [
+      "upstream",
+      "systems",
+      "ml-infra",
+      "gpu",
+      "docker",
+      "phibench",
+      "text"
+    ],
+    "requires": {
+      "model": [
+        "text"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "phi-bench",
+    "location": "git+https://github.com/one2piece2hello/faibench_Frontier_InfraBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

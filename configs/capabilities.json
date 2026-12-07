@@ -62,6 +62,7 @@
         "featurebench",
         "harbor",
         "livecve",
+        "phibench",
         "repo-patch",
         "swe-patch",
         "terminal",
@@ -252,6 +253,18 @@
         "image"
       ],
       "actions": []
+    },
+    "phibench": {
+      "grader": "docker/phibench-verifier/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ]
     },
     "repo-patch": {
       "grader": "docker/repo-patch-resolved/v1",
