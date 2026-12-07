@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from dynbench.benchmarks.kinds.webarena import (
+    _EXTRACT_ANSWER_PY,
     WebArenaTask,
     parse_grader_stdout,
     site_container_env,
@@ -34,6 +35,11 @@ def _load_module(name: str, path: Path):
 @pytest.fixture(scope="module")
 def fetch_mod():
     return _load_module("wap_fetch", ROOT / "benchmarks/webarena-pro-upstream/fetch.py")
+
+
+@pytest.fixture(scope="module")
+def grader_mod():
+    return _load_module("wap_grader", ROOT / "benchmarks/webarena-pro-upstream/grader/grade_webarena.py")
 
 
 def test_entry_and_source_pointer_only_contracts():
@@ -202,3 +208,102 @@ def test_is_pure_tier0_task_filtering(fetch_mod):
         }
     }
     assert fetch_mod.is_pure_tier0_task(needs_nc_ui) is False
+
+
+def test_strip_to_tier0_preserves_trust_and_multi_strategy_fallback(grader_mod):
+    """P0 regression test: _strip_to_tier0 keeps original trust='pass_only' so strategy 1+ can pass."""
+    eval_spec = {
+        "operator": "AND",
+        "scoring": "partial",
+        "nodes": [
+            {
+                "id": "r1",
+                "type": "tiered",
+                "eval_config": {
+                    "rubric": "Synthetic multi-strategy Tier-0 rubric.",
+                    "strategies": [
+                        {
+                            "tier": 0,
+                            "type": "answer_match",
+                            "config": {"must_include": ["ALPHA"]},
+                            "trust": "pass_only",
+                        },
+                        {
+                            "tier": 0,
+                            "type": "answer_match",
+                            "config": {"must_include": ["BETA"]},
+                            "trust": "pass_only",
+                        },
+                        {
+                            "tier": 2,
+                            "type": "llm_judge",
+                            "config": {"rubric": "Should be stripped."},
+                        },
+                    ],
+                },
+            }
+        ],
+    }
+    stripped = grader_mod._strip_to_tier0(eval_spec)
+    strats = stripped["nodes"][0]["eval_config"]["strategies"]
+    assert len(strats) == 2
+    assert all(s["tier"] == 0 for s in strats)
+    assert strats[0]["trust"] == "pass_only"
+    assert strats[1]["trust"] == "pass_only"
+
+    # Mirror upstream TieredRubricEvaluator fallthrough on the stripped Tier-0 list:
+    def _eval_tiered(strategies, answer_text: str) -> bool:
+        last_concrete = None
+        for strat in strategies:
+            trust = strat.get("trust") or "pass_only"
+            tokens = strat["config"]["must_include"]
+            passed = all(tok in answer_text for tok in tokens)
+            verdict = "PASS" if passed else "FAIL"
+            last_concrete = verdict
+            if verdict == "PASS":
+                return True
+            if verdict == "FAIL" and trust == "both":
+                return False
+        return last_concrete == "PASS"
+
+    # Strategy 0 fails ("ALPHA" absent), strategy 1 passes ("BETA" present) -> MUST pass!
+    assert _eval_tiered(strats, "Result is BETA") is True
+    # Both Tier-0 strategies fail -> MUST deterministically fail!
+    assert _eval_tiered(strats, "Result is GAMMA") is False
+
+
+def test_extract_answer_py_hardening_rejects_symlinks_and_non_regular_files(tmp_path: Path):
+    """P1 regression test: _EXTRACT_ANSWER_PY enforces realpath, O_NOFOLLOW, and S_ISREG."""
+    import subprocess
+
+    assert "os.path.realpath('/workspace') != '/workspace'" in _EXTRACT_ANSWER_PY
+    assert "O_NOFOLLOW" in _EXTRACT_ANSWER_PY
+    assert "stat.S_ISREG(os.fstat(fd).st_mode)" in _EXTRACT_ANSWER_PY
+
+    # Run the extraction logic against a temporary workspace directory.
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    script = _EXTRACT_ANSWER_PY.replace("'/workspace'", repr(str(ws.resolve()))).replace(
+        "'/workspace/answer.txt'", repr(str(ws.resolve() / "answer.txt"))
+    )
+
+    # Regular file succeeds.
+    ans = ws / "answer.txt"
+    ans.write_text("42\n", encoding="utf-8")
+    proc = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
+    assert proc.stdout == "42\n"
+
+    # Symlink to outside file is rejected cleanly (empty stdout, exit 0).
+    secret = tmp_path / "secret.txt"
+    secret.write_text("TOP_SECRET", encoding="utf-8")
+    ans.unlink()
+    ans.symlink_to(secret)
+    proc_sym = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
+    assert proc_sym.stdout == ""
+
+    # Directory named answer.txt is rejected cleanly.
+    ans.unlink()
+    ans.mkdir()
+    proc_dir = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
+    assert proc_dir.stdout == ""
+

@@ -15,17 +15,18 @@ import json
 import sys
 from typing import Any
 
-# Register all built-in upstream Tier-0 evaluators (backend_state, answer_match, tiered).
-import webarena_pro_core.eval.answer_match  # noqa: F401
-import webarena_pro_core.eval.backend_state  # noqa: F401
-import webarena_pro_core.eval.tiered  # noqa: F401
-from webarena_pro_core.eval.dag import DAGEvaluator, EvalContext, EvalDAG, EvalNode
-
 ALLOWED_TIER0_TYPES = frozenset({"backend_state", "answer_match"})
 
 
 def _strip_to_tier0(eval_spec: dict[str, Any]) -> dict[str, Any]:
-    """Keep ONLY deterministic Tier-0 backend_state/answer_match strategies on every node."""
+    """Keep ONLY deterministic Tier-0 backend_state/answer_match strategies on every node.
+
+    Preserves each strategy's original ``trust`` policy (e.g. ``"pass_only"``) so
+    multi-strategy Tier-0 nodes fall through a failed first strategy to alternative
+    Tier-0 strategies. Because all Tier-1/Tier-2 strategies are stripped, upstream
+    ``TieredRubricEvaluator`` returns deterministic FAIL (``last_concrete``) if all
+    Tier-0 strategies fail, with zero LLM escalation.
+    """
     cleaned = copy.deepcopy(eval_spec)
     nodes = cleaned.get("nodes") or []
     out_nodes: list[dict[str, Any]] = []
@@ -40,8 +41,7 @@ def _strip_to_tier0(eval_spec: dict[str, Any]) -> dict[str, Any]:
             ]
             if not t0:
                 raise ValueError(f"node {n.get('id')!r} has no deterministic Tier-0 backend_state/answer_match strategy")
-            # Under pure Tier-0 evaluation, trust="both" ensures deterministic FAIL stays FAIL (no LLM escalation).
-            cfg["strategies"] = [{**s, "trust": "both"} for s in t0]
+            cfg["strategies"] = list(t0)
             n["eval_config"] = cfg
         elif n.get("type") not in ALLOWED_TIER0_TYPES:
             raise ValueError(f"unsupported non-Tier-0 node type: {n.get('type')!r}")
@@ -51,6 +51,12 @@ def _strip_to_tier0(eval_spec: dict[str, Any]) -> dict[str, Any]:
 
 
 def grade_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    # Register all built-in upstream Tier-0 evaluators (backend_state, answer_match, tiered).
+    import webarena_pro_core.eval.answer_match  # noqa: F401
+    import webarena_pro_core.eval.backend_state  # noqa: F401
+    import webarena_pro_core.eval.tiered  # noqa: F401
+    from webarena_pro_core.eval.dag import DAGEvaluator, EvalContext, EvalDAG, EvalNode
+
     eval_spec = payload.get("eval")
     if not isinstance(eval_spec, dict):
         raise ValueError("missing eval dict")
