@@ -3,12 +3,41 @@
   "location": "git+https://github.com/openai/mle-bench",
   "revision": "507f92e1138bb6e40dac5c6ee7a6758e6424bf97",
   "license": "MIT",
-  "competition": "nomad2018-predict-transparent-conductors",
-  "kaggle_source": "kaggle://competitions/nomad2018-predict-transparent-conductors/train.csv.zip",
-  "kaggle_sha256": "1add1a44149bd9f841c9ff2d323c8f31cd23ee5afd5e5591d41be8fdea056bf6",
-  "description_sha256": "d70aa4ad5bd3c2d460b750ae26b7f3572271dcab50499f4c8de66f7d6c45e1ad",
-  "scorer_sha256": "66ac572f0a182a69afa3b3bb1055fd35bb9f50294425a1ddf695d14a42c1c472",
-  "tasks_count": 1,
-  "tasks_sha256": "e7d7aedc44fdf1126c80e7ce4f8aa409395a17cc94124475eb859abd213ff3fd",
-  "probe_mode": "t0-kaggle-ondemand-isolated-docker"
+  "upstream_split": "experiments/splits/low.txt",
+  "upstream_split_total": 22,
+  "tasks_count": 2,
+  "dropped_count": 20,
+  "selection_rule": "Official openai/mle-bench Low-complexity (low.txt) CPU-tractable competitions whose Kaggle archives download directly via Kaggle API without blocked web-UI competition-rule gates: nomad2018-predict-transparent-conductors (tabular + 3D geometry regression, mean-column-wise-rmsle) and spooky-author-identification (NLP 3-class authorship classification, multi-class-log-loss). 19 of 22 low.txt competitions return HTTP 403 requiring per-account Kaggle rules acceptance; 1 (dog-breed-identification, 724 MB / 10,222 images) requires pretrained ImageNet vision weights + GPU to reach medal/median thresholds offline.",
+  "pass_criterion": "above_median",
+  "competitions": {
+    "nomad2018-predict-transparent-conductors": {
+      "kaggle_url": "https://www.kaggle.com/api/v1/competitions/data/download-all/nomad2018-predict-transparent-conductors",
+      "kaggle_zip_sha256": "f0707e29bee9f5c0f4079396926d27ceec69a3aaefd632bcf1c16a6d6014021f",
+      "kaggle_zip_md5": "faf192f27aa208d8da5ab99d41bd9e39",
+      "private_test_md5": "fc17cf7adf422874ce65f2b1b1265d98",
+      "description_sha256": "d70aa4ad5bd3c2d460b750ae26b7f3572271dcab50499f4c8de66f7d6c45e1ad",
+      "leaderboard_sha256": "e076672052acbaf323557cce20ab40cdde6310b66cf680c90982a29d8cb28ab5",
+      "metric": "mean-column-wise-rmsle",
+      "median_threshold": 0.06988,
+      "bronze_threshold": 0.06582
+    },
+    "spooky-author-identification": {
+      "kaggle_url": "https://www.kaggle.com/api/v1/competitions/data/download-all/spooky-author-identification",
+      "kaggle_zip_sha256": "95a2f8a0c9b37a9cbe37a2847b0b353f5d722322958cf5d0a588951d463be88e",
+      "kaggle_zip_md5": "8f12d4f1f138f3867e881293b9bc54ee",
+      "private_test_md5": "fb1381c6c9a7e9efd236c625807a0c8a",
+      "description_sha256": "35d7de46d74377f997bdc7f5859e36ca3311fb4ae2e37ab63491a9d7c72661bd",
+      "leaderboard_sha256": "1087afc671c8eddcca7f8dc792a4d55877213ce86ac9d1f8c7b280edd0eb2514",
+      "metric": "multi-class-log-loss",
+      "median_threshold": 0.418785,
+      "bronze_threshold": 0.29381
+    }
+  },
+  "fetch_script": "benchmarks/mle-bench-upstream/fetch.py",
+  "fetch_script_sha256": "ff8917828f7a44121d8fba4958e22baf8b41c5f48cec5427741502d10f5ee20f",
+  "tasks_sha256": "f2c56488ab69c466dbde1523d9e90b3424f9e188d56ef649f6d750e5db6dfa4f",
+  "grader_script": "benchmarks/mle-bench-upstream/grader.py",
+  "grader_script_sha256": "9a3cdd617a6dc6807c5275ed9739f1fe9c043c04d947d8a3ac4f0183f314af2e",
+  "pointer_only": true,
+  "data_isolation": "public-only-in-agent-container-and-fresh-readonly-offline-grader"
 }

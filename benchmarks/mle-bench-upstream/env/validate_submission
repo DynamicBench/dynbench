@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Offline submission format validator for MLE-Bench agent workspaces.
+
+Checks a candidate submission CSV strictly against `/workspace/data/sample_submission.csv`
+(public schema only — held-out labels do not exist in this container).
+"""
+from __future__ import annotations
+
+import csv
+import math
+import sys
+from pathlib import Path
+
+MAX_BYTES = 16 * 1024 * 1024
+
+
+def main() -> int:
+    sub_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/workspace/submission.csv")
+    sample_path = Path("/workspace/data/sample_submission.csv")
+    if not sub_path.is_file() or sub_path.is_symlink():
+        print(f"INVALID: {sub_path} does not exist or is a symlink", file=sys.stderr)
+        return 1
+    size = sub_path.stat().st_size
+    if size <= 0 or size > MAX_BYTES:
+        print(f"INVALID: size {size} bytes out of (0, {MAX_BYTES}]", file=sys.stderr)
+        return 1
+    try:
+        raw_sub = sub_path.read_text(encoding="utf-8")
+        raw_sample = sample_path.read_text(encoding="utf-8")
+    except Exception as exc:
+        print(f"INVALID: failed to read UTF-8 CSV: {exc}", file=sys.stderr)
+        return 1
+
+    if "\x00" in raw_sub:
+        print("INVALID: submission contains NUL byte", file=sys.stderr)
+        return 1
+
+    sample_reader = csv.DictReader(raw_sample.splitlines())
+    sub_reader = csv.DictReader(raw_sub.splitlines())
+    sample_cols = list(sample_reader.fieldnames or [])
+    sub_cols = list(sub_reader.fieldnames or [])
+    if sub_cols != sample_cols:
+        print(f"INVALID: columns {sub_cols!r} != expected {sample_cols!r}", file=sys.stderr)
+        return 1
+
+    sample_rows = list(sample_reader)
+    sub_rows = list(sub_reader)
+    if len(sub_rows) != len(sample_rows):
+        print(f"INVALID: got {len(sub_rows)} rows, expected {len(sample_rows)}", file=sys.stderr)
+        return 1
+
+    id_col = sample_cols[0]
+    val_cols = sample_cols[1:]
+    expected_ids = {str(r[id_col]).strip() for r in sample_rows}
+    seen_ids: set[str] = set()
+    for idx, row in enumerate(sub_rows, start=1):
+        if None in row:
+            print(f"INVALID: extra columns on data row {idx}", file=sys.stderr)
+            return 1
+        rid = str(row.get(id_col) or "").strip()
+        if rid in seen_ids or rid not in expected_ids:
+            print(f"INVALID: bad or duplicate id {rid!r} on row {idx}", file=sys.stderr)
+            return 1
+        seen_ids.add(rid)
+        for col in val_cols:
+            raw_val = row.get(col)
+            try:
+                v = float(raw_val)  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                print(f"INVALID: non-numeric value {raw_val!r} in column {col!r} row {idx}", file=sys.stderr)
+                return 1
+            if not math.isfinite(v):
+                print(f"INVALID: non-finite value {raw_val!r} in column {col!r} row {idx}", file=sys.stderr)
+                return 1
+
+    print(f"VALID: {sub_path} ({len(sub_rows)} rows, columns={sub_cols}, {size} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

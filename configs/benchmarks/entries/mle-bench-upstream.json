@@ -5,59 +5,74 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/mle-bench-upstream/source.json",
-    "tasks": "benchmarks/mle-bench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/mle-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/mle-bench-upstream/fetch.py",
+      "sha256": "f2c56488ab69c466dbde1523d9e90b3424f9e188d56ef649f6d750e5db6dfa4f"
+    },
+    "default_limit": 2,
+    "certify_tasks": [
+      "mle-bench:nomad2018-predict-transparent-conductors",
+      "mle-bench:spooky-author-identification"
+    ],
     "host_needs": [
       "docker"
     ],
     "composition": {
-      "assets": {
-        "description": {
-          "source": "https://raw.githubusercontent.com/openai/mle-bench/507f92e1138bb6e40dac5c6ee7a6758e6424bf97/mlebench/competitions/nomad2018-predict-transparent-conductors/description.md",
-          "sha256": "d70aa4ad5bd3c2d460b750ae26b7f3572271dcab50499f4c8de66f7d6c45e1ad",
-          "format": "text"
-        },
-        "train_csv": {
-          "source": "kaggle://competitions/nomad2018-predict-transparent-conductors/train.csv.zip",
-          "sha256": "1add1a44149bd9f841c9ff2d323c8f31cd23ee5afd5e5591d41be8fdea056bf6",
-          "member": "train.csv",
-          "format": "text"
-        }
-      },
       "inputs": {
-        "template": "MLE-bench Task: Nomad2018 Predicting Transparent Conductors (`{competition}`)\n\n## Upstream Competition Description\n{description}\n\n## Execution Contract\nWrite a self-contained Python 3 script (using only the Python standard library and `numpy`) that:\n1. Reads `train.csv` from the current working directory (columns: `id`, `spacegroup`, `number_of_total_atoms`, `percent_atom_al`, `percent_atom_ga`, `percent_atom_in`, `lattice_vector_1_ang`, `lattice_vector_2_ang`, `lattice_vector_3_ang`, `lattice_angle_alpha_degree`, `lattice_angle_beta_degree`, `lattice_angle_gamma_degree`, `formation_energy_ev_natom`, `bandgap_energy_ev`).\n2. Reads `val_features.csv` from the current working directory (same feature columns, without target columns).\n3. Trains a predictive model on `train.csv` and writes `submission.csv` to the current working directory with header `id,formation_energy_ev_natom,bandgap_energy_ev` and non-negative finite predictions for every `id` in `val_features.csv`.\n4. Achieves mean column-wise RMSLE <= {max_rmsle} on the held-out validation set within 30 seconds.\n\nReturn the complete Python script inside a single ```python code block.",
-        "fields": {
-          "description": "asset:description"
-        }
+        "template": "MLE-Bench Official Competition: {competition_name} (`{competition}`, {domain})\n\n## Workspace & Offline ML Environment\n- Offline container (`--network none`) with Python 3 (`numpy`, `pandas`, `scipy`, `scikit-learn`, `lightgbm`, `xgboost`) and `validate_submission`.\n- Public competition files are mounted at `/workspace/data/`:\n  - `/workspace/data/description.md`\n  - `/workspace/data/train.csv` ({n_train} training rows)\n  - `/workspace/data/test.csv` ({n_test} test rows, without labels)\n  - `/workspace/data/sample_submission.csv` (exact required schema & IDs)\n  - {extra_note}\n\n## Evaluation Metric & Pass Target\n- Official metric: `{metric_name}` (lower is better)\n- Official Kaggle leaderboard thresholds (`openai/mle-bench`): median <= {median_threshold}, bronze medal <= {bronze_threshold}\n- Required submission file: `/workspace/submission.csv` with header `{id_column},{target_columns}` and exactly {n_test} finite prediction rows matching `/workspace/data/sample_submission.csv`.\n\n## Upstream Competition Description\n{description}\n\n## Procedure (CRITICAL)\n1. Explore `/workspace/data/train.csv`, `/workspace/data/test.csv`, and `/workspace/data/sample_submission.csv`.\n2. Engineer features, cross-validate models locally on `train.csv` using `{metric_name}`, and generate `/workspace/submission.csv`.\n3. Verify `/workspace/submission.csv` by running `validate_submission /workspace/submission.csv`.\n4. Once `validate_submission` prints `VALID`, reply `DONE`."
       },
       "interaction": {
-        "type": "single"
+        "type": "agent",
+        "image": {
+          "build": "benchmarks/mle-bench-upstream/env",
+          "dockerfile": "Dockerfile"
+        },
+        "workdir": "/workspace",
+        "files": {
+          "/workspace/data/description.md": "description_md",
+          "/workspace/data/train.csv": "train_csv",
+          "/workspace/data/test.csv": "test_csv",
+          "/workspace/data/sample_submission.csv": "sample_submission_csv",
+          "/workspace/data/extra.tar.gz": "extra_tar_gz"
+        },
+        "answer_file": "/workspace/submission.csv",
+        "max_steps": 25,
+        "command_timeout": 180
       },
       "answer": {
-        "extract": "code"
+        "extract": "whole"
       },
       "grader": {
         "type": "script",
         "script": {
-          "source": "file:benchmarks/mle-bench-upstream/scorer.py",
-          "sha256": "a68dff51267790464bb90b1218411a3f9e1d58c1a099fa1b21bc95f91c84c52b"
+          "source": "file:benchmarks/mle-bench-upstream/grader.py",
+          "sha256": "9a3cdd617a6dc6807c5275ed9739f1fe9c043c04d947d8a3ac4f0183f314af2e"
         },
         "image": {
           "build": "benchmarks/script-grader",
           "dockerfile": "Dockerfile.numpy"
         },
-        "timeout": 45
+        "timeout": 60,
+        "memory_mb": 2048,
+        "pids_limit": 64,
+        "cpus": 1.0
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "ml",
-      "code",
-      "numpy",
+      "agent",
       "docker",
-      "composed"
-    ]
+      "composed",
+      "text"
+    ],
+    "requires": {
+      "model": [
+        "text"
+      ]
+    }
   },
   "upstream": {
     "family": "mle-bench",
