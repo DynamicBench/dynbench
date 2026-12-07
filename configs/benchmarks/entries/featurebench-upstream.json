@@ -1,0 +1,40 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "featurebench-upstream",
+    "task_kind": "featurebench",
+    "provenance": "upstream",
+    "source": "benchmarks/featurebench-upstream/source.json",
+    "tasks": "data/benchmarks/featurebench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/featurebench-upstream/fetch.py",
+      "sha256": "3f859a33889234433eb3fa8e8f26f6569aaf01cdebc99f2955e669421794ae8d"
+    },
+    "default_limit": 2,
+    "certify_tasks": [
+      "featurebench:pypa__packaging.013f3b03.test_metadata.e00b5801.lv1",
+      "featurebench:fastapi__fastapi.02e108d1.test_compat.71e8518f.lv1",
+      "featurebench:pypa__hatch.ff4b4040.test_fmt.782c88a8.lv1"
+    ],
+    "host_needs": [
+      "docker"
+    ],
+    "tags": [
+      "upstream",
+      "swe",
+      "feature-dev",
+      "agent",
+      "docker",
+      "python",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "featurebench",
+    "location": "hf://datasets/LiberCoders/FeatureBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

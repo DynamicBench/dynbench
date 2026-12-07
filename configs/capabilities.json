@@ -59,6 +59,7 @@
         "shell"
       ],
       "kinds": [
+        "featurebench",
         "harbor",
         "livecve",
         "repo-patch",
@@ -143,6 +144,18 @@
       ],
       "actions": [
         "gui"
+      ]
+    },
+    "featurebench": {
+      "grader": "docker/featurebench-resolved/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
       ]
     },
     "harbor": {
