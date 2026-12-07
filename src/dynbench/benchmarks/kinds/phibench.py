@@ -56,6 +56,7 @@ from .terminal import SYSTEM_PROMPT, TerminalTask
 VALID_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 VALID_SHA1_RE = re.compile(r"^[0-9a-f]{40}\Z")
 VALID_SHA256_RE = re.compile(r"^[0-9a-f]{64}\Z")
+STRICT_FLOAT_RE = re.compile(r"^[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?\Z")
 
 FORBIDDEN_PAYLOAD_KEYS = frozenset({
     "reference",
@@ -70,34 +71,124 @@ FORBIDDEN_PAYLOAD_KEYS = frozenset({
 # while exact upstream v2 oracle-zero reward is always recorded verbatim).
 PERFORMANCE_PASS_RATIO = 0.90
 
+_SANITIZED_EXEC_ENV_FLAGS = (
+    "-e", "LD_PRELOAD=",
+    "-e", "BASH_ENV=",
+    "-e", "ENV=",
+    "-e", "PYTHONPATH=",
+    "-e", "PYTHONSTARTUP=",
+    "-e", "PYTHONNOUSERSITE=1",
+)
+
 _PROBE_BINARIES_SH = """PY=""
-for cand in /opt/kernelbench-venv/bin/python3 /opt/venv/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do
+for cand in /opt/kernelbench-venv/bin/python3 /opt/venv/bin/python3 /opt/conda/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
   if [ -n "$cand" ] && [ -x "$cand" ]; then PY="$cand"; break; fi
 done
-BASH_BIN="$(command -v bash 2>/dev/null || echo /bin/bash)"
-TIMEOUT_BIN="$(command -v timeout 2>/dev/null || echo /usr/bin/timeout)"
 if [ -z "$PY" ]; then echo "NO_PYTHON3"; exit 127; fi
-"$PY" -s - "$PY" "$BASH_BIN" "$TIMEOUT_BIN" <<'PYEOF'
-import hashlib, json, os, sys
-paths = [sys.argv[1], sys.argv[2], sys.argv[3]]
-out = {"python": sys.argv[1], "digests": {}}
-for p in paths:
-    rp = os.path.realpath(p)
+"$PY" -I -S - "$PY" <<'PYEOF'
+import glob, hashlib, json, os, sys
+
+def digest_entry(path):
+    if not os.path.lexists(path):
+        return {"exists": False}
+    is_link = os.path.islink(path)
+    rp = os.path.realpath(path)
+    if not os.path.isfile(rp):
+        return {"exists": True, "is_file": False, "is_symlink": is_link, "realpath": rp}
     h = hashlib.sha256()
     with open(rp, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
-    out["digests"][p] = {"realpath": rp, "sha256": h.hexdigest()}
-print(json.dumps(out, sort_keys=True))
+    return {"exists": True, "is_file": True, "is_symlink": is_link, "realpath": rp, "sha256": h.hexdigest()}
+
+fixed = [
+    "/bin/bash",
+    "/bin/sh",
+    "/usr/bin/timeout",
+    "/bin/timeout",
+    "/app/timer.sh",
+    "/etc/ld.so.preload",
+]
+bin_dirs = [
+    "/opt/kernelbench-venv/bin",
+    "/opt/venv/bin",
+    "/opt/conda/bin",
+    "/usr/local/bin",
+    "/usr/bin",
+    "/bin",
+]
+py_bins = set()
+for bd in bin_dirs:
+    if os.path.isdir(bd):
+        for pat in ("python", "python3", "python3.*"):
+            for p in glob.glob(os.path.join(bd, pat)):
+                base = os.path.basename(p)
+                if not base.endswith("-config") and os.path.lexists(p):
+                    py_bins.add(p)
+
+digests = {}
+for p in sorted(set(fixed) | py_bins):
+    digests[p] = digest_entry(p)
+
+hook_dirs = set(p for p in sys.path if isinstance(p, str) and p and os.path.isdir(p))
+lib_roots = [
+    "/opt/kernelbench-venv/lib",
+    "/opt/venv/lib",
+    "/opt/conda/lib",
+    "/usr/local/lib",
+    "/usr/lib",
+]
+for lr in lib_roots:
+    if not os.path.isdir(lr):
+        continue
+    for py_dir in glob.glob(os.path.join(lr, "python*")):
+        if os.path.isdir(py_dir):
+            hook_dirs.add(py_dir)
+            for sub in ("site-packages", "dist-packages"):
+                sd = os.path.join(py_dir, sub)
+                if os.path.isdir(sd):
+                    hook_dirs.add(sd)
+    for sub in ("python3/dist-packages", "python3/site-packages"):
+        sd = os.path.join(lr, sub)
+        if os.path.isdir(sd):
+            hook_dirs.add(sd)
+
+hooks = {}
+for hd in sorted(hook_dirs):
+    for name in ("sitecustomize.py", "usercustomize.py"):
+        hp = os.path.join(hd, name)
+        if os.path.lexists(hp):
+            hooks[hp] = digest_entry(hp)
+    for pth in sorted(glob.glob(os.path.join(hd, "*.pth"))):
+        if os.path.lexists(pth):
+            hooks[pth] = digest_entry(pth)
+
+print(json.dumps({"python": sys.argv[1], "digests": digests, "hooks": hooks}, sort_keys=True))
 PYEOF
 """
 
 _VERIFY_PREAMBLE = (
     "mkdir -p /app/.timer /logs/verifier /logs/artifacts /logs/agent 2>/dev/null; "
-    "if [ -x /app/timer.sh ]; then export FRONTIER_TIMER_BOOTSTRAP=1; "
+    "if [ -f /app/timer.sh ] && [ ! -L /app/timer.sh ] && [ -x /app/timer.sh ]; then "
+    "export FRONTIER_TIMER_BOOTSTRAP=1; "
     "( /app/timer.sh >/tmp/fai-timer.log 2>&1 & echo $! > /app/.timer/timer.pid ) "
     "2>/dev/null; fi; "
 )
+
+
+def probes_match(expected: dict[str, Any] | None, current: dict[str, Any] | None) -> bool:
+    """Fail-closed comparison of pre-Turn-1 and pre-grading container integrity probes."""
+    if not isinstance(expected, dict) or not isinstance(current, dict):
+        return False
+    exp_digests = expected.get("digests")
+    cur_digests = current.get("digests")
+    exp_hooks = expected.get("hooks")
+    cur_hooks = current.get("hooks")
+    if not isinstance(exp_digests, dict) or not exp_digests:
+        return False
+    if not isinstance(cur_digests, dict) or not isinstance(exp_hooks, dict) or not isinstance(cur_hooks, dict):
+        return False
+    return exp_digests == cur_digests and exp_hooks == cur_hooks
 
 
 def pin_dockerfile_froms(dockerfile_text: str, pins: dict[str, str]) -> tuple[str, list[str]]:
@@ -151,6 +242,9 @@ def pin_dockerfile_froms(dockerfile_text: str, pins: dict[str, str]) -> tuple[st
                 continue
 
             if "@sha256:" in expanded:
+                _, _, raw_digest = expanded.partition("@")
+                if not VALID_DIGEST_RE.fullmatch(raw_digest):
+                    raise ValueError(f"Dockerfile FROM image {expanded!r} has an invalid sha256 digest")
                 pinned_ref = expanded
             else:
                 digest = pins.get(expanded)
@@ -235,14 +329,15 @@ def evaluate_phibench_reward(
                 reward_val = rv
         except (TypeError, ValueError):
             pass
-    if reward_val is None and reward_txt:
-        cleaned = re.sub(r"[^0-9eE.+-]", "", reward_txt.strip())
-        try:
-            rv = float(cleaned)
-            if math.isfinite(rv):
-                reward_val = rv
-        except ValueError:
-            pass
+    if reward_val is None and isinstance(reward_txt, str):
+        stripped = reward_txt.strip()
+        if stripped and STRICT_FLOAT_RE.fullmatch(stripped):
+            try:
+                rv = float(stripped)
+                if math.isfinite(rv):
+                    reward_val = rv
+            except ValueError:
+                pass
 
     if reward_val is None:
         return {
@@ -516,6 +611,7 @@ class PhiBenchTask(TerminalTask):
                         timeout=build_timeout,
                     )
                 image_id = docker("image", "inspect", "--format={{.Id}}", tag).stdout.decode().strip()
+                ctx._cache["phibench-gpus:" + image_id] = gpus
                 return {
                     "image": tag,
                     "image_id": image_id,
@@ -527,7 +623,9 @@ class PhiBenchTask(TerminalTask):
             finally:
                 shutil.rmtree(tmp_ctx, ignore_errors=True)
 
-        return ctx.cached(f"phibench-image:{entry['benchmark_id']}:{record.task.task_id}", _build)
+        info = ctx.cached(f"phibench-image:{entry['benchmark_id']}:{record.task.task_id}", _build)
+        ctx._cache["phibench-gpus:" + info["image_id"]] = int(info.get("gpus") or 0)
+        return info
 
     def prepare(self, ctx, entry: dict, records) -> dict:
         images, failed = {}, {}
@@ -548,13 +646,14 @@ class PhiBenchTask(TerminalTask):
         platform: str | None = None,
         limits: dict | None = None,
         *,
-        gpus: int = 0,
+        gpus: int | None = None,
     ) -> None:
         limits = limits or self.limits
         chosen = platform or self.image_platform
         ctx._cache["container-platform:" + name] = chosen
+        eff_gpus = int(ctx._cache.get("phibench-gpus:" + image_id, 0)) if gpus is None else int(gpus)
         plat_flags = ["--platform", chosen] if chosen else []
-        gpu_flags = self._gpu_flags(ctx, gpus)
+        gpu_flags = self._gpu_flags(ctx, eff_gpus)
         self._docker(ctx)(
             "run",
             "-d",
@@ -583,7 +682,18 @@ class PhiBenchTask(TerminalTask):
         )
 
     def _probe_binaries(self, ctx, name: str) -> dict[str, Any]:
-        done = self._docker(ctx)("exec", name, "bash", "-c", _PROBE_BINARIES_SH, timeout=60, check=False)
+        done = self._docker(ctx)(
+            "exec",
+            *_SANITIZED_EXEC_ENV_FLAGS,
+            name,
+            "/bin/bash",
+            "--norc",
+            "--noprofile",
+            "-c",
+            _PROBE_BINARIES_SH,
+            timeout=60,
+            check=False,
+        )
         if done.returncode != 0:
             raise RuntimeError(f"failed to fingerprint grader binaries: {(done.stderr or done.stdout).decode('utf-8', 'replace')[:300]}")
         return json.loads((done.stdout or b"").decode("utf-8"))
@@ -592,8 +702,11 @@ class PhiBenchTask(TerminalTask):
         docker = self._docker(ctx)
         chk = docker(
             "exec",
+            *_SANITIZED_EXEC_ENV_FLAGS,
             name,
-            "bash",
+            "/bin/bash",
+            "--norc",
+            "--noprofile",
             "-c",
             'if [ -e /tests ] || [ -e /solution ]; then echo "LEAK_FOUND"; exit 1; fi; echo "CLEAN"',
             timeout=30,
@@ -605,15 +718,22 @@ class PhiBenchTask(TerminalTask):
         ctx._cache["phibench-probe:" + name] = probe
         return probe
 
+    def before_agent(self, ctx, entry: dict, record, name: str):
+        """Run zero-leak & binary/hook integrity fingerprinting for injected harnesses too."""
+        return self._assert_zero_leak_and_fingerprint(ctx, name)
+
+    def injected_instruction(self, ctx, entry: dict, record) -> str:
+        return self.instruction(ctx, entry, record)
+
     def _verify_binaries_unchanged(self, ctx, name: str) -> bool:
         expected = ctx._cache.get("phibench-probe:" + name)
-        if not expected:
-            return True
+        if not isinstance(expected, dict) or not expected.get("digests"):
+            return False
         try:
             current = self._probe_binaries(ctx, name)
         except Exception:
             return False
-        return current.get("digests") == expected.get("digests")
+        return probes_match(expected, current)
 
     # ---- fresh offline container grading
     def _grade_container(self, ctx, entry: dict, record, name: str) -> dict:
@@ -655,14 +775,15 @@ class PhiBenchTask(TerminalTask):
 
             verify_cmd = (
                 f"{_VERIFY_PREAMBLE}"
-                f"exec timeout --signal=TERM --kill-after=30 {int(timeout)} "
-                f"bash /tests/test.sh candidate"
+                f"exec /usr/bin/timeout --signal=TERM --kill-after=30 {int(timeout)} "
+                f"/bin/bash --norc --noprofile /tests/test.sh candidate"
             )
             gpu_flags = self._gpu_flags(ctx, gpus)
             try:
                 done = docker(
                     "run",
                     "--rm",
+                    "--init",
                     "--name",
                     verify_name,
                     "--network",
@@ -679,15 +800,16 @@ class PhiBenchTask(TerminalTask):
                     f"{(task_dir / 'tests').resolve()}:/tests:ro",
                     "-v",
                     f"{logs_host.resolve()}:/logs",
+                    *_SANITIZED_EXEC_ENV_FLAGS,
                     "-e",
                     "KERNELBENCH_VERIFY_MODE=candidate",
                     "-e",
                     "WRE_MODE=candidate",
-                    "-e",
-                    "PYTHONNOUSERSITE=1",
                     "--entrypoint",
                     "/bin/bash",
                     cand_tag,
+                    "--norc",
+                    "--noprofile",
                     "-c",
                     verify_cmd,
                     timeout=timeout + 120,
@@ -839,12 +961,14 @@ class PhiBenchTask(TerminalTask):
                 finally:
                     self._stop(ctx, name)
                 observed = graded["passed"]
+                completed = bool(graded.get("grader_executed_in_docker")) and graded.get("grader_status") == "completed"
                 rows.append({
                     "control": variant,
                     "task_id": record.task.task_id,
                     "expected_pass": expected,
                     "observed_pass": observed,
-                    "ok": observed is expected,
+                    "ok": (observed is expected) and completed,
+                    "grader_status": graded.get("grader_status"),
                     "reward": graded.get("reward"),
                     "speedup": graded.get("speedup"),
                     "ref_speedup": graded.get("ref_speedup"),

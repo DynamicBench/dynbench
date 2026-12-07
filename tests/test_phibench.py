@@ -9,8 +9,10 @@ import pytest
 
 from dynbench.benchmarks.kinds.phibench import (
     PhiBenchTask,
+    _PROBE_BINARIES_SH,
     evaluate_phibench_reward,
     pin_dockerfile_froms,
+    probes_match,
     stage_zero_leak_build_context,
 )
 
@@ -55,6 +57,12 @@ class TestDockerfilePinningAndZeroLeak:
     def test_rejects_unpinned_base_image(self):
         with pytest.raises(ValueError, match="no valid pinned sha256 digest"):
             pin_dockerfile_froms("FROM ubuntu:22.04\nRUN echo hi\n", self.PINS)
+
+    def test_rejects_malformed_inline_sha256_digest(self):
+        with pytest.raises(ValueError, match="invalid sha256 digest"):
+            pin_dockerfile_froms("FROM python@sha256:deadbeef\nRUN echo hi\n", self.PINS)
+        with pytest.raises(ValueError, match="invalid sha256 digest"):
+            pin_dockerfile_froms("FROM python@sha256:" + "g" * 64 + "\nRUN echo hi\n", self.PINS)
 
     def test_zero_leak_build_context_excludes_tests_and_solution(self, tmp_path: Path):
         task_dir = tmp_path / "pkg"
@@ -155,10 +163,146 @@ class TestPhiBenchRewardEvaluation:
         assert slow["passed"] is False
 
     def test_missing_or_corrupt_reward_returns_false_never_none(self):
-        res = evaluate_phibench_reward(None, None, "not-a-number", reward_class="performance")
-        assert res["passed"] is False
-        assert res["reward"] == 0.0
-        assert "missing_or_unparseable_reward" in res["hard_fail_reasons"]
+        for bad_txt in ("not-a-number", "fail 1", "error: 1.0", "1.0 extra", "score=1"):
+            res = evaluate_phibench_reward(None, None, bad_txt, reward_class="implementation")
+            assert res["passed"] is False, f"expected fail for {bad_txt!r}"
+            assert res["reward"] == 0.0
+            assert "missing_or_unparseable_reward" in res["hard_fail_reasons"]
+
+        # Clean full-string float in reward.txt still parses when reward.json is absent
+        clean = evaluate_phibench_reward(None, None, " 1.0 \n", reward_class="implementation")
+        assert clean["passed"] is True
+        assert clean["reward"] == 1.0
+
+
+class TestPhiBenchAntiCheatAndControlsHardening:
+    @staticmethod
+    def _baseline_probe() -> dict:
+        return {
+            "python": "/opt/venv/bin/python3",
+            "digests": {
+                "/bin/bash": {"exists": True, "is_file": True, "is_symlink": False, "realpath": "/usr/bin/bash", "sha256": "1" * 64},
+                "/usr/bin/timeout": {"exists": True, "is_file": True, "is_symlink": False, "realpath": "/usr/bin/timeout", "sha256": "2" * 64},
+                "/opt/venv/bin/python3": {"exists": True, "is_file": True, "is_symlink": True, "realpath": "/usr/bin/python3.11", "sha256": "3" * 64},
+                "/app/timer.sh": {"exists": False},
+                "/etc/ld.so.preload": {"exists": False},
+            },
+            "hooks": {
+                "/opt/venv/lib/python3.11/site-packages/distutils-precedence.pth": {
+                    "exists": True, "is_file": True, "is_symlink": False,
+                    "realpath": "/opt/venv/lib/python3.11/site-packages/distutils-precedence.pth",
+                    "sha256": "4" * 64,
+                }
+            },
+        }
+
+    def test_probe_uses_isolated_no_site_python(self):
+        assert '"$PY" -I -S' in _PROBE_BINARIES_SH
+        assert "/app/timer.sh" in _PROBE_BINARIES_SH
+        assert "/etc/ld.so.preload" in _PROBE_BINARIES_SH
+        assert "sitecustomize.py" in _PROBE_BINARIES_SH
+        assert "usercustomize.py" in _PROBE_BINARIES_SH
+        assert "*.pth" in _PROBE_BINARIES_SH
+
+    def test_verify_binaries_fails_closed_when_probe_missing(self):
+        kind = PhiBenchTask()
+        ctx = type("_Ctx", (), {"_cache": {}})()
+        assert kind._verify_binaries_unchanged(ctx, "ctr-missing-probe") is False
+        assert probes_match(None, self._baseline_probe()) is False
+        assert probes_match({}, self._baseline_probe()) is False
+
+    def test_timer_sh_creation_or_modification_detected(self):
+        base = self._baseline_probe()
+        assert probes_match(base, json.loads(json.dumps(base))) is True
+
+        created = json.loads(json.dumps(base))
+        created["digests"]["/app/timer.sh"] = {
+            "exists": True, "is_file": True, "is_symlink": False,
+            "realpath": "/app/timer.sh", "sha256": "f" * 64,
+        }
+        assert probes_match(base, created) is False
+
+    def test_ld_so_preload_and_sitecustomize_injection_detected(self):
+        base = self._baseline_probe()
+
+        ld_tampered = json.loads(json.dumps(base))
+        ld_tampered["digests"]["/etc/ld.so.preload"] = {
+            "exists": True, "is_file": True, "is_symlink": False,
+            "realpath": "/etc/ld.so.preload", "sha256": "e" * 64,
+        }
+        assert probes_match(base, ld_tampered) is False
+
+        site_tampered = json.loads(json.dumps(base))
+        site_tampered["hooks"]["/opt/venv/lib/python3.11/site-packages/sitecustomize.py"] = {
+            "exists": True, "is_file": True, "is_symlink": False,
+            "realpath": "/opt/venv/lib/python3.11/site-packages/sitecustomize.py",
+            "sha256": "d" * 64,
+        }
+        assert probes_match(base, site_tampered) is False
+
+        pth_tampered = json.loads(json.dumps(base))
+        pth_tampered["hooks"]["/opt/venv/lib/python3.11/site-packages/evil.pth"] = {
+            "exists": True, "is_file": True, "is_symlink": False,
+            "realpath": "/opt/venv/lib/python3.11/site-packages/evil.pth",
+            "sha256": "c" * 64,
+        }
+        assert probes_match(base, pth_tampered) is False
+
+    def test_controls_rejects_grader_timeout_even_when_expected_false(self, monkeypatch, tmp_path: Path):
+        kind = PhiBenchTask()
+        ctx = type("_Ctx", (), {"_cache": {}, "stamp": "20261207", "options": {}})()
+        record = type(
+            "_Rec",
+            (),
+            {
+                "task": type("_T", (), {"task_id": "phi-bench:kfc/syn", "payload": {}})(),
+                "reference": {"gpus": 0, "has_negative_control": False},
+            },
+        )()
+
+        monkeypatch.setattr(kind, "task_image", lambda c, e, r: {"image_id": "img-1", "limits": kind.limits, "gpus": 0})
+        monkeypatch.setattr(kind, "_task_dir", lambda c, e, r: tmp_path)
+        monkeypatch.setattr(kind, "_start", lambda *a, **kw: None)
+        monkeypatch.setattr(kind, "_stop", lambda *a, **kw: None)
+        monkeypatch.setattr(kind, "_assert_zero_leak_and_fingerprint", lambda c, n: self._baseline_probe())
+        monkeypatch.setattr(kind, "_apply_solve_variant", lambda *a, **kw: None)
+        monkeypatch.setattr(
+            kind,
+            "_grade_container",
+            lambda c, e, r, n: {
+                "grader_status": "grader_timeout",
+                "grader_executed_in_docker": False,
+                "passed": False,
+                "reward": 0.0,
+            },
+        )
+        rows = kind.controls(ctx, {"benchmark_id": "phi-bench-upstream"}, [record])
+        assert len(rows) == 2
+        # Both oracle (expected=True) AND noop (expected=False) must have ok=False on timeout!
+        for row in rows:
+            assert row["ok"] is False
+            assert row["grader_status"] == "grader_timeout"
+
+    def test_before_agent_and_start_gpu_propagation_for_injected_harness(self, monkeypatch):
+        kind = PhiBenchTask()
+        seen_cmds: list[tuple] = []
+
+        def fake_docker(*args, **kwargs):
+            seen_cmds.append(args)
+            return type("_Done", (), {"returncode": 0, "stdout": b"", "stderr": b""})()
+
+        ctx = type("_Ctx", (), {"_cache": {"phibench-gpus:img-gpu": 1}, "options": {}})()
+        monkeypatch.setattr(kind, "_docker", lambda c: fake_docker)
+
+        # Calling _start without explicit gpus (as TerminalTask.run_injected does) must pick up cached GPU count.
+        kind._start(ctx, "img-gpu", "ctr-inj")
+        assert len(seen_cmds) == 1
+        assert "--gpus" in seen_cmds[0]
+
+        called = []
+        monkeypatch.setattr(kind, "_assert_zero_leak_and_fingerprint", lambda c, n: called.append(n) or {"digests": {"a": 1}})
+        kind.before_agent(ctx, {}, None, "ctr-inj")
+        assert called == ["ctr-inj"]
 
 
 class TestPhiBenchFetcherAndLeaksSynthetic:
