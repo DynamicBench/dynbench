@@ -1,0 +1,69 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "video-mme-v2-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/video-mme-v2-upstream/source.json",
+    "tasks": "data/benchmarks/video-mme-v2-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/video-mme-v2-upstream/fetch.py",
+      "sha256": "0b917437585974853c33cd59434354bc414db93629929a7ea39d079b67e2c130"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "video-mme-v2:082-1",
+      "video-mme-v2:085-1"
+    ],
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "inputs": {
+        "template": "{prompt}",
+        "video": [
+          {
+            "asset": "payload.video_asset",
+            "num_frames": 16,
+            "max_dim": 768
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "last-line"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/video-mme-v2-upstream/grader.py",
+          "sha256": "f01d1e027d2bc81e41360380e87f69f53253c3b393efcb9503168c8e43277383"
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "multimodal",
+      "composed",
+      "image",
+      "video",
+      "mcq"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "video-mme-v2",
+    "location": "hf://datasets/MME-Benchmarks/Video-MME-v2",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

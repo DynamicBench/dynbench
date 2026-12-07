@@ -1,0 +1,37 @@
+{
+  "benchmark_id": "video-mme-v2-upstream",
+  "location": "hf://datasets/MME-Benchmarks/Video-MME-v2",
+  "eval_repo": "https://github.com/MME-Benchmarks/Video-MME-v2",
+  "eval_repo_commit": "b2834bd4091d6234ccaf0fa1f149a7ef4eac5875",
+  "revision": "6e4bebb03202e1ddbf3d37703e560e51c5aa2d64",
+  "license": "MIT",
+  "asset_files": {
+    "test.parquet": "8dc7f8c8830aa49dd08a82592f8276899472a145155dde3bea5dd6914a65a9b4"
+  },
+  "video_archive_count": 40,
+  "video_count": 800,
+  "grader_sha256": "f01d1e027d2bc81e41360380e87f69f53253c3b393efcb9503168c8e43277383",
+  "tasks_count": 3200,
+  "dropped_rows": 0,
+  "by_group_type": {
+    "logic": 1124,
+    "relevance": 2076
+  },
+  "by_level": {
+    "1": 1053,
+    "2": 1049,
+    "3": 1098
+  },
+  "tasks_sha256": "0b917437585974853c33cd59434354bc414db93629929a7ea39d079b67e2c130",
+  "selection_rule": "Full official Video-MME-v2 test split (3,200 8-choice MCQ tasks across 800 1080p H.265 MP4 videos, 4 questions per video, 0 dropped): 1,124 logic-chain tasks + 2,076 relevance tasks across difficulty levels 1 (1,053), 2 (1,049), and 3 (1,098). Each task pins its exact upstream video zip archive (videos/001.zip..040.zip) via Git LFS SHA-256 and extracts its video member lazily on demand.",
+  "grader_alignment": "Official MME-Benchmarks/Video-MME-v2 (evaluation/test_video_mme_v2.py) no-subtitle MCQ prompt and deterministic A-H single-letter grader with anti-hedging and malformed-input hardening in sandboxed Docker grader.py (0 judge calls). Upstream nonlinear 4-question group rating helpers (cal_relevance_rating, cal_logic_rating) are preserved in grader.py alongside per-task metadata (video_id, group_type, group_structure, level, second_head, third_head).",
+  "host_notes": {
+    "large_video_archives_over_4gb": [
+      "videos/014.zip",
+      "videos/015.zip",
+      "videos/017.zip",
+      "videos/026.zip"
+    ],
+    "large_archive_env_note": "36 of 40 video archives (2,880 tasks) are <= 4,096 MB; evaluating videos in 014.zip, 015.zip, 017.zip, or 026.zip (4.1-4.9 GB) requires DYNBENCH_ASSET_MAX_MB=5120."
+  }
+}
