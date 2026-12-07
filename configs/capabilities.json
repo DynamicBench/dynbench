@@ -63,7 +63,8 @@
         "livecve",
         "repo-patch",
         "swe-patch",
-        "terminal"
+        "terminal",
+        "webarena"
       ]
     },
     "desktop-loop": {
@@ -265,6 +266,18 @@
     },
     "terminal": {
       "grader": "docker/terminal-bench-pytest/v1",
+      "environment": "docker-task",
+      "interactive": true,
+      "harness": "terminal-loop",
+      "model": [
+        "text"
+      ],
+      "actions": [
+        "shell"
+      ]
+    },
+    "webarena": {
+      "grader": "docker/webarena-pro-tier0/v1",
       "environment": "docker-task",
       "interactive": true,
       "harness": "terminal-loop",

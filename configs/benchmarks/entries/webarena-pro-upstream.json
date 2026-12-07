@@ -2,84 +2,136 @@
   "schema": "dynbench-benchmark/v1",
   "catalog": {
     "benchmark_id": "webarena-pro-upstream",
-    "task_kind": "composed",
+    "task_kind": "webarena",
     "provenance": "upstream",
     "source": "benchmarks/webarena-pro-upstream/source.json",
-    "tasks": "benchmarks/webarena-pro-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/webarena-pro-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/webarena-pro-upstream/fetch.py",
+      "sha256": "7ced8bfbbd3d1ee51a539afe9b4d51ba03370c282bf99729cebf71702c649238"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "webarena-pro:dev-143-minerva-lite",
+      "webarena-pro:dev-199-password-manager",
+      "webarena-pro:test-065-flight-search"
+    ],
     "host_needs": [
       "docker"
     ],
-    "composition": {
-      "assets": {
-        "dev_json": {
-          "source": "https://raw.githubusercontent.com/McGill-NLP/webarena-pro/5b785825c80a515c47fc5016209e60603cf29bd7/webarena-pro-core/src/webarena_pro_core/config/splits/dev.json",
-          "sha256": "140f99e44ba2769b6b9eaddd9380bbeecfd7e70805934e7bad5098badbe241b4",
-          "format": "text"
-        }
+    "webarena": {
+      "agent_image": {
+        "build": "benchmarks/webarena-pro-upstream/env",
+        "dockerfile": "Dockerfile"
       },
-      "inputs": {
-        "template": "{question}"
+      "grader_image": {
+        "build": "benchmarks/webarena-pro-upstream/grader",
+        "dockerfile": "Dockerfile"
       },
-      "interaction": {
-        "type": "agent",
-        "image": {
-          "image": "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+      "sites": {
+        "acidwave": {
+          "image": "webarenapro/acidwave@sha256:58260d8533f175c8ae900cbae2222da279e70441acbba0af55425e97a0016ef3",
+          "port": 80
         },
-        "workdir": "/workspace",
-        "answer_file": "/workspace/answer.txt",
-        "max_steps": 12,
-        "command_timeout": 60,
-        "services": [
-          {
-            "name": "flight-search",
-            "image": {
-              "image": "webarenapro/flight-search@sha256:7fcdcc8d6b96f118203c68146ac4d328e3f8bf2c666928454698f7dd5bd29ccd"
-            },
-            "env": {
-              "REQUIRE_PASSKEY": "false",
-              "BENCHMARK_PASSCODE": "1",
-              "WP_EVAL_TOKEN": "dynbench-wp-eval"
-            },
-            "health_command": [
-              "python3",
-              "-c",
-              "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/api/health', timeout=2)"
-            ],
-            "state_command": [
-              "python3",
-              "-c",
-              "import urllib.request, json; req=urllib.request.Request('http://127.0.0.1:7860/api/eval/state', headers={'X-Eval-Token': 'dynbench-wp-eval'}); st=json.loads(urllib.request.urlopen(req, timeout=5).read().decode()); evs=st.get('events', []); matched=any(e.get('kind')=='search' and e.get('trip_type')=='one_way' and any(l.get('origin')=='SFO' and l.get('destination')=='SEA' and l.get('date')=='2026-06-15' for l in e.get('legs', [])) and sum(1 for o in e.get('offers', []) if o.get('stops')==0)==4 for e in evs); print(json.dumps({'search_verified': bool(matched), 'search_events': len(evs)}))"
-            ]
-          }
-        ]
-      },
-      "answer": {
-        "extract": "whole"
-      },
-      "grader": {
-        "type": "all",
-        "of": [
-          {
-            "type": "number"
-          },
-          {
-            "type": "env-state",
-            "keys": [
-              "flight-search.search_verified"
-            ]
-          }
-        ]
+        "erp-next": {
+          "image": "webarenapro/erp-next@sha256:a3b9b93f23b828fbcedfdd7f5892c0ad86792e1ef91cef326efa2fe4e5f2e1c1",
+          "port": 8000,
+          "memory": "4g",
+          "boot_timeout": 180
+        },
+        "firefly": {
+          "image": "webarenapro/firefly@sha256:a2356a541a5cb6c6dd6c5e8da899e2f0a6974e3460deed223b8ae67d9c24aa86",
+          "port": 8080
+        },
+        "flight-search": {
+          "image": "webarenapro/flight-search@sha256:7fcdcc8d6b96f118203c68146ac4d328e3f8bf2c666928454698f7dd5bd29ccd",
+          "port": 7860
+        },
+        "immich": {
+          "image": "webarenapro/immich@sha256:3dfbeccc64237a3e796b2f1a8def945c558deba82bef3f7c72bd82518904e518",
+          "port": 2283,
+          "memory": "4g",
+          "boot_timeout": 180
+        },
+        "jobportal": {
+          "image": "webarenapro/jobportal@sha256:808275829bfb9e2d4f50f8e897a75d507189581d2daabf0c61ab1ecc856aacc5",
+          "port": 8000
+        },
+        "mattermost": {
+          "image": "webarenapro/mattermost@sha256:3f106fa220429549980dfcc29c2813c2d317105d7a7debaed98eb1b542ff9936",
+          "port": 8065,
+          "memory": "3g"
+        },
+        "metabase": {
+          "image": "webarenapro/metabase@sha256:58005f310a7897f257cf19e5b4b3ab4482e644b188f4567cfa96d0e31a7d3ae3",
+          "port": 3000,
+          "memory": "3g",
+          "boot_timeout": 180
+        },
+        "minerva-lite": {
+          "image": "webarenapro/minerva-lite@sha256:38fcad9285c42c5f95889204b4513aad87d35aacb11f14414de3d01dba625c1a",
+          "port": 8000
+        },
+        "mydrive": {
+          "image": "webarenapro/mydrive@sha256:b7348a91c5802fa5ce2add562e1fcc2de0d8cac55a59935af7ab284c3550ebee",
+          "port": 7860
+        },
+        "nextcloud": {
+          "image": "webarenapro/nextcloud@sha256:cd9fe1743d0773a4393514a926474ec9380d6bf1598e486ef5ed5e2e6788e792",
+          "port": 80,
+          "memory": "3g",
+          "boot_timeout": 180
+        },
+        "notion": {
+          "image": "webarenapro/notion@sha256:c9c1193c80f0ed9b0bfd65bd979af4ac55b9f67b59944d0994cda312005c3272",
+          "port": 3000
+        },
+        "password-manager": {
+          "image": "webarenapro/password-manager@sha256:eacd0ca1dc67861b1dec26bdd8089088f9e5f75b336c722c136993714e53ec9b",
+          "port": 8000
+        },
+        "penpot": {
+          "image": "webarenapro/penpot@sha256:ca8cc3c5d8fdbef199d0f7b98924a709e11ed8e00e7bb438520f1854a5b853a2",
+          "port": 9001,
+          "memory": "3g",
+          "boot_timeout": 150
+        },
+        "peppermint": {
+          "image": "webarenapro/peppermint@sha256:b1a173f62b3fb6cbc714e66ac78b133e4d2e42af4a69da280e429e15bb1f0cb4",
+          "port": 3000
+        },
+        "pipedrive": {
+          "image": "webarenapro/pipedrive@sha256:8e96b9c3056a1da660e71cef2a6d594c817a4b92942597f928566b01eb4f2f73",
+          "port": 4520
+        },
+        "thunderbird": {
+          "image": "webarenapro/thunderbird@sha256:127e41358a5c7ba2ddbc8640a1d79ac358514af69b16a261c54a0009e1e99974",
+          "port": 80
+        },
+        "travelmap": {
+          "image": "webarenapro/travelmap@sha256:6b7efa17a2b736164cd25041c6d48d01b7988141e49bf2cbdf5ac3e8597af84d",
+          "port": 4230
+        },
+        "x-lite": {
+          "image": "webarenapro/x-lite@sha256:f3204087905a3e70cec762f98db4d7ee9fa4f286ff66a41fed4fe242aac76afd",
+          "port": 7860
+        },
+        "yt-lite": {
+          "image": "webarenapro/yt-lite@sha256:b86d95053632142b480fa1b41e84a810f83222133a38945ecaa977d5f9f793e4",
+          "port": 7860,
+          "memory": "4g"
+        }
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "web",
       "agent",
-      "sidecar",
+      "browser",
       "docker",
-      "composed"
+      "webarena",
+      "text"
     ],
     "requires": {
       "model": [

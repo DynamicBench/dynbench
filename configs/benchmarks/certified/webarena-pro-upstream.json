@@ -1,0 +1,85 @@
+{
+  "benchmark_id": "webarena-pro-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/webarena-pro-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "webarena"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 146,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "webarena-pro:dev-143-minerva-lite",
+          "webarena-pro:dev-199-password-manager",
+          "webarena-pro:test-065-flight-search"
+        ],
+        "controls": 9,
+        "failed": [],
+        "tasks": 146,
+        "tasks_sampled": 3
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/McGill-NLP/webarena-pro",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "da6330dcbf2634ed854971e47da701754339b6a0537f27a1f5fa3f4a85c63d4d",
+    "source": "0350e35061d61fef22c47c05e40ae708544096519c217ece3a1459f13b2eb4ae",
+    "tasks": "7ced8bfbbd3d1ee51a539afe9b4d51ba03370c282bf99729cebf71702c649238"
+  },
+  "run": {
+    "certified_at": "2026-12-07T14:55:20Z",
+    "controls_limit": 3,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

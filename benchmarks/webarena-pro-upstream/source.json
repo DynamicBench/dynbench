@@ -1,12 +1,13 @@
 {
   "benchmark_id": "webarena-pro-upstream",
   "location": "git+https://github.com/McGill-NLP/webarena-pro",
-  "revision": "5b785825c80a515c47fc5016209e60603cf29bd7",
+  "revision": "449ecc7ab697af705a8c4fa6e151bbab320e8054",
   "license": "MIT",
-  "asset_file": "webarena-pro-core/src/webarena_pro_core/config/splits/dev.json",
-  "asset_sha256": "140f99e44ba2769b6b9eaddd9380bbeecfd7e70805934e7bad5098badbe241b4",
-  "service_image": "webarenapro/flight-search@sha256:7fcdcc8d6b96f118203c68146ac4d328e3f8bf2c666928454698f7dd5bd29ccd",
-  "probe_mode": "t0-agent-live-sidecar-env-state",
-  "tasks_count": 1,
-  "tasks_sha256": "7d7a6159caff0290937d4c9367d88ec73e9c45c32b5769a1a062a9eb0b35026c"
+  "license_class": "permissive",
+  "on_demand": true,
+  "data_recipe": "benchmarks/webarena-pro-upstream/fetch.py",
+  "selection_rule": "All 146 pure Tier-0 deterministic tasks (19 dev + 127 test) across all 20 digest-pinned WebArena-Pro web applications where every evaluation DAG node has a Tier-0 backend_state or answer_match strategy graded by official upstream webarena_pro_core.eval inside a fresh --read-only container on a per-episode --internal Docker network. Excluded 254 tasks requiring Tier-1 browser-event hooks, Nextcloud/Mattermost UI-state hooks, or Tier-2 LLM judge.",
+  "dropped_count": 254,
+  "tasks_count": 146,
+  "tasks_sha256": "7ced8bfbbd3d1ee51a539afe9b4d51ba03370c282bf99729cebf71702c649238"
 }
