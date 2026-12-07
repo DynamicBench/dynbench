@@ -34,9 +34,7 @@
           "sol-execbench:Quant/014_fp8_yarn_rope_embedding"
         ],
         "controls": 20,
-        "failed": [],
-        "tasks": 226,
-        "tasks_sampled": 4
+        "failed": []
       },
       "status": "pass"
     },
@@ -58,7 +56,7 @@
       "check": "smoke",
       "detail": {
         "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
-        "passed": 1,
+        "passed": 2,
         "rows": 2,
         "truncated": [],
         "unscored": []
@@ -68,13 +66,13 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "4492395170a6926e5f80dcbb46ad5bdf68fb528148e6b36cf7f215d393823287",
+    "entry": "2d1c268fc2817c1492219a92d599ed0bc85fe6f75ae8b15855abba0a2c90219d",
     "source": "cd1e803de017fe2451703dc3613720030a66bd448a70a52fe8bcd062f29017f0",
     "tasks": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663"
   },
   "run": {
-    "certified_at": "2026-12-03T17:17:58Z",
-    "controls_limit": 4,
+    "certified_at": "2026-12-07T16:09:34Z",
+    "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [

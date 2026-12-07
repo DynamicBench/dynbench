@@ -242,6 +242,48 @@ class KernelOptTests(unittest.TestCase):
         self.assertFalse(bad_obj["passed"])
         self.assertEqual(bad_obj["detail"]["perf_tier"], "invalid-response")
 
+    def test_candidate_file_backed_module_supports_inspect_getsource(self):
+        """Candidate code loads from a real .py file registered in sys.modules so inspect.getsource() / @triton.jit work."""
+        cand = (
+            "import inspect, os, sys\n"
+            "def _fake_jit(fn):\n"
+            "    src = inspect.getsource(fn)\n"
+            "    assert 'return a + b' in src, f'unexpected source: {src!r}'\n"
+            "    mod = sys.modules.get(fn.__module__)\n"
+            "    assert mod is not None and os.path.isfile(getattr(mod, '__file__', '')), 'missing file-backed module'\n"
+            "    return fn\n"
+            "@_fake_jit\n"
+            "def _add(a, b):\n"
+            "    return a + b\n"
+            "def solution(a, b):\n"
+            "    assert 'def solution' in inspect.getsource(solution)\n"
+            "    return [[_add(a[0][0], b[0][0])]]\n"
+        )
+        job = build_kernel_job(
+            root=ROOT,
+            answer=cand,
+            reference={
+                "reference_code": "def reference(a, b): return [[a[0][0] + b[0][0]]]\n",
+                "test_cases": [{"args": [[[2.0]], [[3.0]]]}],
+            },
+            payload={"question": "Add scalars with source-inspected decorator."},
+            grader_cfg={"type": "kernel-opt", "mode": "callable", "entrypoint": "solution", "child_timeout": 90},
+            backend_info={"backend": "cpu-docker", "gpu_available": False, "gpu_name": None},
+        )
+        self.assertEqual(job["reference"]["kernel_policy"]["child_timeout"], 90)
+        ns = {}
+        exec(compile(job["script"], "kernel_opt_grader.py", "exec"), ns)
+        res = ns["grade"](job["answer"], job["reference"], job["task"])
+        self.assertTrue(res["passed"], msg=str(res))
+        self.assertEqual(res["detail"]["perf_tier"], "cpu-functional")
+
+        # Also assert both PyTorch runner and SOL-ExecBench runner use file-backed spec_from_file_location + linecache.
+        self.assertIn("spec_from_file_location", ns["_CHILD_PYTORCH_RUNNER"])
+        self.assertIn("linecache.checkcache", ns["_CHILD_PYTORCH_RUNNER"])
+        sol_src = (ROOT / "benchmarks" / "sol-execbench-upstream" / "grader" / "sol_execbench_grader.py").read_text(encoding="utf-8")
+        self.assertIn("spec_from_file_location", sol_src)
+        self.assertIn("linecache.checkcache", sol_src)
+
     def test_gpu_harness_spec_enables_exec_and_large_tmpfs(self):
         from dynbench.execution.docker import DockerRunner, HarnessSpec
         spec = HarnessSpec(

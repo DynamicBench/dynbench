@@ -46,7 +46,7 @@ CUDA_ONLY_MARKERS = (
 )
 
 _CHILD_CALLABLE_RUNNER = r"""
-import copy, json, math, os, pickle, sys, time
+import copy, importlib.util, json, linecache, math, os, pickle, sys, time
 try:
     import numpy as np
 except ImportError:
@@ -58,6 +58,8 @@ _jit_dir = os.path.join(_work_dir, "jit_cache")
 os.makedirs(_jit_dir, exist_ok=True)
 os.environ.setdefault("TORCH_EXTENSIONS_DIR", os.path.join(_jit_dir, "torch_ext"))
 os.environ.setdefault("TRITON_CACHE_DIR", os.path.join(_jit_dir, "triton"))
+os.environ.setdefault("TRITON_HOME", os.path.join(_jit_dir, "triton_home"))
+os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR", os.path.join(_jit_dir, "inductor"))
 os.environ.setdefault("CUDA_CACHE_PATH", os.path.join(_jit_dir, "cuda"))
 os.environ["TMPDIR"] = _work_dir
 
@@ -100,9 +102,21 @@ cases = req["cases"]
 warmup = max(1, int(req["warmup"]))
 repeats = max(1, int(req["repeats"]))
 
-ns = {"np": np, "math": math}
+_cand_mod_name = "dynbench_candidate_mod"
+_cand_path = os.path.join(_work_dir, f"{_cand_mod_name}.py")
+with open(_cand_path, "w", encoding="utf-8") as _cf:
+    _cf.write(code)
+linecache.checkcache(_cand_path)
 try:
-    exec(compile(code, "<candidate>", "exec"), ns)
+    _spec = importlib.util.spec_from_file_location(_cand_mod_name, _cand_path)
+    if _spec is None or _spec.loader is None:
+        raise RuntimeError(f"failed to create module spec for {_cand_path}")
+    _cand_mod = importlib.util.module_from_spec(_spec)
+    _cand_mod.__dict__["np"] = np
+    _cand_mod.__dict__["math"] = math
+    sys.modules[_cand_mod_name] = _cand_mod
+    _spec.loader.exec_module(_cand_mod)
+    ns = _cand_mod.__dict__
 except Exception as exc:
     _reply(resp_path, {"ok": False, "tier": "compile-error", "reason": f"candidate exec error: {type(exc).__name__}: {exc}"})
     sys.exit(0)
@@ -149,7 +163,7 @@ _reply(resp_path, {"ok": True, "outputs": outputs, "elapsed_ms": total_ms, "cuda
 """
 
 _CHILD_PYTORCH_RUNNER = r"""
-import copy, json, math, os, pickle, sys, time
+import copy, importlib.util, json, linecache, math, os, pickle, sys, time
 
 req_path, resp_path = sys.argv[1], sys.argv[2]
 _work_dir = os.path.dirname(os.path.abspath(resp_path))
@@ -157,6 +171,8 @@ _jit_dir = os.path.join(_work_dir, "jit_cache")
 os.makedirs(_jit_dir, exist_ok=True)
 os.environ.setdefault("TORCH_EXTENSIONS_DIR", os.path.join(_jit_dir, "torch_ext"))
 os.environ.setdefault("TRITON_CACHE_DIR", os.path.join(_jit_dir, "triton"))
+os.environ.setdefault("TRITON_HOME", os.path.join(_jit_dir, "triton_home"))
+os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR", os.path.join(_jit_dir, "inductor"))
 os.environ.setdefault("CUDA_CACHE_PATH", os.path.join(_jit_dir, "cuda"))
 os.environ["TMPDIR"] = _work_dir
 
@@ -233,9 +249,21 @@ def _clone_obj(obj):
         return type(obj)(_clone_obj(x) for x in obj)
     return copy.deepcopy(obj)
 
-ns = {"torch": torch, "np": np}
+_cand_mod_name = "dynbench_candidate_mod"
+_cand_path = os.path.join(_work_dir, f"{_cand_mod_name}.py")
+with open(_cand_path, "w", encoding="utf-8") as _cf:
+    _cf.write(code)
+linecache.checkcache(_cand_path)
 try:
-    exec(compile(code, "<candidate>", "exec"), ns)
+    _spec = importlib.util.spec_from_file_location(_cand_mod_name, _cand_path)
+    if _spec is None or _spec.loader is None:
+        raise RuntimeError(f"failed to create module spec for {_cand_path}")
+    _cand_mod = importlib.util.module_from_spec(_spec)
+    _cand_mod.__dict__["torch"] = torch
+    _cand_mod.__dict__["np"] = np
+    sys.modules[_cand_mod_name] = _cand_mod
+    _spec.loader.exec_module(_cand_mod)
+    ns = _cand_mod.__dict__
 except Exception as exc:
     _reply(resp_path, {"ok": False, "tier": "compile-error", "reason": f"candidate exec error: {type(exc).__name__}: {exc}"})
     sys.exit(0)
@@ -410,7 +438,7 @@ def _decode_wire(obj: Any, base_dir: Path) -> Any:
     return obj
 
 
-def _run_isolated_child(runner_src: str, req: dict[str, Any], timeout_s: int = 60) -> dict[str, Any]:
+def _run_isolated_child(runner_src: str, req: dict[str, Any], timeout_s: int = 90) -> dict[str, Any]:
     """Execute untrusted candidate code in a separate child process with close_fds=True.
 
     The child's response is strictly deserialized as JSON + ``np.load(..., allow_pickle=False)``
@@ -575,7 +603,7 @@ def _run_callable_mode(answer: str, reference: dict[str, Any], policy: dict[str,
     cand_res = _run_isolated_child(
         _CHILD_CALLABLE_RUNNER,
         {"code": answer, "entrypoint": entrypoint, "cases": norm_cases, "warmup": warmup, "repeats": repeats},
-        timeout_s=max(10, int(policy.get("child_timeout", 45))),
+        timeout_s=max(10, int(policy.get("child_timeout", 90))),
     )
     if not cand_res.get("ok"):
         return {
@@ -717,7 +745,7 @@ def _run_pytorch_mode(answer: str, reference: dict[str, Any], policy: dict[str, 
             "warmup": warmup,
             "repeats": repeats,
         },
-        timeout_s=max(10, int(policy.get("child_timeout", 45))),
+        timeout_s=max(10, int(policy.get("child_timeout", 90))),
     )
     if not cand_res.get("ok"):
         return {

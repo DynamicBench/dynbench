@@ -541,7 +541,7 @@ def _run_and_time(fn, inputs: list[Any], *, warmup: int, repeats: int, use_cuda:
 
 
 _CHILD_RUNNER = r'''
-import inspect, json, os, sys
+import importlib.util, inspect, json, linecache, os, sys
 from pathlib import Path
 
 # Redirect stdout (fd 1) -> stderr (fd 2) so candidate prints/logs can never corrupt IPC.
@@ -558,6 +558,8 @@ jit_dir = work_dir / "jit_cache"
 jit_dir.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("TORCH_EXTENSIONS_DIR", str(jit_dir / "torch_ext"))
 os.environ.setdefault("TRITON_CACHE_DIR", str(jit_dir / "triton"))
+os.environ.setdefault("TRITON_HOME", str(jit_dir / "triton_home"))
+os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR", str(jit_dir / "inductor"))
 os.environ.setdefault("CUDA_CACHE_PATH", str(jit_dir / "cuda"))
 os.environ["TMPDIR"] = str(work_dir)
 
@@ -593,9 +595,20 @@ except Exception as exc:
     _reply({"ok": False, "tier": "grader-error", "reason": f"input factory exec error: {type(exc).__name__}: {exc}"})
     sys.exit(0)
 
-cand_ns = {"torch": torch, "np": np}
+_cand_mod_name = "dynbench_candidate_mod"
+_cand_path = work_dir / f"{_cand_mod_name}.py"
+_cand_path.write_text(code, encoding="utf-8")
+linecache.checkcache(str(_cand_path))
 try:
-    exec(compile(code, "<candidate>", "exec"), cand_ns)
+    _spec = importlib.util.spec_from_file_location(_cand_mod_name, str(_cand_path))
+    if _spec is None or _spec.loader is None:
+        raise RuntimeError(f"failed to create module spec for {_cand_path}")
+    _cand_mod = importlib.util.module_from_spec(_spec)
+    _cand_mod.__dict__["torch"] = torch
+    _cand_mod.__dict__["np"] = np
+    sys.modules[_cand_mod_name] = _cand_mod
+    _spec.loader.exec_module(_cand_mod)
+    cand_ns = _cand_mod.__dict__
 except Exception as exc:
     _reply({"ok": False, "tier": "compile-error", "reason": f"candidate exec error: {type(exc).__name__}: {exc}"})
     sys.exit(0)
@@ -736,7 +749,7 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
 
     # Run candidate in isolated subprocess (zero pickle deserialization of candidate outputs).
     grader_dir = str(Path(__file__).resolve().parent)
-    child_timeout = max(20, int(policy.get("child_timeout", 75)))
+    child_timeout = max(20, int(policy.get("child_timeout", 90)))
     with tempfile.TemporaryDirectory(prefix="sol-cand-") as td:
         base_dir = Path(td)
         req_p = base_dir / "req.json"

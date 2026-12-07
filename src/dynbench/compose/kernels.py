@@ -120,6 +120,8 @@ def build_kernel_job(
         "gpu_available": bool(backend_info["gpu_available"]),
         "gpu_name": backend_info.get("gpu_name"),
     }
+    if grader_cfg.get("child_timeout") is not None:
+        policy["child_timeout"] = int(grader_cfg["child_timeout"])
 
     clean_ref = {k: v for k, v in reference.items() if k not in ("composition", "controls")}
     clean_ref["kernel_policy"] = policy

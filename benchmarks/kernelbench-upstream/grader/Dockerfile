@@ -59,6 +59,43 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt \
     && rm -f /tmp/requirements.txt
 
+# Register UID 52003 (graderuser) in /etc/passwd so pwd.getpwuid(52003) succeeds in
+# torch._inductor / triton / getpass after privilege drop, and expose PyTorch's bundled
+# NVIDIA CUDA library headers (cusparse.h, cublas_v2.h, cublasLt.h, cusolverDn.h, ...)
+# and shared libs inside /usr/local/cuda so load_inline (#include <ATen/cuda/CUDAContext.h>)
+# compiles and links offline.
+RUN set -e; \
+    groupadd -g 52003 graderuser; \
+    useradd -u 52003 -g 52003 -M -d /tmp -s /bin/sh graderuser; \
+    python -c "import pwd; assert pwd.getpwuid(52003).pw_name == 'graderuser'"; \
+    if [ "$(uname -m)" = "x86_64" ] && [ -d /usr/local/cuda/include ]; then \
+        nv_root="$(python -c 'import pathlib, sysconfig; print(pathlib.Path(sysconfig.get_paths()["purelib"]) / "nvidia")')"; \
+        mkdir -p /usr/local/cuda/lib64; \
+        for inc_dir in "$nv_root"/*/include; do \
+            [ -d "$inc_dir" ] || continue; \
+            for item in "$inc_dir"/*; do \
+                base="$(basename "$item")"; \
+                case "$base" in __init__.py|__pycache__|'*') continue ;; esac; \
+                [ -e "/usr/local/cuda/include/$base" ] || [ -L "/usr/local/cuda/include/$base" ] || ln -s "$item" "/usr/local/cuda/include/$base"; \
+            done; \
+        done; \
+        for lib_dir in "$nv_root"/*/lib; do \
+            [ -d "$lib_dir" ] || continue; \
+            for item in "$lib_dir"/*.so*; do \
+                [ -e "$item" ] || continue; \
+                base="$(basename "$item")"; \
+                [ -e "/usr/local/cuda/lib64/$base" ] || [ -L "/usr/local/cuda/lib64/$base" ] || ln -s "$item" "/usr/local/cuda/lib64/$base"; \
+                case "$base" in *.so.*) \
+                    unver="${base%%.so.*}.so"; \
+                    [ -e "/usr/local/cuda/lib64/$unver" ] || [ -L "/usr/local/cuda/lib64/$unver" ] || ln -s "$item" "/usr/local/cuda/lib64/$unver"; \
+                ;; esac; \
+            done; \
+        done; \
+        for h in cusparse.h cublas_v2.h cublasLt.h cusolverDn.h cusolver_common.h; do \
+            test -e "/usr/local/cuda/include/$h" || { echo "missing /usr/local/cuda/include/$h" >&2; exit 1; }; \
+        done; \
+    fi
+
 # PyTorch + OpenMP/CUDA/Triton JIT map large virtual address space and write binary .npy IPC tensors.
 # Point HOME / Torch extension / Triton JIT caches into /tmp so --read-only non-root uid 52003 succeeds.
 ENV CUDA_HOME=/usr/local/cuda \

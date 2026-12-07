@@ -44,9 +44,10 @@
         "warmup": 1,
         "repeats": 3,
         "target_speedup": 1.0,
-        "timeout": 120,
+        "timeout": 240,
+        "child_timeout": 90,
         "cpus": 4.0,
-        "memory_mb": 4096
+        "memory_mb": 16384
       }
     },
     "tags": [
