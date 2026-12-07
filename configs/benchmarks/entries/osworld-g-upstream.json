@@ -1,0 +1,74 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "osworld-g-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/osworld-g-upstream/source.json",
+    "tasks": "data/benchmarks/osworld-g-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/osworld-g-upstream/fetch.py",
+      "sha256": "d44be334bf0a6ec1d5e9712d380293bff55b91298ecdfe8106b9f6b0813a2be8"
+    },
+    "default_limit": 20,
+    "certify_tasks": [
+      "osworld-g:0FOB4CLBT2-0",
+      "osworld-g:2ENZHM7E2X-0",
+      "osworld-g:DF6iNtXc3T-3"
+    ],
+    "host_needs": [
+      "docker"
+    ],
+    "composition": {
+      "inputs": {
+        "template": "You are evaluating desktop GUI grounding on a {image_width}x{image_height} screenshot.\n\nInstruction: {instruction}\n\nLocate the UI element described by the instruction on the screenshot.\n- If the target UI element is present on the screenshot, respond with a single click coordinate (x, y) in pixel coordinates [0..{image_width}, 0..{image_height}] (or normalized [0, 1] coordinates).\n- If the requested UI element does not exist on this screenshot, refuse by replying REFUSE (or (-1, -1)).\n\nOutput your final answer on the last line in the exact format:\nFINAL: (x, y)\nor:\nFINAL: REFUSE",
+        "images": [
+          "screenshot"
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "script",
+        "script": {
+          "source": "file:benchmarks/osworld-g-upstream/grader.py",
+          "sha256": "58d89d806eb0261b57d03059e419cb6f6acac52affb57614ff049c182754bb9d"
+        },
+        "image": {
+          "build": "benchmarks/script-grader"
+        },
+        "timeout": 30,
+        "memory_mb": 512,
+        "pids_limit": 32,
+        "cpus": 1.0
+      }
+    },
+    "tags": [
+      "upstream",
+      "gui",
+      "grounding",
+      "multimodal",
+      "composed",
+      "image",
+      "docker"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "osworld-g",
+    "location": "git+https://github.com/xlang-ai/OSWorld-G",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}

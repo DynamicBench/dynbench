@@ -1,0 +1,26 @@
+{
+  "benchmark_id": "osworld-g-upstream",
+  "location": "git+https://github.com/xlang-ai/OSWorld-G",
+  "revision": "daa6bd8e0e629f0917ad2984df930bf0bd967540",
+  "license": "Apache-2.0",
+  "upstream_split": "benchmark/OSWorld-G.json",
+  "upstream_split_total": 564,
+  "tasks_count": 564,
+  "dropped_count": 0,
+  "selection_rule": "Full official xlang-ai/OSWorld-G benchmark split (564 tasks: 470 bbox, 40 multi-vertex polygon, 54 refusal across 251 unique desktop screenshots; 0 dropped). Uses the official Apache-2.0 xlang-ai/OSWorld-G repository rather than the community HF mirror MMInstruction/OSWorld-G (which omits a license declaration, drops all 54 refusal rows, and flattens polygons to 4-element bounding boxes).",
+  "by_box_type": {
+    "bbox": 470,
+    "polygon": 40,
+    "refusal": 54
+  },
+  "benchmark_tree_sha1": "74216183ebfbe165327ab7e572bd914776038b1d",
+  "images_tree_sha1": "79cc059ce1c61e9aa31cbdc06639880027c749e5",
+  "benchmark_json_sha256": "8d8f210461a16702b99410658b605708f963b70aa5fc03fca897b4bafd9e3962",
+  "fetch_script": "benchmarks/osworld-g-upstream/fetch.py",
+  "fetch_script_sha256": "10f33d3950ff00f4f08c94757a72249cb567ebb606a97bc3133ff8eaeb938265",
+  "tasks_sha256": "d44be334bf0a6ec1d5e9712d380293bff55b91298ecdfe8106b9f6b0813a2be8",
+  "grader_script": "benchmarks/osworld-g-upstream/grader.py",
+  "grader_script_sha256": "58d89d806eb0261b57d03059e419cb6f6acac52affb57614ff049c182754bb9d",
+  "pointer_only": true,
+  "data_isolation": "zero-leak-payload-no-box-type-or-coords-and-readonly-offline-script-grader"
+}

@@ -1,0 +1,83 @@
+{
+  "benchmark_id": "osworld-g-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/osworld-g-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 564,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "osworld-g:0FOB4CLBT2-0",
+          "osworld-g:2ENZHM7E2X-0",
+          "osworld-g:DF6iNtXc3T-3"
+        ],
+        "controls": 21,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/xlang-ai/OSWorld-G",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "f92ec5f8681f9fe632890057b6bdeeb0b3272ff2164988517cea398dc8e9720c",
+    "source": "013d533cc7ceecbd37f455137d9c6c6490b450510fcb3eddf5dca4484caa01f4",
+    "tasks": "d44be334bf0a6ec1d5e9712d380293bff55b91298ecdfe8106b9f6b0813a2be8"
+  },
+  "run": {
+    "certified_at": "2026-12-07T15:56:02Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
