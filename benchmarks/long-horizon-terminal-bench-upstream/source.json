@@ -1,0 +1,27 @@
+{
+  "benchmark_id": "long-horizon-terminal-bench-upstream",
+  "location": "git+https://github.com/zli12321/LHTB",
+  "hf_dataset": "hf://datasets/IntelligenceLab/Long-Horizon-Terminal-Bench@21458ac18bd0b903772c096ba69b9c9fd3957c93",
+  "upstream_repo": "https://github.com/zli12321/LHTB",
+  "revision": "425ca40b302fd0ee64d877fc81a614d89018879a",
+  "license": "Apache-2.0",
+  "tasks_count": 77,
+  "tasks_1_0_count": 46,
+  "tasks_2_0_count": 31,
+  "oracle_solution_count": 48,
+  "tasks_sha256": "fd8ef120c810a6434427b1409faf3a2955d3b2450a4bbca86e26318ff7606339",
+  "selection_rule": "All 77 official Long-Horizon Terminal-Bench 2.0 (LHTB 2.0) Harbor tasks from zli12321/LHTB (46 original LHTB 1.0 tasks in tasks/ + 31 LHTB 2.0 additions in tasks-2.0/). Every task uses separate-container offline Docker verification (tests/Dockerfile + tests/test.sh) with OCI digest-pinned task images.",
+  "dropped_rows": 0,
+  "host_notes": {
+    "compose_unpinned_tasks": [
+      "long-horizon-terminal-bench:chess-mate"
+    ],
+    "offline_reviewed_tasks": [
+      "long-horizon-terminal-bench:langchain-version-migration"
+    ],
+    "tasks_without_oracle_solution_count": 29,
+    "soft_solve_note": "Official LHTB leaderboards count soft solves (reward >= 0.95); DynBench's stock Harbor verifier passes on reward >= 1.0 while recording the exact continuous float reward on every journal row.",
+    "continue_until_timeout_note": "Upstream LHTB 2.0 sets continue_until_timeout=true in task.toml for modified Harbor multi-attempt loops; DynBench's stock Harbor runner executes single-shot episodes cleanly with zero verifier feedback leakage."
+  },
+  "build_script": "scripts/data/build_long_horizon_terminal_bench.py"
+}

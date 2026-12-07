@@ -1,0 +1,43 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "long-horizon-terminal-bench-upstream",
+    "task_kind": "harbor",
+    "provenance": "upstream",
+    "source": "benchmarks/long-horizon-terminal-bench-upstream/source.json",
+    "tasks": "benchmarks/long-horizon-terminal-bench-upstream/tasks.jsonl",
+    "default_limit": 2,
+    "host_needs": [
+      "docker"
+    ],
+    "harbor": {
+      "dataset": "git+https://github.com/zli12321/LHTB",
+      "revision": "425ca40b302fd0ee64d877fc81a614d89018879a",
+      "agent_network": "none",
+      "verifier_network": "none",
+      "offline_reviewed": {
+        "long-horizon-terminal-bench:langchain-version-migration": "Upstream tests/test.sh runs 'pip install -e . pytest==8.4.1' purely offline from the wheelhouse baked into the task/verifier image."
+      }
+    },
+    "tags": [
+      "upstream",
+      "terminal",
+      "long-horizon",
+      "agent",
+      "harbor",
+      "docker"
+    ],
+    "certify_tasks": [
+      "long-horizon-terminal-bench:spice-ephemeris-regression",
+      "long-horizon-terminal-bench:genetic-convergence-testing",
+      "long-horizon-terminal-bench:nginx_location_regex_tryfiles_precedence__06"
+    ]
+  },
+  "upstream": {
+    "family": "long-horizon-terminal-bench",
+    "location": "git+https://github.com/zli12321/LHTB",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}
