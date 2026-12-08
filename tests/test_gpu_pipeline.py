@@ -332,12 +332,126 @@ class ComposeRunnersAndPhiBenchTests(unittest.TestCase):
             self.assertTrue(out["passed"])
             self.assertEqual(out["grader_gpu_id"], "2")
             self.assertEqual(seen_specs[0].cpus, 8.0)
-            self.assertEqual(seen_compile_env[0], {"TORCH_CUDA_ARCH_LIST": "8.9"})
+            self.assertEqual(
+                seen_compile_env[0],
+                {
+                    "TORCH_CUDA_ARCH_LIST": "8.9",
+                    "MAX_JOBS": "8",
+                    "NVCC_APPEND_FLAGS": "--threads=8",
+                },
+            )
+
+            # Respect explicit disable of NVCC_APPEND_FLAGS and custom cuda_max_jobs override.
+            ctx_custom = RunContext(
+                Path(tmp),
+                Path(tmp),
+                options={"compile_cpus": 4.0, "cuda_arch_list": "8.9", "cuda_max_jobs": 2, "nvcc_threads": 0},
+            )
+            ctx_custom._runner = InspectRunner()
+            seen_compile_env.clear()
+            run_script(
+                ctx_custom, "dynbench/kernel@sha256:" + "f" * 64, {"script": "pass"},
+                "t2", "rid2", 60, cpus=4.0, gpus=True,
+            )
+            self.assertEqual(seen_compile_env[0], {"TORCH_CUDA_ARCH_LIST": "8.9", "MAX_JOBS": "2"})
 
             norm = normalize_kernel_result(out, {"backend": "cuda", "gpu_available": True, "gpu_name": "RTX 4090", "cuda_arch_list": "8.9"})
             self.assertEqual(norm["gpu_id"], "2")
             self.assertEqual(norm["cuda_arch_list"], "8.9")
             self.assertEqual(norm["speedup"], 1.5)
+
+    def test_triton_driver_cache_allowlist_tamper_detection_and_pool_seeding(self) -> None:
+        from dynbench.compose.compile_cache import DEFAULT_TRITON_SEED_MOUNT, TritonDriverCache
+
+        img = "dynbench/sol-execbench@sha256:" + "c" * 64
+        build_cmds: list[list[str]] = []
+
+        def fake_build_run(cmd, **kwargs):
+            build_cmds.append(list(cmd))
+            if cmd[:3] == ["docker", "image", "inspect"]:
+                return subprocess.CompletedProcess(cmd, 0, "sha256:" + "c" * 64 + "\n", "")
+            if cmd[:2] == ["docker", "run"]:
+                for idx, arg in enumerate(cmd):
+                    if arg == "-v" and cmd[idx + 1].endswith(":/seed_out:rw"):
+                        out_dir = Path(cmd[idx + 1].split(":", 1)[0])
+                        # Write allowlisted cuda_utils.so AND a decoy non-allowlisted candidate file.
+                        hdir = out_dir / "q4oIpkjOtdHHfi8xBkm4jC4JWIk5AjKtN8WRkZb8MD8"
+                        hdir.mkdir(parents=True, exist_ok=True)
+                        (hdir / "cuda_utils.so").write_bytes(b"\x7fELF-static-triton-driver")
+                        (hdir / "unexpected_candidate.so").write_bytes(b"should-be-dropped")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            raise AssertionError(f"unexpected cmd: {cmd}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            tcache = TritonDriverCache(td / "triton-cache", run_fn=fake_build_run)
+            seed = tcache.get_or_build(docker_image=img, cuda_arch_list="8.9", gpu_device="3")
+            self.assertFalse(seed.cache_hit)
+            # Only allowlisted cuda_utils.so is retained (decoy dropped).
+            self.assertEqual(list(seed.files.keys()), ["q4oIpkjOtdHHfi8xBkm4jC4JWIk5AjKtN8WRkZb8MD8/cuda_utils.so"])
+            self.assertFalse((seed.seed_dir / "q4oIpkjOtdHHfi8xBkm4jC4JWIk5AjKtN8WRkZb8MD8" / "unexpected_candidate.so").exists())
+            build_run = next(c for c in build_cmds if c[:2] == ["docker", "run"])
+            self.assertIn("--network", build_run)
+            self.assertIn("--read-only", build_run)
+            self.assertIn("--cap-drop=ALL", build_run)
+            self.assertIn('"device=3"', build_run)
+
+            # Warm lookup hits without invoking docker run again.
+            calls_before = len(build_cmds)
+            hit = tcache.lookup(docker_image=img, cuda_arch_list="8.9")
+            self.assertIsNotNone(hit)
+            self.assertTrue(hit.cache_hit)
+            self.assertEqual(len(build_cmds), calls_before)
+
+            # Tampering with seed binary triggers SHA-256 mismatch and clean rebuild.
+            target_so = seed.seed_dir / "q4oIpkjOtdHHfi8xBkm4jC4JWIk5AjKtN8WRkZb8MD8" / "cuda_utils.so"
+            target_so.parent.chmod(0o755)
+            target_so.chmod(0o644)
+            target_so.write_bytes(b"TAMPERED")
+            rebuilt = tcache.get_or_build(docker_image=img, cuda_arch_list="8.9", gpu_device="3")
+            self.assertFalse(rebuilt.cache_hit)
+            self.assertEqual(tcache.stats()["corrupt_rebuilds"], 1)
+            self.assertEqual(
+                (rebuilt.seed_dir / "q4oIpkjOtdHHfi8xBkm4jC4JWIk5AjKtN8WRkZb8MD8" / "cuda_utils.so").read_bytes(),
+                b"\x7fELF-static-triton-driver",
+            )
+
+            # Pool + run_script wiring mounts :ro seed and copies into /tmp/triton_cache AFTER wiping /tmp.
+            pool_cmds: list[list[str]] = []
+
+            def fake_pool_run(cmd, **kwargs):
+                pool_cmds.append(list(cmd))
+                if cmd[:3] == ["docker", "image", "inspect"]:
+                    return subprocess.CompletedProcess(cmd, 0, "sha256:" + "c" * 64 + "\n", "")
+                if cmd[:2] == ["docker", "exec"] and any("result.json" in str(a) for a in cmd):
+                    return subprocess.CompletedProcess(
+                        cmd, 0, json.dumps({"passed": True, "score": 1.0, "error": None}).encode("utf-8"), b"",
+                    )
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            alloc = GPUAllocator(gpu_ids=("0", "1"))
+            with ContainerPool(max_per_image=2, run=fake_pool_run, gpu_allocator=alloc) as pool:
+                ctx = RunContext(
+                    td, td,
+                    options={
+                        "container_pool": pool,
+                        "gpu_allocator": alloc,
+                        "cuda_arch_list": "8.9",
+                        "triton_driver_cache": tcache,
+                    },
+                )
+                out = run_script(ctx, img, {"script": "pass"}, "t-triton", "rid-t", 60, cpus=4.0, gpus=True)
+                self.assertTrue(out["passed"])
+                spawn = next(c for c in pool_cmds if c[:2] == ["docker", "run"])
+                self.assertIn(f"{rebuilt.seed_dir}:{DEFAULT_TRITON_SEED_MOUNT}:ro", spawn)
+                prep = next(c for c in pool_cmds if c[:2] == ["docker", "exec"] and "-i" in c)
+                prep_sh = prep[-1]
+                self.assertIn("find /input /output /tmp -mindepth 1 -delete", prep_sh)
+                self.assertIn("cp -r /opt/triton_driver_seed/. /tmp/triton_cache/", prep_sh)
+                self.assertLess(
+                    prep_sh.index("find /input /output /tmp -mindepth 1 -delete"),
+                    prep_sh.index("cp -r /opt/triton_driver_seed/. /tmp/triton_cache/"),
+                )
 
     def test_phibench_concurrent_controls_allocate_distinct_gpus_and_arch(self) -> None:
         kind = PhiBenchTask()

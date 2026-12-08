@@ -34,10 +34,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
+from ..execution.gpu import gpu_docker_flags
+
 SCHEMA = "dynbench-checker-cache/v1"
+TRITON_SEED_SCHEMA = "dynbench-triton-driver-seed/v1"
 DEFAULT_AETHERCODE_FLAGS: tuple[str, ...] = ("-O1", "-std=c++17", "-I/opt/testlib")
+DEFAULT_TRITON_SEED_MOUNT = "/opt/triton_driver_seed"
 _SAFE_KEY = re.compile(r"^[0-9a-f]{64}$")
 _SAFE_IMAGE_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}$")
+_SAFE_TRITON_HASH_DIR = re.compile(r"^[A-Za-z0-9_-]{8,128}$")
+_ALLOWED_TRITON_SEED_FILES = frozenset({"cuda_utils.so"})
 
 RunnerFn = Callable[..., subprocess.CompletedProcess]
 
@@ -137,6 +143,41 @@ def checker_cache_key(
     return _sha256_bytes(canonical)
 
 
+def _resolve_docker_image_ref(
+    docker_image: str,
+    *,
+    docker: str = "docker",
+    docker_context: str | None = None,
+    run_fn: RunnerFn = subprocess.run,
+) -> tuple[str, str]:
+    """Resolve ``docker_image`` to ``(runnable_ref, image_id)``, handling locally built ``name@sha256:<id>`` pins."""
+    img = docker_image.strip()
+    if not img or img.startswith("-") or not _SAFE_IMAGE_REF.fullmatch(img):
+        raise ValueError(f"unsafe docker_image {docker_image!r}")
+    prefix = [docker, "--context", docker_context] if docker_context else [docker]
+    done = run_fn(
+        prefix + ["image", "inspect", "--format={{.Id}}", img],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    if done.returncode == 0 and (done.stdout or "").strip():
+        return img, done.stdout.strip()
+    if "@sha256:" in img:
+        bare = img.rsplit("@", 1)[1]
+        fallback = run_fn(
+            prefix + ["image", "inspect", "--format={{.Id}}", bare],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if fallback.returncode == 0 and (fallback.stdout or "").strip() == bare:
+            return bare, bare
+    return img, img
+
+
 def probe_compiler_version(
     compiler: str = "g++",
     *,
@@ -150,9 +191,9 @@ def probe_compiler_version(
     if not compiler or compiler.startswith("-"):
         raise ValueError(f"unsafe compiler binary {compiler!r}")
     if docker_image is not None:
-        img = docker_image.strip()
-        if not img or img.startswith("-") or not _SAFE_IMAGE_REF.fullmatch(img):
-            raise ValueError(f"unsafe docker_image {docker_image!r}")
+        img, _ = _resolve_docker_image_ref(
+            docker_image, docker=docker, docker_context=docker_context, run_fn=run_fn,
+        )
         prefix = [docker, "--context", docker_context] if docker_context else [docker]
         cmd = prefix + ["run", "--rm", "--network", "none", "--read-only", "--entrypoint", compiler, img, "--version"]
     else:
@@ -196,7 +237,7 @@ class CheckerCompileCache:
         self._meta_lock = threading.Lock()
         self._key_locks: dict[str, threading.Lock] = {}
         self._version_cache: dict[tuple[str, str | None], str] = {}
-        self._image_id_cache: dict[str, str] = {}
+        self._image_ref_cache: dict[str, tuple[str, str]] = {}
         self._stats = {"hits": 0, "misses": 0, "compiles": 0, "corrupt_recompiles": 0}
 
     def _ensure_dirs(self) -> None:
@@ -245,24 +286,23 @@ class CheckerCompileCache:
             self._version_cache[cache_id] = ver
         return ver
 
-    def _docker_image_id(self, docker_image: str) -> str:
+    def _resolve_image(self, docker_image: str) -> tuple[str, str]:
         with self._meta_lock:
-            cached = self._image_id_cache.get(docker_image)
+            cached = self._image_ref_cache.get(docker_image)
         if cached is not None:
             return cached
-        prefix = [self.docker, "--context", self.docker_context] if self.docker_context else [self.docker]
-        done = self._run(
-            prefix + ["image", "inspect", "--format={{.Id}}", docker_image],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=15,
+        resolved = _resolve_docker_image_ref(
+            docker_image,
+            docker=self.docker,
+            docker_context=self.docker_context,
+            run_fn=self._run,
         )
-        img_id = (done.stdout or "").strip() if done.returncode == 0 else docker_image
-        img_id = img_id or docker_image
         with self._meta_lock:
-            self._image_id_cache[docker_image] = img_id
-        return img_id
+            self._image_ref_cache[docker_image] = resolved
+        return resolved
+
+    def _docker_image_id(self, docker_image: str) -> str:
+        return self._resolve_image(docker_image)[1]
 
     def _load_verified(self, key: str) -> tuple[CachedChecker | None, bool]:
         """Return ``(entry, corrupt_detected)`` for an existing cache entry."""
@@ -495,8 +535,8 @@ class CheckerCompileCache:
         img = docker_image.strip()
         if not img or img.startswith("-") or not _SAFE_IMAGE_REF.fullmatch(img):
             raise ValueError(f"unsafe docker_image {docker_image!r}")
-        img_id = self._docker_image_id(img)
-        comp_ver = self.compiler_version(compiler, docker_image=img)
+        run_img, img_id = self._resolve_image(img)
+        comp_ver = self.compiler_version(compiler, docker_image=run_img)
         deps = {"docker_image_id": img_id, **(dict(extra_deps) if extra_deps else {})}
 
         def _compile_in_container(src_path: Path, out_bin: Path) -> None:
@@ -523,7 +563,7 @@ class CheckerCompileCache:
                 "-v", f"{in_dir}:/src:ro",
                 "-v", f"{out_dir}:/out:rw",
                 "--entrypoint", compiler,
-                img,
+                run_img,
                 *flags,
                 "-o", "/out/checker",
                 "/src/checker.cpp",
@@ -550,3 +590,402 @@ class CheckerCompileCache:
             extra_deps=deps,
             timeout=timeout,
         )
+
+
+@dataclass(frozen=True)
+class CachedTritonDriver:
+    """Handle to a verified, read-only static Triton CUDA driver seed (``cuda_utils.so`` only)."""
+
+    cache_key: str
+    seed_dir: Path
+    meta_path: Path
+    files: dict[str, str]  # relative path -> sha256
+    docker_image_id: str
+    cuda_arch_list: str | None
+    cache_hit: bool
+    build_seconds: float
+
+    def docker_ro_mount(self, container_path: str = DEFAULT_TRITON_SEED_MOUNT) -> tuple[str, str, str]:
+        if not container_path.startswith("/") or ".." in Path(container_path).parts:
+            raise ValueError(f"unsafe container mount path {container_path!r}")
+        return (str(self.seed_dir), container_path, "ro")
+
+
+def triton_driver_cache_key(
+    docker_image_id: str,
+    cuda_arch_list: str | None = None,
+) -> str:
+    """Compute deterministic cache key for Triton's static ``cuda_utils.so`` driver extension."""
+    img_id = str(docker_image_id or "").strip()
+    if not img_id:
+        raise ValueError("docker_image_id must be non-empty")
+    payload = {
+        "schema": TRITON_SEED_SCHEMA,
+        "docker_image_id": img_id,
+        "cuda_arch_list": str(cuda_arch_list or "").strip(),
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return _sha256_bytes(canonical)
+
+
+def default_triton_driver_cache_dir(state_dir: Path | str) -> Path:
+    """Standard gitignored location for verified static Triton CUDA driver seeds."""
+    return Path(state_dir) / "cache" / "triton-driver"
+
+
+class TritonDriverCache:
+    """Atomic, read-only cache for Triton's static ``cuda_utils.so`` runtime driver extension.
+
+    Zero-leak security properties:
+    * Built strictly offline (``--network none --read-only --cap-drop=ALL``) with **zero candidate
+      code** present — only ``from triton.runtime.driver import driver; _ = driver.active.utils``.
+    * Output allowlist: ONLY regular, non-symlink ``<hash>/cuda_utils.so`` files are accepted and
+      SHA-256-verified on every hit.
+    * Mounted read-only (``:ro``) at ``/opt/triton_driver_seed`` inside pooled containers; each job
+      gets a fresh disposable copy inside ``/tmp/triton_cache`` which is wiped before and after
+      every job so candidates never share state or gain write access to the seed.
+    """
+
+    def __init__(
+        self,
+        cache_dir: Path | str,
+        *,
+        verify_integrity: bool = True,
+        run_fn: RunnerFn = subprocess.run,
+        docker: str = "docker",
+        docker_context: str | None = None,
+    ) -> None:
+        self.cache_dir = Path(cache_dir)
+        self.seeds_dir = self.cache_dir / "seeds"
+        self.locks_dir = self.cache_dir / "locks"
+        self.tmp_dir = self.cache_dir / "tmp"
+        self.verify_integrity = bool(verify_integrity)
+        self._run = run_fn
+        self.docker = docker
+        self.docker_context = docker_context
+
+        self._meta_lock = threading.Lock()
+        self._key_locks: dict[str, threading.Lock] = {}
+        self._image_ref_cache: dict[str, tuple[str, str]] = {}
+        self._stats = {"hits": 0, "misses": 0, "builds": 0, "corrupt_rebuilds": 0}
+
+    def stats(self) -> dict[str, int]:
+        with self._meta_lock:
+            return dict(self._stats)
+
+    def _ensure_dirs(self) -> None:
+        self.seeds_dir.mkdir(parents=True, exist_ok=True)
+        self.locks_dir.mkdir(parents=True, exist_ok=True)
+        self.tmp_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(self.tmp_dir, 0o700)
+        except OSError:
+            pass
+
+    def _thread_lock_for(self, key: str) -> threading.Lock:
+        with self._meta_lock:
+            lock = self._key_locks.get(key)
+            if lock is None:
+                lock = threading.Lock()
+                self._key_locks[key] = lock
+            return lock
+
+    def _entry_paths(self, key: str) -> tuple[Path, Path, Path]:
+        if not _SAFE_KEY.fullmatch(key):
+            raise ValueError(f"invalid cache key {key!r}")
+        shard = key[:2]
+        sdir = self.seeds_dir / shard / key
+        meta = self.seeds_dir / shard / f"{key}.meta.json"
+        lock = self.locks_dir / shard / f"{key}.lock"
+        return sdir, meta, lock
+
+    def _resolve_image(self, docker_image: str) -> tuple[str, str]:
+        with self._meta_lock:
+            cached = self._image_ref_cache.get(docker_image)
+        if cached is not None:
+            return cached
+        resolved = _resolve_docker_image_ref(
+            docker_image,
+            docker=self.docker,
+            docker_context=self.docker_context,
+            run_fn=self._run,
+        )
+        with self._meta_lock:
+            self._image_ref_cache[docker_image] = resolved
+        return resolved
+
+    def _docker_image_id(self, docker_image: str) -> str:
+        return self._resolve_image(docker_image)[1]
+
+    @staticmethod
+    def _collect_allowlisted_files(root_dir: Path) -> dict[str, Path]:
+        """Collect ONLY regular non-symlink ``<hash_dir>/cuda_utils.so`` files under ``root_dir``."""
+        found: dict[str, Path] = {}
+        if not root_dir.is_dir() or root_dir.is_symlink():
+            return found
+        for child in sorted(root_dir.iterdir()):
+            if child.is_symlink() or not child.is_dir():
+                continue
+            if not _SAFE_TRITON_HASH_DIR.fullmatch(child.name):
+                continue
+            for item in sorted(child.iterdir()):
+                if item.name not in _ALLOWED_TRITON_SEED_FILES:
+                    continue
+                if item.is_symlink() or not item.is_file():
+                    continue
+                if item.stat().st_size == 0:
+                    continue
+                rel = f"{child.name}/{item.name}"
+                found[rel] = item
+        return found
+
+    def _load_verified(self, key: str) -> tuple[CachedTritonDriver | None, bool]:
+        seed_dir, meta_path, _ = self._entry_paths(key)
+        if not seed_dir.exists() and not meta_path.exists():
+            return None, False
+        if not seed_dir.is_dir() or seed_dir.is_symlink() or not meta_path.is_file() or meta_path.is_symlink():
+            return None, True
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if not isinstance(meta, dict) or meta.get("cache_key") != key:
+                return None, True
+            expected_files = meta.get("files")
+            if not isinstance(expected_files, dict) or not expected_files:
+                return None, True
+            actual_map = self._collect_allowlisted_files(seed_dir)
+            if set(actual_map.keys()) != set(expected_files.keys()):
+                return None, True
+            # Ensure no unexpected extra files exist inside seed_dir.
+            total_regular = sum(1 for p in seed_dir.rglob("*") if p.is_file() or p.is_symlink())
+            if total_regular != len(expected_files):
+                return None, True
+            for rel, exp_sha in expected_files.items():
+                if not isinstance(exp_sha, str) or not _SAFE_KEY.fullmatch(exp_sha):
+                    return None, True
+                fpath = actual_map[rel]
+                st = os.lstat(fpath)
+                if not stat.S_ISREG(st.st_mode) or st.st_size == 0:
+                    return None, True
+                if self.verify_integrity and _sha256_file(fpath) != exp_sha:
+                    return None, True
+                if st.st_mode & (stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH):
+                    try:
+                        os.chmod(fpath, 0o555)
+                    except OSError:
+                        return None, True
+            return (
+                CachedTritonDriver(
+                    cache_key=key,
+                    seed_dir=seed_dir,
+                    meta_path=meta_path,
+                    files={str(k): str(v) for k, v in expected_files.items()},
+                    docker_image_id=str(meta.get("docker_image_id") or ""),
+                    cuda_arch_list=meta.get("cuda_arch_list") or None,
+                    cache_hit=True,
+                    build_seconds=0.0,
+                ),
+                False,
+            )
+        except (OSError, ValueError, TypeError):
+            return None, True
+
+    def lookup(self, *, docker_image: str, cuda_arch_list: str | None = None) -> CachedTritonDriver | None:
+        """Fast-path verified lookup without acquiring a GPU or spawning Docker."""
+        img = docker_image.strip()
+        if not img or img.startswith("-") or not _SAFE_IMAGE_REF.fullmatch(img):
+            raise ValueError(f"unsafe docker_image {docker_image!r}")
+        run_img, img_id = self._resolve_image(img)
+        key = triton_driver_cache_key(img_id, cuda_arch_list=cuda_arch_list)
+        hit, _ = self._load_verified(key)
+        if hit is not None:
+            with self._meta_lock:
+                self._stats["hits"] += 1
+        return hit
+
+    def get_or_build(
+        self,
+        *,
+        docker_image: str,
+        cuda_arch_list: str | None = None,
+        gpu_device: str | None = None,
+        timeout: int = 60,
+        memory_mb: int = 4096,
+        cpus: float = 2.0,
+    ) -> CachedTritonDriver:
+        """Build or reuse the verified read-only static Triton ``cuda_utils.so`` driver seed."""
+        img = docker_image.strip()
+        if not img or img.startswith("-") or not _SAFE_IMAGE_REF.fullmatch(img):
+            raise ValueError(f"unsafe docker_image {docker_image!r}")
+        run_img, img_id = self._resolve_image(img)
+        key = triton_driver_cache_key(img_id, cuda_arch_list=cuda_arch_list)
+
+        hit, corrupt = self._load_verified(key)
+        if hit is not None:
+            with self._meta_lock:
+                self._stats["hits"] += 1
+            return hit
+
+        self._ensure_dirs()
+        seed_dir, meta_path, lock_path = self._entry_paths(key)
+        seed_dir.parent.mkdir(parents=True, exist_ok=True)
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+
+        tlock = self._thread_lock_for(key)
+        with tlock:
+            with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+                try:
+                    hit2, corrupt2 = self._load_verified(key)
+                    if hit2 is not None:
+                        with self._meta_lock:
+                            self._stats["hits"] += 1
+                        return hit2
+
+                    with self._meta_lock:
+                        self._stats["misses"] += 1
+                        if corrupt or corrupt2:
+                            self._stats["corrupt_rebuilds"] += 1
+
+                    t0 = time.monotonic()
+                    stage = Path(tempfile.mkdtemp(prefix=f"triton-seed-{key[:12]}-", dir=str(self.tmp_dir)))
+                    try:
+                        os.chmod(stage, 0o700)
+                        raw_out = stage / "raw_out"
+                        raw_out.mkdir(mode=0o777)
+                        os.chmod(raw_out, 0o777)
+
+                        prefix = [self.docker, "--context", self.docker_context] if self.docker_context else [self.docker]
+                        cmd = prefix + [
+                            "run", "--rm",
+                            "--network", "none",
+                            "--read-only",
+                            "--cap-drop=ALL",
+                            "--security-opt", "no-new-privileges",
+                            "--cpus", str(cpus),
+                            "--memory", f"{int(memory_mb)}m",
+                            "--pids-limit", "64",
+                            *gpu_docker_flags(gpu_device),
+                            "--tmpfs", "/tmp:rw,exec,nosuid,size=512m",
+                            "-u", "52003:52003",
+                            "-v", f"{raw_out}:/seed_out:rw",
+                            "-e", "TRITON_CACHE_DIR=/seed_out",
+                        ]
+                        if cuda_arch_list:
+                            cmd += ["-e", f"TORCH_CUDA_ARCH_LIST={cuda_arch_list}"]
+                        cmd += [
+                            "--entrypoint", "python",
+                            run_img,
+                            "-c",
+                            (
+                                "import os\n"
+                                "from triton.runtime.driver import driver\n"
+                                "_ = driver.active.utils\n"
+                                "for dp, _, fns in os.walk('/seed_out'):\n"
+                                "    if dp != '/seed_out':\n"
+                                "        os.chmod(dp, 0o777)\n"
+                                "    for f in fns:\n"
+                                "        os.chmod(os.path.join(dp, f), 0o666)\n"
+                            ),
+                        ]
+                        try:
+                            done = self._run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
+                        except subprocess.TimeoutExpired as exc:
+                            raise CheckerCompileError(f"triton driver seed build timed out after {timeout}s") from exc
+                        if done.returncode != 0:
+                            err = (done.stderr or done.stdout or f"exit {done.returncode}").strip()[-300:]
+                            raise CheckerCompileError(f"triton driver seed build failed (rc={done.returncode}): {err}")
+
+                        allowlisted = self._collect_allowlisted_files(raw_out)
+                        if not allowlisted:
+                            raise CheckerCompileError("triton driver seed build did not produce cuda_utils.so")
+
+                        build_s = round(time.monotonic() - t0, 4)
+                        staged_dir = seed_dir.parent / f".{key}.{os.getpid()}.{threading.get_ident()}.seed.tmp"
+                        staged_meta = meta_path.parent / f".{key}.{os.getpid()}.{threading.get_ident()}.meta.tmp"
+                        old_dir = seed_dir.parent / f".{key}.{os.getpid()}.{threading.get_ident()}.old"
+                        try:
+                            staged_dir.mkdir(mode=0o755)
+                            file_hashes: dict[str, str] = {}
+                            for rel, src_file in sorted(allowlisted.items()):
+                                dst_file = staged_dir / rel
+                                dst_file.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                                shutil.copyfile(src_file, dst_file)
+                                os.chmod(dst_file, 0o555)
+                                _fsync_file(dst_file)
+                                file_hashes[rel] = _sha256_file(dst_file)
+                                os.chmod(dst_file.parent, 0o555)
+                            os.chmod(staged_dir, 0o555)
+
+                            meta_obj = {
+                                "schema": TRITON_SEED_SCHEMA,
+                                "cache_key": key,
+                                "docker_image_id": img_id,
+                                "cuda_arch_list": cuda_arch_list,
+                                "files": file_hashes,
+                                "build_seconds": build_s,
+                                "created_at": datetime.now(timezone.utc).isoformat(),
+                            }
+                            staged_meta.write_text(json.dumps(meta_obj, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+                            os.chmod(staged_meta, 0o444)
+                            _fsync_file(staged_meta)
+
+                            if seed_dir.exists() or seed_dir.is_symlink():
+                                if seed_dir.is_dir() and not seed_dir.is_symlink():
+                                    for root_p, dirs_p, _ in os.walk(seed_dir):
+                                        try:
+                                            os.chmod(root_p, 0o755)
+                                        except OSError:
+                                            pass
+                                        for dn in dirs_p:
+                                            try:
+                                                os.chmod(os.path.join(root_p, dn), 0o755)
+                                            except OSError:
+                                                pass
+                                os.replace(seed_dir, old_dir)
+                            os.replace(staged_dir, seed_dir)
+                            os.replace(staged_meta, meta_path)
+                            _fsync_dir(seed_dir.parent)
+                        finally:
+                            for p in (staged_meta,):
+                                if p.exists():
+                                    try:
+                                        p.unlink()
+                                    except OSError:
+                                        pass
+                            for d in (staged_dir, old_dir):
+                                if d.exists() or d.is_symlink():
+                                    if d.is_dir() and not d.is_symlink():
+                                        for root_p, dirs_p, _ in os.walk(d):
+                                            try:
+                                                os.chmod(root_p, 0o755)
+                                            except OSError:
+                                                pass
+                                            for dn in dirs_p:
+                                                try:
+                                                    os.chmod(os.path.join(root_p, dn), 0o755)
+                                                except OSError:
+                                                    pass
+                                        shutil.rmtree(d, ignore_errors=True)
+                                    else:
+                                        try:
+                                            d.unlink()
+                                        except OSError:
+                                            pass
+                    finally:
+                        shutil.rmtree(stage, ignore_errors=True)
+
+                    with self._meta_lock:
+                        self._stats["builds"] += 1
+
+                    return CachedTritonDriver(
+                        cache_key=key,
+                        seed_dir=seed_dir,
+                        meta_path=meta_path,
+                        files=file_hashes,
+                        docker_image_id=img_id,
+                        cuda_arch_list=cuda_arch_list,
+                        cache_hit=False,
+                        build_seconds=build_s,
+                    )
+                finally:
+                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)

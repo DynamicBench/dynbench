@@ -69,6 +69,8 @@ def add_parser(commands) -> None:
                                help="tasks run in parallel per model (shares the model's requests_per_minute; desktop VMs stay serial)")
             child.add_argument("--grade-jobs", type=int, default=None, metavar="N",
                                help="cap concurrent hardware grading/execution (Docker/GPU/KVM) independently of --jobs LLM concurrency")
+            child.add_argument("--prefetch-images", action="store_true",
+                               help="prefetch upcoming locality-group container images in the background (or set DYNBENCH_PREFETCH_IMAGES=1)")
             child.add_argument("--cache", metavar="SALT", nargs="?", const="attempt-1",
                                help="reuse cached replies for identical requests (re-grading, resuming); SALT labels "
                                     "the attempt so different attempts never share replies")
@@ -113,6 +115,8 @@ def _context(args) -> RunContext:
                "swe_images": getattr(args, "swe_images", "auto"),
                "env_profile": getattr(args, "env_profile", "auto"),
                "reasoning_effort": getattr(args, "reasoning_effort", None)}
+    if getattr(args, "prefetch_images", False):
+        options["prefetch_images"] = True
     if getattr(args, "cache", None):
         options["cache"] = {"salt": args.cache}
     if getattr(args, "trace_dir", None):

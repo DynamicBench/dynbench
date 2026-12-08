@@ -423,25 +423,35 @@ def gold_text(reference: dict, grader_type: str) -> str:
 # ---------------------------------------------------------------- checker compile cache
 from .compile_cache import (  # noqa: E402
     DEFAULT_AETHERCODE_FLAGS,
+    DEFAULT_TRITON_SEED_MOUNT,
     CachedChecker,
+    CachedTritonDriver,
     CheckerCompileCache,
     CheckerCompileError,
+    TritonDriverCache,
     checker_cache_key,
     default_checker_cache_dir,
+    default_triton_driver_cache_dir,
     probe_compiler_version,
+    triton_driver_cache_key,
 )
 
 __all__ = [
     "CachedChecker",
+    "CachedTritonDriver",
     "CheckerCompileCache",
     "CheckerCompileError",
     "DEFAULT_AETHERCODE_FLAGS",
+    "DEFAULT_TRITON_SEED_MOUNT",
     "EXTRACTORS",
     "GRADERS",
     "LANGUAGES",
+    "TritonDriverCache",
     "checker_cache_key",
     "default_checker_cache_dir",
+    "default_triton_driver_cache_dir",
     "extractor",
     "gold_text",
     "probe_compiler_version",
+    "triton_driver_cache_key",
 ]

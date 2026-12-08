@@ -270,3 +270,221 @@ def test_compile_cache_rejects_unsafe_source_filename(tmp_path: Path):
                 compile_fn=lambda src, out: out.write_bytes(b"ok"),
                 source_filename=bad,
             )
+
+
+def test_docker_runner_and_pool_ro_mounts_validation_and_wiring(tmp_path: Path):
+    import json
+
+    from dynbench.core.layer_contracts import ContainerBaseSpec
+    from dynbench.execution.docker import DockerRunner, DockerTask, HarnessSpec, validate_ro_mounts
+    from dynbench.execution.pool import ContainerPool
+
+    bin_a = tmp_path / "checker_a.bin"
+    bin_b = tmp_path / "checker_b.bin"
+    bin_a.write_bytes(b"\x7fELF-a")
+    bin_b.write_bytes(b"\x7fELF-b")
+
+    # Validation accepts 2-tuples and 3-tuples with 'ro', rejects rw/traversal/reserved paths.
+    assert validate_ro_mounts([(str(bin_a), "/opt/cached_checker/checker", "ro")]) == (
+        (str(bin_a), "/opt/cached_checker/checker"),
+    )
+    assert validate_ro_mounts([(str(bin_a), "/opt/cached_checker/checker")]) == (
+        (str(bin_a), "/opt/cached_checker/checker"),
+    )
+    for bad in (
+        [(str(bin_a), "/opt/cached_checker/checker", "rw")],
+        [(str(bin_a), "../escape", "ro")],
+        [(str(bin_a), "/opt/../etc/passwd", "ro")],
+        [(str(bin_a), "/input/checker", "ro")],
+        [(str(bin_a), "/output/checker", "ro")],
+        [(str(bin_a), "/tmp/checker", "ro")],
+        [("-bad", "/opt/cached_checker/checker", "ro")],
+        [(f"{bin_a}:extra", "/opt/cached_checker/checker", "ro")],
+        [(str(bin_a), "/opt/c", "ro"), (str(bin_b), "/opt/c", "ro")],
+    ):
+        with pytest.raises(ValueError):
+            validate_ro_mounts(bad)
+
+    # DockerRunner emits -v host:target:ro in both bind and copy modes without changing protocol_hash.
+    img = "dynbench/aethercode@sha256:" + "a" * 64
+    spec = HarnessSpec("program-grader/v1", img, ("--",), transfer="copy", read_only_root=True)
+    proto_before = spec.protocol_hash
+    dr = DockerRunner()
+    bind_cmd = dr.command(
+        spec, tmp_path / "in", tmp_path / "out",
+        ro_mounts=[(str(bin_a), "/opt/cached_checker/checker", "ro")],
+    )
+    create_cmd = dr.create_command(
+        spec,
+        ro_mounts=[(str(bin_a), "/opt/cached_checker/checker", "ro")],
+    )
+    expected_arg = f"{bin_a}:/opt/cached_checker/checker:ro"
+    assert expected_arg in bind_cmd
+    assert expected_arg in create_cmd
+    assert spec.protocol_hash == proto_before
+
+    # ContainerPool mounts :ro and isolates warm slots per ro_mounts (different binaries never share a slot).
+    spawn_cmds: list[list[str]] = []
+
+    def fake_pool_run(cmd, **kwargs):
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            return subprocess.CompletedProcess(cmd, 0, "sha256:" + "a" * 64 + "\n", "")
+        if cmd[:2] == ["docker", "run"]:
+            spawn_cmds.append(list(cmd))
+            return subprocess.CompletedProcess(cmd, 0, "cid\n", "")
+        if cmd[:2] == ["docker", "exec"] and any("result.json" in str(a) for a in cmd):
+            return subprocess.CompletedProcess(
+                cmd, 0, json.dumps({"passed": True, "tests_run": 1, "tests_passed": 1}).encode("utf-8"), b"",
+            )
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    base_spec = ContainerBaseSpec(image=img, tmp_exec=True)
+    with ContainerPool(max_per_image=4, run=fake_pool_run) as pool:
+        r1 = pool.execute_stateless(
+            base_spec, {"code": "ok"}, task_id="t1", timeout=30,
+            ro_mounts=[(str(bin_a), "/opt/cached_checker/checker", "ro")],
+        )
+        r2 = pool.execute_stateless(
+            base_spec, {"code": "ok"}, task_id="t2", timeout=30,
+            ro_mounts=[(str(bin_a), "/opt/cached_checker/checker", "ro")],
+        )
+        r3 = pool.execute_stateless(
+            base_spec, {"code": "ok"}, task_id="t3", timeout=30,
+            ro_mounts=[(str(bin_b), "/opt/cached_checker/checker", "ro")],
+        )
+        assert r1["status"] == "completed" and r1["pool_reused"] is False
+        assert r2["status"] == "completed" and r2["pool_reused"] is True
+        assert r3["status"] == "completed" and r3["pool_reused"] is False
+        assert len(spawn_cmds) == 2
+        assert f"{bin_a}:/opt/cached_checker/checker:ro" in spawn_cmds[0]
+        assert f"{bin_b}:/opt/cached_checker/checker:ro" in spawn_cmds[1]
+
+
+def test_compose_runners_checker_compile_cache_wiring_and_fallback(tmp_path: Path, monkeypatch):
+    import json
+
+    from dynbench.benchmarks.base import RunContext
+    from dynbench.compose.runners import (
+        is_cpp_checker_source,
+        resolve_checker_compile_cache,
+        run_program,
+        run_script,
+    )
+    from dynbench.execution.docker import DockerRunner
+
+    # C++ vs Python checker detection.
+    assert is_cpp_checker_source(SAMPLE_CPP_CHECKER) is True
+    assert is_cpp_checker_source("def check(stdin_text, got, want):\n    return got == want\n") is False
+    assert is_cpp_checker_source("") is False
+
+    # Activation order: disabled by default, enabled by DYNBENCH_COMPILE_CACHE_DIR or state_dir/compile-cache.
+    monkeypatch.delenv("DYNBENCH_COMPILE_CACHE_DIR", raising=False)
+    monkeypatch.delenv("DYNBENCH_COMPILE_CACHE", raising=False)
+    ctx_off = RunContext(tmp_path, tmp_path / "state_off")
+    assert resolve_checker_compile_cache(ctx_off) is None
+
+    auto_dir = tmp_path / "state_auto" / "compile-cache"
+    auto_dir.mkdir(parents=True)
+    ctx_auto = RunContext(tmp_path, tmp_path / "state_auto")
+    resolved_auto = resolve_checker_compile_cache(ctx_auto)
+    assert resolved_auto is not None and resolved_auto.cache_dir == auto_dir.resolve()
+
+    env_dir = tmp_path / "env_cache"
+    monkeypatch.setenv("DYNBENCH_COMPILE_CACHE_DIR", str(env_dir))
+    ctx_env = RunContext(tmp_path, tmp_path / "state_env")
+    resolved_env = resolve_checker_compile_cache(ctx_env)
+    assert resolved_env is not None and resolved_env.cache_dir == env_dir.resolve()
+    # Explicit disable overrides env.
+    ctx_disabled = RunContext(tmp_path, tmp_path / "state_env", options={"checker_compile_cache": False})
+    assert resolve_checker_compile_cache(ctx_disabled) is None
+    monkeypatch.delenv("DYNBENCH_COMPILE_CACHE_DIR", raising=False)
+
+    # End-to-end run_program wiring: cold compile -> :ro mount + DYNBENCH_CACHED_CHECKER, second call -> warm hit!
+    compile_cmds: list[list[str]] = []
+
+    def fake_compile_run(cmd, **kwargs):
+        compile_cmds.append(list(cmd))
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            return subprocess.CompletedProcess(cmd, 0, "sha256:" + "b" * 64 + "\n", "")
+        if "--version" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "g++ (Debian 14.2.0) 14.2.0\n", "")
+        if cmd[:2] == ["docker", "run"]:
+            for idx, arg in enumerate(cmd):
+                if arg == "-v" and cmd[idx + 1].endswith(":/out:rw"):
+                    out_dir = Path(cmd[idx + 1].split(":", 1)[0])
+                    (out_dir / "checker").write_bytes(b"\x7fELF-aethercode-checker")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        raise AssertionError(f"unexpected compile cmd: {cmd}")
+
+    seen_create_cmds: list[list[str]] = []
+
+    def fake_runner_docker(cmd, **kwargs):
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            return subprocess.CompletedProcess(cmd, 0, "sha256:" + "b" * 64 + "\n", "")
+        if cmd[:2] == ["docker", "create"]:
+            seen_create_cmds.append(list(cmd))
+            return subprocess.CompletedProcess(cmd, 0, "cid-123\n", "")
+        if cmd[:2] == ["docker", "cp"] and cmd[2].endswith(":/output/."):
+            Path(cmd[3], "result.json").write_text(
+                json.dumps({"passed": True, "tests_run": 2, "tests_passed": 2}), encoding="utf-8"
+            )
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    img = "dynbench/aethercode@sha256:" + "b" * 64
+    cache = CheckerCompileCache(tmp_path / "wired_cache", run_fn=fake_compile_run)
+    ctx = RunContext(tmp_path, tmp_path / "state_wired", options={"checker_compile_cache": cache})
+    ctx._runner = DockerRunner(run=fake_runner_docker)
+    job = {
+        "code": "int main(){return 0;}",
+        "language": {"filename": "main.cpp", "compile": ["g++", "main.cpp"], "run": ["./a.out"]},
+        "tests": [{"input": "10\n", "output": "5 5\n"}],
+        "checker": SAMPLE_CPP_CHECKER,
+    }
+
+    out1 = run_program(ctx, img, job, "aether-1", "rid-1", 60)
+    assert out1["passed"] is True
+    assert out1["grader_checker_cache_hit"] is False
+    assert len(out1["grader_checker_cache_key"]) == 64
+    compile_calls_after_first = len(compile_cmds)
+    assert any(a.endswith(":/opt/cached_checker/checker:ro") for a in seen_create_cmds[0])
+    assert "DYNBENCH_CACHED_CHECKER=/opt/cached_checker/checker" in seen_create_cmds[0]
+
+    # Second call with same checker -> warm hit, zero additional compiler runs.
+    out2 = run_program(ctx, img, job, "aether-1", "rid-2", 60)
+    assert out2["passed"] is True
+    assert out2["grader_checker_cache_hit"] is True
+    assert out2["grader_checker_cache_key"] == out1["grader_checker_cache_key"]
+    assert len(compile_cmds) == compile_calls_after_first
+
+    # Python checker in run_program is NOT passed to C++ compiler.
+    py_job = {**job, "checker": "def check(stdin_text, got, want):\n    return got == want\n"}
+    out_py = run_program(ctx, img, py_job, "py-1", "rid-py", 60)
+    assert out_py["passed"] is True
+    assert "grader_checker_cache_hit" not in out_py
+    assert len(compile_cmds) == compile_calls_after_first
+
+    # run_script forwards explicit ro_mounts and extra_env cleanly.
+    cached_bin = cache.lookup(out1["grader_checker_cache_key"])
+    assert cached_bin is not None
+    out_script = run_script(
+        ctx, img, {"script": "pass", "answer": "ok"}, "s-1", "rid-s1", 60,
+        ro_mounts=[cached_bin.docker_ro_mount()],
+        extra_env={"DYNBENCH_CACHED_CHECKER": "/opt/cached_checker/checker"},
+    )
+    assert out_script["passed"] is True
+    assert any(a.endswith(":/opt/cached_checker/checker:ro") for a in seen_create_cmds[-1])
+    assert "DYNBENCH_CACHED_CHECKER=/opt/cached_checker/checker" in seen_create_cmds[-1]
+
+    # Auto-compile failure falls back cleanly instead of breaking grading.
+    def failing_compile_run(cmd, **kwargs):
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            return subprocess.CompletedProcess(cmd, 0, "sha256:" + "c" * 64 + "\n", "")
+        return subprocess.CompletedProcess(cmd, 1, "", "g++: not found")
+
+    broken_cache = CheckerCompileCache(tmp_path / "broken_cache", run_fn=failing_compile_run)
+    ctx_fb = RunContext(tmp_path, tmp_path / "state_fb", options={"checker_compile_cache": broken_cache})
+    ctx_fb._runner = DockerRunner(run=fake_runner_docker)
+    out_fb = run_program(ctx_fb, img, job, "aether-fb", "rid-fb", 60)
+    assert out_fb["passed"] is True
+    assert "grader_checker_cache_hit" not in out_fb

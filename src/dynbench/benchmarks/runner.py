@@ -17,7 +17,12 @@ from pathlib import Path
 
 from ..execution.docker import DockerRunner
 from ..execution.gpu import GPUAllocator, GradeLimiter
-from ..execution.locality import default_locality_key, order_tasks_by_locality
+from ..execution.locality import (
+    AsyncImagePrefetcher,
+    default_locality_key,
+    extract_image_refs,
+    group_tasks_by_locality,
+)
 from ..execution.pool import ContainerPool
 from . import capabilities
 from .base import ModelHandle, RunContext, get_kind, sha
@@ -192,6 +197,38 @@ def _resolve_grade_jobs(ctx: RunContext) -> int | None:
     return val
 
 
+def _resolve_prefetch_images(ctx: RunContext) -> bool:
+    raw = ctx.options.get("prefetch_images")
+    if raw is not None:
+        return bool(raw)
+    env_raw = (os.environ.get("DYNBENCH_PREFETCH_IMAGES") or "").strip().lower()
+    return env_raw in {"1", "true", "yes", "on"}
+
+
+def _group_image_refs(group, items) -> tuple[str, ...]:
+    seen: list[str] = []
+    seen_set: set[str] = set()
+    for idx in group.items:
+        for ref in extract_image_refs(items[idx]):
+            if ref not in seen_set:
+                seen_set.add(ref)
+                seen.append(ref)
+    return tuple(seen)
+
+
+def _maybe_create_prefetcher(ctx: RunContext, groups, items):
+    """Create a bounded AsyncImagePrefetcher when enabled and the batch spans >1 distinct image."""
+    if not _resolve_prefetch_images(ctx) or len(groups) <= 1:
+        return None, None
+    group_images = [_group_image_refs(grp, items) for grp in groups]
+    distinct = {ref for refs in group_images for ref in refs}
+    if len(distinct) <= 1:
+        return None, None
+    factory = ctx.options.get("image_prefetcher_factory")
+    prefetcher = factory(max_inflight=1) if callable(factory) else AsyncImagePrefetcher(max_inflight=1)
+    return prefetcher, group_images
+
+
 def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit: int | None = None,
         journal: Path | None = None, resume_from: Path | None = None, log=print) -> dict:
     done: dict[tuple, dict] = {}
@@ -238,6 +275,7 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
     if not 1 <= jobs <= 64:
         raise ValueError("jobs must be between 1 and 64")
     grade_jobs = _resolve_grade_jobs(ctx)
+    prefetch_images = _resolve_prefetch_images(ctx)
     write_lock = threading.Lock()
     trace_store = None
     if ctx.options.get("trace_dir"):
@@ -365,24 +403,53 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                             break
                     return out_rows
 
-                scheduled_tasks = (
-                    order_tasks_by_locality(range(len(task_items)), key_fn=lambda i: default_locality_key(task_items[i]))
+                groups = (
+                    group_tasks_by_locality(range(len(task_items)), key_fn=lambda i: default_locality_key(task_items[i]))
                     if len(task_items) > 1
-                    else list(range(len(task_items)))
+                    else []
                 )
+                prefetcher, group_images = _maybe_create_prefetcher(ctx, groups, task_items)
                 task_results: dict[int, list[dict]] = {}
-                parallel_tasks = []
-                for idx in scheduled_tasks:
-                    kind, entry, record = task_items[idx]
-                    if _can_parallelize(kind):
-                        parallel_tasks.append(idx)
-                    else:
-                        task_results[idx] = run_task_fail_fast(kind, entry, record)
-                if parallel_tasks:
-                    with ThreadPoolExecutor(max_workers=jobs) as pool:
-                        futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in parallel_tasks}
-                        for future in as_completed(futures):
-                            task_results[futures[future]] = future.result()
+                if prefetcher is not None:
+                    image_fn = lambda grp: _group_image_refs(grp, task_items)  # noqa: E731
+                    try:
+                        for g_idx, grp in enumerate(groups):
+                            prefetcher.prefetch_next_groups(groups, g_idx, lookahead=1, image_fn=image_fn)
+                            for ref in group_images[g_idx]:
+                                if prefetcher.status(ref) is not None:
+                                    prefetcher.wait_for(ref)
+                            grp_parallel = []
+                            for idx in grp.items:
+                                kind, entry, record = task_items[idx]
+                                if _can_parallelize(kind):
+                                    grp_parallel.append(idx)
+                                else:
+                                    task_results[idx] = run_task_fail_fast(kind, entry, record)
+                            if grp_parallel:
+                                with ThreadPoolExecutor(max_workers=jobs) as pool:
+                                    futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in grp_parallel}
+                                    for future in as_completed(futures):
+                                        task_results[futures[future]] = future.result()
+                    finally:
+                        prefetcher.close(wait=False)
+                else:
+                    scheduled_tasks = (
+                        [idx for grp in groups for idx in grp.items]
+                        if groups
+                        else list(range(len(task_items)))
+                    )
+                    parallel_tasks = []
+                    for idx in scheduled_tasks:
+                        kind, entry, record = task_items[idx]
+                        if _can_parallelize(kind):
+                            parallel_tasks.append(idx)
+                        else:
+                            task_results[idx] = run_task_fail_fast(kind, entry, record)
+                    if parallel_tasks:
+                        with ThreadPoolExecutor(max_workers=jobs) as pool:
+                            futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in parallel_tasks}
+                            for future in as_completed(futures):
+                                task_results[futures[future]] = future.result()
                 rows = [r for i in range(len(task_items)) for r in task_results[i]]
             else:
                 work, rows = [], []
@@ -392,30 +459,75 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                         for attempt in range(attempts):
                             key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
                             work.append((key, kind, entry, record, handles[attempt], attempt))
-                scheduled_work = (
-                    order_tasks_by_locality(range(len(work)), key_fn=lambda i: default_locality_key(work[i]))
+                groups = (
+                    group_tasks_by_locality(range(len(work)), key_fn=lambda i: default_locality_key(work[i]))
                     if len(work) > 1
-                    else list(range(len(work)))
+                    else []
                 )
                 results: dict[int, dict] = {}
-                parallel = []
-                for index in scheduled_work:
-                    key, kind, entry, record, handle, attempt = work[index]
+                # Resolve resumed items upfront so prefetch groups skip already-completed batches.
+                pending_indices = []
+                for index in range(len(work)):
+                    key = work[index][0]
                     if key in done:
                         results[index] = {**done[key], "resumed": True}
-                    elif _can_parallelize(kind):
-                        parallel.append(index)
                     else:
-                        # Desktop VMs run one at a time on the host unless --grade-jobs > 1; everything else shares the pool.
-                        results[index] = run_one(kind, entry, record, handle, attempt)
-                        finish(key, results[index])
-                if parallel:
-                    with ThreadPoolExecutor(max_workers=jobs) as pool:
-                        futures = {pool.submit(run_one, *work[i][1:]): i for i in parallel}
-                        for future in as_completed(futures):
-                            index = futures[future]
-                            results[index] = future.result()
-                            finish(work[index][0], results[index])
+                        pending_indices.append(index)
+                pending_groups = (
+                    group_tasks_by_locality(pending_indices, key_fn=lambda i: default_locality_key(work[i]))
+                    if len(pending_indices) > 1
+                    else []
+                )
+                prefetcher, group_images = _maybe_create_prefetcher(ctx, pending_groups, work)
+                if prefetcher is not None:
+                    image_fn = lambda grp: _group_image_refs(grp, work)  # noqa: E731
+                    try:
+                        for g_idx, grp in enumerate(pending_groups):
+                            prefetcher.prefetch_next_groups(pending_groups, g_idx, lookahead=1, image_fn=image_fn)
+                            for ref in group_images[g_idx]:
+                                if prefetcher.status(ref) is not None:
+                                    prefetcher.wait_for(ref)
+                            grp_parallel = []
+                            for index in grp.items:
+                                key, kind, entry, record, handle, attempt = work[index]
+                                if _can_parallelize(kind):
+                                    grp_parallel.append(index)
+                                else:
+                                    results[index] = run_one(kind, entry, record, handle, attempt)
+                                    finish(key, results[index])
+                            if grp_parallel:
+                                with ThreadPoolExecutor(max_workers=jobs) as pool:
+                                    futures = {pool.submit(run_one, *work[i][1:]): i for i in grp_parallel}
+                                    for future in as_completed(futures):
+                                        index = futures[future]
+                                        results[index] = future.result()
+                                        finish(work[index][0], results[index])
+                    finally:
+                        prefetcher.close(wait=False)
+                else:
+                    scheduled_work = (
+                        [idx for grp in groups for idx in grp.items]
+                        if groups
+                        else list(range(len(work)))
+                    )
+                    parallel = []
+                    for index in scheduled_work:
+                        if index in results:
+                            continue
+                        key, kind, entry, record, handle, attempt = work[index]
+                        if _can_parallelize(kind):
+                            parallel.append(index)
+                        else:
+                            # Desktop VMs run one at a time on the host unless --grade-jobs > 1; everything else shares the pool.
+                            results[index] = run_one(kind, entry, record, handle, attempt)
+                            finish(key, results[index])
+                    if parallel:
+                        with ThreadPoolExecutor(max_workers=jobs) as pool:
+                            futures = {pool.submit(run_one, *work[i][1:]): i for i in parallel}
+                            for future in as_completed(futures):
+                                index = futures[future]
+                                results[index] = future.result()
+                                finish(work[index][0], results[index])
                 rows = [results[i] for i in range(len(work))]
             per_benchmark = {}
             for entry in entries:
@@ -438,7 +550,11 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
         if created_grade_limiter:
             ctx.options.pop("grade_limiter", None)
 
-    extra_meta = {"grade_jobs": grade_jobs} if grade_jobs is not None else {}
+    extra_meta: dict[str, object] = {}
+    if grade_jobs is not None:
+        extra_meta["grade_jobs"] = grade_jobs
+    if prefetch_images:
+        extra_meta["prefetch_images"] = True
     return {"schema": REPORT_SCHEMA, "evidence_class": "real_model", "catalog_id": catalog["catalog_id"],
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "run_stamp": ctx.stamp,
             "max_output_tokens": ctx.max_output_tokens, "limit_per_benchmark": limit, "attempts": attempts,

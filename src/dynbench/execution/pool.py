@@ -27,9 +27,10 @@ import threading
 import time
 import uuid
 from collections import defaultdict, deque
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 from ..core.layer_contracts import ContainerBaseSpec
+from .docker import validate_ro_mounts
 from .gpu import (
     GPUAllocator,
     GradeLimiter,
@@ -91,54 +92,45 @@ _SCRUB_EPHEMERAL_PY = (
     "      os.setgid(gid)\n"
     "      os.setuid(uid)\n"
     "      for root in DIRS:\n"
-    "        try:\n"
-    "          names = os.listdir(root)\n"
-    "        except OSError:\n"
-    "          continue\n"
-    "        for name in names:\n"
-    "          p = os.path.join(root, name)\n"
-    "          try:\n"
-    "            st = os.lstat(p)\n"
-    "          except OSError:\n"
-    "            continue\n"
-    "          if st.st_uid != uid:\n"
-    "            continue\n"
-    "          if os.path.isdir(p) and not os.path.islink(p):\n"
-    "            try: os.chmod(p, 0o700)\n"
-    "            except OSError: pass\n"
-    "            for dp, dns, _ in os.walk(p, topdown=True, followlinks=False):\n"
-    "              for dn in dns:\n"
-    "                sub = os.path.join(dp, dn)\n"
-    "                if not os.path.islink(sub):\n"
-    "                  try: os.chmod(sub, 0o700)\n"
-    "                  except OSError: pass\n"
-    "            for dp, dns, fns in os.walk(p, topdown=False, followlinks=False):\n"
-    "              for fn in fns:\n"
-    "                try: os.unlink(os.path.join(dp, fn))\n"
-    "                except OSError: pass\n"
-    "              for dn in dns:\n"
-    "                sub = os.path.join(dp, dn)\n"
-    "                try:\n"
-    "                  if os.path.islink(sub): os.unlink(sub)\n"
-    "                  else: os.rmdir(sub)\n"
-    "                except OSError: pass\n"
-    "            try: os.rmdir(p)\n"
-    "            except OSError: pass\n"
-    "          else:\n"
-    "            try: os.unlink(p)\n"
-    "            except OSError: pass\n"
+    "        for dp, dns, _ in os.walk(root, topdown=True, followlinks=False):\n"
+    "          for dn in dns:\n"
+    "            sub = os.path.join(dp, dn)\n"
+    "            try:\n"
+    "              st = os.lstat(sub)\n"
+    "              if st.st_uid == uid and not os.path.islink(sub):\n"
+    "                os.chmod(sub, 0o700)\n"
+    "            except OSError:\n"
+    "              pass\n"
+    "        for dp, dns, fns in os.walk(root, topdown=False, followlinks=False):\n"
+    "          for fn in fns:\n"
+    "            p = os.path.join(dp, fn)\n"
+    "            try:\n"
+    "              if os.lstat(p).st_uid == uid:\n"
+    "                os.unlink(p)\n"
+    "            except OSError:\n"
+    "              pass\n"
+    "          for dn in dns:\n"
+    "            sub = os.path.join(dp, dn)\n"
+    "            try:\n"
+    "              st = os.lstat(sub)\n"
+    "              if st.st_uid == uid:\n"
+    "                if os.path.islink(sub): os.unlink(sub)\n"
+    "                else: os.rmdir(sub)\n"
+    "            except OSError:\n"
+    "              pass\n"
     "    finally:\n"
     "      os._exit(0)\n"
     "  os.waitpid(pid, 0)\n"
     "owners = set()\n"
     "for root in DIRS:\n"
-    "  for name in os.listdir(root):\n"
-    "    try:\n"
-    "      st = os.lstat(os.path.join(root, name))\n"
-    "      if st.st_uid != 0:\n"
-    "        owners.add((st.st_uid, st.st_gid))\n"
-    "    except OSError:\n"
-    "      pass\n"
+    "  for dp, dns, fns in os.walk(root, topdown=True, followlinks=False):\n"
+    "    for name in dns + fns:\n"
+    "      try:\n"
+    "        st = os.lstat(os.path.join(dp, name))\n"
+    "        if st.st_uid != 0:\n"
+    "          owners.add((st.st_uid, st.st_gid))\n"
+    "      except OSError:\n"
+    "        pass\n"
     "for uid, gid in sorted(owners):\n"
     "  _wipe_as_owner(uid, gid)\n"
     "for root in DIRS:\n"
@@ -178,7 +170,7 @@ class ContainerPool:
         self._gpu_allocator = gpu_allocator
         self._grade_limiter = grade_limiter
         self._lock = threading.Lock()
-        self._idle: dict[tuple[tuple[Any, ...], str | None], deque[str]] = defaultdict(deque)
+        self._idle: dict[tuple[Any, ...], deque[str]] = defaultdict(deque)
         self._live: set[str] = set()
         self._entrypoints: dict[str, tuple[str, ...]] = {}
         self._closed = False
@@ -241,15 +233,31 @@ class ContainerPool:
             self._entrypoints[spec.image] = resolved
         return resolved
 
-    def _preferred_gpus_for(self, spec: ContainerBaseSpec) -> tuple[str, ...]:
+    def _preferred_gpus_for(
+        self,
+        spec: ContainerBaseSpec,
+        norm_mounts: tuple[tuple[str, str], ...] = (),
+    ) -> tuple[str, ...]:
         """Return GPU IDs that already have an idle warm container for ``spec``."""
         pkey = spec.pool_key
         with self._lock:
-            return tuple(
-                gid
-                for (k, gid), q in self._idle.items()
-                if k == pkey and gid is not None and q
-            )
+            out: list[str] = []
+            for key, q in self._idle.items():
+                if not q:
+                    continue
+                k, gid = key[0], key[1]
+                key_mounts = key[2] if len(key) > 2 else ()
+                if k == pkey and gid is not None and key_mounts == norm_mounts and gid not in out:
+                    out.append(gid)
+            return tuple(out)
+
+    @staticmethod
+    def _pool_slot_key(
+        spec: ContainerBaseSpec,
+        gpu_id: str | None,
+        norm_mounts: tuple[tuple[str, str], ...],
+    ) -> tuple[Any, ...]:
+        return (spec.pool_key, gpu_id, norm_mounts) if norm_mounts else (spec.pool_key, gpu_id)
 
     def _spawn(
         self,
@@ -257,6 +265,7 @@ class ContainerPool:
         *,
         gpu_id: str | None = None,
         cuda_arch_list: str | None = None,
+        ro_mounts: tuple[tuple[str, str], ...] = (),
     ) -> str:
         if spec.network != "none":
             raise ValueError(f"ContainerPool requires network='none', got {spec.network!r}")
@@ -287,6 +296,8 @@ class ContainerPool:
                 cmd += ["-e", f"TORCH_CUDA_ARCH_LIST={cuda_arch_list}"]
         for cap in spec.cap_add:
             cmd += ["--cap-add", cap]
+        for host_path, target_path in ro_mounts:
+            cmd += ["-v", f"{host_path}:{target_path}:ro"]
         cmd += ["--entrypoint", "sleep", image_ref, "infinity"]
         try:
             done = self._run(cmd, check=False, capture_output=True, text=True, timeout=60)
@@ -324,10 +335,11 @@ class ContainerPool:
         *,
         gpu_id: str | None = None,
         cuda_arch_list: str | None = None,
+        ro_mounts: tuple[tuple[str, str], ...] = (),
     ) -> tuple[str, bool]:
         if spec.network != "none":
             raise ValueError(f"ContainerPool requires network='none', got {spec.network!r}")
-        key = (spec.pool_key, gpu_id)
+        key = self._pool_slot_key(spec, gpu_id, ro_mounts)
         with self._lock:
             if self._closed:
                 raise RuntimeError("ContainerPool is closed")
@@ -336,7 +348,7 @@ class ContainerPool:
                 name = queue.popleft()
                 self._stats["reused"] += 1
                 return name, True
-        return self._spawn(spec, gpu_id=gpu_id, cuda_arch_list=cuda_arch_list), False
+        return self._spawn(spec, gpu_id=gpu_id, cuda_arch_list=cuda_arch_list, ro_mounts=ro_mounts), False
 
     def _release(
         self,
@@ -345,14 +357,15 @@ class ContainerPool:
         *,
         healthy: bool,
         gpu_id: str | None = None,
+        ro_mounts: tuple[tuple[str, str], ...] = (),
     ) -> None:
         if not healthy:
             self._destroy(name, evicted=True)
             return
         pkey = spec.pool_key
-        key = (pkey, gpu_id)
+        key = self._pool_slot_key(spec, gpu_id, ro_mounts)
         with self._lock:
-            total_for_spec = sum(len(q) for (k, _), q in self._idle.items() if k == pkey)
+            total_for_spec = sum(len(q) for slot_key, q in self._idle.items() if slot_key[0] == pkey)
             per_gpu_full = gpu_id is not None and len(self._idle[key]) >= 1
             if self._closed or total_for_spec >= self.max_per_image or per_gpu_full:
                 destroy = True
@@ -373,12 +386,14 @@ class ContainerPool:
         gpu_allocator: GPUAllocator | None = None,
         grade_limiter: GradeLimiter | None = None,
         extra_env: Mapping[str, str] | None = None,
+        ro_mounts: Sequence[Sequence[str]] | None = None,
     ) -> dict[str, Any]:
         """Run one stateless grading payload inside a warm pooled container."""
         if type(max_output_bytes) is not int or max_output_bytes < 1:
             raise ValueError("max_output_bytes must be a positive integer")
         if type(timeout) is not int or timeout < 1:
             raise ValueError("timeout must be a positive integer")
+        norm_mounts = validate_ro_mounts(ro_mounts)
         exec_env_flags: list[str] = []
         if extra_env:
             for k in sorted(extra_env):
@@ -397,12 +412,14 @@ class ContainerPool:
             cuda_arch: str | None = None
             if spec.gpus:
                 alloc = gpu_allocator or self._gpu_allocator or default_gpu_allocator()
-                preferred = self._preferred_gpus_for(spec)
+                preferred = self._preferred_gpus_for(spec, norm_mounts)
                 assigned_gpu = stack.enter_context(alloc.acquire(preferred=preferred))
                 cuda_arch = (extra_env or {}).get("TORCH_CUDA_ARCH_LIST") or detect_cuda_arch_list()
 
             try:
-                name, reused = self._acquire(spec, gpu_id=assigned_gpu, cuda_arch_list=cuda_arch)
+                name, reused = self._acquire(
+                    spec, gpu_id=assigned_gpu, cuda_arch_list=cuda_arch, ro_mounts=norm_mounts,
+                )
             except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as exc:
                 return {
                     "status": "runtime_unavailable",
@@ -427,12 +444,20 @@ class ContainerPool:
 
             try:
                 # 1. Wipe all files including dotfiles and write root-only /input/task.json over stdin.
+                #    If a verified read-only static Triton driver seed is mounted at /opt/triton_driver_seed,
+                #    copy ONLY its static cuda_utils.so into the fresh per-job /tmp/triton_cache (wiped after job).
+                has_triton_seed = any(target == "/opt/triton_driver_seed" for _, target in norm_mounts)
+                prep_shell = (
+                    "find /input /output /tmp -mindepth 1 -delete && "
+                    "mkdir -p /tmp/triton_cache && cp -r /opt/triton_driver_seed/. /tmp/triton_cache/ && "
+                    "chmod -R a+rwX /tmp/triton_cache && chmod 1777 /tmp/triton_cache && "
+                    "umask 077 && cat > /input/task.json"
+                    if has_triton_seed
+                    else "find /input /output /tmp -mindepth 1 -delete && umask 077 && cat > /input/task.json"
+                )
                 try:
                     prep = self._run(
-                        prefix + [
-                            "exec", "-i", name, "sh", "-c",
-                            "find /input /output /tmp -mindepth 1 -delete && umask 077 && cat > /input/task.json",
-                        ],
+                        prefix + ["exec", "-i", name, "sh", "-c", prep_shell],
                         input=task_doc,
                         check=False,
                         capture_output=True,
@@ -589,7 +614,7 @@ class ContainerPool:
                     "gpu_id": assigned_gpu,
                 }
             finally:
-                self._release(spec, name, healthy=healthy, gpu_id=assigned_gpu)
+                self._release(spec, name, healthy=healthy, gpu_id=assigned_gpu, ro_mounts=norm_mounts)
 
     def close(self) -> None:
         atexit.unregister(self.close)

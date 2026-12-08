@@ -30,6 +30,53 @@ _SAFE_NETWORK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$")
 _SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _SAFE_CONTEXT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _ALLOWED_CAPS = frozenset({"SETUID", "SETGID", "DAC_READ_SEARCH"})
+_RESERVED_MOUNT_ROOTS = frozenset({"/", "/input", "/output", "/tmp"})
+
+
+def validate_ro_mounts(ro_mounts: Sequence[Sequence[str]] | None) -> tuple[tuple[str, str], ...]:
+    """Validate and normalize read-only Docker bind mounts into ``((host_path, container_path), ...)``.
+
+    Accepts 2-tuples ``(host, target)`` or 3-tuples ``(host, target, 'ro')`` (matching
+    ``CachedChecker.docker_ro_mount()``). Strictly rejects non-``'ro'`` modes, path traversal,
+    option-like host paths, colons/newlines/nulls, reserved mount roots, and duplicate targets.
+    """
+    if not ro_mounts:
+        return ()
+    out: list[tuple[str, str]] = []
+    seen_targets: set[str] = set()
+    for item in ro_mounts:
+        if not isinstance(item, (tuple, list)) or len(item) not in (2, 3):
+            raise ValueError(f"ro_mounts entries must be (host, target[, 'ro']), got {item!r}")
+        if len(item) == 3 and item[2] != "ro":
+            raise ValueError(f"Only read-only ('ro') mounts are permitted, got mode {item[2]!r}")
+        host, target = item[0], item[1]
+        if not isinstance(host, str) or not isinstance(target, str):
+            raise ValueError(f"ro_mounts paths must be strings, got {item!r}")
+        if (
+            not host
+            or host.startswith("-")
+            or any(ch in host for ch in (":", "\x00", "\n", "\r"))
+        ):
+            raise ValueError(f"Unsafe read-only mount host path: {host!r}")
+        if (
+            not target.startswith("/")
+            or ".." in Path(target).parts
+            or any(ch in target for ch in (":", "\x00", "\n", "\r"))
+        ):
+            raise ValueError(f"Unsafe read-only mount container path: {target!r}")
+        norm_target = "/" + "/".join(p for p in target.split("/") if p)
+        if (
+            norm_target in _RESERVED_MOUNT_ROOTS
+            or norm_target.startswith("/input/")
+            or norm_target.startswith("/output/")
+            or norm_target.startswith("/tmp/")
+        ):
+            raise ValueError(f"Read-only mount collides with reserved container path: {target!r}")
+        if norm_target in seen_targets:
+            raise ValueError(f"Duplicate read-only container mount target: {norm_target!r}")
+        seen_targets.add(norm_target)
+        out.append((host, norm_target))
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -264,6 +311,7 @@ class DockerRunner:
         *,
         gpu_device: str | None = None,
         compile_env: Mapping[str, str] | None = None,
+        ro_mounts: Sequence[Sequence[str]] | None = None,
     ) -> list[str]:
         network = "none" if spec.network == "none" else spec.network_name
         command = ["--init", "--network", network,
@@ -296,6 +344,8 @@ class DockerRunner:
                 if not _SAFE_ENV.fullmatch(name) or not isinstance(val, str):
                     raise ValueError(f"Invalid compile environment entry: {name!r}")
                 command += ["-e", f"{name}={val}"]
+        for host_path, target_path in validate_ro_mounts(ro_mounts):
+            command += ["-v", f"{host_path}:{target_path}:ro"]
         if spec.network == "model-api-only":
             command += ["--add-host", "host.docker.internal:host-gateway",
                         "-e", f"HTTP_PROXY={spec.network_proxy}",
@@ -314,10 +364,11 @@ class DockerRunner:
         *,
         gpu_device: str | None = None,
         compile_env: Mapping[str, str] | None = None,
+        ro_mounts: Sequence[Sequence[str]] | None = None,
     ) -> list[str]:
         named = ["--name", name] if name else []
         return (self._prefix(self.docker, spec.docker_context) + ["run", "--rm"] + named
-                + self._options(spec, env_names, gpu_device=gpu_device, compile_env=compile_env)
+                + self._options(spec, env_names, gpu_device=gpu_device, compile_env=compile_env, ro_mounts=ro_mounts)
                 + ["-v", f"{input_dir}:/input:ro", "-v", f"{output_dir}:/output:rw", self.local_ref(spec.image, spec.docker_context), *spec.command])
 
     def _cleanup(self, spec: HarnessSpec, container: str) -> None:
@@ -341,10 +392,11 @@ class DockerRunner:
         *,
         gpu_device: str | None = None,
         compile_env: Mapping[str, str] | None = None,
+        ro_mounts: Sequence[Sequence[str]] | None = None,
     ) -> list[str]:
         # Anonymous volumes live on the daemon host; input is copied before start.
         return (self._prefix(self.docker, spec.docker_context) + ["create"]
-                + self._options(spec, env_names, gpu_device=gpu_device, compile_env=compile_env)
+                + self._options(spec, env_names, gpu_device=gpu_device, compile_env=compile_env, ro_mounts=ro_mounts)
                 + ["--mount", "type=volume,dst=/input", "--mount", "type=volume,dst=/output",
                    self.local_ref(spec.image, spec.docker_context), *spec.command])
 
@@ -357,11 +409,14 @@ class DockerRunner:
         *,
         gpu_device: str | None = None,
         compile_env: Mapping[str, str] | None = None,
+        ro_mounts: Sequence[Sequence[str]] | None = None,
     ):
         prefix = self._prefix(self.docker, spec.docker_context)
         extra = {"env": {**os.environ, **env}} if env else {}
         created = self._run(
-            self.create_command(spec, sorted(env or ()), gpu_device=gpu_device, compile_env=compile_env),
+            self.create_command(
+                spec, sorted(env or ()), gpu_device=gpu_device, compile_env=compile_env, ro_mounts=ro_mounts,
+            ),
             check=True, capture_output=True, text=True, timeout=120, **extra,
         )
         container = created.stdout.strip().splitlines()[-1]
@@ -413,6 +468,7 @@ class DockerRunner:
         gpu_device: str | None = None,
         grade_limiter: GradeLimiter | None = None,
         compile_env: Mapping[str, str] | None = None,
+        ro_mounts: Sequence[Sequence[str]] | None = None,
     ) -> RunEvidence:
         """Run one task. ``env`` holds per-run values such as a gateway URL and temporary key:
         passed to the container by name, kept out of the fingerprint and redacted from evidence."""
@@ -423,6 +479,7 @@ class DockerRunner:
             raise ValueError("A run given gateway env must not also pass host credentials through")
         secrets = [value for value in env.values() if len(value) >= 8]
         has_secrets = bool(secrets) or any(bool(os.environ.get(name)) for name in spec.env_passthrough)
+        norm_ro_mounts = validate_ro_mounts(ro_mounts)
         if spec.network == "allowlisted-tools":
             raise ValueError("allowlisted-tools needs a reviewed tool proxy and is not enabled")
         if spec.network == "model-api-only" and not spec.network_proxy:
@@ -489,6 +546,7 @@ class DockerRunner:
                         completed = self._execute_copy(
                             spec, input_dir, output_dir, env,
                             gpu_device=assigned_gpu, compile_env=eff_compile_env or None,
+                            ro_mounts=norm_ro_mounts or None,
                         )
                     else:
                         name = "dynbench-run-" + uuid.uuid4().hex[:16]
@@ -498,6 +556,7 @@ class DockerRunner:
                                 self.command(
                                     spec, input_dir, output_dir, name, sorted(env),
                                     gpu_device=assigned_gpu, compile_env=eff_compile_env or None,
+                                    ro_mounts=norm_ro_mounts or None,
                                 ),
                                 check=False, capture_output=True, text=True, timeout=spec.max_seconds, **extra,
                             )

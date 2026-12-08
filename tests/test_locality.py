@@ -298,3 +298,190 @@ def test_runner_schedules_by_locality_while_preserving_catalog_order(tmp_path, m
     report_ff = runner.run(ctx_ff, catalog, [entry], [endpoint], limit=6, log=lambda _: None)
     assert [tid for tid, _ in executed] == ["t1", "t3", "t6", "t2", "t5", "t4"]
     assert [r["task_id"] for r in report_ff["models"][0]["results"]] == ["t1", "t2", "t3", "t4", "t5", "t6"]
+
+
+def test_runner_prefetch_images_runs_ahead_of_group_transition_and_closes_on_error(tmp_path, monkeypatch):
+    from dynbench.benchmarks import runner
+    from dynbench.benchmarks.base import KINDS, RunContext
+    from dynbench.cli.main import parser as cli_parser
+    from dynbench.core.config import ModelEndpoint
+
+    # CLI flag parses cleanly.
+    parsed = cli_parser().parse_args(["bench", "run", "--models", "m1", "--prefetch-images"])
+    assert parsed.prefetch_images is True
+    parsed_default = cli_parser().parse_args(["bench", "run", "--models", "m1"])
+    assert parsed_default.prefetch_images is False
+
+    img_a = "repo/a@sha256:" + "a" * 64
+    img_b = "repo/b@sha256:" + "b" * 64
+    img_c = "repo/c@sha256:" + "c" * 64
+    records = tuple(
+        types.SimpleNamespace(
+            task=types.SimpleNamespace(
+                task_id=tid,
+                benchmark_id="prefetch-demo",
+                source_revision="rev1",
+                payload={"image": img},
+            ),
+            reference={"answer": "ok"},
+        )
+        for tid, img in (
+            ("t1", img_a),
+            ("t2", img_b),
+            ("t3", img_a),
+            ("t4", img_c),
+            ("t5", img_b),
+            ("t6", img_a),
+        )
+    )
+
+    events: list[str] = []
+    ev_lock = threading.Lock()
+    img_b_started = threading.Event()
+    img_c_started = threading.Event()
+    fail_on_task: dict[str, bool] = {"boom": False}
+    slow_pull_gate = threading.Event()
+
+    class PrefetchFakeKind:
+        name = "fake-prefetch"
+        grader_id = "fake/v1"
+        environment = "docker-task"
+        interactive = False
+        roles: dict = {}
+
+        def load(self, root, entry, limit, *, state_dir=None, auto_pull=False):
+            return records[:limit]
+
+        def run_task(self, ctx, entry, record, handle):
+            tid = record.task.task_id
+            with ev_lock:
+                events.append(f"run:{tid}")
+            if tid == "t1":
+                # While group 0 (img_a) runs, group 1 (img_b) must begin prefetching in background.
+                assert img_b_started.wait(timeout=3.0), "img_b did not prefetch while group 0 ran"
+                # Lookahead=1: img_c must NOT be scheduled yet during group 0.
+                assert not img_c_started.is_set(), "img_c prefetched too early (lookahead > 1)"
+                if fail_on_task["boom"]:
+                    raise ValueError("simulated reference leak during group 0")
+            elif tid == "t2":
+                # While group 1 (img_b) runs, group 2 (img_c) must prefetch in background.
+                assert img_c_started.wait(timeout=3.0), "img_c did not prefetch while group 1 ran"
+            return {
+                "benchmark_id": entry["benchmark_id"],
+                "provenance": entry["provenance"],
+                "task_kind": self.name,
+                "task_id": tid,
+                "source_revision": record.task.source_revision,
+                "model_config_id": handle.endpoint.config_id,
+                "requested_model": handle.endpoint.model_name,
+                "model_config_fingerprint": handle.fingerprint,
+                "grader": self.grader_id,
+                "status": "ok",
+                "passed": True,
+            }
+
+    monkeypatch.setitem(KINDS, "fake-prefetch", PrefetchFakeKind())
+    catalog = {"catalog_id": "test-cat", "benchmarks": []}
+    entry = {
+        "benchmark_id": "prefetch-demo",
+        "task_kind": "fake-prefetch",
+        "provenance": "ported",
+        "default_limit": 6,
+    }
+    endpoint = ModelEndpoint("m1", "test-model", "openai_compatible", "https://example.invalid/v1", auth="none")
+
+    created: list[AsyncImagePrefetcher] = []
+
+    def make_prefetcher(*, max_inflight: int = 1) -> AsyncImagePrefetcher:
+        assert max_inflight == 1
+
+        def fake_pull(ref: str, stop_event: threading.Event) -> tuple[bool, str | None]:
+            with ev_lock:
+                events.append(f"pull_start:{ref}")
+            if ref == img_b:
+                img_b_started.set()
+                if fail_on_task["boom"]:
+                    if stop_event.wait(timeout=5.0):
+                        return False, "aborted"
+            elif ref == img_c:
+                img_c_started.set()
+            if slow_pull_gate.is_set():
+                stop_event.wait(timeout=0.05)
+            with ev_lock:
+                events.append(f"pull_done:{ref}")
+            return True, None
+
+        pf = AsyncImagePrefetcher(
+            max_inflight=max_inflight,
+            image_present_fn=lambda _: False,
+            pull_fn=fake_pull,
+        )
+        created.append(pf)
+        return pf
+
+    # 1. Normal run with DYNBENCH_PREFETCH_IMAGES=1 env var: prefetches ahead of group transitions and closes cleanly.
+    monkeypatch.setenv("DYNBENCH_PREFETCH_IMAGES", "1")
+    ctx = RunContext(
+        root=tmp_path,
+        state_dir=tmp_path / "state_pf",
+        options={"jobs": 1, "image_prefetcher_factory": make_prefetcher},
+    )
+    report = runner.run(ctx, catalog, [entry], [endpoint], limit=6, log=lambda _: None)
+    assert report.get("prefetch_images") is True
+    assert [r["task_id"] for r in report["models"][0]["results"]] == ["t1", "t2", "t3", "t4", "t5", "t6"]
+    assert len(created) == 1
+    assert created[0].status(img_b).state == "pulled"
+    assert created[0].status(img_c).state == "pulled"
+    assert events.index(f"pull_start:{img_b}") < events.index("run:t2")
+    assert events.index(f"pull_start:{img_c}") < events.index("run:t4")
+    assert all(not w.is_alive() for w in created[0]._workers)
+
+    # 2. Fail-fast path (stop_on_pass=True, attempts=2) also prefetches ahead and closes cleanly.
+    events.clear()
+    img_b_started.clear()
+    img_c_started.clear()
+    created.clear()
+    monkeypatch.delenv("DYNBENCH_PREFETCH_IMAGES", raising=False)
+    ctx_ff = RunContext(
+        root=tmp_path,
+        state_dir=tmp_path / "state_pf_ff",
+        options={
+            "jobs": 2,
+            "attempts": 2,
+            "stop_on_pass": True,
+            "prefetch_images": True,
+            "image_prefetcher_factory": make_prefetcher,
+        },
+    )
+    report_ff = runner.run(ctx_ff, catalog, [entry], [endpoint], limit=6, log=lambda _: None)
+    assert [r["task_id"] for r in report_ff["models"][0]["results"]] == ["t1", "t2", "t3", "t4", "t5", "t6"]
+    assert len(created) == 1
+    assert all(not w.is_alive() for w in created[0]._workers)
+
+    # 3. Error path: prefetcher is guaranteed to abort/close cleanly in finally with zero lingering threads.
+    events.clear()
+    img_b_started.clear()
+    img_c_started.clear()
+    created.clear()
+    fail_on_task["boom"] = True
+    ctx_err = RunContext(
+        root=tmp_path,
+        state_dir=tmp_path / "state_pf_err",
+        options={"jobs": 1, "prefetch_images": True, "image_prefetcher_factory": make_prefetcher},
+    )
+    with pytest.raises(ValueError, match="simulated reference leak"):
+        runner.run(ctx_err, catalog, [entry], [endpoint], limit=6, log=lambda _: None)
+    assert len(created) == 1
+    assert created[0].status(img_b).state == "aborted"
+    assert all(not w.is_alive() for w in created[0]._workers)
+
+    # 4. Single-image batch does not spawn a prefetcher at all.
+    created.clear()
+    fail_on_task["boom"] = False
+    ctx_single = RunContext(
+        root=tmp_path,
+        state_dir=tmp_path / "state_pf_single",
+        options={"jobs": 1, "prefetch_images": True, "image_prefetcher_factory": make_prefetcher},
+    )
+    runner.run(ctx_single, catalog, [entry], [endpoint], limit=1, log=lambda _: None)
+    assert created == []
