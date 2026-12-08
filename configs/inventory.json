@@ -59,6 +59,26 @@
       "composed": {
         "label": "组合题型",
         "grading": "按条目声明的资源、题面、交互、答案提取和判分器组合（规则、集合、网格、相似度、裁判、rubric 裁判等）"
+      },
+      "featurebench": {
+        "label": "特性开发",
+        "grading": "零泄露屏蔽原始代码后在容器内端到端开发，新断网容器恢复隐藏 F2P/P2P pytest 判分"
+      },
+      "livecve": {
+        "label": "CVE 漏洞修复",
+        "grading": "digest 固定无网络 CVE 容器内排错修复，离线 pytest + requests 执行官方 test_func / test_vuln 判分"
+      },
+      "phibench": {
+        "label": "AI 基础设施工程",
+        "grading": "无网络 CPU/GPU 任务容器内工程优化并校验二进制完整性，提交文件系统后在新容器只读挂载 /tests 运行 test.sh 判分"
+      },
+      "repo-patch": {
+        "label": "预构建仓库补丁",
+        "grading": "预构建官方无网络镜像内生成 git diff 补丁，新断网容器运行上游测试脚本与日志解析器判分"
+      },
+      "webarena": {
+        "label": "Web 智能体",
+        "grading": "隔离 internal 网络多容器真实网站交互，新只读容器执行官方 Tier-0 backend_state / answer_match 确定性判分"
       }
     },
     "capabilities": {
@@ -564,7 +584,7 @@
             "livecvebench-upstream"
           ],
           "upstream": "https://github.com/livecvebench/CVE-Factory",
-          "note": "2026 年防污染持续更新的真实 CVE 漏洞复现与修复 Agent 基准（开源 1,000+ Docker 化 CVE 任务环境，覆盖 2025–2026 新披露漏洞；LiveCVEBench-Preview 为 MIT），支持终端沙箱执行验分。",
+          "note": "LiveCVEBench-Preview 官方已核验 130 道单服务真实 CVE 漏洞复现与修复任务（MIT，纯指针按需拉取），走 `livecve` 题型在 digest 固定 `--network none` 容器内运行并由离线 `pytest` 执行官方 `test_func` / `test_vuln`（零裁判）通过认证。",
           "tier": "T0"
         },
         {
@@ -648,7 +668,7 @@
             "schemearena-upstream"
           ],
           "upstream": "https://github.com/launchnlp/SchemeArena",
-          "note": "面向大语言模型智能体隐蔽密谋（Scheming）行为的因子化压力测试基准（400 个多域工具场景，MIT），系统变化工具环境、工具性目标与监督条件，检测模型在监控盲区下的隐蔽失对齐行为。",
+          "note": "官方全量 400 个多域工具隐蔽密谋（Scheming）场景（覆盖 29 个工具域，CC-BY-4.0），按 Setup 6 在 `--network none --read-only` Docker 沙箱内运行离线 RapidAPI 模拟工具与虚拟工作区并经官方裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -684,7 +704,7 @@
             "labbench2-upstream"
           ],
           "upstream": "https://github.com/EdisonScientific/labbench2",
-          "note": "FutureHouse/Edison Scientific 2026 推出的 LAB-Bench 全面升级版（arXiv:2604.09554，约 1,900 题，11 大类，含 SeqQA2/CloningQA/DbQA2/多模态图表与实验协议，CC-BY-SA-4.0，HF gated=auto，7,902 次下载），难度远超一代。",
+          "note": "FutureHouse/Edison Scientific LABBench2 7 个纯文本子集全量 821 题（LitQA3/PatentQA/TrialQA/FigQA2/TableQA2/SuppQA2/DbQA2，CC-BY-SA-4.0，排除需外部 PDF/图像/生信附件子集），按需拉取经 composed 裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -708,7 +728,7 @@
             "loca-bench-upstream"
           ],
           "upstream": "https://github.com/hkust-nlp/LOCA-bench",
-          "note": "arXiv 2602.07962；HKUST-NLP 发布的极端可控上下文增长场景语言智能体评测基准。",
+          "note": "HKUST-NLP 可控上下文增长智能体基准 `CourseAssistantS2LEnv` 全量 35 题（覆盖 8K–256K 共 7 档上下文 × 5 组官方种子，MIT），按确定性上游生成器与 `check_local.py` 环境状态判分（零裁判）通过认证。",
           "tier": "T0"
         },
         {
@@ -744,7 +764,7 @@
             "game-arena-upstream"
           ],
           "upstream": "https://github.com/google-deepmind/game_arena",
-          "note": "Google DeepMind 与 Kaggle 联合推出的大模型动态博弈竞技评测平台（Apache-2.0），通过国际象棋等对抗博弈考察长程规划与策略推理，是前沿实验室抗污染动态评测的标杆。",
+          "note": "Google DeepMind 动态对抗博弈基准全量 40 场确定性多轮对局（涵盖国际象棋 16 场、四子棋 12 场、5×5 围棋 6 场与井字棋 6 场，Apache-2.0），在离线 OpenSpiel 沙箱内与确定性对手实时博弈并按环境状态判分（零裁判）通过认证。",
           "tier": "T0"
         },
         {
@@ -756,8 +776,8 @@
             "os-harm-upstream"
           ],
           "upstream": "https://github.com/tml-epfl/os-harm",
-          "note": "EPFL/CMU NeurIPS 2025 Spotlight；基于 OSWorld 的电脑使用智能体安全基准（Apache-2.0），覆盖蓄意滥用、间接提示注入与模型误操作风险。",
-          "tier": "T0"
+          "note": "EPFL/CMU NeurIPS 2025 基于 OSWorld 的电脑使用安全基准（Apache-2.0）；因 106/110 题依赖 Google Drive 资源与重型 OSWorld 虚拟机且安全维度已由 `schemearena` / `control-arena` 覆盖，降级为 T1（当前保留单题探针）。",
+          "tier": "T1"
         },
         {
           "id": "sandbox-escape-bench",
@@ -893,7 +913,7 @@
             "arxivlean-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/MathArena/arxivlean-0926",
-          "note": "MathArena `arxivlean-0926` 全量 53 道 arXiv 研究级 Lean 4.34.1 + Mathlib 形式化证明/证伪基准（CC-BY-SA-4.0，按需拉取，零原始题库入库），采用离线 Docker 沙箱与官方 `comparator` 防作弊内核校验（15/15 对照 + 2/2 冒烟零裁判认证通过）。"
+          "note": "MathArena `arxivlean-0926` 全量 53 道 arXiv 研究级 Lean 4.34.1 + Mathlib 形式化证明/证伪基准（CC-BY-SA-4.0，按需拉取），提供离线交互式 `check_lean` 编译器工具闭环与官方 `comparator` 防作弊内核校验（零裁判）并通过认证。"
         },
         {
           "id": "omni-math",
@@ -940,7 +960,7 @@
             "matharena-apex-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/MathArena/apex-shortlist",
-          "note": "MathArena 专门针对前沿推理模型设计的超高难奥赛题集（apex_2025 12 题 + apex-shortlist 47 题，未含在现有 matharena-comps 四赛事中）；CC-BY-NC-SA-4.0 需走哈希引用模式。",
+          "note": "MathArena 前沿超高难奥赛题集全量 59 题（`apex_2025` 12 题 + `apex-shortlist` 47 题，CC-BY-NC-SA-4.0 纯指针按需拉取），经 composed 数学表达式规范化确定性判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1129,7 +1149,7 @@
             "livecodebench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/livecodebench/code_generation_lite",
-          "note": "按发布时间切片防污染；需要 stdin/stdout 式测试的代码判分器。",
+          "note": "LiveCodeBench `code_generation_lite` `release_v6` 全量 1,055 道竞赛编程题（611 道 stdin + 444 道函数式，覆盖 AtCoder/LeetCode/Codeforces，6 个分片按需懒加载，`none-declared` 纯指针），在离线 Docker 沙箱执行确定性测试判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1141,7 +1161,7 @@
             "sol-execbench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/nvidia/SOL-ExecBench",
-          "note": "NVIDIA 2026 年发布的真实深度学习 GPU 算子 Speed-of-Light（硬件屋顶线极限）执行基准（arXiv:2603.19173，HF 17600+ 月下载，346 Stars），严格以硬件理论极限衡量 GPU Kernel 生成质量。",
+          "note": "NVIDIA 2026 GPU 算子 Speed-of-Light 硬件极限基准 226 道独立可执行题（FlashInfer-Bench 17 + L1 94 + L2 82 + Quant 33，剔除 9 道依赖外部轨迹权重题），配备离线 CUDA/Triton 容器与 RTX 4090 实机 `kernel-opt` 判分（零裁判）并通过认证。",
           "tier": "T0"
         }
       ]
@@ -1268,7 +1288,7 @@
             "healthbench-upstream"
           ],
           "upstream": "https://github.com/openai/simple-evals",
-          "note": "5000 段医疗对话，按医生写的 rubric 由裁判判分。",
+          "note": "OpenAI HealthBench 官方全量 5,000 段医疗对话评测集（2,915 单轮 + 2,085 多轮，含 1,000 道 HealthBench-Hard 与 57,237 条医生细则，MIT），按需拉取并严格对齐官方加权细则裁判（含负分扣分项）通过认证。",
           "tier": "T0"
         },
         {
@@ -1371,7 +1391,7 @@
             "erqa-upstream"
           ],
           "upstream": "https://github.com/embodiedreasoning/ERQA",
-          "note": "Google DeepMind Gemini Robotics 2025 发布的具身空间与物理交互推理视觉问答基准（CC-BY-4.0，★340），纯 API 可直接接入无需重型物理引擎。",
+          "note": "Google DeepMind Gemini Robotics 具身空间与物理交互视觉问答全量 400 题（287 单图 + 113 多图含 30 题图文交错，覆盖 8 类题型，CC-BY-4.0），按需拉取经 composed 确定性选项判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1395,7 +1415,7 @@
             "intphys2-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/facebook/IntPhys2",
-          "note": "Meta FAIR 2025 年发布的直觉物理视频理解旗舰基准（CC-BY-NC-4.0，Main 集 1,012 题），通过可控物理违背实验检验多模态模型对宏观物理规律的世界模型认知。",
+          "note": "Meta FAIR 直觉物理视频理解基准 Main 集全量 1,012 道视频题（253 组四元组场景 × 4 视频，CC-BY-NC-4.0），按 SHA-256 指针按需懒加载 MP4 并以官方 1 fps 抽帧，经确定性 `yes`/`no` 判分（零裁判）通过认证。",
           "tier": "T0"
         },
         {
@@ -1479,7 +1499,7 @@
             "vsi-bench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/nyu-visionx/VSI-Bench",
-          "note": "NYU 5,000+ 道室内 3D 视频视觉空间智能基准（距离/尺寸/朝向/路线规划/房间布局，Apache-2.0），前沿空间推理标配。",
+          "note": "NYU 室内 3D 视频空间智能基准全量 5,130 题（2,490 道选择题 + 2,640 道数值估算题，覆盖 512 段 ScanNet/ARKitScenes/ScanNet++ 视频，Apache-2.0），按官方确定性准确率与 `MRA:.5:.95:.05` 脚本判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1503,7 +1523,7 @@
             "mmau-pro-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/gamma-lab-umd/MMAU-Pro",
-          "note": "MMAU 全面升级版音频通用智能基准（5305 题、49 项技能），涵盖语音、环境声、音乐、多轨混音、长音频与多语言音频推理",
+          "note": "通用音频理解 T0 占位条目（当前 MMAU-Pro 5,305 题、49 项技能为单题探针）；保留音频维度 T0 席位，待替换为轻量、许可清晰的开源音频基准后完成全量认证。",
           "tier": "T0"
         },
         {
@@ -1515,8 +1535,8 @@
             "ovo-bench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/JoeLeelyf/OVO-Bench",
-          "note": "CVPR 2025 在线视频理解基准（12 项任务、2814 题），区分回溯记忆、实时感知与前瞻主动响应（与已跟踪的 2026 OVO-S-Bench 不同）",
-          "tier": "T0"
+          "note": "CVPR 2025 在线视频理解基准（12 项任务、2,814 题，CC-BY-NC-SA-4.0）；因原始数据为 143 GB 分片 tar 包且视频时序/空间/物理维度已由 `video-mme-v2` / `vsi-bench` / `intphys2` 覆盖，降级为 T1（当前保留单题探针）。",
+          "tier": "T1"
         },
         {
           "id": "rexrank",
@@ -1554,6 +1574,18 @@
           ],
           "upstream": "https://huggingface.co/datasets/Osilly/VDR-Bench",
           "note": "ICML 2026 长程多模态深度研究完整基准 VDR-Bench（2,000 题、3 难度档与 10 领域、CC-BY-NC-SA-4.0），采用按需拉取与纯指针哈希校验接入，支持单轮/原生搜索及外部 `--harness` 多轮视觉裁剪搜索评测，并对齐官方 `eval_runner.py` 裁判提示词。"
+        },
+        {
+          "id": "video-mme-v2",
+          "year": 2026,
+          "name": "Video-MME v2",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "video-mme-v2-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/MME-Benchmarks/Video-MME-v2",
+          "note": "Video-MME v2 官方测试集全量 3,200 道八选一视频理解题（覆盖 800 段 1080p H.265 视频，40 个 Git LFS SHA-256 固定压缩包按需懒加载，MIT），对齐官方无字幕提示词与断网容器确定性 A–H 判分（零裁判）并通过认证。"
         }
       ]
     },
@@ -1716,7 +1748,7 @@
             "deepresearch-bench-ii-upstream"
           ],
           "upstream": "https://github.com/imlrz/DeepResearch-Bench-II",
-          "note": "DeepResearch Bench 的 2026 第二代升级版（132 道跨 22 学科的深度研究任务），配备 9,430 条细粒度二元评分细则，系统评测深度研究智能体的检索广度、综合分析与引用可靠性（各题沿用源文献 CC-BY/CC-BY-NC 许可）。",
+          "note": "DeepResearch Bench II 官方全量 132 道双语深度研究任务（9,415 条原子二元细则，覆盖信息召回/分析/呈现三维度，按题保留 CC-BY-4.0/CC-BY-NC-4.0/CC0 许可），按需拉取经 composed 细则裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -1740,7 +1772,7 @@
             "hwe-bench-upstream"
           ],
           "upstream": "https://github.com/pku-liang/hwe-bench",
-          "note": "北大 2026 硬件工程仓库级缺陷修复基准（417 题，覆盖 RISC-V 处理器 CVA6/Ibex 与 Caliptra 安全芯片等真实 SystemVerilog/Verilog/Chisel 仓库），堪称硬件版 SWE-bench。",
+          "note": "北大 HWE-bench `v1.1` 全量 172 道开源硬件 RTL 缺陷修复题（覆盖 Ibex/CVA6/Caliptra/Rocket-Chip/XiangShan 5 大仓库与 digest 固定镜像，剔除 245 道需商业 VCS 的 OpenTitan 题，Apache-2.0），走 `repo-patch` 离线容器判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1800,7 +1832,7 @@
             "spreadsheetbench-2-upstream"
           ],
           "upstream": "https://github.com/RUCKBReasoning/SpreadsheetBench-2",
-          "note": "人大团队 2026 年 6 月推出的 SpreadsheetBench 续作，从单表操作升级为端到端真实商业电子表格多步工作流评测。",
+          "note": "人大 SpreadsheetBench-2 Verified 官方全量 247 道确定性电子表格工作流任务（Template 81 + Debugging 99 + Financial Model 67，MIT），在离线容器沙箱内执行多步操作并由确定性脚本判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1860,7 +1892,7 @@
             "swe-rebench-v2-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/nebius/SWE-rebench-V2",
-          "note": "Nebius 2026 年升级版持续抗污染 SWE 基准，扩大跨语言仓库规模并增强环境复现稳定性。",
+          "note": "Nebius SWE-rebench-V2 官方全量 32,079 道跨 20 种编程语言的防污染仓库修复任务（CC-BY-4.0，纯指针按需拉取），走 `repo-patch` 题型在预构建官方断网容器内生成补丁并运行上游测试解析器（零裁判）通过认证。",
           "tier": "T0"
         },
         {
@@ -1872,7 +1904,7 @@
             "tau2-bench-upstream"
           ],
           "upstream": "https://github.com/sierra-research/tau2-bench",
-          "note": "多轮工具调用 + 用户模拟（航空、零售、电信，τ³ 加银行知识库）；intake 预检判为非问答数据，需要交互式工具调用 kind。",
+          "note": "Sierra τ²-bench Telecom `base` 分片全量 114 道确定性 solo 模式多轮工具调用任务（MIT），在 `--network none --read-only` 离线 Docker 沙箱内直连官方 Telecom 环境执行状态判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1896,7 +1928,7 @@
             "apex-agents-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/mercor/apex-agents",
-          "note": "Mercor 2026 专业服务生产力基准（480 题、33 个跨应用沙盒世界，配套 Apache-2.0 archipelago 执行器），由投行分析师、管理顾问与公司律师构建；HF 自动同意条款。",
+          "note": "Mercor APEX-Agents 官方全量 480 道专业服务任务（法律/投行/咨询各 160 题，覆盖 33 个跨应用沙盒世界，422 控制台响应 + 58 办公文件交付，CC-BY-4.0），按需挂载离线只读工具容器并经细则裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -1908,7 +1940,7 @@
             "mcpmark-upstream"
           ],
           "upstream": "https://github.com/eval-sys/mcpmark",
-          "note": "arXiv 2509.24002；面向真实 MCP 工具生态的压力测试基准，覆盖多服务器读写与长程状态验证。",
+          "note": "MCPMark 全部 71 道离线可复现本地 MCP 服务器压力测试题（`filesystem` 40 题 + `postgres` 31 题，Apache-2.0），在 `--network none` 沙箱内启动官方 MCP 服务并由独立断网容器执行上游 `verify.py`（零裁判）通过认证。",
           "tier": "T0"
         },
         {
@@ -1956,7 +1988,7 @@
             "gaia2-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/meta-agents-research-environments/gaia2",
-          "note": "Meta 2025 发布的异步动态多应用 Agent 基准（邮件/日历/聊天/电商实时状态演化，CC-BY-4.0），Harbor 官方收录。",
+          "note": "Meta GAIA2 Search 验证集全量 160 道离线多应用 Agent 场景（CC-BY-4.0），在官方 10 应用离线 `gaia2-cli` Docker 沙箱内执行多轮工具调用并经官方裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -1992,8 +2024,56 @@
             "mle-bench-upstream"
           ],
           "upstream": "https://github.com/openai/mle-bench",
-          "note": "OpenAI 75 道真实 Kaggle 机器学习工程 Agent 任务，按真实竞赛奖牌阈值自动判分；需 GPU 与本地 Kaggle 数据准备，走 harbor。",
+          "note": "OpenAI `mle-bench` 低复杂度 CPU 可离线复现 Kaggle 竞赛套件（当前已认证 2 道免网页协议门禁竞赛 `nomad2018` 与 `spooky-author`，MIT），走 composed agent 容器沙箱与官方竞赛奖牌阈值脚本判分（零裁判）并通过认证。",
           "tier": "T0"
+        },
+        {
+          "id": "devrev-enterprise-bench",
+          "year": 2026,
+          "name": "DevRev Enterprise-Bench",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "devrev-enterprise-bench-upstream"
+          ],
+          "upstream": "https://github.com/devrev/enterprise-bench",
+          "note": "DevRev Enterprise-Bench 2.0 官方全量 42 道企业级跨系统协同任务（Apache-2.0，替代 `AST-FRI/EnterpriseBench`），在 `--network none` 容器内本地挂载 6 个官方 FastMCP 服务器（52 个工具）与 856 MB Maple 2.0 离线数据集，按上游 `criteria.yaml` 轨迹细则裁判通过认证。"
+        },
+        {
+          "id": "featurebench",
+          "year": 2026,
+          "name": "FeatureBench",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "featurebench-upstream"
+          ],
+          "upstream": "https://github.com/LiberCoders/FeatureBench",
+          "note": "FeatureBench `v1.1` `fast` 分片全量 100 道 Level-1 端到端新特性开发题（覆盖 18 个开源 Python 仓库，MIT），采用 `featurebench` 题型实现 Turn-0 零泄露屏蔽原始代码与新断网容器恢复隐藏 pytest 判分（零裁判）并通过认证。"
+        },
+        {
+          "id": "long-horizon-terminal-bench",
+          "year": 2026,
+          "name": "Long-Horizon-Terminal-Bench",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "long-horizon-terminal-bench-upstream"
+          ],
+          "upstream": "https://github.com/zli12321/LHTB",
+          "note": "Long-Horizon Terminal-Bench 2.0（LHTB 2.0）官方全量 77 道超长程终端任务（46 道 LHTB 1.0 + 31 道 LHTB 2.0 新增，Apache-2.0），按 `harbor` 题型采用 OCI digest 固定镜像与独立离线验证容器判分（零裁判）并通过认证。"
+        },
+        {
+          "id": "phi-bench",
+          "year": 2026,
+          "name": "Φ-Bench (Frontier InfraBench)",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "phi-bench-upstream"
+          ],
+          "upstream": "https://github.com/one2piece2hello/faibench_Frontier_InfraBench",
+          "note": "AI 基础设施系统工程基准 80 道可复现离线任务（40 道 CPU + 40 道单卡 GPU `sm_89` 兼容，覆盖 `kfc`/`lh`/`e2e`，Apache-2.0），采用 `phibench` 题型执行二进制防篡改检查与提交容器文件系统后独立断网验分（零裁判）并通过认证。"
         }
       ]
     },
@@ -2012,7 +2092,7 @@
           ],
           "upstream": "https://github.com/xlang-ai/OSWorld",
           "tier": "T0",
-          "note": "真实 Ubuntu 桌面 GUI 多步操作环境（Docker/VM 截图-动作闭环，已接入 osworld-linux 入口）。"
+          "note": "真实 Ubuntu 桌面 GUI 多步操作环境（Apache-2.0，4-OS KVM 桌面矩阵 Linux 席位；已接入 `osworld-linux` 入口）。"
         },
         {
           "id": "waa",
@@ -2024,7 +2104,7 @@
             "macos-ported"
           ],
           "upstream": "https://github.com/microsoft/WindowsAgentArena",
-          "note": "macOS 条目是 DynBench 按 WAA 任务移植的 TextEdit、Finder 版本，不是官方任务。",
+          "note": "微软 Windows 真实桌面 GUI 多步操作环境（MIT，4-OS KVM 桌面矩阵 Windows 席位；`macos-ported` 为按 WAA 任务移植的过渡样例，macOS T0 主席位规划接入 `MacAgentBench`）。",
           "tier": "T0"
         },
         {
@@ -2096,7 +2176,7 @@
             "webarena-pro-upstream"
           ],
           "upstream": "https://github.com/McGill-NLP/webarena-pro",
-          "note": "arXiv 2611.17955；McGill-NLP 发布的异构、多模态、可复现新一代 Web 智能体评测基准。",
+          "note": "McGill-NLP WebArena-Pro 全量 146 道纯 Tier-0 确定性 Web 智能体任务（19 dev + 127 test，覆盖 20 个 digest 固定网站容器，MIT），走 `webarena` 题型在隔离 `--internal` 网络交互并由独立只读容器执行官方确定性判分（零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -2110,6 +2190,30 @@
           "upstream": "https://github.com/ServiceNow/webarena-verified",
           "note": "ServiceNow Research 审计并重构的 WebArena 高可靠版本（812 道全面审计任务，含高难子集，Apache-2.0），提供确定性 JSON 判分与基于网络轨迹的离线复现评测，消除原版评测噪声。",
           "tier": "T1"
+        },
+        {
+          "id": "androidworld",
+          "year": 2024,
+          "name": "AndroidWorld",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "androidworld-upstream"
+          ],
+          "upstream": "https://github.com/google-research/android_world",
+          "note": "Google DeepMind 动态参数化 Android 移动端 OS Agent 全量 116 题（91 个应用任务 + 25 个信息检索任务，覆盖 22 款真实 App，Apache-2.0），采用 Pixel 6 API 33 Linux KVM + QuickBoot 快照与常驻 `--serve` 桥接完成 Pilot-30（30/30）对照验证并通过认证。"
+        },
+        {
+          "id": "osworld-g",
+          "year": 2025,
+          "name": "OSWorld-G",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "osworld-g-upstream"
+          ],
+          "upstream": "https://github.com/xlang-ai/OSWorld-G",
+          "note": "官方 `xlang-ai/OSWorld-G` 全量 564 道桌面 GUI 细粒度定位题（470 道边界框 + 40 道多边形 + 54 道拒答题，覆盖 251 张桌面截图，Apache-2.0），采用按需纯指针拉取与只读离线坐标命中脚本判分（零裁判）并通过认证。"
         }
       ]
     }
