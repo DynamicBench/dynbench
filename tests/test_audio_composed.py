@@ -96,6 +96,66 @@ class TestAudioMediaNormalization(unittest.TestCase):
             self.assertEqual((out2, fmt2), (b"ID3fake-mp3-bytes", "mp3"))
             self.assertEqual(len(calls), 1)
 
+    def test_normalize_audio_enforces_max_bytes_before_replace_and_cleans_temps(self):
+        wav_bytes = scan.tone_wav(440.0, 0.1, 16000)
+
+        def fake_oversized_run(cmd, **kwargs):
+            Path(cmd[-1]).write_bytes(b"ID3" + b"x" * 64)
+            return SimpleNamespace(returncode=0, stderr="", stdout="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state"
+            src = Path(tmp) / "clip.wav"
+            src.write_bytes(wav_bytes)
+            cache_dir = state / "media" / "audio"
+
+            with mock.patch("shutil.which", return_value="/usr/bin/ffmpeg"), \
+                    mock.patch("subprocess.run", side_effect=fake_oversized_run):
+                with self.assertRaisesRegex(media.MediaError, "exceeds max_bytes=16"):
+                    media.normalize_audio_bytes(wav_bytes, state, target_format="mp3", max_bytes=16)
+                self.assertEqual(list(cache_dir.iterdir()), [])
+
+                with self.assertRaisesRegex(media.MediaError, "exceeds max_bytes=16"):
+                    media.normalize_audio(src, state, target_format="mp3", max_bytes=16)
+                self.assertEqual(list(cache_dir.iterdir()), [])
+
+    def test_normalize_audio_cleans_mkstemp_files_on_exception_paths(self):
+        wav_bytes = scan.tone_wav(440.0, 0.1, 16000)
+        real_mkstemp = tempfile.mkstemp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state"
+            src = Path(tmp) / "clip.wav"
+            src.write_bytes(wav_bytes)
+            cache_dir = state / "media" / "audio"
+
+            # Second mkstemp fails after first temp file was created
+            call_count = 0
+
+            def fail_second_mkstemp(*args, **kwargs):
+                nonlocal call_count
+                call_count += 1
+                if call_count == 2:
+                    raise OSError("disk full")
+                return real_mkstemp(*args, **kwargs)
+
+            with mock.patch("shutil.which", return_value="/usr/bin/ffmpeg"), \
+                    mock.patch("tempfile.mkstemp", side_effect=fail_second_mkstemp):
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    media.normalize_audio_bytes(wav_bytes, state, target_format="mp3")
+            self.assertEqual(list(cache_dir.iterdir()), [])
+
+            # subprocess.run raises mid-flight in both normalize_audio_bytes and normalize_audio
+            with mock.patch("shutil.which", return_value="/usr/bin/ffmpeg"), \
+                    mock.patch("subprocess.run", side_effect=RuntimeError("ffmpeg crashed")):
+                with self.assertRaisesRegex(RuntimeError, "ffmpeg crashed"):
+                    media.normalize_audio_bytes(wav_bytes, state, target_format="mp3")
+                self.assertEqual(list(cache_dir.iterdir()), [])
+
+                with self.assertRaisesRegex(RuntimeError, "ffmpeg crashed"):
+                    media.normalize_audio(src, state, target_format="mp3")
+                self.assertEqual(list(cache_dir.iterdir()), [])
+
 
 class TestComposedAudioPipeline(unittest.TestCase):
     def test_check_entry_validates_audio_specs(self):
@@ -272,6 +332,29 @@ class TestAudioScanProbe(unittest.TestCase):
             loaded = {m.model_name: m for m in load_config(cfg)}
         self.assertIn("audio", loaded["real-audio"].capabilities)
         self.assertNotIn("audio", loaded["stripped-gateway"].capabilities)
+
+    def test_audio_probe_uses_word_boundaries_for_tone_words(self):
+        false_positives = [
+            "A human voice reading a business report.",
+            "Someone flipping through a notebook near a stone milestone.",
+            "A buzzword highlight from the follow-up meeting.",
+            "Footnotes denote several unrelated points.",
+        ]
+        for text in false_positives:
+            ok, reason = scan._judge("audio", {"choices": [{"message": {"content": text}}]})
+            self.assertFalse(ok, f"unexpected false match on: {text!r}")
+            self.assertEqual(reason, "audio_not_heard")
+
+        true_positives = [
+            "I hear a steady 440 Hz sine tone.",
+            "A continuous 440Hz humming sound.",
+            "A high-pitched beeping whistle.",
+            "A single musical note.",
+        ]
+        for text in true_positives:
+            ok, reason = scan._judge("audio", {"choices": [{"message": {"content": text}}]})
+            self.assertTrue(ok, f"expected match on: {text!r}")
+            self.assertEqual(reason, "ok")
 
 
 if __name__ == "__main__":

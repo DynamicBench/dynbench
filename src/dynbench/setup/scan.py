@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import re
 import struct
 import time
 import urllib.error
@@ -102,7 +103,12 @@ _AUDIO_MISSING_PHRASES = (
     "unable to listen",
 )
 _AUDIO_TONE_WORDS = (
-    "tone", "beep", "sine", "hum", "pitch", "whistle", "buzz", "note", "440", "hz", "frequency", "continuous", "steady",
+    "tone", "tones", "beep", "beeps", "beeping", "sine", "hum", "humming",
+    "pitch", "pitched", "whistle", "whistling", "buzz", "buzzing", "note",
+    "440", "440hz", "hz", "frequency", "continuous", "steady",
+)
+_AUDIO_TONE_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(word) for word in _AUDIO_TONE_WORDS) + r")\b"
 )
 
 
@@ -122,7 +128,7 @@ def _judge(probe: str, data: dict | None) -> tuple[bool, str]:
         low = text.lower()
         if any(phrase in low for phrase in _AUDIO_MISSING_PHRASES):
             return False, "audio_not_heard"
-        heard = any(word in low for word in _AUDIO_TONE_WORDS)
+        heard = bool(_AUDIO_TONE_RE.search(low))
         return (heard, "ok" if heard else "audio_not_heard")
     calls = message.get("tool_calls") or []
     named = any((c.get("function") or {}).get("name") == "get_weather" for c in calls if isinstance(c, dict))

@@ -141,18 +141,20 @@ def normalize_audio(
     """Normalize an audio asset via ffmpeg (or validate raw bytes) with a strict size guard."""
     if target_format not in ("wav", "mp3", "flac"):
         raise ValueError(f"unsupported audio target_format: {target_format!r}")
+    if max_bytes < 1:
+        raise ValueError("max_bytes must be positive")
     audio_path = Path(audio_path)
-    raw = audio_path.read_bytes()
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         if passthrough_if_no_ffmpeg:
-            if len(raw) > max_bytes:
-                raise MediaError(f"audio {audio_path.name} ({len(raw)} bytes) exceeds max_bytes={max_bytes}")
+            size = audio_path.stat().st_size
+            if size > max_bytes:
+                raise MediaError(f"audio {audio_path.name} ({size} bytes) exceeds max_bytes={max_bytes}")
             ext = audio_path.suffix.lstrip(".").lower() or target_format
-            return raw, ext
+            return audio_path.read_bytes(), ext
         raise MediaError("ffmpeg is required for audio normalization but was not found on PATH")
 
-    src_hash = hashlib.sha256(raw).hexdigest()
+    src_hash = _file_sha256(audio_path)
     key = recipe_digest({
         "op": "audio_norm/v1",
         "src_sha256": src_hash,
@@ -164,23 +166,32 @@ def normalize_audio(
     cache_dir.mkdir(parents=True, exist_ok=True)
     out_path = cache_dir / f"{key}.{target_format}"
     if not out_path.is_file():
-        fd, tmp_name = tempfile.mkstemp(prefix=f".{key}-", suffix=f".{target_format}", dir=cache_dir)
-        os.close(fd)
-        tmp_path = Path(tmp_name)
+        fd: int | None = None
+        tmp_path: Path | None = None
         try:
+            fd, tmp_name = tempfile.mkstemp(prefix=f".{key}-", suffix=f".{target_format}", dir=cache_dir)
+            tmp_path = Path(tmp_name)
+            os.close(fd)
+            fd = None
             cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(audio_path),
                    "-ar", str(sample_rate), "-ac", str(channels), str(tmp_path)]
             done = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
             if done.returncode != 0:
                 raise MediaError(f"ffmpeg audio normalization failed: {done.stderr.strip()[-300:]}")
+            size = tmp_path.stat().st_size
+            if size > max_bytes:
+                raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
             os.replace(tmp_path, out_path)
-        except Exception:
-            tmp_path.unlink(missing_ok=True)
-            raise
-    norm = out_path.read_bytes()
-    if len(norm) > max_bytes:
-        raise MediaError(f"normalized audio ({len(norm)} bytes) exceeds max_bytes={max_bytes}")
-    return norm, target_format
+            tmp_path = None
+        finally:
+            if fd is not None:
+                os.close(fd)
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+    size = out_path.stat().st_size
+    if size > max_bytes:
+        raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
+    return out_path.read_bytes(), target_format
 
 
 def normalize_audio_bytes(
@@ -233,13 +244,21 @@ def normalize_audio_bytes(
     cache_dir.mkdir(parents=True, exist_ok=True)
     out_path = cache_dir / f"{key}.{target_format}"
     if not out_path.is_file():
-        in_fd, in_name = tempfile.mkstemp(prefix=f".in-{key}-", suffix=f".{detected}", dir=cache_dir)
-        out_fd, out_name = tempfile.mkstemp(prefix=f".out-{key}-", suffix=f".{target_format}", dir=cache_dir)
-        os.close(out_fd)
-        in_path, tmp_path = Path(in_name), Path(out_name)
+        in_fd: int | None = None
+        out_fd: int | None = None
+        in_path: Path | None = None
+        tmp_path: Path | None = None
         try:
-            with os.fdopen(in_fd, "wb") as handle:
+            in_fd, in_name = tempfile.mkstemp(prefix=f".in-{key}-", suffix=f".{detected}", dir=cache_dir)
+            in_path = Path(in_name)
+            handle = os.fdopen(in_fd, "wb")
+            in_fd = None
+            with handle:
                 handle.write(raw)
+            out_fd, out_name = tempfile.mkstemp(prefix=f".out-{key}-", suffix=f".{target_format}", dir=cache_dir)
+            tmp_path = Path(out_name)
+            os.close(out_fd)
+            out_fd = None
             cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(in_path)]
             if sample_rate is not None:
                 cmd += ["-ar", str(int(sample_rate))]
@@ -249,16 +268,24 @@ def normalize_audio_bytes(
             done = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
             if done.returncode != 0:
                 raise MediaError(f"ffmpeg audio normalization failed: {done.stderr.strip()[-300:]}")
+            size = tmp_path.stat().st_size
+            if size > max_bytes:
+                raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
             os.replace(tmp_path, out_path)
-        except Exception:
-            tmp_path.unlink(missing_ok=True)
-            raise
+            tmp_path = None
         finally:
-            in_path.unlink(missing_ok=True)
-    norm = out_path.read_bytes()
-    if len(norm) > max_bytes:
-        raise MediaError(f"normalized audio ({len(norm)} bytes) exceeds max_bytes={max_bytes}")
-    return norm, target_format
+            if in_fd is not None:
+                os.close(in_fd)
+            if out_fd is not None:
+                os.close(out_fd)
+            if in_path is not None:
+                in_path.unlink(missing_ok=True)
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+    size = out_path.stat().st_size
+    if size > max_bytes:
+        raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
+    return out_path.read_bytes(), target_format
 
 
 def render_pdf_pages(
