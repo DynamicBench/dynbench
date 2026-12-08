@@ -21,7 +21,7 @@ def child(read_fd, write_fd):
     os.setuid(UID)
     with os.fdopen(read_fd) as stream:
         job = json.load(stream)
-    resource.setrlimit(resource.RLIMIT_FSIZE, (128 << 20, 128 << 20))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (1200 << 20, 1200 << 20))
     out = {"passed": None, "score": None, "detail": None, "error": None}
     try:
         scope = {"__name__": "scorer"}

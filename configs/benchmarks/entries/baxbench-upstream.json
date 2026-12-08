@@ -36,13 +36,14 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/baxbench-upstream/grader.py",
-          "sha256": "a6d22e6585d91c1a4f965f7ecd9ad35b5e0b63aa7a5d01ad44b98972569cb211"
+          "sha256": "c86b42a5dd225e37a9915de15167bfc89e03ae1fa235b6dd0612e4a79cf56b07"
         },
         "image": {
           "build": "benchmarks/baxbench-upstream/grader"
         },
         "timeout": 180,
-        "memory_mb": 2048,
+        "memory_mb": 3072,
+        "tmpfs_mb": 1280,
         "pids_limit": 256,
         "cpus": 2.0
       }
