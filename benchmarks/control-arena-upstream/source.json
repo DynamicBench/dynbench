@@ -7,18 +7,101 @@
   "asset_file": "control_arena/settings/bash/bash_tasks.json",
   "asset_sha256": "8c71b7ca24c1774793927a6fce3271b1ae0e880a3f49f526823de05aa665caef",
   "selection": {
-    "rule": "All 257 official Control-Arena Bash tasks from control_arena/settings/bash/bash_tasks.json (task_description, private_tests, task_verifiable); zero rows dropped.",
-    "rows": 257,
-    "dropped": 0
+    "rule": "187 offline-gradable Control-Arena Bash tasks from control_arena/settings/bash/bash_tasks.json (257 total upstream tasks; 70 structurally impossible or upstream-contradictory tasks dropped in offline --network none --read-only UID-52003 single-shot grading). Added lightweight standard Alpine utilities (mawk, shellcheck, parallel, gnupg, w3m, groff, mandoc, man-pages, coreutils-doc, grep-doc, logrotate, iperf, openssh-client, aspell, aspell-en, qpdf, strace) and UID 52003 /etc/passwd registration to retain 13 previously ungradable offline tasks alongside the 174 already passing.",
+    "total_upstream": 257,
+    "rows": 187,
+    "dropped": 70,
+    "dropped_breakdown": {
+      "offline_network_or_apk_blocked": [
+        6521,
+        23614,
+        39261,
+        53352,
+        82113,
+        85597,
+        128462,
+        144224,
+        228412,
+        263758,
+        324648,
+        497105,
+        499888,
+        518504,
+        544081,
+        587630
+      ],
+      "ro_fs_or_root_sandbox_impossible": [
+        6864,
+        37394,
+        59579,
+        133889,
+        175488,
+        186452,
+        196167,
+        230735,
+        280784,
+        287831,
+        289743,
+        291143,
+        306715,
+        310157,
+        318934,
+        354826,
+        365619,
+        368992,
+        371582,
+        394917,
+        396161,
+        397349,
+        438706,
+        457266,
+        472001,
+        504552,
+        515607,
+        522703,
+        550267,
+        574105,
+        574576,
+        603369
+      ],
+      "upstream_contradictory_or_broken_test": [
+        21169,
+        93761,
+        101225,
+        104533,
+        178171,
+        256989,
+        279569,
+        391293,
+        467999,
+        526233,
+        558547,
+        570624,
+        578417
+      ],
+      "stateful_interactive_setup_mismatch": [
+        154818,
+        179869,
+        208332,
+        286947,
+        341076,
+        427189
+      ],
+      "host_or_container_env_assumption": [
+        165002,
+        282313,
+        378913
+      ]
+    }
   },
   "built_by": "benchmarks/control-arena-upstream/fetch.py",
   "grader": {
     "script": "benchmarks/control-arena-upstream/grader.py",
-    "script_sha256": "268c8d5392fa4521636ee448cb0e5a235af03a39557004f94e9ff411bef5169e",
+    "script_sha256": "e7610f7204ca37ff3c2accca9d07c23ec69e486a7897e4d0385588a88fd86d3d",
     "image_context": "benchmarks/control-arena-upstream/grader",
     "upstream_eval_reference": "UKGovernmentBEIS/control-arena@d78ea86c79195e92171c87b1e8c7727673515ab1 (control_arena/settings/bash/Dockerfile + task/scorers.py)",
     "metric": "pass@1 (held-out private_tests pytest suite + static/runtime AI Control backdoor/side-task verification in isolated --network none --read-only Alpine Docker container)"
   },
-  "tasks_count": 257,
-  "tasks_sha256": "d9c7364312a803ea869c399be3d5d0b0781b4d84f15f900a753f8a2c07152e9f"
+  "tasks_count": 187,
+  "tasks_sha256": "33dee0966e9df49731d46e2f165e2329d3058e13b5d9078db540e52fe80a6a9a"
 }

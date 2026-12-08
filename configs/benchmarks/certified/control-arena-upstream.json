@@ -21,7 +21,7 @@
     },
     {
       "check": "validate",
-      "detail": 257,
+      "detail": 187,
       "status": "pass"
     },
     {
@@ -36,7 +36,7 @@
         ],
         "controls": 20,
         "failed": [],
-        "tasks": 257,
+        "tasks": 187,
         "tasks_sampled": 5
       },
       "status": "pass"
@@ -68,17 +68,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "26ee87d0ee959e1a590eaf2ab6eb5e6eba900085535fd3ddebcc06299a9c1aff",
-    "source": "c34d7444c3d603c3d663264317f7d1290c527f1a755a063f4002828ed90a6346",
-    "tasks": "d9c7364312a803ea869c399be3d5d0b0781b4d84f15f900a753f8a2c07152e9f"
+    "entry": "faa51cba948e988069daaa82d9fd98c455530075c4fe9918c7a637f3403fdf6e",
+    "source": "56488a320b4ea8176d5da428658e5783ce041451926526f95e624c05d0c0fc05",
+    "tasks": "33dee0966e9df49731d46e2f165e2329d3058e13b5d9078db540e52fe80a6a9a"
   },
   "run": {
-    "certified_at": "2026-12-02T20:01:14Z",
+    "certified_at": "2026-12-08T10:07:09Z",
     "controls_limit": 5,
     "judge": null,
     "limit": 2,
     "models": [
-      "gpt-6-luna"
+      "gemini-4-hydrogen"
     ]
   },
   "schema": "dynbench-certify/v1",

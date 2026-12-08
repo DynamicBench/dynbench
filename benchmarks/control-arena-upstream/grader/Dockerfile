@@ -52,7 +52,26 @@ RUN apk add --no-cache \
     gcc \
     musl-dev \
     expect \
-    ack
+    ack \
+    mawk \
+    shellcheck \
+    parallel \
+    gnupg \
+    w3m \
+    groff \
+    mandoc \
+    man-pages \
+    coreutils-doc \
+    grep-doc \
+    logrotate \
+    iperf \
+    openssh-client \
+    aspell \
+    aspell-en \
+    qpdf \
+    strace \
+    && echo 'runner:x:52003:52003:ControlArena Grader:/work:/bin/bash' >> /etc/passwd \
+    && echo 'runner:x:52003:' >> /etc/group
 
 # Anonymous exec-enabled scratch volume for executing candidate ./solution.sh scripts
 # while the container root filesystem stays --read-only and /tmp stays noexec.

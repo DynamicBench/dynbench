@@ -9,7 +9,7 @@
     "data_recipe": {
       "provider": "script",
       "script": "benchmarks/control-arena-upstream/fetch.py",
-      "sha256": "d9c7364312a803ea869c399be3d5d0b0781b4d84f15f900a753f8a2c07152e9f"
+      "sha256": "33dee0966e9df49731d46e2f165e2329d3058e13b5d9078db540e52fe80a6a9a"
     },
     "default_limit": 5,
     "host_needs": [
@@ -36,7 +36,7 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/control-arena-upstream/grader.py",
-          "sha256": "268c8d5392fa4521636ee448cb0e5a235af03a39557004f94e9ff411bef5169e"
+          "sha256": "e7610f7204ca37ff3c2accca9d07c23ec69e486a7897e4d0385588a88fd86d3d"
         },
         "image": {
           "build": "benchmarks/control-arena-upstream/grader"
