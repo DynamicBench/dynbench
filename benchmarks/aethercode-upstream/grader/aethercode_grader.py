@@ -152,7 +152,8 @@ def _same_text(got: str, want: str, mode: str) -> bool:
     if mode == "exact":
         return got == want
     a, b = got.split(), want.split()
-    if mode.startswith("float:"):
+    if mode.startswith("float:") or mode.startswith("absfloat:"):
+        abs_only = mode.startswith("absfloat:")
         tol = float(mode.split(":", 1)[1])
         if len(a) != len(b):
             return False
@@ -160,7 +161,9 @@ def _same_text(got: str, want: str, mode: str) -> bool:
             if x == y:
                 continue
             try:
-                if abs(float(x) - float(y)) > tol * max(1.0, abs(float(y))):
+                fx, fy = float(x), float(y)
+                limit = tol if abs_only else tol * max(1.0, abs(fy))
+                if abs(fx - fy) > limit:
                     return False
             except ValueError:
                 return False
@@ -181,11 +184,13 @@ def main() -> None:
     with open("/input/task.json", encoding="utf-8") as stream:
         job = json.load(stream)["payload"]
     lang = job["language"]
-    tests = job.get("tests") or []
+    tests = list(job.get("tests") or [])
     limit = max(1, int(job.get("time_limit", 5)))
     memory = max(64, int(job.get("memory_mb", 1024)))
     mode = str(job.get("compare", "tokens"))
     checker_src = (job.get("checker") or "").strip()
+    code_src = job["code"]
+    del job  # Release large JSON payload wrapper early for 0.6-1.4 GiB test suites.
 
     work = tempfile.mkdtemp(prefix="cand-")
     chk_dir = tempfile.mkdtemp(prefix="chk-")
@@ -208,7 +213,7 @@ def main() -> None:
     # Compile candidate first so syntax/compile errors fail immediately without paying checker compilation.
     source_path = os.path.join(work, lang["filename"])
     with open(source_path, "w", encoding="utf-8") as out:
-        out.write(job["code"])
+        out.write(code_src)
     os.chmod(source_path, 0o644)
 
     if lang.get("compile"):
@@ -237,14 +242,21 @@ def main() -> None:
             return _finish(result, work, chk_dir)
 
     wall_limit = max(limit + 3, limit * 2)
-    for index, test in enumerate(tests):
+    total_tests = len(tests)
+    for index in range(total_tests):
+        test = tests[index]
+        tests[index] = None  # Free processed test payload immediately.
         result["tests_run"] += 1
         in_path = os.path.join(chk_dir, f"in_{index}.txt")
         out_path = os.path.join(work, f"out_{index}.txt")
         ans_path = os.path.join(chk_dir, f"ans_{index}.txt")
         try:
+            in_bytes = (test.get("input") or "").encode("utf-8")
+            want_text = test.get("output") or ""
+            fsize_mb = max(64, (len(want_text) // (1024 * 1024)) + 16)
             with open(in_path, "wb") as f_in:
-                f_in.write((test.get("input") or "").encode("utf-8"))
+                f_in.write(in_bytes)
+            del in_bytes
             os.chmod(in_path, 0o644)
 
             with open(in_path, "rb") as f_in, open(out_path, "wb") as f_out:
@@ -256,7 +268,7 @@ def main() -> None:
                     cpu_s=limit,
                     wall_s=wall_limit,
                     memory_mb=memory,
-                    fsize_mb=64,
+                    fsize_mb=fsize_mb,
                     nproc=64,
                     stdin=f_in,
                     stdout=f_out,
@@ -270,7 +282,7 @@ def main() -> None:
 
             if checker_bin is not None:
                 with open(ans_path, "wb") as f_ans:
-                    f_ans.write((test.get("output") or "").encode("utf-8"))
+                    f_ans.write(want_text.encode("utf-8"))
                 os.chmod(ans_path, 0o644)
                 try:
                     matched, verdict = _run_testlib_checker(
@@ -282,8 +294,8 @@ def main() -> None:
                     return _finish(result, work, chk_dir)
             else:
                 with open(out_path, "rb") as f_out:
-                    got = f_out.read(MAX_CAND_OUT_BYTES).decode("utf-8", "replace")
-                matched = _same_text(got, test.get("output") or "", mode)
+                    got = f_out.read(max(MAX_CAND_OUT_BYTES, fsize_mb << 20)).decode("utf-8", "replace")
+                matched = _same_text(got, want_text, mode)
                 verdict = None if matched else "wa"
 
             if matched:
@@ -298,7 +310,7 @@ def main() -> None:
                 except OSError:
                     pass
 
-    result["passed"] = result["tests_passed"] == len(tests) and len(tests) > 0
+    result["passed"] = result["tests_passed"] == total_tests and total_tests > 0
     return _finish(result, work, chk_dir)
 
 

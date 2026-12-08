@@ -5,12 +5,15 @@
   "license": "CC-BY-4.0",
   "splits": {
     "v1_2024": {
-      "included": 400,
+      "total_upstream": 400,
+      "included": 384,
+      "dropped": 16,
       "shards": 41,
       "total_compressed_bytes": 12737762718,
       "total_uncompressed_bytes": 20187500547,
       "special_judge_testlib_cpp": 281,
-      "standard_token_compare": 119
+      "standard_token_compare": 96,
+      "float_tolerance_compare": 7
     },
     "v1_2025": {
       "included": 0,
@@ -19,21 +22,36 @@
     }
   },
   "selection": {
-    "rule": "All 400 problems from v1_2024 across all 41 SHA-256-pinned Parquet shards (12.74 GB compressed, fetched lazily per shard on demand). All 56 v1_2025 problems are dropped because upstream withholds test_cases for the private leaderboard split. First 5 rows are shard-0 certify_tasks spanning standard and custom C++ testlib.h special judges.",
-    "rows": 400,
-    "dropped": 56
+    "rule": "384 gradable problems from v1_2024 across all 41 SHA-256-pinned Parquet shards (12.74 GB compressed, streamed lazily row-by-row on demand via batch_size=1 Parquet streaming). 56 v1_2025 problems are dropped because upstream withholds public test_cases, and 16 structurally ungradable v1_2024 problems are dropped: 6 IOI 2024 interactive/communication/function-linked tasks (60283-60288) requiring IOI grader harnesses and random 32-char secret tokens; 8 constructive / multiple-valid-answer tasks missing an upstream special judge (60366, 60396, 60674, 60677, 60678, 60683, 60684, 60693); 1 upstream-corrupted statement/test mismatch (60422); and 1 task missing essential figure rule tables (60727). The 7 floating-point tasks without upstream checkers (60252, 60290, 60296, 60477, 60487, 60682, 60694) are retained with exact per-task official float/absfloat tolerance comparators. First 5 rows are shard-0 certify_tasks spanning standard and custom C++ testlib.h special judges.",
+    "rows": 384,
+    "dropped": 72,
+    "dropped_v1_2024_breakdown": {
+      "ioi_grader_harness_missing": [60283, 60284, 60285, 60286, 60287, 60288],
+      "missing_special_judge_constructive": [60366, 60396, 60674, 60677, 60678, 60683, 60684, 60693],
+      "upstream_corrupted_statement": [60422],
+      "missing_essential_figures": [60727]
+    },
+    "float_compare_overrides": {
+      "60252": "float:1e-9",
+      "60290": "absfloat:1e-6",
+      "60296": "float:1e-6",
+      "60477": "float:1e-9",
+      "60487": "absfloat:1e-3",
+      "60682": "float:1e-4",
+      "60694": "float:1e-6"
+    }
   },
   "pointer_only": true,
   "built_by": "benchmarks/aethercode-upstream/build_manifest.py",
   "grader": {
     "image_context": "benchmarks/aethercode-upstream/grader",
-    "language": "C++17 (g++ -O2 -std=c++17)",
+    "language": "C++17 (g++ 14.2.0 -O2 -std=c++17; strict ISO C++17 headers without non-standard transitive includes)",
     "testlib_repo": "https://github.com/MikeMirzayanov/testlib",
     "testlib_commit": "4f3df1d02ff0d5c8c29195b3c7dbec6db45118df",
     "testlib_sha256": "70683174e7e4d99a5ee46d47aa4fa2d12fc85631443181a12a2e5023152397f0",
     "testlib_license": "MIT",
-    "notes": "Compiles and runs each task's official C++ testlib.h special judge (281/281 verified to compile cleanly with g++ -O1 -std=c++17 + precompiled testlib.h/bits/stdc++.h PCH and 1-line readLong(int,int) compatibility overload for id=60157) or standard token comparator (119 tasks) offline in Docker with privilege separation (candidate uid 52004, checker uid 52003 via run_bounded.py without CAP_KILL), raised RLIMIT_STACK (up to 512 MiB for deep recursive DFS up to n=3e5), and per-problem time_limit (min 2s, max 40s) and memory_mb (512..2048 MB) overrides."
+    "notes": "Compiles and runs each task's official C++ testlib.h special judge (281/281 verified to compile cleanly with g++ -O1 -std=c++17 + precompiled testlib.h/bits/stdc++.h PCH and SFINAE-constrained readLong(_T1,_T2) compatibility template supporting both (int,int) in id=60157 and (int,long long) in id=60232 without overload ambiguity), official per-task float/absfloat comparators (7 tasks), or standard token comparator (96 tasks) offline in Docker with privilege separation (candidate uid 52004, checker uid 52003 via run_bounded.py without CAP_KILL), raised RLIMIT_STACK (up to 512 MiB), dynamic container memory scaling for 0.6-1.4 GiB test payloads (60383, 60397, 60411), and per-problem time_limit (min 2s, max 40s) and memory_mb (512..2048 MB) overrides."
   },
-  "tasks_count": 400,
-  "tasks_sha256": "610f0c49e818e0602a9b9190d33a5379492c6c8c109ec3334f76c62aa2cd6945"
+  "tasks_count": 384,
+  "tasks_sha256": "825d423e1d44daca2beecf353702463f16e12708ae9b7faa9247f94cf5ce3466"
 }

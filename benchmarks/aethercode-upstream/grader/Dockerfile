@@ -9,8 +9,9 @@ RUN apt-get update \
 
 # Pin MikeMirzayanov/testlib@4f3df1d02ff0d5c8c29195b3c7dbec6db45118df (MIT) by SHA-256.
 # Provide both <testlib.h> and <testlib/testlib.h> include paths (2 upstream checkers use "testlib/testlib.h"),
-# add a 1-line readLong(int, int) overload for upstream checker id=60157 (disambiguates long long vs unsigned long long),
-# and precompile both testlib.h and <bits/stdc++.h> into GCC .gch PCH directories for sub-second compilation.
+# add a SFINAE-constrained readLong(_T1, _T2) overload (handles mixed integral pairs like (int,int) in id=60157
+# and (int,long long) in id=60232 without overload ambiguity against readLong(long long,long long) or
+# readLong(unsigned long long,unsigned long long)), and precompile testlib.h + <bits/stdc++.h> into GCC .gch PCH.
 RUN mkdir -p /opt/testlib/testlib \
     && python -c 'import hashlib, pathlib, urllib.request; \
 url = "https://raw.githubusercontent.com/MikeMirzayanov/testlib/4f3df1d02ff0d5c8c29195b3c7dbec6db45118df/testlib.h"; \
@@ -20,7 +21,7 @@ assert hashlib.sha256(data).hexdigest() == expected, f"sha256 mismatch: {hashlib
 text = data.decode("utf-8"); \
 needle = "long long readLong(long long minv, long long maxv, const std::string &variableName = \"\");"; \
 assert needle in text, "expected readLong declaration not found"; \
-compat = needle + "\n    long long readLong(int minv, int maxv, const std::string &variableName = \"\") { return readLong((long long)minv, (long long)maxv, variableName); }"; \
+compat = needle + "\n    template <typename _T1, typename _T2, typename std::enable_if<std::is_integral<_T1>::value && std::is_integral<_T2>::value && !(std::is_same<_T1, long long>::value && std::is_same<_T2, long long>::value) && !(std::is_same<_T1, unsigned long long>::value && std::is_same<_T2, unsigned long long>::value), int>::type = 0> long long readLong(_T1 minv, _T2 maxv, const std::string &variableName = \"\") { return readLong((long long)minv, (long long)maxv, variableName); }"; \
 pathlib.Path("/opt/testlib/testlib.h").write_text(text.replace(needle, compat, 1), encoding="utf-8")' \
     && ln -s /opt/testlib/testlib.h /opt/testlib/testlib/testlib.h \
     && mkdir -p /opt/testlib/testlib.h.gch \

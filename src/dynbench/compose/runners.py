@@ -105,13 +105,31 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
 
 def run_program(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: int) -> dict:
     """Candidate code against stdin/stdout tests in the program grader (``mode: program`` of the grader image)."""
-    mem = max(1024, int(job.get("memory_mb", 1024)) + 512)
+    tests_val = job.get("tests")
+    tests_bytes = 0
+    max_test_bytes = 0
+    if isinstance(tests_val, list):
+        for item in tests_val:
+            if isinstance(item, dict):
+                tb = len(item.get("input") or "") + len(item.get("output") or "")
+                tests_bytes += tb
+                if tb > max_test_bytes:
+                    max_test_bytes = tb
+    tests_mb = tests_bytes // (1024 * 1024)
+    max_test_mb = max_test_bytes // (1024 * 1024)
+    cand_mem = int(job.get("memory_mb", 1024))
+    base_mem = max(1024, cand_mem + 512)
+    # Large test suites (e.g. AetherCode 0.6-1.4 GiB JSON payloads) require container headroom for
+    # json.load() in the grader parent; the candidate itself remains bounded by job["memory_mb"].
+    mem = min(12288, max(base_mem, cand_mem + 1024 + tests_mb * 4)) if tests_mb > 64 else base_mem
+    tmpfs_mb = max(512, min(2048, max_test_mb * 3 + 256))
     pool = ctx.options.get("container_pool") if hasattr(ctx, "options") else None
-    if pool is not None:
+    # Pooled containers mount a 64 MiB /input tmpfs; bypass pooling for large test payloads.
+    if pool is not None and tests_mb < 32:
         from ..core.layer_contracts import ContainerBaseSpec
         base_spec = ContainerBaseSpec(
             image=image_ref, network="none", cpus=1.0, memory_mb=mem, pids_limit=128,
-            read_only_root=True, tmpfs_mb=512, tmp_exec=True,
+            read_only_root=True, tmpfs_mb=tmpfs_mb, tmp_exec=True,
         )
         ev = pool.execute_stateless(base_spec, {**job, "mode": "program"}, task_id=task_id, timeout=timeout)
         result = ev.get("result") or {}
@@ -125,7 +143,7 @@ def run_program(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout:
     spec = HarnessSpec("program-grader/v1", image_ref, ("--",), network="none", result_mode="file",
                        max_seconds=timeout, cpus=1.0, memory_mb=mem,
                        pids_limit=128, read_only_root=True, cap_add=("SETUID", "SETGID", "DAC_READ_SEARCH"),
-                       private_input=True, transfer="copy", tmp_exec=True)
+                       private_input=True, transfer="copy", tmp_exec=True, tmpfs_mb=tmpfs_mb)
     evidence = ctx.runner.run(spec, DockerTask(task_id, {**job, "mode": "program"}), run_id=rid, state_dir=ctx.state_dir)
     result = evidence.result or {}
     done = evidence.status == "completed" and isinstance(result.get("passed"), bool)

@@ -21,7 +21,7 @@
     },
     {
       "check": "validate",
-      "detail": 400,
+      "detail": 384,
       "status": "pass"
     },
     {
@@ -36,7 +36,7 @@
         ],
         "controls": 15,
         "failed": [],
-        "tasks": 400,
+        "tasks": 384,
         "tasks_sampled": 5
       },
       "status": "pass"
@@ -58,7 +58,7 @@
       "check": "smoke",
       "detail": {
         "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
-        "passed": 1,
+        "passed": 2,
         "rows": 2,
         "truncated": [],
         "unscored": []
@@ -69,16 +69,16 @@
   "failed": [],
   "fingerprint": {
     "entry": "b7c01e30cc297af6996b9b1c7e881b81029671be467bcec39585a9dc6165e263",
-    "source": "719c218eebdedc9fa1d5782b23dc068fad01af46f9ba3037e16e56d8f43b69ac",
-    "tasks": "610f0c49e818e0602a9b9190d33a5379492c6c8c109ec3334f76c62aa2cd6945"
+    "source": "c61c50b5b2407afcc647357cf75f24f72d87bd4500cd694d29ebf78b6f23c397",
+    "tasks": "825d423e1d44daca2beecf353702463f16e12708ae9b7faa9247f94cf5ce3466"
   },
   "run": {
-    "certified_at": "2026-12-02T19:42:28Z",
+    "certified_at": "2026-12-08T01:22:38Z",
     "controls_limit": 5,
     "judge": null,
     "limit": 2,
     "models": [
-      "gpt-6-luna"
+      "gemini-4-hydrogen"
     ]
   },
   "schema": "dynbench-certify/v1",

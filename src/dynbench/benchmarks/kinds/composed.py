@@ -288,21 +288,42 @@ class Composed(TaskKind):
             if not isinstance(resolved_asset, str) or not resolved_asset:
                 raise ValueError(f"dynamic asset field {asset_name!r} did not resolve to an asset name")
             asset_name = resolved_asset
-        rows = self._value(ctx, assets, asset_name)
         if "row" in source:
             idx_raw = source["row"]
             idx = int(self._field(ctx, idx_raw, payload, reference, assets, allow_reference=allow_reference)) if isinstance(idx_raw, str) else int(idx_raw)
-            if idx < 0 or idx >= len(rows):
-                raise ValueError(f"row index {idx} out of range for asset {source['asset']} (len={len(rows)})")
-            hit = rows[idx]
+            if asset_name not in assets:
+                raise ValueError(f"unknown asset {asset_name!r}")
+            spec = assets[asset_name]
+            path = self._fetch(ctx, asset_name, spec)
+            # For large Parquet shards (>16 MiB), stream only the single needed row and retain
+            # only a 1-entry cache so multi-column lookups on the same task reuse the row without
+            # retaining gigabytes of uncompressed test cases across shards in RAM.
+            if asset_store.is_parquet(spec, path) and path.stat().st_size > 16 * 1024 * 1024:
+                row_key = json.dumps([spec["sha256"], spec.get("columns"), spec.get("row_groups"), idx], sort_keys=True)
+                last = ctx.options.get("_last_parquet_row") if hasattr(ctx, "options") and isinstance(ctx.options, dict) else None
+                if last is not None and last[0] == row_key:
+                    hit = last[1]
+                else:
+                    try:
+                        hit = asset_store.parquet_row(path, spec, idx)
+                    except IndexError as exc:
+                        raise ValueError(str(exc)) from exc
+                    if hasattr(ctx, "options") and isinstance(ctx.options, dict):
+                        ctx.options["_last_parquet_row"] = (row_key, hit)
+            else:
+                rows = self._value(ctx, assets, asset_name)
+                if idx < 0 or idx >= len(rows):
+                    raise ValueError(f"row index {idx} out of range for asset {asset_name} (len={len(rows)})")
+                hit = rows[idx]
         else:
+            rows = self._value(ctx, assets, asset_name)
             wanted = {
                 col: str(self._field(ctx, src, payload, reference, assets, allow_reference=allow_reference))
                 for col, src in source["match"].items()
             }
             hit = next((r for r in rows if all(str(r.get(c)) == v for c, v in wanted.items())), None)
             if hit is None:
-                raise ValueError(f"no row in asset {source['asset']} matches {wanted}")
+                raise ValueError(f"no row in asset {asset_name} matches {wanted}")
         value = self._extract_column(hit, source["column"])
         if source.get("xor_decrypt") and isinstance(value, str):
             import base64

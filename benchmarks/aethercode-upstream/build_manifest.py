@@ -30,6 +30,41 @@ REVISION = "54cf241935630d97700addba57807ddc7bca9040"
 DEFAULT_TIME_LIMIT_S = 5
 DEFAULT_MEMORY_MB = 1024
 CERTIFY_ORDER = [60166, 60150, 60185, 60173, 60162]
+
+# Structurally ungradable upstream v1_2024 tasks in standalone stdin/stdout mode (16 dropped; documented in source.json):
+# - 6 IOI 2024 interactive/communication/function-linked tasks whose upstream test_cases contain random 32-char IOI secret tokens
+# - 8 constructive / multiple-valid-answer tasks missing an upstream special judge (checker == "")
+# - 2 upstream-corrupted / missing-figure tasks (60422 mismatched Trains/Fire statement+tests; 60727 omits essential [fig-1]/[fig-2] rule tables)
+EXCLUDED_V1_2024_IDS: dict[int, str] = {
+    60283: "ioi_grader_harness_missing",
+    60284: "ioi_grader_harness_missing",
+    60285: "ioi_grader_harness_missing",
+    60286: "ioi_grader_harness_missing",
+    60287: "ioi_grader_harness_missing",
+    60288: "ioi_grader_harness_missing",
+    60366: "missing_special_judge_constructive",
+    60396: "missing_special_judge_constructive",
+    60674: "missing_special_judge_constructive",
+    60677: "missing_special_judge_constructive",
+    60678: "missing_special_judge_constructive",
+    60683: "missing_special_judge_constructive",
+    60684: "missing_special_judge_constructive",
+    60693: "missing_special_judge_constructive",
+    60422: "upstream_corrupted_statement",
+    60727: "missing_essential_figures",
+}
+
+# Official per-problem floating-point tolerance comparators for the 7 v1_2024 float-output tasks
+# whose upstream checker field is empty (prevents false negatives from exact string token compare).
+FLOAT_COMPARE_OVERRIDES: dict[int, str] = {
+    60252: "float:1e-9",
+    60290: "absfloat:1e-6",
+    60296: "float:1e-6",
+    60477: "float:1e-9",
+    60487: "absfloat:1e-3",
+    60682: "float:1e-4",
+    60694: "float:1e-6",
+}
 META_COLUMNS = [
     "id",
     "description",
@@ -142,6 +177,8 @@ def build_tasks(meta_rows: list[dict], controls_by_id: dict[str, list[dict]]) ->
     tasks: list[dict] = []
     for r in ordered:
         pid = int(r["id"])
+        if pid in EXCLUDED_V1_2024_IDS:
+            continue
         task_id = f"aethercode:{pid}"
         desc = r["description"] or ""
         if not desc.strip():
@@ -201,6 +238,8 @@ def build_tasks(meta_rows: list[dict], controls_by_id: dict[str, list[dict]]) ->
             grader_over["time_limit"] = tl_s
         if mem_mb != DEFAULT_MEMORY_MB:
             grader_over["memory_mb"] = mem_mb
+        if not has_checker and pid in FLOAT_COMPARE_OVERRIDES:
+            grader_over["compare"] = FLOAT_COMPARE_OVERRIDES[pid]
         if grader_over:
             reference["composition"] = {"grader": grader_over}
         if task_id in controls_by_id:

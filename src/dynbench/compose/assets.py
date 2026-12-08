@@ -528,6 +528,40 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def is_parquet(spec: dict, path: Path) -> bool:
+    return _format(spec, path) == "parquet"
+
+
+def parquet_row(path: Path, spec: dict, row_index: int) -> dict:
+    """Read a single row from a Parquet file via batch_size=1 streaming.
+
+    Avoids PyArrow's 32-bit 2 GiB string-array offset limit on large single-row-group
+    shards and keeps peak memory proportional to one row instead of the full shard.
+    """
+    import pyarrow.parquet as pq
+
+    if row_index < 0:
+        raise IndexError(f"row index {row_index} out of range for {path.name}")
+    columns = spec.get("columns")
+    pf = pq.ParquetFile(path)
+    if spec.get("row_groups") is not None:
+        rgs = [int(i) for i in spec["row_groups"] if 0 <= int(i) < pf.num_row_groups]
+    else:
+        rgs = list(range(pf.num_row_groups))
+
+    seen = 0
+    for rg in rgs:
+        rg_rows = pf.metadata.row_group(rg).num_rows
+        if row_index < seen + rg_rows:
+            offset = row_index - seen
+            for idx, batch in enumerate(pf.iter_batches(batch_size=1, columns=columns, row_groups=[rg])):
+                if idx == offset:
+                    return batch.to_pylist()[0]
+            break
+        seen += rg_rows
+    raise IndexError(f"row index {row_index} out of range for {path.name} (len={seen})")
+
+
 def rows(path: Path, spec: dict) -> list[dict]:
     """Rows of a tabular asset (jsonl / json list or dict / csv / tsv / parquet)."""
     kind = _format(spec, path)
@@ -575,11 +609,19 @@ def rows(path: Path, spec: dict) -> list[dict]:
     if kind == "parquet":
         import pyarrow.parquet as pq
         columns = spec.get("columns")
+        pf = pq.ParquetFile(path)
         if spec.get("row_groups") is not None:
-            pf = pq.ParquetFile(path)
             rgs = [int(i) for i in spec["row_groups"] if 0 <= int(i) < pf.num_row_groups]
-            return pf.read_row_groups(rgs, columns=columns).to_pylist() if rgs else []
-        return pq.read_table(path, columns=columns).to_pylist()
+            if not rgs:
+                return []
+        else:
+            rgs = None
+        out: list[dict] = []
+        # Stream with batch_size=1 so multi-row shards whose combined uncompressed string
+        # columns exceed PyArrow's 2 GiB 32-bit string offset limit never raise ArrowNotImplementedError.
+        for batch in pf.iter_batches(batch_size=1, columns=columns, row_groups=rgs):
+            out.extend(batch.to_pylist())
+        return out
     raise AssetError(f"{path.name}: not a tabular asset ({kind})")
 
 
