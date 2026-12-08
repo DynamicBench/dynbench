@@ -14,6 +14,7 @@ SIGKILL succeeds cleanly without CAP_KILL under Docker --cap-drop=ALL.
 from __future__ import annotations
 
 import json
+import math
 import os
 import resource
 import shutil
@@ -163,7 +164,7 @@ def _same_text(got: str, want: str, mode: str) -> bool:
             try:
                 fx, fy = float(x), float(y)
                 limit = tol if abs_only else tol * max(1.0, abs(fy))
-                if abs(fx - fy) > limit:
+                if not (math.isfinite(fx) and math.isfinite(fy) and abs(fx - fy) <= limit):
                     return False
             except ValueError:
                 return False

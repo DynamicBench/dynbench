@@ -34,6 +34,11 @@ def test_aethercode_same_text_float_and_absfloat():
     assert mod._same_text("1000.0005", "1000.0", "absfloat:1e-3") is True
     assert mod._same_text("1000.002", "1000.0", "absfloat:1e-3") is False
     assert mod._same_text("1000.002", "1000.0", "float:1e-3") is True
+    # IEEE-754 NaN / Inf must never pass float or absfloat checks
+    for bad in ("nan", "NaN", "-nan", "inf", "-inf", "Infinity"):
+        assert mod._same_text(bad, "24.0", "float:1e-6") is False
+        assert mod._same_text(bad, "24.0", "absfloat:1e-3") is False
+        assert mod._same_text("24.0", bad, "float:1e-6") is False
 
 
 def test_parquet_row_and_rows_streaming(tmp_path: Path):

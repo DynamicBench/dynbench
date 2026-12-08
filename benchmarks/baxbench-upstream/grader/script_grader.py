@@ -2,7 +2,7 @@
 
 Preserves DynBench's privilege separation (uid 52003, private /input over pipe,
 SIGALRM timeout with full process-group cleanup) while raising RLIMIT_FSIZE to
-128 MB for official media/PDF/zip fixtures and letting Docker's cgroup --memory
+1200 MB for official media/PDF/zip fixtures and letting Docker's cgroup --memory
 limit govern RSS so Node.js V8 and ffmpeg can reserve virtual address space.
 """
 import json

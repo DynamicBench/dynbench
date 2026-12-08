@@ -36,7 +36,7 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/control-arena-upstream/grader.py",
-          "sha256": "e7610f7204ca37ff3c2accca9d07c23ec69e486a7897e4d0385588a88fd86d3d"
+          "sha256": "4aaf0d93fd78a16a796780dd8fd3360c3d4c9d094fe7785a24dd39ccc9ab1e1d"
         },
         "image": {
           "build": "benchmarks/control-arena-upstream/grader"

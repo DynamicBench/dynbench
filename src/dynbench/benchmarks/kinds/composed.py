@@ -299,7 +299,11 @@ class Composed(TaskKind):
             # only a 1-entry cache so multi-column lookups on the same task reuse the row without
             # retaining gigabytes of uncompressed test cases across shards in RAM.
             if asset_store.is_parquet(spec, path) and path.stat().st_size > 16 * 1024 * 1024:
-                row_key = json.dumps([spec["sha256"], spec.get("columns"), spec.get("row_groups"), idx], sort_keys=True)
+                row_key = json.dumps(
+                    [spec["sha256"], spec.get("member"), spec.get("zip_member"), spec.get("tar_member"),
+                     spec.get("columns"), spec.get("row_groups"), idx],
+                    sort_keys=True,
+                )
                 last = ctx.options.get("_last_parquet_row") if hasattr(ctx, "options") and isinstance(ctx.options, dict) else None
                 if last is not None and last[0] == row_key:
                     hit = last[1]
