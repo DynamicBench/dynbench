@@ -6,12 +6,18 @@ final report (``dynbench-run/v1``) aggregates per benchmark and per model.
 """
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+from ..execution.docker import DockerRunner
+from ..execution.gpu import GPUAllocator, GradeLimiter
+from ..execution.pool import ContainerPool
 from . import capabilities
 from .base import ModelHandle, RunContext, get_kind, sha
 from .capabilities import needs
@@ -169,6 +175,22 @@ def _models(rows: list[dict], field: str) -> list[str]:
     return sorted({m for r in rows for m in ([r[field]] if isinstance(r.get(field), str) else (r.get(field) or []))})
 
 
+def _resolve_grade_jobs(ctx: RunContext) -> int | None:
+    raw = ctx.options.get("grade_jobs")
+    if raw is None:
+        env_raw = os.environ.get("DYNBENCH_GRADE_JOBS")
+        if env_raw is not None and env_raw.strip():
+            raw = int(env_raw.strip())
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        raise ValueError("grade_jobs must be between 1 and 64")
+    val = int(raw)
+    if not 1 <= val <= 64:
+        raise ValueError("grade_jobs must be between 1 and 64")
+    return val
+
+
 def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit: int | None = None,
         journal: Path | None = None, resume_from: Path | None = None, log=print) -> dict:
     done: dict[tuple, dict] = {}
@@ -214,6 +236,7 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
     jobs = int(ctx.options.get("jobs") or 1)
     if not 1 <= jobs <= 64:
         raise ValueError("jobs must be between 1 and 64")
+    grade_jobs = _resolve_grade_jobs(ctx)
     write_lock = threading.Lock()
     trace_store = None
     if ctx.options.get("trace_dir"):
@@ -248,11 +271,57 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
         return ModelHandle(model.endpoint, CachingAdapter(base, model.endpoint, ctx.state_dir / "cache" / "responses",
                                                           f"{cache['salt']}#attempt-{attempt}"), model.fingerprint)
 
-    import subprocess
+    # Decoupled execution pipeline: install run-scoped GPUAllocator and optional GradeLimiter
+    # so high-concurrency LLM API requests (--jobs) are never serialized by hardware grading
+    # slots (--grade-jobs or GPU count), while preserving deterministic cleanup on exit.
+    created_gpu_alloc = "gpu_allocator" not in ctx.options
+    created_grade_limiter = grade_jobs is not None and "grade_limiter" not in ctx.options
+    if created_gpu_alloc:
+        ctx.options["gpu_allocator"] = GPUAllocator()
+    if created_grade_limiter:
+        ctx.options["grade_limiter"] = GradeLimiter(grade_jobs)
+    gpu_allocator = ctx.options.get("gpu_allocator")
+    grade_limiter = ctx.options.get("grade_limiter")
+
+    runner_obj = ctx.runner
+    prev_runner_gpu = getattr(runner_obj, "_gpu_allocator", None)
+    prev_runner_limiter = getattr(runner_obj, "_grade_limiter", None)
+    if isinstance(runner_obj, DockerRunner):
+        if prev_runner_gpu is None and gpu_allocator is not None:
+            runner_obj._gpu_allocator = gpu_allocator
+        if prev_runner_limiter is None and grade_limiter is not None:
+            runner_obj._grade_limiter = grade_limiter
+
+    pool_obj = ctx.options.get("container_pool")
+    prev_pool_gpu = getattr(pool_obj, "_gpu_allocator", None)
+    prev_pool_limiter = getattr(pool_obj, "_grade_limiter", None)
+    if isinstance(pool_obj, ContainerPool):
+        if prev_pool_gpu is None and gpu_allocator is not None:
+            pool_obj._gpu_allocator = gpu_allocator
+        if prev_pool_limiter is None and grade_limiter is not None:
+            pool_obj._grade_limiter = grade_limiter
+
+    def _can_parallelize(kind) -> bool:
+        if jobs <= 1:
+            return False
+        if kind.environment == "desktop-vm":
+            # Desktop VMs stay serial by default; explicit --grade-jobs >= 2 opts into bounded KVM parallelism.
+            return grade_jobs is not None and grade_jobs > 1
+        return True
 
     def run_one(kind, entry, record, handle, attempt):
+        # For interactive container/VM episodes, hardware lives across the whole episode,
+        # so bound concurrent episodes by grade_limiter. For single-shot tasks, LLM generation
+        # runs uncapped at --jobs while DockerRunner / ContainerPool / compose/runners acquire
+        # grade_limiter only during the hardware grading phase.
+        guard = (
+            grade_limiter.acquire()
+            if (grade_limiter is not None and kind.interactive and kind.environment in ("desktop-vm", "docker-task"))
+            else contextlib.nullcontext()
+        )
         try:
-            row = kind.run_task(ctx, entry, record, handle)
+            with guard:
+                row = kind.run_task(ctx, entry, record, handle)
         except (OSError, subprocess.SubprocessError, RuntimeError) as error:
             # The task's environment/container/download failed before grading: keep an unscored row and go on
             # with the rest of the run so in-flight paid results are never discarded; --resume retries it.
@@ -261,91 +330,106 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
         row["attempt"] = attempt
         return row
 
-    for model in models:
-        # Work items in catalog order; rows are reported in that order whatever finishes first.
-        handles = [attempt_handle(model, a) for a in range(attempts)]
-        if stop_on_pass and attempts > 1:
-            task_items = []
-            for entry in entries:
-                kind = get_kind(entry["task_kind"])
-                for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
-                    task_items.append((kind, entry, record))
+    try:
+        for model in models:
+            # Work items in catalog order; rows are reported in that order whatever finishes first.
+            handles = [attempt_handle(model, a) for a in range(attempts)]
+            if stop_on_pass and attempts > 1:
+                task_items = []
+                for entry in entries:
+                    kind = get_kind(entry["task_kind"])
+                    for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
+                        task_items.append((kind, entry, record))
 
-            def run_task_fail_fast(kind, entry, record):
-                # On --resume, if any recorded attempt for this task already passed, return
-                # those recorded rows without re-paying for earlier transient/unscored attempts.
-                for attempt in range(attempts):
-                    key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
-                    if key in done and done[key].get("passed") is True:
-                        return [{**done[(model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a)],
-                                 "resumed": True}
-                                for a in range(attempt + 1)
-                                if (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a) in done]
-                out_rows = []
-                for attempt in range(attempts):
-                    key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
-                    if key in done:
-                        row = {**done[key], "resumed": True}
-                    else:
-                        row = run_one(kind, entry, record, handles[attempt], attempt)
-                        finish(key, row)
-                    out_rows.append(row)
-                    if row.get("passed") is True:
-                        break
-                return out_rows
-
-            task_results: dict[int, list[dict]] = {}
-            parallel_tasks = []
-            for idx, (kind, entry, record) in enumerate(task_items):
-                if jobs > 1 and kind.environment != "desktop-vm":
-                    parallel_tasks.append(idx)
-                else:
-                    task_results[idx] = run_task_fail_fast(kind, entry, record)
-            if parallel_tasks:
-                with ThreadPoolExecutor(max_workers=jobs) as pool:
-                    futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in parallel_tasks}
-                    for future in as_completed(futures):
-                        task_results[futures[future]] = future.result()
-            rows = [r for i in range(len(task_items)) for r in task_results[i]]
-        else:
-            work, rows = [], []
-            for entry in entries:
-                kind = get_kind(entry["task_kind"])
-                for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
+                def run_task_fail_fast(kind, entry, record):
+                    # On --resume, if any recorded attempt for this task already passed, return
+                    # those recorded rows without re-paying for earlier transient/unscored attempts.
                     for attempt in range(attempts):
                         key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
-                        work.append((key, kind, entry, record, handles[attempt], attempt))
-            results: dict[int, dict] = {}
-            parallel = []
-            for index, (key, kind, entry, record, handle, attempt) in enumerate(work):
-                if key in done:
-                    results[index] = {**done[key], "resumed": True}
-                elif jobs > 1 and kind.environment != "desktop-vm":
-                    parallel.append(index)
-                else:
-                    # Desktop VMs run one at a time on the host; everything else may share the pool.
-                    results[index] = run_one(kind, entry, record, handle, attempt)
-                    finish(key, results[index])
-            if parallel:
-                with ThreadPoolExecutor(max_workers=jobs) as pool:
-                    futures = {pool.submit(run_one, *work[i][1:]): i for i in parallel}
-                    for future in as_completed(futures):
-                        index = futures[future]
-                        results[index] = future.result()
-                        finish(work[index][0], results[index])
-            rows = [results[i] for i in range(len(work))]
-        per_benchmark = {}
-        for entry in entries:
-            subset = [r for r in rows if r["benchmark_id"] == entry["benchmark_id"]]
-            per_benchmark[entry["benchmark_id"]] = {"task_kind": entry["task_kind"], "provenance": entry["provenance"],
-                                                    **summarize(subset)}
-        reports.append({**model.describe(), "model": model.endpoint.identity(), **summarize(rows),
-                        "per_benchmark": per_benchmark,
-                        "reference_in_model_input": any(r.get("reference_in_model_input") for r in rows),
-                        "results": rows})
+                        if key in done and done[key].get("passed") is True:
+                            return [{**done[(model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a)],
+                                     "resumed": True}
+                                    for a in range(attempt + 1)
+                                    if (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a) in done]
+                    out_rows = []
+                    for attempt in range(attempts):
+                        key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
+                        if key in done:
+                            row = {**done[key], "resumed": True}
+                        else:
+                            row = run_one(kind, entry, record, handles[attempt], attempt)
+                            finish(key, row)
+                        out_rows.append(row)
+                        if row.get("passed") is True:
+                            break
+                    return out_rows
+
+                task_results: dict[int, list[dict]] = {}
+                parallel_tasks = []
+                for idx, (kind, entry, record) in enumerate(task_items):
+                    if _can_parallelize(kind):
+                        parallel_tasks.append(idx)
+                    else:
+                        task_results[idx] = run_task_fail_fast(kind, entry, record)
+                if parallel_tasks:
+                    with ThreadPoolExecutor(max_workers=jobs) as pool:
+                        futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in parallel_tasks}
+                        for future in as_completed(futures):
+                            task_results[futures[future]] = future.result()
+                rows = [r for i in range(len(task_items)) for r in task_results[i]]
+            else:
+                work, rows = [], []
+                for entry in entries:
+                    kind = get_kind(entry["task_kind"])
+                    for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
+                        for attempt in range(attempts):
+                            key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
+                            work.append((key, kind, entry, record, handles[attempt], attempt))
+                results: dict[int, dict] = {}
+                parallel = []
+                for index, (key, kind, entry, record, handle, attempt) in enumerate(work):
+                    if key in done:
+                        results[index] = {**done[key], "resumed": True}
+                    elif _can_parallelize(kind):
+                        parallel.append(index)
+                    else:
+                        # Desktop VMs run one at a time on the host unless --grade-jobs > 1; everything else shares the pool.
+                        results[index] = run_one(kind, entry, record, handle, attempt)
+                        finish(key, results[index])
+                if parallel:
+                    with ThreadPoolExecutor(max_workers=jobs) as pool:
+                        futures = {pool.submit(run_one, *work[i][1:]): i for i in parallel}
+                        for future in as_completed(futures):
+                            index = futures[future]
+                            results[index] = future.result()
+                            finish(work[index][0], results[index])
+                rows = [results[i] for i in range(len(work))]
+            per_benchmark = {}
+            for entry in entries:
+                subset = [r for r in rows if r["benchmark_id"] == entry["benchmark_id"]]
+                per_benchmark[entry["benchmark_id"]] = {"task_kind": entry["task_kind"], "provenance": entry["provenance"],
+                                                        **summarize(subset)}
+            reports.append({**model.describe(), "model": model.endpoint.identity(), **summarize(rows),
+                            "per_benchmark": per_benchmark,
+                            "reference_in_model_input": any(r.get("reference_in_model_input") for r in rows),
+                            "results": rows})
+    finally:
+        if isinstance(runner_obj, DockerRunner):
+            runner_obj._gpu_allocator = prev_runner_gpu
+            runner_obj._grade_limiter = prev_runner_limiter
+        if isinstance(pool_obj, ContainerPool):
+            pool_obj._gpu_allocator = prev_pool_gpu
+            pool_obj._grade_limiter = prev_pool_limiter
+        if created_gpu_alloc:
+            ctx.options.pop("gpu_allocator", None)
+        if created_grade_limiter:
+            ctx.options.pop("grade_limiter", None)
+
+    extra_meta = {"grade_jobs": grade_jobs} if grade_jobs is not None else {}
     return {"schema": REPORT_SCHEMA, "evidence_class": "real_model", "catalog_id": catalog["catalog_id"],
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "run_stamp": ctx.stamp,
             "max_output_tokens": ctx.max_output_tokens, "limit_per_benchmark": limit, "attempts": attempts,
+            **extra_meta,
             "judge": ctx.judge.describe() if ctx.judge else None,
             "benchmarks": [{"benchmark_id": e["benchmark_id"], "task_kind": e["task_kind"], "provenance": e["provenance"],
                             "grader": get_kind(e["task_kind"]).grader_id} for e in entries],

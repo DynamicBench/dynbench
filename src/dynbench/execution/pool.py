@@ -19,7 +19,9 @@ script, code, and unit-test graders (``script-grader``, ``python-code-grader``, 
 from __future__ import annotations
 
 import atexit
+import contextlib
 import json
+import re
 import subprocess
 import threading
 import time
@@ -28,6 +30,15 @@ from collections import defaultdict, deque
 from typing import Any, Callable, Mapping
 
 from ..core.layer_contracts import ContainerBaseSpec
+from .gpu import (
+    GPUAllocator,
+    GradeLimiter,
+    default_gpu_allocator,
+    detect_cuda_arch_list,
+    gpu_docker_flags,
+)
+
+_SAFE_ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 RunnerFn = Callable[..., subprocess.CompletedProcess]
 
@@ -69,6 +80,82 @@ _STRAY_PROC_CHECK = (
 )
 
 
+_SCRUB_EPHEMERAL_PY = (
+    "import os, shutil, sys\n"
+    "DIRS = ('/input', '/output', '/tmp')\n"
+    "def _wipe_as_owner(uid, gid):\n"
+    "  pid = os.fork()\n"
+    "  if pid == 0:\n"
+    "    try:\n"
+    "      os.setgroups([])\n"
+    "      os.setgid(gid)\n"
+    "      os.setuid(uid)\n"
+    "      for root in DIRS:\n"
+    "        try:\n"
+    "          names = os.listdir(root)\n"
+    "        except OSError:\n"
+    "          continue\n"
+    "        for name in names:\n"
+    "          p = os.path.join(root, name)\n"
+    "          try:\n"
+    "            st = os.lstat(p)\n"
+    "          except OSError:\n"
+    "            continue\n"
+    "          if st.st_uid != uid:\n"
+    "            continue\n"
+    "          if os.path.isdir(p) and not os.path.islink(p):\n"
+    "            try: os.chmod(p, 0o700)\n"
+    "            except OSError: pass\n"
+    "            for dp, dns, _ in os.walk(p, topdown=True, followlinks=False):\n"
+    "              for dn in dns:\n"
+    "                sub = os.path.join(dp, dn)\n"
+    "                if not os.path.islink(sub):\n"
+    "                  try: os.chmod(sub, 0o700)\n"
+    "                  except OSError: pass\n"
+    "            for dp, dns, fns in os.walk(p, topdown=False, followlinks=False):\n"
+    "              for fn in fns:\n"
+    "                try: os.unlink(os.path.join(dp, fn))\n"
+    "                except OSError: pass\n"
+    "              for dn in dns:\n"
+    "                sub = os.path.join(dp, dn)\n"
+    "                try:\n"
+    "                  if os.path.islink(sub): os.unlink(sub)\n"
+    "                  else: os.rmdir(sub)\n"
+    "                except OSError: pass\n"
+    "            try: os.rmdir(p)\n"
+    "            except OSError: pass\n"
+    "          else:\n"
+    "            try: os.unlink(p)\n"
+    "            except OSError: pass\n"
+    "    finally:\n"
+    "      os._exit(0)\n"
+    "  os.waitpid(pid, 0)\n"
+    "owners = set()\n"
+    "for root in DIRS:\n"
+    "  for name in os.listdir(root):\n"
+    "    try:\n"
+    "      st = os.lstat(os.path.join(root, name))\n"
+    "      if st.st_uid != 0:\n"
+    "        owners.add((st.st_uid, st.st_gid))\n"
+    "    except OSError:\n"
+    "      pass\n"
+    "for uid, gid in sorted(owners):\n"
+    "  _wipe_as_owner(uid, gid)\n"
+    "for root in DIRS:\n"
+    "  for name in os.listdir(root):\n"
+    "    p = os.path.join(root, name)\n"
+    "    try:\n"
+    "      if os.path.isdir(p) and not os.path.islink(p):\n"
+    "        shutil.rmtree(p)\n"
+    "      else:\n"
+    "        os.unlink(p)\n"
+    "    except OSError:\n"
+    "      pass\n"
+    "leftover = [os.path.join(r, n) for r in DIRS for n in os.listdir(r)]\n"
+    "sys.exit(0 if not leftover else 1)\n"
+)
+
+
 class ContainerPool:
     """Thread-safe warm worker container pool implementing ``ContainerRuntime``."""
 
@@ -79,6 +166,8 @@ class ContainerPool:
         docker: str = "docker",
         docker_context: str | None = None,
         run: RunnerFn = subprocess.run,
+        gpu_allocator: GPUAllocator | None = None,
+        grade_limiter: GradeLimiter | None = None,
     ) -> None:
         if type(max_per_image) is not int or max_per_image < 1:
             raise ValueError("max_per_image must be an integer >= 1")
@@ -86,9 +175,12 @@ class ContainerPool:
         self.docker = docker
         self.docker_context = docker_context
         self._run = run
+        self._gpu_allocator = gpu_allocator
+        self._grade_limiter = grade_limiter
         self._lock = threading.Lock()
-        self._idle: dict[tuple[Any, ...], deque[str]] = defaultdict(deque)
+        self._idle: dict[tuple[tuple[Any, ...], str | None], deque[str]] = defaultdict(deque)
         self._live: set[str] = set()
+        self._entrypoints: dict[str, tuple[str, ...]] = {}
         self._closed = False
         self._stats = {"launched": 0, "reused": 0, "evicted": 0, "jobs": 0}
         atexit.register(self.close)
@@ -116,13 +208,62 @@ class ContainerPool:
                 continue
         return image
 
-    def _spawn(self, spec: ContainerBaseSpec) -> str:
+    def _resolve_entrypoint(self, spec: ContainerBaseSpec) -> tuple[str, ...]:
+        """Resolve image's native ENTRYPOINT when ``spec`` uses the default script_grader path."""
+        default_ep = ("python", "/opt/script_grader.py")
+        if spec.entrypoint != default_ep:
+            return spec.entrypoint
+        with self._lock:
+            cached = self._entrypoints.get(spec.image)
+        if cached is not None:
+            return cached
+        resolved = spec.entrypoint
+        try:
+            image_ref = self._resolve_image_ref(spec.image)
+            done = self._run(
+                self._prefix() + ["image", "inspect", "--format={{json .Config.Entrypoint}}", image_ref],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if done.returncode == 0 and (done.stdout or "").strip():
+                parsed = json.loads(done.stdout.strip())
+                if (
+                    isinstance(parsed, list)
+                    and parsed
+                    and all(isinstance(x, str) and x for x in parsed)
+                ):
+                    resolved = tuple(parsed)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            resolved = spec.entrypoint
+        with self._lock:
+            self._entrypoints[spec.image] = resolved
+        return resolved
+
+    def _preferred_gpus_for(self, spec: ContainerBaseSpec) -> tuple[str, ...]:
+        """Return GPU IDs that already have an idle warm container for ``spec``."""
+        pkey = spec.pool_key
+        with self._lock:
+            return tuple(
+                gid
+                for (k, gid), q in self._idle.items()
+                if k == pkey and gid is not None and q
+            )
+
+    def _spawn(
+        self,
+        spec: ContainerBaseSpec,
+        *,
+        gpu_id: str | None = None,
+        cuda_arch_list: str | None = None,
+    ) -> str:
         if spec.network != "none":
             raise ValueError(f"ContainerPool requires network='none', got {spec.network!r}")
         name = "dynbench-pool-" + uuid.uuid4().hex[:14]
         tmp_opts = (
             f"rw,exec,nosuid,size={spec.tmpfs_mb}m"
-            if spec.tmp_exec
+            if (spec.tmp_exec or spec.gpus)
             else f"rw,noexec,nosuid,size={spec.tmpfs_mb}m"
         )
         image_ref = self._resolve_image_ref(spec.image)
@@ -141,7 +282,9 @@ class ContainerPool:
         if spec.read_only_root:
             cmd.append("--read-only")
         if spec.gpus:
-            cmd += ["--gpus", "all"]
+            cmd += gpu_docker_flags(gpu_id)
+            if cuda_arch_list:
+                cmd += ["-e", f"TORCH_CUDA_ARCH_LIST={cuda_arch_list}"]
         for cap in spec.cap_add:
             cmd += ["--cap-add", cap]
         cmd += ["--entrypoint", "sleep", image_ref, "infinity"]
@@ -172,13 +315,19 @@ class ContainerPool:
                 self._stats["evicted"] += 1
         try:
             self._run(self._prefix() + ["rm", "-f", "-v", name], check=False, capture_output=True, text=True, timeout=30)
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
 
-    def _acquire(self, spec: ContainerBaseSpec) -> tuple[str, bool]:
+    def _acquire(
+        self,
+        spec: ContainerBaseSpec,
+        *,
+        gpu_id: str | None = None,
+        cuda_arch_list: str | None = None,
+    ) -> tuple[str, bool]:
         if spec.network != "none":
             raise ValueError(f"ContainerPool requires network='none', got {spec.network!r}")
-        key = spec.pool_key
+        key = (spec.pool_key, gpu_id)
         with self._lock:
             if self._closed:
                 raise RuntimeError("ContainerPool is closed")
@@ -187,15 +336,25 @@ class ContainerPool:
                 name = queue.popleft()
                 self._stats["reused"] += 1
                 return name, True
-        return self._spawn(spec), False
+        return self._spawn(spec, gpu_id=gpu_id, cuda_arch_list=cuda_arch_list), False
 
-    def _release(self, spec: ContainerBaseSpec, name: str, *, healthy: bool) -> None:
+    def _release(
+        self,
+        spec: ContainerBaseSpec,
+        name: str,
+        *,
+        healthy: bool,
+        gpu_id: str | None = None,
+    ) -> None:
         if not healthy:
             self._destroy(name, evicted=True)
             return
-        key = spec.pool_key
+        pkey = spec.pool_key
+        key = (pkey, gpu_id)
         with self._lock:
-            if self._closed or len(self._idle[key]) >= self.max_per_image:
+            total_for_spec = sum(len(q) for (k, _), q in self._idle.items() if k == pkey)
+            per_gpu_full = gpu_id is not None and len(self._idle[key]) >= 1
+            if self._closed or total_for_spec >= self.max_per_image or per_gpu_full:
                 destroy = True
             else:
                 self._idle[key].append(name)
@@ -211,191 +370,226 @@ class ContainerPool:
         task_id: str,
         timeout: int,
         max_output_bytes: int = 2_000_000,
+        gpu_allocator: GPUAllocator | None = None,
+        grade_limiter: GradeLimiter | None = None,
+        extra_env: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
         """Run one stateless grading payload inside a warm pooled container."""
         if type(max_output_bytes) is not int or max_output_bytes < 1:
             raise ValueError("max_output_bytes must be a positive integer")
         if type(timeout) is not int or timeout < 1:
             raise ValueError("timeout must be a positive integer")
+        exec_env_flags: list[str] = []
+        if extra_env:
+            for k in sorted(extra_env):
+                v = extra_env[k]
+                if not _SAFE_ENV.fullmatch(k) or not isinstance(v, str):
+                    raise ValueError(f"Invalid container exec environment entry: {k!r}")
+                exec_env_flags += ["-e", f"{k}={v}"]
+
         started = time.time()
-        try:
-            name, reused = self._acquire(spec)
-        except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as exc:
-            return {
-                "status": "runtime_unavailable",
-                "exit_code": None,
-                "result": None,
-                "stderr": str(exc)[:2000],
-                "latency_s": round(time.time() - started, 3),
-                "pool_reused": False,
-            }
+        with contextlib.ExitStack() as stack:
+            limiter = grade_limiter or self._grade_limiter
+            if limiter is not None:
+                stack.enter_context(limiter.acquire())
 
-        with self._lock:
-            self._stats["jobs"] += 1
+            assigned_gpu: str | None = None
+            cuda_arch: str | None = None
+            if spec.gpus:
+                alloc = gpu_allocator or self._gpu_allocator or default_gpu_allocator()
+                preferred = self._preferred_gpus_for(spec)
+                assigned_gpu = stack.enter_context(alloc.acquire(preferred=preferred))
+                cuda_arch = (extra_env or {}).get("TORCH_CUDA_ARCH_LIST") or detect_cuda_arch_list()
 
-        healthy = False
-        status = "grader_error"
-        exit_code: int | None = None
-        result: dict[str, Any] | None = None
-        stderr = ""
-        task_doc = json.dumps({"task_id": task_id, "payload": dict(payload)}, sort_keys=True)
-        prefix = self._prefix()
-
-        try:
-            # 1. Wipe all files including dotfiles and write root-only /input/task.json over stdin.
             try:
-                prep = self._run(
-                    prefix + [
-                        "exec", "-i", name, "sh", "-c",
-                        "find /input /output /tmp -mindepth 1 -delete && umask 077 && cat > /input/task.json",
-                    ],
-                    input=task_doc,
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                )
-            except (OSError, subprocess.SubprocessError) as exc:
+                name, reused = self._acquire(spec, gpu_id=assigned_gpu, cuda_arch_list=cuda_arch)
+            except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as exc:
                 return {
                     "status": "runtime_unavailable",
                     "exit_code": None,
                     "result": None,
                     "stderr": str(exc)[:2000],
                     "latency_s": round(time.time() - started, 3),
-                    "pool_reused": reused,
-                }
-            if prep.returncode != 0:
-                return {
-                    "status": "runtime_unavailable",
-                    "exit_code": prep.returncode,
-                    "result": None,
-                    "stderr": (prep.stderr or "")[-2000:],
-                    "latency_s": round(time.time() - started, 3),
-                    "pool_reused": reused,
+                    "pool_reused": False,
+                    "gpu_id": assigned_gpu,
                 }
 
-            # 2. Execute grader entrypoint with hard timeout.
+            with self._lock:
+                self._stats["jobs"] += 1
+
+            healthy = False
+            status = "grader_error"
+            exit_code: int | None = None
+            result: dict[str, Any] | None = None
+            stderr = ""
+            task_doc = json.dumps({"task_id": task_id, "payload": dict(payload)}, sort_keys=True)
+            prefix = self._prefix()
+
             try:
-                exec_done = self._run(
-                    prefix + ["exec", name, *spec.entrypoint],
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout,
-                )
-            except subprocess.TimeoutExpired as exc:
-                return {
-                    "status": "environment_timeout_error",
-                    "exit_code": None,
-                    "result": None,
-                    "stderr": str(exc)[:2000],
-                    "latency_s": round(time.time() - started, 3),
-                    "pool_reused": reused,
-                }
-            except (OSError, subprocess.SubprocessError) as exc:
-                return {
-                    "status": "runtime_unavailable",
-                    "exit_code": None,
-                    "result": None,
-                    "stderr": str(exc)[:2000],
-                    "latency_s": round(time.time() - started, 3),
-                    "pool_reused": reused,
-                }
+                # 1. Wipe all files including dotfiles and write root-only /input/task.json over stdin.
+                try:
+                    prep = self._run(
+                        prefix + [
+                            "exec", "-i", name, "sh", "-c",
+                            "find /input /output /tmp -mindepth 1 -delete && umask 077 && cat > /input/task.json",
+                        ],
+                        input=task_doc,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                        timeout=30,
+                    )
+                except (OSError, subprocess.SubprocessError) as exc:
+                    return {
+                        "status": "runtime_unavailable",
+                        "exit_code": None,
+                        "result": None,
+                        "stderr": str(exc)[:2000],
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
+                if prep.returncode != 0:
+                    return {
+                        "status": "runtime_unavailable",
+                        "exit_code": prep.returncode,
+                        "result": None,
+                        "stderr": (prep.stderr or "")[-2000:],
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
 
-            exit_code = exec_done.returncode
-            stderr = (exec_done.stderr or "")[-4000:]
-            if exit_code != 0:
+                # 2. Execute grader entrypoint with hard timeout.
+                entrypoint = self._resolve_entrypoint(spec)
+                try:
+                    exec_done = self._run(
+                        prefix + ["exec", *exec_env_flags, name, *entrypoint],
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                        timeout=timeout,
+                    )
+                except subprocess.TimeoutExpired as exc:
+                    return {
+                        "status": "environment_timeout_error",
+                        "exit_code": None,
+                        "result": None,
+                        "stderr": str(exc)[:2000],
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
+                except (OSError, subprocess.SubprocessError) as exc:
+                    return {
+                        "status": "runtime_unavailable",
+                        "exit_code": None,
+                        "result": None,
+                        "stderr": str(exc)[:2000],
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
+
+                exit_code = exec_done.returncode
+                stderr = (exec_done.stderr or "")[-4000:]
+                if exit_code != 0:
+                    return {
+                        "status": "grader_error",
+                        "exit_code": exit_code,
+                        "result": None,
+                        "stderr": stderr,
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
+
+                # 3. Verify no stray background processes survived (prevents cross-job interference & TOCTOU).
+                stray_clean = False
+                try:
+                    proc_check = self._run(
+                        prefix + ["exec", name, "python", "-c", _STRAY_PROC_CHECK],
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                    )
+                    stray_clean = proc_check.returncode == 0
+                except (OSError, subprocess.SubprocessError):
+                    stray_clean = False
+
+                if not stray_clean:
+                    return {
+                        "status": "protocol_error",
+                        "exit_code": exit_code,
+                        "result": None,
+                        "stderr": (stderr + "\nstray background process detected after job exit").strip()[-4000:],
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
+
+                # 4. Symlink-safe bounded binary read of /output/result.json.
+                try:
+                    read_done = self._run(
+                        prefix + [
+                            "exec", name, "sh", "-c",
+                            f"test -f /output/result.json && test ! -L /output/result.json && head -c {max_output_bytes + 1} /output/result.json",
+                        ],
+                        check=False,
+                        capture_output=True,
+                        text=False,
+                        timeout=15,
+                    )
+                except (OSError, subprocess.SubprocessError) as exc:
+                    return {
+                        "status": "protocol_error",
+                        "exit_code": exit_code,
+                        "result": None,
+                        "stderr": str(exc)[:2000],
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
+                raw_out = read_done.stdout if isinstance(read_done.stdout, (bytes, bytearray)) else (read_done.stdout or "").encode("utf-8", "replace")
+                if read_done.returncode != 0 or len(raw_out) > max_output_bytes:
+                    status = "protocol_error"
+                else:
+                    try:
+                        loaded = json.loads(raw_out.decode("utf-8"))
+                        if isinstance(loaded, dict):
+                            result = loaded
+                            status = "completed"
+                        else:
+                            status = "protocol_error"
+                    except (UnicodeDecodeError, ValueError):
+                        status = "protocol_error"
+
+                # 5. Scrub all ephemeral files (including dotfiles and non-root 0700 subdirs created
+                #    after privilege drop) and verify /input, /output, /tmp are completely empty.
+                try:
+                    clean = self._run(
+                        prefix + ["exec", name, "python", "-c", _SCRUB_EPHEMERAL_PY],
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                    )
+                    healthy = clean.returncode == 0 and status == "completed"
+                except (OSError, subprocess.SubprocessError):
+                    healthy = False
+
                 return {
-                    "status": "grader_error",
+                    "status": status,
                     "exit_code": exit_code,
-                    "result": None,
+                    "result": result,
                     "stderr": stderr,
                     "latency_s": round(time.time() - started, 3),
                     "pool_reused": reused,
+                    "gpu_id": assigned_gpu,
                 }
-
-            # 3. Verify no stray background processes survived (prevents cross-job interference & TOCTOU).
-            stray_clean = False
-            try:
-                proc_check = self._run(
-                    prefix + ["exec", name, "python", "-c", _STRAY_PROC_CHECK],
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
-                )
-                stray_clean = proc_check.returncode == 0
-            except (OSError, subprocess.SubprocessError):
-                stray_clean = False
-
-            if not stray_clean:
-                return {
-                    "status": "protocol_error",
-                    "exit_code": exit_code,
-                    "result": None,
-                    "stderr": (stderr + "\nstray background process detected after job exit").strip()[-4000:],
-                    "latency_s": round(time.time() - started, 3),
-                    "pool_reused": reused,
-                }
-
-            # 4. Symlink-safe bounded binary read of /output/result.json.
-            try:
-                read_done = self._run(
-                    prefix + [
-                        "exec", name, "sh", "-c",
-                        f"test -f /output/result.json && test ! -L /output/result.json && head -c {max_output_bytes + 1} /output/result.json",
-                    ],
-                    check=False,
-                    capture_output=True,
-                    text=False,
-                    timeout=15,
-                )
-            except (OSError, subprocess.SubprocessError) as exc:
-                return {
-                    "status": "protocol_error",
-                    "exit_code": exit_code,
-                    "result": None,
-                    "stderr": str(exc)[:2000],
-                    "latency_s": round(time.time() - started, 3),
-                    "pool_reused": reused,
-                }
-            raw_out = read_done.stdout if isinstance(read_done.stdout, (bytes, bytearray)) else (read_done.stdout or "").encode("utf-8", "replace")
-            if read_done.returncode != 0 or len(raw_out) > max_output_bytes:
-                status = "protocol_error"
-            else:
-                try:
-                    loaded = json.loads(raw_out.decode("utf-8"))
-                    if isinstance(loaded, dict):
-                        result = loaded
-                        status = "completed"
-                    else:
-                        status = "protocol_error"
-                except (UnicodeDecodeError, ValueError):
-                    status = "protocol_error"
-
-            # 5. Scrub all ephemeral files (including dotfiles) before returning container to idle queue.
-            try:
-                clean = self._run(
-                    prefix + ["exec", name, "sh", "-c", "find /input /output /tmp -mindepth 1 -delete"],
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                    timeout=15,
-                )
-                healthy = clean.returncode == 0 and status == "completed"
-            except (OSError, subprocess.SubprocessError):
-                healthy = False
-
-            return {
-                "status": status,
-                "exit_code": exit_code,
-                "result": result,
-                "stderr": stderr,
-                "latency_s": round(time.time() - started, 3),
-                "pool_reused": reused,
-            }
-        finally:
-            self._release(spec, name, healthy=healthy)
+            finally:
+                self._release(spec, name, healthy=healthy, gpu_id=assigned_gpu)
 
     def close(self) -> None:
         atexit.unregister(self.close)

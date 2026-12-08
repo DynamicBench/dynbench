@@ -67,6 +67,8 @@ def add_parser(commands) -> None:
                                help="fail-fast per task: skip remaining attempts as soon as one attempt passes (ideal for 3x cascade screening)")
             child.add_argument("--jobs", type=int, default=1,
                                help="tasks run in parallel per model (shares the model's requests_per_minute; desktop VMs stay serial)")
+            child.add_argument("--grade-jobs", type=int, default=None, metavar="N",
+                               help="cap concurrent hardware grading/execution (Docker/GPU/KVM) independently of --jobs LLM concurrency")
             child.add_argument("--cache", metavar="SALT", nargs="?", const="attempt-1",
                                help="reuse cached replies for identical requests (re-grading, resuming); SALT labels "
                                     "the attempt so different attempts never share replies")
@@ -104,6 +106,7 @@ def _context(args) -> RunContext:
         else:
             roles[name] = handle
     options = {"max_steps": getattr(args, "max_steps", None), "jobs": getattr(args, "jobs", 1),
+               "grade_jobs": getattr(args, "grade_jobs", None),
                "attempts": getattr(args, "attempts", 1),
                "stop_on_pass": getattr(args, "stop_on_pass", False),
                "keep_answers": getattr(args, "keep_answers", False),

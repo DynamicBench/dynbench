@@ -33,6 +33,7 @@ Zero-leak isolation & fresh offline grading contract:
 """
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import json
 import math
@@ -41,6 +42,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import tomllib
 import uuid
@@ -48,6 +50,12 @@ from pathlib import Path
 from typing import Any
 
 from ...environments.swe_native import build_proxy_args
+from ...execution.gpu import (
+    GPUAllocator,
+    default_gpu_allocator,
+    detect_cuda_arch_list,
+    gpu_docker_flags,
+)
 from ..base import register, run_id, sha
 from ..images import context_digest
 from .harbor import GIT, git_checkout
@@ -430,6 +438,7 @@ class PhiBenchTask(TerminalTask):
     command_timeout = 300
     limits = {"cpus": 8, "memory": "16g", "pids": 1024}
     image_platform = "linux/amd64"
+    _active_gpu_tls = threading.local()
 
     # ---- catalog checks
     def check_entry(self, root: Path, entry: dict) -> None:
@@ -553,11 +562,51 @@ class PhiBenchTask(TerminalTask):
 
         return ctx.cached("phibench-gpu-info", _probe)
 
-    def _gpu_flags(self, ctx, gpus: int) -> list[str]:
+    def _gpu_allocator(self, ctx) -> GPUAllocator:
+        opts = ctx.options if hasattr(ctx, "options") else {}
+        return opts.get("gpu_allocator") or default_gpu_allocator()
+
+    def _explicit_gpu_device(self, ctx) -> str | None:
+        opts = ctx.options if hasattr(ctx, "options") else {}
+        raw = opts.get("phibench_gpu_device") or os.environ.get("DYNBENCH_GPU_DEVICE")
+        return str(raw).strip() if raw is not None and str(raw).strip() else None
+
+    @contextlib.contextmanager
+    def _acquire_gpu_slot(self, ctx, gpus: int):
+        if gpus <= 0:
+            yield None
+            return
+        explicit = self._explicit_gpu_device(ctx)
+        if explicit is not None:
+            prev = getattr(self._active_gpu_tls, "device", None)
+            self._active_gpu_tls.device = explicit
+            try:
+                yield explicit
+            finally:
+                self._active_gpu_tls.device = prev
+            return
+        with self._gpu_allocator(ctx).acquire(count=gpus) as dev:
+            prev = getattr(self._active_gpu_tls, "device", None)
+            self._active_gpu_tls.device = dev
+            try:
+                yield dev
+            finally:
+                self._active_gpu_tls.device = prev
+
+    def _gpu_flags(self, ctx, gpus: int, *, gpu_device: str | None = None) -> list[str]:
         if gpus <= 0:
             return []
-        dev = str(ctx.options.get("phibench_gpu_device") or os.environ.get("DYNBENCH_GPU_DEVICE") or "0")
-        return ["--gpus", f"device={dev}"]
+        dev = gpu_device if gpu_device is not None else (
+            getattr(self._active_gpu_tls, "device", None) or self._explicit_gpu_device(ctx)
+        )
+        return gpu_docker_flags(dev)
+
+    def _cuda_arch_env_flags(self, ctx, gpus: int) -> list[str]:
+        if gpus <= 0:
+            return []
+        opts = ctx.options if hasattr(ctx, "options") else {}
+        arch = opts.get("cuda_arch_list") or detect_cuda_arch_list()
+        return ["-e", f"TORCH_CUDA_ARCH_LIST={arch}"] if arch else []
 
     # ---- image build
     def task_limits(self, ctx, conf: dict) -> dict:
@@ -647,18 +696,26 @@ class PhiBenchTask(TerminalTask):
         limits: dict | None = None,
         *,
         gpus: int | None = None,
+        gpu_device: str | None = None,
     ) -> None:
         limits = limits or self.limits
         chosen = platform or self.image_platform
         ctx._cache["container-platform:" + name] = chosen
         eff_gpus = int(ctx._cache.get("phibench-gpus:" + image_id, 0)) if gpus is None else int(gpus)
+        eff_dev = gpu_device if gpu_device is not None else (
+            ctx._cache.get("phibench-gpu-slot:" + name) or getattr(self._active_gpu_tls, "device", None)
+        )
+        if eff_gpus > 0 and eff_dev is not None:
+            ctx._cache["phibench-gpu-slot:" + name] = eff_dev
         plat_flags = ["--platform", chosen] if chosen else []
-        gpu_flags = self._gpu_flags(ctx, eff_gpus)
+        gpu_flags = self._gpu_flags(ctx, eff_gpus, gpu_device=eff_dev)
+        arch_flags = self._cuda_arch_env_flags(ctx, eff_gpus)
         self._docker(ctx)(
             "run",
             "-d",
             *plat_flags,
             *gpu_flags,
+            *arch_flags,
             "--name",
             name,
             "--label",
@@ -680,6 +737,13 @@ class PhiBenchTask(TerminalTask):
             "sleep infinity",
             timeout=180,
         )
+
+    def _stop(self, ctx, name: str) -> None:
+        try:
+            super()._stop(ctx, name)
+        finally:
+            if hasattr(ctx, "_cache"):
+                ctx._cache.pop("phibench-gpu-slot:" + name, None)
 
     def _probe_binaries(self, ctx, name: str) -> dict[str, Any]:
         done = self._docker(ctx)(
@@ -778,43 +842,48 @@ class PhiBenchTask(TerminalTask):
                 f"exec /usr/bin/timeout --signal=TERM --kill-after=30 {int(timeout)} "
                 f"/bin/bash --norc --noprofile /tests/test.sh candidate"
             )
-            gpu_flags = self._gpu_flags(ctx, gpus)
+            slot_dev = ctx._cache.get("phibench-gpu-slot:" + name) if hasattr(ctx, "_cache") else None
+            gpu_flags = self._gpu_flags(ctx, gpus, gpu_device=slot_dev)
+            arch_flags = self._cuda_arch_env_flags(ctx, gpus)
+            grade_limiter = ctx.options.get("grade_limiter") if hasattr(ctx, "options") else None
             try:
-                done = docker(
-                    "run",
-                    "--rm",
-                    "--init",
-                    "--name",
-                    verify_name,
-                    "--network",
-                    "none",
-                    "--security-opt=no-new-privileges",
-                    "--cpus",
-                    str(limits["cpus"]),
-                    "--memory",
-                    limits["memory"],
-                    "--pids-limit",
-                    str(limits["pids"]),
-                    *gpu_flags,
-                    "-v",
-                    f"{(task_dir / 'tests').resolve()}:/tests:ro",
-                    "-v",
-                    f"{logs_host.resolve()}:/logs",
-                    *_SANITIZED_EXEC_ENV_FLAGS,
-                    "-e",
-                    "KERNELBENCH_VERIFY_MODE=candidate",
-                    "-e",
-                    "WRE_MODE=candidate",
-                    "--entrypoint",
-                    "/bin/bash",
-                    cand_tag,
-                    "--norc",
-                    "--noprofile",
-                    "-c",
-                    verify_cmd,
-                    timeout=timeout + 120,
-                    check=False,
-                )
+                with (grade_limiter.acquire() if grade_limiter is not None else contextlib.nullcontext()):
+                    done = docker(
+                        "run",
+                        "--rm",
+                        "--init",
+                        "--name",
+                        verify_name,
+                        "--network",
+                        "none",
+                        "--security-opt=no-new-privileges",
+                        "--cpus",
+                        str(limits["cpus"]),
+                        "--memory",
+                        limits["memory"],
+                        "--pids-limit",
+                        str(limits["pids"]),
+                        *gpu_flags,
+                        *arch_flags,
+                        "-v",
+                        f"{(task_dir / 'tests').resolve()}:/tests:ro",
+                        "-v",
+                        f"{logs_host.resolve()}:/logs",
+                        *_SANITIZED_EXEC_ENV_FLAGS,
+                        "-e",
+                        "KERNELBENCH_VERIFY_MODE=candidate",
+                        "-e",
+                        "WRE_MODE=candidate",
+                        "--entrypoint",
+                        "/bin/bash",
+                        cand_tag,
+                        "--norc",
+                        "--noprofile",
+                        "-c",
+                        verify_cmd,
+                        timeout=timeout + 120,
+                        check=False,
+                    )
                 output = ((done.stdout or b"") + (done.stderr or b"")).decode("utf-8", "replace")
                 code: int | None = done.returncode
             except subprocess.TimeoutExpired:
@@ -835,7 +904,7 @@ class PhiBenchTask(TerminalTask):
                                 reward_doc = parsed
                             else:
                                 state_doc = parsed
-                    except Exception:
+                    except (OSError, ValueError):
                         pass
             rtxt_path = vdir / "reward.txt"
             if rtxt_path.is_file():
@@ -877,7 +946,8 @@ class PhiBenchTask(TerminalTask):
             return row
 
         if ctx.options.get("harness") is not None:
-            return self.run_injected(ctx, entry, record, model)
+            with self._acquire_gpu_slot(ctx, gpus):
+                return self.run_injected(ctx, entry, record, model)
 
         info = self.task_image(ctx, entry, record)
         steps = int(ctx.options.get("max_steps") or self.max_steps)
@@ -890,13 +960,19 @@ class PhiBenchTask(TerminalTask):
 
         name = "dynbench-phi-" + sha(run_id(ctx.stamp, model.endpoint.config_id, record.task.task_id, uuid.uuid4().hex[:8]))[:16]
         started = time.time()
-        self._start(ctx, info["image_id"], name, limits=info.get("limits"), gpus=gpus)
-        try:
-            self._assert_zero_leak_and_fingerprint(ctx, name)
-            episode = self.episode(ctx, model, spec, messages, name, steps)
-            grading = self._grade_container(ctx, entry, record, name)
-        finally:
-            self._stop(ctx, name)
+        with self._acquire_gpu_slot(ctx, gpus) as gpu_dev:
+            if gpu_dev is not None:
+                ctx._cache["phibench-gpu-slot:" + name] = gpu_dev
+            try:
+                self._start(ctx, info["image_id"], name, limits=info.get("limits"), gpus=gpus, gpu_device=gpu_dev)
+                try:
+                    self._assert_zero_leak_and_fingerprint(ctx, name)
+                    episode = self.episode(ctx, model, spec, messages, name, steps)
+                    grading = self._grade_container(ctx, entry, record, name)
+                finally:
+                    self._stop(ctx, name)
+            finally:
+                ctx._cache.pop("phibench-gpu-slot:" + name, None)
         fields = self.episode_fields(episode)
         row.update(
             fields,
@@ -952,14 +1028,20 @@ class PhiBenchTask(TerminalTask):
 
             for variant, expected in variants:
                 name = f"dynbench-phi-ctrl-{variant}-" + sha(run_id(ctx.stamp, record.task.task_id, variant, uuid.uuid4().hex[:8]))[:12]
-                self._start(ctx, info["image_id"], name, limits=info.get("limits"), gpus=gpus)
-                try:
-                    self._assert_zero_leak_and_fingerprint(ctx, name)
-                    if variant in ("oracle", "negative"):
-                        self._apply_solve_variant(ctx, task_dir, name, variant)
-                    graded = self._grade_container(ctx, entry, record, name)
-                finally:
-                    self._stop(ctx, name)
+                with self._acquire_gpu_slot(ctx, gpus) as gpu_dev:
+                    if gpu_dev is not None:
+                        ctx._cache["phibench-gpu-slot:" + name] = gpu_dev
+                    try:
+                        self._start(ctx, info["image_id"], name, limits=info.get("limits"), gpus=gpus, gpu_device=gpu_dev)
+                        try:
+                            self._assert_zero_leak_and_fingerprint(ctx, name)
+                            if variant in ("oracle", "negative"):
+                                self._apply_solve_variant(ctx, task_dir, name, variant)
+                            graded = self._grade_container(ctx, entry, record, name)
+                        finally:
+                            self._stop(ctx, name)
+                    finally:
+                        ctx._cache.pop("phibench-gpu-slot:" + name, None)
                 observed = graded["passed"]
                 completed = bool(graded.get("grader_executed_in_docker")) and graded.get("grader_status") == "completed"
                 rows.append({

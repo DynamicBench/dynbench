@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -13,6 +14,13 @@ from typing import Callable, Mapping, Sequence
 from urllib.parse import urlsplit
 
 from ..core.io import digest
+from .gpu import (
+    GPUAllocator,
+    GradeLimiter,
+    default_gpu_allocator,
+    detect_cuda_arch_list,
+    gpu_docker_flags,
+)
 
 
 # Repository may include a registry host:port (for example ``127.0.0.1:5000/x``).
@@ -148,6 +156,7 @@ class RunEvidence:
     run_id: str | None = None
     image_id: str | None = None
     docker_context: str | None = None
+    gpu_id: str | None = None
 
 
 class DockerRunner:
@@ -155,9 +164,17 @@ class DockerRunner:
 
     platform = "linux-container"
 
-    def __init__(self, docker: str = "docker", run: Callable | None = None):
+    def __init__(
+        self,
+        docker: str = "docker",
+        run: Callable | None = None,
+        gpu_allocator: GPUAllocator | None = None,
+        grade_limiter: GradeLimiter | None = None,
+    ):
         self.docker = docker
         self._run = run or subprocess.run
+        self._gpu_allocator = gpu_allocator
+        self._grade_limiter = grade_limiter
 
     @staticmethod
     def _prefix(docker: str, context: str | None = None) -> list[str]:
@@ -240,7 +257,14 @@ class DockerRunner:
             return {"ready": False, "runtime": self.docker, "context": context, "version": None,
                     "missing": ["Docker daemon is unavailable to the current user"]}
 
-    def _options(self, spec: HarnessSpec, env_names: Sequence[str] = ()) -> list[str]:
+    def _options(
+        self,
+        spec: HarnessSpec,
+        env_names: Sequence[str] = (),
+        *,
+        gpu_device: str | None = None,
+        compile_env: Mapping[str, str] | None = None,
+    ) -> list[str]:
         network = "none" if spec.network == "none" else spec.network_name
         command = ["--init", "--network", network,
                    "--cap-drop=ALL", *[f"--cap-add={cap}" for cap in spec.cap_add],
@@ -248,11 +272,15 @@ class DockerRunner:
                    "--cpus", str(spec.cpus), "--memory", f"{spec.memory_mb}m",
                    "--pids-limit", str(spec.pids_limit)]
         if spec.gpus:
-            command += ["--gpus", "all"]
+            command += gpu_docker_flags(gpu_device)
         if spec.read_only_root:
             tmp_mb = spec.tmpfs_mb if spec.tmpfs_mb is not None else (2048 if spec.gpus else (512 if spec.tmp_exec else 256))
             tmp_exec_flag = "exec" if (spec.tmp_exec or spec.gpus) else "noexec"
             command += ["--read-only", "--tmpfs", f"/tmp:rw,{tmp_exec_flag},nosuid,size={tmp_mb}m"]
+        elif spec.tmpfs_mb is not None:
+            tmp_exec_flag = "exec" if (spec.tmp_exec or spec.gpus) else "noexec"
+            command += ["--tmpfs", f"/tmp:rw,{tmp_exec_flag},nosuid,size={spec.tmpfs_mb}m"]
+        explicit_env_names = set(env_names) | set(spec.env_passthrough)
         for name in spec.env_passthrough:
             if name in os.environ:
                 command += ["-e", name]
@@ -260,6 +288,14 @@ class DockerRunner:
         # docker client's environment, never in its argv.
         for name in env_names:
             command += ["-e", name]
+        if compile_env:
+            for name in sorted(compile_env):
+                if name in explicit_env_names:
+                    continue
+                val = compile_env[name]
+                if not _SAFE_ENV.fullmatch(name) or not isinstance(val, str):
+                    raise ValueError(f"Invalid compile environment entry: {name!r}")
+                command += ["-e", f"{name}={val}"]
         if spec.network == "model-api-only":
             command += ["--add-host", "host.docker.internal:host-gateway",
                         "-e", f"HTTP_PROXY={spec.network_proxy}",
@@ -268,10 +304,20 @@ class DockerRunner:
                         "-e", "NO_PROXY=localhost,127.0.0.1"]
         return command
 
-    def command(self, spec: HarnessSpec, input_dir: Path, output_dir: Path, name: str | None = None,
-                env_names: Sequence[str] = ()) -> list[str]:
+    def command(
+        self,
+        spec: HarnessSpec,
+        input_dir: Path,
+        output_dir: Path,
+        name: str | None = None,
+        env_names: Sequence[str] = (),
+        *,
+        gpu_device: str | None = None,
+        compile_env: Mapping[str, str] | None = None,
+    ) -> list[str]:
         named = ["--name", name] if name else []
-        return (self._prefix(self.docker, spec.docker_context) + ["run", "--rm"] + named + self._options(spec, env_names)
+        return (self._prefix(self.docker, spec.docker_context) + ["run", "--rm"] + named
+                + self._options(spec, env_names, gpu_device=gpu_device, compile_env=compile_env)
                 + ["-v", f"{input_dir}:/input:ro", "-v", f"{output_dir}:/output:rw", self.local_ref(spec.image, spec.docker_context), *spec.command])
 
     def _cleanup(self, spec: HarnessSpec, container: str) -> None:
@@ -288,17 +334,36 @@ class DockerRunner:
             except (OSError, subprocess.SubprocessError):
                 pass
 
-    def create_command(self, spec: HarnessSpec, env_names: Sequence[str] = ()) -> list[str]:
+    def create_command(
+        self,
+        spec: HarnessSpec,
+        env_names: Sequence[str] = (),
+        *,
+        gpu_device: str | None = None,
+        compile_env: Mapping[str, str] | None = None,
+    ) -> list[str]:
         # Anonymous volumes live on the daemon host; input is copied before start.
-        return (self._prefix(self.docker, spec.docker_context) + ["create"] + self._options(spec, env_names)
+        return (self._prefix(self.docker, spec.docker_context) + ["create"]
+                + self._options(spec, env_names, gpu_device=gpu_device, compile_env=compile_env)
                 + ["--mount", "type=volume,dst=/input", "--mount", "type=volume,dst=/output",
                    self.local_ref(spec.image, spec.docker_context), *spec.command])
 
-    def _execute_copy(self, spec: HarnessSpec, input_dir: Path, output_dir: Path, env: Mapping[str, str] | None = None):
+    def _execute_copy(
+        self,
+        spec: HarnessSpec,
+        input_dir: Path,
+        output_dir: Path,
+        env: Mapping[str, str] | None = None,
+        *,
+        gpu_device: str | None = None,
+        compile_env: Mapping[str, str] | None = None,
+    ):
         prefix = self._prefix(self.docker, spec.docker_context)
         extra = {"env": {**os.environ, **env}} if env else {}
-        created = self._run(self.create_command(spec, sorted(env or ())), check=True, capture_output=True, text=True,
-                            timeout=120, **extra)
+        created = self._run(
+            self.create_command(spec, sorted(env or ()), gpu_device=gpu_device, compile_env=compile_env),
+            check=True, capture_output=True, text=True, timeout=120, **extra,
+        )
         container = created.stdout.strip().splitlines()[-1]
         try:
             self._run(prefix + ["cp", f"{input_dir}/.", f"{container}:/input"], check=True,
@@ -336,8 +401,19 @@ class DockerRunner:
             return type(value)(cls._scrub(v, spec, extra) for v in value)
         return value
 
-    def run(self, spec: HarnessSpec, task: DockerTask, *, run_id: str | None = None,
-            state_dir: Path | None = None, env: Mapping[str, str] | None = None) -> RunEvidence:
+    def run(
+        self,
+        spec: HarnessSpec,
+        task: DockerTask,
+        *,
+        run_id: str | None = None,
+        state_dir: Path | None = None,
+        env: Mapping[str, str] | None = None,
+        gpu_allocator: GPUAllocator | None = None,
+        gpu_device: str | None = None,
+        grade_limiter: GradeLimiter | None = None,
+        compile_env: Mapping[str, str] | None = None,
+    ) -> RunEvidence:
         """Run one task. ``env`` holds per-run values such as a gateway URL and temporary key:
         passed to the container by name, kept out of the fingerprint and redacted from evidence."""
         env = dict(env or {})
@@ -389,18 +465,45 @@ class DockerRunner:
             if spec.private_input:
                 (input_dir / "task.json").chmod(0o600)
                 input_dir.chmod(0o700)
+            eff_compile_env = dict(compile_env or {})
+            if (
+                spec.gpus
+                and "TORCH_CUDA_ARCH_LIST" not in eff_compile_env
+                and "TORCH_CUDA_ARCH_LIST" not in env
+                and "TORCH_CUDA_ARCH_LIST" not in spec.env_passthrough
+            ):
+                arch = detect_cuda_arch_list()
+                if arch:
+                    eff_compile_env["TORCH_CUDA_ARCH_LIST"] = arch
+
+            assigned_gpu: str | None = gpu_device
+            eff_limiter = grade_limiter if grade_limiter is not None else self._grade_limiter
             try:
-                if spec.transfer == "copy":
-                    completed = self._execute_copy(spec, input_dir, output_dir, env)
-                else:
-                    name = "dynbench-run-" + uuid.uuid4().hex[:16]
-                    extra = {"env": {**os.environ, **env}} if env else {}
-                    try:
-                        completed = self._run(self.command(spec, input_dir, output_dir, name, sorted(env)), check=False,
-                                              capture_output=True, text=True, timeout=spec.max_seconds, **extra)
-                    except subprocess.TimeoutExpired:
-                        self._cleanup(spec, name)
-                        raise
+                with contextlib.ExitStack() as stack:
+                    if eff_limiter is not None:
+                        stack.enter_context(eff_limiter.acquire())
+                    if spec.gpus and assigned_gpu is None:
+                        alloc = gpu_allocator or self._gpu_allocator or default_gpu_allocator()
+                        assigned_gpu = stack.enter_context(alloc.acquire())
+                    if spec.transfer == "copy":
+                        completed = self._execute_copy(
+                            spec, input_dir, output_dir, env,
+                            gpu_device=assigned_gpu, compile_env=eff_compile_env or None,
+                        )
+                    else:
+                        name = "dynbench-run-" + uuid.uuid4().hex[:16]
+                        extra = {"env": {**os.environ, **env}} if env else {}
+                        try:
+                            completed = self._run(
+                                self.command(
+                                    spec, input_dir, output_dir, name, sorted(env),
+                                    gpu_device=assigned_gpu, compile_env=eff_compile_env or None,
+                                ),
+                                check=False, capture_output=True, text=True, timeout=spec.max_seconds, **extra,
+                            )
+                        except subprocess.TimeoutExpired:
+                            self._cleanup(spec, name)
+                            raise
                 status = "completed" if completed.returncode == 0 else "harness_error"
                 exit_code = completed.returncode
                 stderr = self._redact(completed.stderr[-8000:], spec, secrets)
@@ -469,7 +572,8 @@ class DockerRunner:
                                             self._scrub(artifacts, spec, secrets))
             evidence = RunEvidence(status, task.task_id, spec.harness_id, spec.protocol_hash, spec.image,
                                    image_digest, started, time.time() - started, exit_code, result,
-                                   tuple(trace), artifacts, stderr, run_id, image_id, spec.docker_context)
+                                   tuple(trace), artifacts, stderr, run_id, image_id, spec.docker_context,
+                                   assigned_gpu)
             self._save_evidence(state_path, fingerprint, evidence)
             return evidence
 

@@ -26,6 +26,7 @@ from typing import Any
 
 from ..benchmarks.base import sha
 from ..core.resources import data_root
+from ..execution.gpu import detect_cuda_arch_list, detect_gpu_ids
 
 DEFAULT_KERNEL_GRADER_SCRIPT = "benchmarks/_shared/kernel_opt_grader.py"
 VALID_MODES = ("pytorch_module", "callable")
@@ -49,7 +50,7 @@ def detect_kernel_backend(requested: str = "auto") -> dict[str, Any]:
             if proc.returncode == 0 and proc.stdout.strip():
                 has_cuda = True
                 gpu_name = proc.stdout.strip().splitlines()[0].strip()
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
 
     has_rocm = os.path.exists("/dev/kfd") or bool(shutil.which("rocm-smi"))
@@ -65,6 +66,8 @@ def detect_kernel_backend(requested: str = "auto") -> dict[str, Any]:
     else:
         backend = req
 
+    gpu_ids = detect_gpu_ids() if has_cuda else ()
+    cuda_arch_list = detect_cuda_arch_list() if has_cuda else None
     return {
         "backend": backend,
         "requested": req,
@@ -73,6 +76,9 @@ def detect_kernel_backend(requested: str = "auto") -> dict[str, Any]:
         "rocm_available": has_rocm,
         "mps_host_available": has_mps,
         "gpu_name": gpu_name,
+        "gpu_count": len(gpu_ids),
+        "gpu_ids": list(gpu_ids),
+        "cuda_arch_list": cuda_arch_list,
     }
 
 
@@ -149,5 +155,9 @@ def normalize_kernel_result(raw: dict[str, Any], backend_info: dict[str, Any]) -
     out.setdefault("hardware_backend", backend_info["backend"])
     if backend_info.get("gpu_name"):
         out.setdefault("gpu_name", backend_info["gpu_name"])
+    if raw.get("grader_gpu_id") is not None and "gpu_id" not in out:
+        out["gpu_id"] = raw["grader_gpu_id"]
+    if backend_info.get("cuda_arch_list"):
+        out.setdefault("cuda_arch_list", backend_info["cuda_arch_list"])
     out.setdefault("perf_tier", "gpu-timed" if backend_info["gpu_available"] else "cpu-functional")
     return out
