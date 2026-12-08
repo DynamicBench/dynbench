@@ -83,8 +83,20 @@ dynbench intake show <candidate>
 }
 ```
 
-- `observer` 支持 `hf-dataset`、`git-remote`、`https-file` 与 `directory`。
-- 若基准使用 Harbor 容器镜像且上游只写了可变 tag，须先通过 `dynbench.benchmarks.kinds.harbor.pin_slice` 解析并锁定不可变 OCI digest。
+- `observer` 支持 `hf-dataset`、`git-remote`、`https-file` 与 `directory`；`upstream.adapter` 统一使用已注册的 `pinned-slice`（严禁填写未注册的自定义 adapter 名导致维护工作流阻塞）。
+- `source.json` 必须完整锁定不可变 40 位 `revision`（或文件 `sha256`）及资产哈希（支持 `files`、`asset_file`/`asset_sha256`、`asset_files`、`upstream_files`、`shards`、`parquet_path`/`parquet_sha256`、`assets`）；容器或虚拟机类基准须额外锁定 OCI digest 清单（如 `image_digests_file`、`image_pins_file`、`base_image_pins` 或 Harbor `pin_slice` 产出的 `@sha256:` 不可变 digest），绝不使用可变镜像 tag。
+
+### 已注册题型矩阵（`TaskKind` Registry）
+
+接入前先通过 `dynbench bench kinds` 或 `configs/capabilities.json` 确认可复用的内置题型（当前共 19 个注册 `TaskKind`）：
+
+| 题型分类 | 注册 `TaskKind` | 典型适用场景与运行时 |
+| --- | --- | --- |
+| **声明式组合（首选）** | `composed` | 单/多轮文本、图像、音频（`audio`）、视频帧（`video`）、工具调用/MCP、Sidecar 服务、算子优化与裁判/规则组合判分 |
+| **交互式容器与代码仓库** | `harbor`, `repo-patch`, `livecve`, `featurebench`, `phibench`, `webarena`, `swe-patch`, `terminal` | 容器沙箱多轮 Shell/浏览器/补丁评测（`repo-patch` 跨语言补丁、`livecve` CVE 复现与修复、`featurebench` 特性级任务、`phibench` 工具链/环境构建、`webarena` WebArena-Pro 容器栈） |
+| **4-OS 桌面虚拟化** | `desktop` | 统一支持 Linux KVM（OSWorld-Verified）、Windows 11 KVM（WAA）、macOS KVM Path B（MacAgentBench）与 Android AVD/KVM（AndroidWorld）四类 OS 桌面环境 |
+| **代码单测沙箱** | `code`, `code-numpy` | 无网 Docker 隔离执行 Python/NumPy 单测 |
+| **基础规则与裁判题型** | `mcq`, `mcq-image`, `math`, `math-expr`, `instruction-following`, `judge-qa`, `livebench-reasoning` | 标准选择题、图文单选、数学等价、指令遵循与经典裁判问答 |
 
 ### 路径 C：新增共享题型插件
 
@@ -94,9 +106,14 @@ dynbench intake show <candidate>
 2. 在 `src/dynbench/benchmarks/kinds/__init__.py` 注册新题型，并运行 `dynbench schema export` 同步更新 `configs/capabilities.json`（这是新增题型时唯一允许修改的共享文件）。
 3. 编写基于模拟模型与模拟 Docker 的离线单元测试，确保 `python -m pytest -q` 全绿。
 
-### 路径 D：上游版本重锁
+### 路径 D：上游版本重锁与定期维护节律
 
-当上游数据集或评测脚本更新后，使用原构建脚本针对新 `revision` 重新生成或校验切片，更新 `benchmarks/<id>/source.json` 与 `data_recipe.revision`，重新执行下节的认证门禁，并在提交说明中写明上游变更内容（新增题目、修正答案等）。
+当上游数据集、评测脚本或镜像依赖更新后，按以下固定节律与重锁规范执行：
+
+1. **周度巡检（Weekly Fingerprint & Upstream Drift Sweep）**：运行 `dynbench maintain daily --registry configs/sources.json` 与只读维护计划器（`dynbench.maintenance.build_maintenance_plan`，零模型调用），统一核查全部已认证基准的 `source.json` 上游漂移、OCI 镜像清单哈希以及 `configs/benchmarks/certified/*.json` 指纹一致性。
+2. **上游重锁操作**：使用原构建脚本针对新不可变 `revision` 重建切片，同步更新 `benchmarks/<id>/source.json`、`data_recipe.revision` 与受影响的 OCI digest 清单，重新执行第 3 节的认证门禁，并在提交说明中写明上游变更内容（新增题目、修正答案、题量变化）。
+3. **季度目录剪枝（Quarterly T0/T1/T2 Inventory Pruning）**：按季度复盘 `configs/inventory.json` 与 `configs/benchmarks/tracker.json` 中的 T0/T1/T2 基准分层，淘汰饱和或失活基准，并对超期（默认 > 90 天）认证记录安排抽样复核刷新。
+4. **修复后归档与干净重跑协议（Post-fix Archive + Clean Re-run）**：凡修复评分器、答案提取器、镜像依赖或重锁上游版本后，必须先归档修复前的旧评测日志与缓存，再使用全新的 `--cache` 盐值与干净日志路径重新执行冒烟与评测，严禁将修复前后的结果行混算。
 
 ## 3. 认证门禁（`dynbench bench certify`）
 

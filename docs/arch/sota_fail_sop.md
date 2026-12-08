@@ -34,9 +34,13 @@ dynbench sota pareto \
 
 ## 2. 六阶段阶梯筛题漏斗（S0–S5）
 
-### 阶段 S0：准入与协议锁定
-- 仅允许通过 [三阶段验收 SOP](verification_sop.md)（状态为 `certified`）的基准进入筛选；
-- 统一锁定本批次六元组协议参数（模型、Harness、环境档位、`reasoning_effort`、输出上限、裁判指纹与缓存盐值）。
+### 阶段 S0：准入、双门禁预检与协议锁定
+- 仅允许通过 [三阶段验收 SOP](verification_sop.md)（状态为 `certified` 且认证指纹无漂移）的基准进入筛选；
+- 统一锁定本批次六元组协议参数（模型、Harness、环境档位、`reasoning_effort`、输出上限、裁判指纹与缓存盐值）；
+- **门禁 1 — 长上下文端点无静默截断强制预检（Mandatory Un-truncated Long-Context Endpoint Check）**：
+  - 在启动任何大规模 SOTA-Fail 筛选前，必须对全部面板模型与裁判端点执行超长上下文（输入与输出）探针检查；
+  - **高危警示**：部分中转代理或兼容网关会在不报错的情况下对长提示词或长工具输出执行**静默中段截断（例如插入 `[... bytes omitted ...]` 或静默裁切上下文窗口）**，导致模型缺失关键题面或上下文证据、系统性制造假阴性并污染整个 SOTA-Fail 候选池；
+  - 一旦探测到静默中段截断或非预期的上下文裁切，必须立即中止该端点、切换至已验证的无截断直连端点，并将受污染日志按“修复后归档 + 干净重跑”协议隔离归档，绝不可混入冻结面板。
 
 ### 阶段 S1：轻量模型初筛（淘汰基础题）
 使用帕累托前沿最廉价的锚点模型执行单轮筛选（`attempts = 1`），通过 `dynbench sota cascade` 过滤掉已经答对的简单题目，生成剩余题目过滤器：
@@ -93,7 +97,7 @@ dynbench sota panel --journal .local/sota_s4_panel.jsonl \
 
 **入围硬标准**：面板中每个旗舰模型均达到 `min_attempts = 3` 且**全员 `0/3` 失败**，同时无系统性输出截断（`truncated == 0`）且无基础设施/协议错误（`unscored == 0`）。
 
-### 阶段 S5：假阴性独立审计与维护者终审
+### 阶段 S5：门禁 2 —— 0%-FN 假阴性独立取证审计与维护者终审
 使用独立裁判自动审查提取器误判、数学等价表述、多解歧义或坏题，生成带 95% Wilson 置信区间的待审候选列表：
 
 ```bash
@@ -106,6 +110,16 @@ dynbench sota candidates --journal .local/sota_s4_panel.jsonl \
   --frozen-panel .local/frozen_panel.json \
   --verify .local/sota_s5_verify.json
 ```
+
+**0%-FN 失败取证分类法（Forensic Taxonomy）**：任何 `0/K` 共同失败候选在进入人类维护者终审前，必须按以下五类逐一排除假阴性，**仅第 5 类允许进入 SOTA-Fail 候选池**：
+
+| 归因分类 | 典型特征 | 强制处置动作 |
+| --- | --- | --- |
+| 1. `truncation`（截断假阴性） | `output_truncated: true`、推理未收尾或网关静默中段截断（`[... bytes omitted ...]`） | 调高 `--max-output-tokens` 或更换无截断端点，归档旧日志后干净重跑 |
+| 2. `infra_oom`（基础设施/OOM 错误） | 容器/KVM OOM、超时、依赖拉取失败、`passed: null`（`unscored`） | 修复宿主机/容器资源或环境配置后重跑，绝不计为模型失败 |
+| 3. `judge_fn`（提取器/裁判假阴性） | 正则误截断、LaTeX/代码块等价表述被拒、视觉裁判未传图或提示词歧义 | 修复提取器或裁判模板，归档旧日志后干净重跑并更新认证指纹 |
+| 4. `upstream_defect`（上游真值/题面缺陷） | 上游参考答案错误、评分标准自相矛盾、素材损坏或题目无解 | 标记 `disputed` / `retired`，记录取证说明并移出候选池 |
+| 5. `true_sota_fail`（真实 SOTA-Fail） | 已排除 1–4 项、正/负对照健康、跨家族面板全员有效 `0/K` 失败 | 保留在 `candidates` 队列，移交人类维护者执行 `dynbench review` |
 
 被 `sota verify` 标记为 `suspect` 的题目自动排除出候选池；人类维护者复核剩余题目后执行 `dynbench review` 与 `dynbench sota collect`（默认满足单一基准家族占比不超过 5% 及三层去重约束），冻结正式快照。受限许可（`pointer_only`）基准对外仅发布题目 ID、哈希与统计区间。
 
@@ -139,8 +153,14 @@ dynbench sota sync-state \
   --hf-org DynamicBench --hf-repo sota-fail
 ```
 
-### 3.3 Evolving 毕业机制
-当某道 `active` 题目在新模型复测中达到 `--confirm-passes` 次独立有效通过时，`sync-state` 自动将其状态迁移至 `graduated`，并在 `events.jsonl` 追加一条 `dynbench-sota-event/v1` 毕业记录（包含前置失败证据、新通过模型及确认次数）。后续周期的 SOTA-Fail 快照不再收录已毕业题目，并从已审合格候选池中按多样性配额补充，已发布的历史周快照保持不可变。
+### 3.3 Evolving 毕业机制与定期同步节律
+当某道 `active` 题目在新模型复测中达到 `--confirm-passes` 次独立有效通过（且严格满足 `output_truncated == false` 与 `task_revision == rec["revision_hash"]`，防止截断输出或上游重锁后的旧记录误触发毕业）时，`sync-state` 自动将其状态迁移至 `graduated`，并在 `events.jsonl` 追加一条 `dynbench-sota-event/v1` 毕业记录（包含前置失败证据、新通过模型及确认次数）。后续周期的 SOTA-Fail 快照不再收录已毕业题目，并从已审合格候选池中按多样性配额补充，已发布的历史周快照保持不可变。
+
+**定期追踪、状态同步与修复重跑节律**：
+- **周度（Weekly）**：执行上游漂移与认证指纹巡检（`maintain daily` + `dynbench.maintenance.build_maintenance_plan`）并同步 `sota sync-state`，自动汇出待审 `candidate` / `disputed` 队列（强制 `human_review_required: true`）与预算账户余量（`BudgetAccount`）；
+- **月度 / 新旗舰发布**：针对维护计划标出的超 30 天未复测 `active` 任务发起受预算保护的增量复测与毕业判定；
+- **季度（Quarterly）**：执行 T0/T1/T2 基准目录与 `tracker.json` 剪枝及超期认证记录刷新；
+- **修复后归档 + 干净重跑（Post-fix Archive + Clean Re-run）**：凡修复端点截断、评分器/提取器假阴性或完成基准重锁后，必须先归档旧日志与旧缓存，换用新 `--cache` 盐值重新运行完整样本，再生成新的 `frozen_panel.json` 并执行 `sota verify` 与 `sota sync-state`。
 
 ## 4. 社区提交与双层验证等级
 

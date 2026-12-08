@@ -8,9 +8,10 @@
 
 | 目标平台 | 官方基线（`official`） | 轻量替代档（`lite`） | 核心轻量化机制 |
 | --- | --- | --- | --- |
-| **Linux 桌面（OSWorld）** | `linux-kvm`（Ubuntu QEMU/KVM 完整虚拟机） | `linux-container`（原生架构容器：Xvfb + 必需桌面应用 + guest server） | 移除整机虚拟机与 KVM 依赖，支持多架构原生并发执行 |
-| **Windows 桌面（WAA）** | `win-official`（标准 Windows 11 完整虚拟机） | `win-lite`（精简基础镜像 + `WinDesktopRecipe` 隐藏后台服务与关闭 QuickEdit） | 剔除非评测必需的预装与后台遥测组件，只读基础层叠加临时 Overlay |
-| **macOS 桌面** | `macos-qemu`（x86_64 QEMU 虚拟机） | `macos-tart`（Apple Silicon 原生 `Virtualization.framework` / `tart`） | 使用宿主机硬件原生虚拟化，避免跨指令集软件模拟 |
+| **Linux 桌面（OSWorld-Verified）** | `linux-kvm`（Ubuntu QEMU/KVM 完整虚拟机，`osworld-linux`） | `linux-container`（原生架构容器：Xvfb + 必需桌面应用 + guest server） | 移除整机虚拟机与 KVM 依赖，支持多架构原生并发执行 |
+| **Windows 桌面（WAA）** | `win-official`（Windows 11 KVM 完整虚拟机，`waa-windows`） | `win-lite`（精简基础镜像 + `WinDesktopRecipe` 隐藏后台服务与关闭 QuickEdit） | 剔除非评测必需的预装与后台遥测组件，只读基础层叠加临时 Overlay |
+| **macOS 桌面（MacAgentBench）** | `macos-qemu`（Linux KVM Path B QEMU 虚拟机，`macagentbench-upstream`） | `macos-tart`（Apple Silicon 原生 `Virtualization.framework` / `tart`） | 使用宿主机硬件原生虚拟化，避免跨指令集软件模拟 |
+| **Android 桌面（AndroidWorld）** | `android-kvm`（开源 AOSP/AVD + KVM，`androidworld-upstream`） | `docker-redroid`（基于 Linux `binder_linux` 的轻量原生容器） | QuickBoot 快照与 qcow2 差分盘实现 2–4 秒任务级重置 |
 | **SWE-bench** | `swe-official`（上游 x86_64 实例镜像） | `swe-native-aligned`（按官方 `pip freeze` 锁定重建的原生架构共享环境层） | 同 repo-version 复用依赖层，消除 ARM 宿主机的跨架构仿真开销 |
 | **Harbor / 终端栈** | `harbor-cold`（每题本地从头执行 `docker build`） | `harbor-pinned-prebuilt`（通过 `harbor.pin_slice` 锁定 OCI digest 的预构建镜像） | 跳过重复编译，复用共享基础镜像层并保证 digest 不可变 |
 

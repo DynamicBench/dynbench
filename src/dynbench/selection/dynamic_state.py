@@ -262,9 +262,11 @@ class SotaDynamicState:
                 rec.setdefault("model_outcomes", {}).update(cand.get("models") or {})
 
         # 2. Check active SOTA-Fail tasks for Evolving graduation (>= confirm_passes independent passing attempts by any model).
+        # Require non-truncated outputs (runners emit ``output_truncated``; accept legacy ``truncated`` too)
+        # and matching task revision so upstream re-pins never falsely graduate an older active revision.
         pass_rows_by_key_model: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
         for row in dedup:
-            if row.get("passed") is True and not row.get("truncated"):
+            if row.get("passed") is True and not (row.get("output_truncated") or row.get("truncated")):
                 key = canonical_task_key(row["benchmark_id"], row["task_id"])
                 pass_rows_by_key_model[(key, str(row.get("model_config_id") or "unknown"))].append(row)
 
@@ -274,11 +276,14 @@ class SotaDynamicState:
                 continue
             solvers = []
             for (k, model_id), prows in sorted(pass_rows_by_key_model.items()):
-                if k == key and len(prows) >= confirm_passes:
+                if k != key:
+                    continue
+                matching = [r for r in prows if task_revision(r) == rec["revision_hash"]]
+                if len(matching) >= confirm_passes:
                     solvers.append({
                         "model_config_id": model_id,
-                        "passing_attempts": len(prows),
-                        "protocol_hashes": sorted({str(r.get("task_protocol_hash") or "") for r in prows if r.get("task_protocol_hash")}),
+                        "passing_attempts": len(matching),
+                        "protocol_hashes": sorted({str(r.get("task_protocol_hash") or "") for r in matching if r.get("task_protocol_hash")}),
                     })
             if solvers:
                 ev = self._make_event(

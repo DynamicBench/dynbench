@@ -152,7 +152,7 @@ def _run_suite(state_dir: Path, suite_path: Path, models: list[ModelEndpoint], s
                             usage = response.usage
                             if model.is_mock:
                                 accounted = 0
-                            elif all(type(usage.get(key)) is int for key in ("input_tokens", "output_tokens")):
+                            elif isinstance(usage, dict) and all(type(usage.get(key)) is int and usage[key] >= 0 for key in ("input_tokens", "output_tokens")):
                                 accounted = prices[model.config_id].cost(usage["input_tokens"], usage["output_tokens"])
                                 accounted += reserved // 3 * max(0, response.http_requests - 1)
                         budget.settle(attempt_id, accounted)

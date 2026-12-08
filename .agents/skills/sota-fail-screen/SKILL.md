@@ -12,12 +12,51 @@ may enter screening.
 ## Governance Guardrail (Mandatory)
 
 - **AI agents may run** screening, cascade filtering, panel freezing, `sota verify`,
-  `sota sync-state`, and `sota candidates`, producing audited reports and staging archives with
-  `human_review_required: true`.
+  `sota sync-state`, `sota candidates`, and read-only maintenance planning
+  (`dynbench.maintenance.build_maintenance_plan`), producing audited reports and staging archives
+  with `human_review_required: true`.
 - **AI agents must NEVER** run `dynbench review` to approve tasks, freeze final publishable
   collections without maintainer approval, or run `dynbench publish release` / push tags or
   Hugging Face datasets on their own. Stop at the review hand-off and present the candidate
   report to a human maintainer.
+
+## Dual-Gate 0%-FN Screening Rules (Mandatory)
+
+1. **Gate 1 — Un-truncated Long-Context Endpoint Check (Pre-Run)**:
+   - Before any large screening sweep, probe every panel and judge endpoint with long prompts and
+     long responses to verify zero silent truncation.
+   - **Explicit warning**: some proxies/gateways silently middle-truncate long inputs or tool
+     outputs (e.g. injecting `[... bytes omitted ...]`) without returning an HTTP error. Silent
+     middle-truncation systematically creates false negatives and corrupts SOTA-Fail candidates.
+     If detected, stop immediately, switch to a verified un-truncated endpoint, and archive the
+     tainted journal before re-running.
+2. **Gate 2 — 0%-FN Forensic Taxonomy (Post-Run Audit)**:
+   - Classify every `0/K` unanimous failure before forwarding to human review; **only class 5**
+     may enter the SOTA-Fail candidate queue:
+     1. `truncation` (`output_truncated: true` or silent middle-truncation) → raise
+        `--max-output-tokens` or fix endpoint, then archive & clean re-run.
+     2. `infra_oom` (container/KVM OOM, timeout, `passed: null` / `unscored`) → fix infra & re-run;
+        never count as a model failure.
+     3. `judge_fn` (extractor regex bug, unaccepted LaTeX/code equivalence, judge prompt ambiguity)
+        → fix extractor/judge, re-certify, then archive & clean re-run.
+     4. `upstream_defect` (broken ground truth, contradictory rubric, corrupt media) → mark
+        `disputed`/`retired` and exclude.
+     5. `true_sota_fail` (classes 1–4 ruled out, controls healthy, full panel valid `0/K` fail) →
+        forward to human maintainer `dynbench review`.
+
+## Post-Fix Archive + Clean Re-run & Periodic Cadence
+
+- **Post-fix archive + clean re-run**: whenever a benchmark grader, extractor, endpoint truncation
+  issue, or upstream revision pin is fixed, archive prior journals/caches first, then re-run on a
+  fresh journal path and new `--cache` salt before freezing a new panel. Never mix pre-fix and
+  post-fix rows in one panel.
+- **Periodic cadence**:
+  - **Weekly**: run upstream drift & certified fingerprint sweep (`dynbench maintain daily` +
+    `dynbench.maintenance.build_maintenance_plan`) and `dynbench sota sync-state` (Evolving
+    graduation strictly requires `output_truncated == false` and matching `task_revision`).
+  - **Monthly / new flagship release**: re-evaluate `active` tasks older than 30 days under
+    `BudgetAccount` guards to confirm `>= 2` independent passes for Evolving graduation.
+  - **Quarterly**: prune T0/T1/T2 inventory/tracker tiers and refresh aging (> 90d) certify records.
 
 ## Step 0 (Optional): Pareto Cost Planning
 

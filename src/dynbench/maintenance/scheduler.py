@@ -22,6 +22,11 @@ class EvaluationJob:
     priority: int
 
 
+def _parse_iso_utc(value: str) -> datetime:
+    dt = datetime.fromisoformat(value)
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
 class IncrementalScheduler:
     def plan(self, state_dir, tasks, models, spec, previous_runs: list[str], *, attempts: int = 1,
              max_age_days: int = 30, stages: list[list[str]] | None = None) -> dict:
@@ -47,7 +52,7 @@ class IncrementalScheduler:
                 for key, attempt in ledger.latest(run_id).items():
                     if key[0] not in configs or manifest.get("local_model_config_hashes", {}).get(key[0]) != configs[key[0]]:
                         continue
-                    if key not in observed or attempt["started_at"] > observed[key][0]["started_at"]:
+                    if key not in observed or _parse_iso_utc(attempt["started_at"]) > _parse_iso_utc(observed[key][0]["started_at"]):
                         observed[key] = (attempt, scores.get(attempt["attempt_id"]))
         finally:
             ledger.close()
@@ -63,7 +68,7 @@ class IncrementalScheduler:
                         reason = "missing"
                         if old:
                             attempt, score = old
-                            age = (datetime.now(timezone.utc)-datetime.fromisoformat(attempt["started_at"])).total_seconds()/86400
+                            age = (datetime.now(timezone.utc) - _parse_iso_utc(attempt["started_at"])).total_seconds() / 86400
                             if attempt["task_revision"] != task.revision_hash:
                                 reason = "revision_changed"
                             elif age < 0 or age > max_age_days:

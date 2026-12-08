@@ -3,6 +3,7 @@ from __future__ import annotations
 import sqlite3
 import time
 import tomllib
+from contextlib import closing
 from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation, ROUND_CEILING
 from pathlib import Path
@@ -54,19 +55,28 @@ class BudgetAccount:
         state_dir.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(state_dir / "maintenance.sqlite", timeout=30)
         self.account_id = account_id
-        self.db.executescript("""
-            CREATE TABLE IF NOT EXISTS budgets(account_id TEXT PRIMARY KEY, limit_micros INTEGER, policy TEXT);
-            CREATE TABLE IF NOT EXISTS reservations(reservation_id TEXT PRIMARY KEY, account_id TEXT,
-                reserved INTEGER NOT NULL, accounted INTEGER, state TEXT NOT NULL);
-        """)
-        policy = canonical({key: asdict(value) for key, value in prices.items()})
-        limit = micros(limit_usd)
-        with self.db:
-            self.db.execute("INSERT OR IGNORE INTO budgets VALUES(?,?,?)", (account_id, limit, policy))
-        previous = self.db.execute("SELECT limit_micros,policy FROM budgets WHERE account_id=?", (account_id,)).fetchone()
-        if previous != (limit, policy):
+        try:
+            self.db.executescript("""
+                CREATE TABLE IF NOT EXISTS budgets(account_id TEXT PRIMARY KEY, limit_micros INTEGER, policy TEXT);
+                CREATE TABLE IF NOT EXISTS reservations(reservation_id TEXT PRIMARY KEY, account_id TEXT,
+                    reserved INTEGER NOT NULL, accounted INTEGER, state TEXT NOT NULL);
+            """)
+            policy = canonical({key: asdict(value) for key, value in prices.items()})
+            limit = micros(limit_usd)
+            with self.db:
+                self.db.execute("INSERT OR IGNORE INTO budgets VALUES(?,?,?)", (account_id, limit, policy))
+            previous = self.db.execute("SELECT limit_micros,policy FROM budgets WHERE account_id=?", (account_id,)).fetchone()
+            if previous != (limit, policy):
+                raise ValueError("Budget/price policy changed; use a new run ID")
+        except BaseException:
             self.db.close()
-            raise ValueError("Budget/price policy changed; use a new run ID")
+            raise
+
+    def __enter__(self) -> BudgetAccount:
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
 
     def close(self):
         self.db.close()
@@ -116,18 +126,20 @@ class SharedRateLimiter:
     def __init__(self, state_dir: Path):
         self.path = state_dir / "pacing.sqlite"
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.path, timeout=30) as db:
-            db.execute("CREATE TABLE IF NOT EXISTS pacing(bucket TEXT PRIMARY KEY, next_at REAL NOT NULL)")
+        with closing(sqlite3.connect(self.path, timeout=30)) as db:
+            with db:
+                db.execute("CREATE TABLE IF NOT EXISTS pacing(bucket TEXT PRIMARY KEY, next_at REAL NOT NULL)")
 
     def wait(self, bucket: str, rpm: int) -> None:
         if rpm <= 0:
             return
-        with sqlite3.connect(self.path, timeout=30) as db:
-            db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT next_at FROM pacing WHERE bucket=?", (bucket,)).fetchone()
-            scheduled = max(time.time(), row[0] if row else 0)
-            db.execute("INSERT INTO pacing VALUES(?,?) ON CONFLICT(bucket) DO UPDATE SET next_at=excluded.next_at",
-                       (bucket, scheduled + 60 / rpm))
+        with closing(sqlite3.connect(self.path, timeout=30)) as db:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute("SELECT next_at FROM pacing WHERE bucket=?", (bucket,)).fetchone()
+                scheduled = max(time.time(), row[0] if row else 0)
+                db.execute("INSERT INTO pacing VALUES(?,?) ON CONFLICT(bucket) DO UPDATE SET next_at=excluded.next_at",
+                           (bucket, scheduled + 60 / rpm))
         delay = scheduled - time.time()
         if delay > 0:
             time.sleep(delay)

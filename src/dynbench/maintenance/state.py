@@ -10,25 +10,35 @@ from ..core.io import canonical
 class Ledger:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path)
-        self.db.execute("PRAGMA foreign_keys = ON")
-        self.db.executescript("""
-            CREATE TABLE IF NOT EXISTS meta (version INTEGER NOT NULL);
-            INSERT INTO meta SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM meta);
-            CREATE TABLE IF NOT EXISTS runs (run_id TEXT PRIMARY KEY, manifest TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS attempts (
-                attempt_id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(run_id),
-                model_id TEXT NOT NULL, task_id TEXT NOT NULL, slot INTEGER NOT NULL,
-                sequence INTEGER NOT NULL, record TEXT NOT NULL,
-                UNIQUE(run_id, model_id, task_id, slot, sequence)
-            );
-            CREATE TABLE IF NOT EXISTS scores (
-                score_id TEXT PRIMARY KEY, attempt_id TEXT NOT NULL REFERENCES attempts(attempt_id),
-                record TEXT NOT NULL
-            );
-        """)
-        if self.db.execute("SELECT version FROM meta").fetchone()[0] != 1:
-            raise ValueError("Unsupported local database version")
+        self.db = sqlite3.connect(path, timeout=30)
+        try:
+            self.db.execute("PRAGMA foreign_keys = ON")
+            self.db.executescript("""
+                CREATE TABLE IF NOT EXISTS meta (version INTEGER NOT NULL);
+                INSERT INTO meta SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM meta);
+                CREATE TABLE IF NOT EXISTS runs (run_id TEXT PRIMARY KEY, manifest TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS attempts (
+                    attempt_id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(run_id),
+                    model_id TEXT NOT NULL, task_id TEXT NOT NULL, slot INTEGER NOT NULL,
+                    sequence INTEGER NOT NULL, record TEXT NOT NULL,
+                    UNIQUE(run_id, model_id, task_id, slot, sequence)
+                );
+                CREATE TABLE IF NOT EXISTS scores (
+                    score_id TEXT PRIMARY KEY, attempt_id TEXT NOT NULL REFERENCES attempts(attempt_id),
+                    record TEXT NOT NULL
+                );
+            """)
+            if self.db.execute("SELECT version FROM meta").fetchone()[0] != 1:
+                raise ValueError("Unsupported local database version")
+        except BaseException:
+            self.db.close()
+            raise
+
+    def __enter__(self) -> Ledger:
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
 
     def close(self) -> None:
         self.db.close()

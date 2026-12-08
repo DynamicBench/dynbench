@@ -24,13 +24,19 @@ python -m pytest -q
 
 Verify manually:
 - `configs/benchmarks/entries/<id>.json`, `benchmarks/<id>/source.json`, and
-  `benchmarks/<id>/tasks.jsonl` agree on `tasks_sha256`, `task_count`, and upstream revision.
+  `benchmarks/<id>/tasks.jsonl` agree on `tasks_sha256`, `task_count`, and immutable upstream
+  revision/file hashes; container/VM kinds also pin OCI digests (`image_digests_file`,
+  `image_pins_file`, `base_image_pins`, or Harbor `@sha256:` digests — never mutable tags).
+- `upstream.adapter` is registered (`pinned-slice`), and schema-aware pin/fingerprint checks
+  (`dynbench.maintenance.audit_upstream_pins` / `audit_certified_records`) report zero errors.
 - Every template placeholder in `composition.inputs` / `grader` matches declared fields (no
-  `KeyError` risk); vision/video judge graders set `include_images: true`; judge benchmarks
-  declare `roles.judge` and hardcode zero internal model IDs.
+  `KeyError` risk); vision/video judge graders set `include_images: true`; composed audio/video
+  benchmarks bound media extraction cleanly; judge benchmarks declare `roles.judge` and hardcode
+  zero internal model IDs.
 - Certified record `configs/benchmarks/certified/<id>.json` has `status` in
-  `{"pass", "pass-with-skips"}` (every skip justified) and a fingerprint matching the committed
-  files.
+  `{"pass", "pass-with-skips"}` (every skip justified; 4-OS KVM desktop kinds — Linux, Windows 11,
+  macOS Path B, Android — may skip host controls only when that hypervisor backend is absent) and
+  a fingerprint matching the committed files.
 
 ## 2. License & Pointer-Only / On-Demand Compliance (P0)
 
@@ -58,15 +64,25 @@ dynbench bench controls --select <id> [--controls-limit N] [--config .local/mode
   control is allowed only if live execution honestly returns `passed: null` (never false
   `passed: true`).
 
-## 4. Zero-Leak & Execution Isolation Check (P0)
+## 4. Zero-Leak & Turn-1 Integrity Check (P0)
 
 - Confirm `leaks() == False` in `bench validate`: no reference answers, test files, or oracle
   solutions appear in model prompts or container build contexts.
-- For code / terminal / SWE / Harbor / script graders:
+- For code / terminal / `repo-patch` / `swe-patch` / `livecve` / `featurebench` / `phibench` /
+  `webarena` / `harbor` / script graders:
   - Grading runs with `--network none`.
-  - Untrusted candidate code executes in an isolated subprocess (never `pickle.load` or direct
-    import in the grader parent process); file access guards against path traversal
-    (`is_relative_to`).
+  - **Isolated Python & anti-preload**: grading subprocesses invoke `python3 -I -S` (blocking
+    `PYTHONPATH`, `PYTHONSTARTUP`, CWD, and user site-packages) and guard against candidate
+    hijacking via `/etc/ld.so.preload`, `sitecustomize.py`, `usercustomize.py`, or `*.pth` hooks.
+  - **Pre-grade `HEAD` test restore**: repo-modifying kinds restore official test paths from
+    read-only snapshots or `git checkout HEAD -- <test_paths>` (removing untracked test overrides)
+    before running tests so candidate patches cannot alter assertions.
+  - **Symlink & deserialization safety**: host/container file reads use `O_NOFOLLOW` and enforce
+    `Path.resolve().is_relative_to(...)`; never `pickle.load` or import untrusted candidate code
+    in the grader parent process.
+  - **Streaming DoS & Parquet/archive bounds**: on-demand HTTP fetchers, archive extractors, and
+    Parquet readers stream in bounded chunks with explicit byte, compression-ratio, and row-size
+    caps (preventing zip bombs and OOM).
 - Confirm zero API keys or `.env` values appear in prompts, configs, logs, or certified records.
 
 ## 5. Semantic Fidelity & Alignment Parity (V3)

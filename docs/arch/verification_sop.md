@@ -25,7 +25,8 @@ dynbench bench validate --select <id> --limit 1
 dynbench bench controls --select <id> --limit 1
 ```
 
-   - 确定性规则、Docker 代码、Harbor 与算子优化类基准必须通过全部正对照（参考解判定通过）与负对照（空答、错答、含糊作答判定失败）。
+   - 确定性规则、Docker 代码、Harbor、Repo-Patch、LiveCVE、FeatureBench、PHIBench、WebArena 与算子优化类基准必须通过全部正对照（参考解判定通过）与负对照（空答、错答、含糊作答判定失败）。
+   - 多模态音频/视频 `composed` 基准须验证按需媒体提取、时长/大小边界与解码器（`ffmpeg`/`sox`）可用性；4-OS 桌面基准（Linux / Windows / macOS / Android KVM）须在具备对应虚拟化后端的宿主机上核验正/负对照，无后端宿主机跳过时必须在 PR 中显式说明。
    - 裁判类基准须使用真实裁判模型完成正/负样本校准，确保裁判输出可严格解析且区分度正确。
    - 无 GPU 宿主机上的算子优化基准允许跳过数值性能正对照，但运行期必须诚实返回未评分（`passed: null`，原因 `syntax-only-no-gpu`），严禁伪报通过。
 
@@ -39,9 +40,18 @@ dynbench bench controls --select <id> --limit 1
 | --- | --- | --- |
 | **语义真实性** | 题面、选项、参考答案及多模态素材（图像 / 音频 / 视频帧）与上游原题逐一对应 | 存在占位文本、看图题缺图或人工编造参考答案 |
 | **裁判与模板绑定** | `grader.fields` 与裁判提示词占位符严格匹配；视觉/视频裁判已开启 `include_images: true`；`roles.judge` 已声明 | 模板渲染缺键报错、视觉裁判未传图或硬编码非公开路由标识 |
-| **沙箱安全与隔离** | 容器判分默认无网（`--network none`）、候选代码在独立低权限进程执行、严禁父进程直接反序列化不可信输出、路径读取受防穿越保护 | 候选代码可读取参考答案、篡改结果文件或逃逸隔离边界 |
-| **许可与哈希一致** | `source.json`、`entries/<id>.json` 与物化任务三方 SHA-256 及题量完全一致；受限许可零正文入库 | 校验和不一致或违规入库受限题面 |
-| **全量自动化回归** | `python scripts/ci/check_contracts.py` 与 `python -m pytest -q` 全量通过 | 引入任意契约冲突或测试回归 |
+| **沙箱安全与 Turn-1 零泄漏** | 容器判分默认无网（`--network none`）；隔离执行与防注入、防单测篡改、防符号链接穿越与流式防 DoS 全部达标（见下节清单） | 候选代码可读取参考答案、劫持 Python/动态库加载、篡改单测、穿越路径或触发 OOM/Zip Bomb |
+| **许可、OCI 与哈希一致** | `source.json`、`entries/<id>.json`、OCI 镜像清单（`image_digests_file`/`image_pins_file`/`base_image_pins`）与物化任务校验和完全一致；受限许可零正文入库 | 校验和不一致、使用可变镜像 tag 或违规入库受限题面 |
+| **全量自动化回归** | `python scripts/ci/check_contracts.py`、`python scripts/harness/sync_agent_skills.py --check` 与 `python -m pytest -q` 全量通过 | 引入任意契约冲突或测试回归 |
+
+### 2.1 Turn-1 零泄漏与完整性核查清单（P0 阻断项）
+
+对所有代码、终端、仓库补丁、Harbor、WebArena、音频/视频处理与按需数据拉取路径，独立评审者必须逐项核实以下安全边界：
+
+1. **Python 隔离启动与反注入**：评分器与辅助脚本在容器内须使用 `python3 -I -S`（禁用 `PYTHONPATH`、`PYTHONSTARTUP`、当前工作目录与用户 `site-packages`），并审计工作区与系统目录，阻断候选代码通过 `/etc/ld.so.preload`、`sitecustomize.py`、`usercustomize.py` 或 `*.pth` 钩子劫持评分进程。
+2. **评分前测试集强制还原（`HEAD` Test Restore）**：对 `repo-patch`、`swe-patch`、`featurebench`、`livecve`、`phibench` 等仓库修改类题型，评分前必须从只读快照或 `git checkout HEAD -- <test_paths>`（并清理未追踪测试覆写文件）强制恢复官方测试文件，禁止候选补丁修改测试用例自判通过。
+3. **符号链接与路径穿越防护（`O_NOFOLLOW`）**：宿主机及容器内读取任务资产、媒体文件、补丁输出或结果 JSON 时，必须使用 `O_NOFOLLOW`（拒绝符号链接逃逸）并校验 `Path.resolve().is_relative_to(allowed_root)`；严禁在父进程中 `pickle.load` 或 `import` 不可信候选代码。
+4. **流式防 DoS 与 Parquet/压缩包边界**：所有 HTTP Range 拉取、压缩包解压与 Parquet 读取必须采用流式分块读写，并显式限制单文件字节数、解压总字节/压缩比以及 Parquet 行组/单元格体积上限，防止畸形输入触发磁盘打满或 OOM。
 
 ## 3. 阶段 V3：锚点模型实测与官方对齐验证
 

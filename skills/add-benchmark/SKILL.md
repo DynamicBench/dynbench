@@ -66,23 +66,31 @@ exists). If a precheck genuinely blocks onboarding, stop and report it.
      SHA-256 hashes only — never raw question or answer text. Use Path D (`composed`) with
      `inputs.fields` + `reference.<key>.from` hash pinning.
 
-3. **Pick the path** (`docs/arch/onboarding_sop.md` §1):
+3. **Pick the path & reuse registered `TaskKind`s** (`docs/arch/onboarding_sop.md` §1–2, `configs/capabilities.json`):
    - **A (intake)**: tabular QA / MCQ / math / code datasets on HF, GitHub, or HTTPS.
-   - **B (hand-built)**: container/terminal/SWE/desktop tasks or a brand-new grading rule.
-   - **C (re-pin)**: update an already-onboarded benchmark to a new pinned upstream revision.
-   - **D (composed)**: preferred for multimodal (image/audio/video), judge/rubric, web/MCP/agent,
-     and hash-only non-commercial/undeclared datasets (`docs/arch/composable_tasks.md`).
+   - **B (composed, preferred)**: zero-code declarative tasks (`task_kind: "composed"`) covering single/multi-turn text, image, **audio**, **video**, tools/MCP, sidecars, kernel-opt, judge/rubric graders, and hash-only pointer-only datasets (`docs/arch/composable_tasks.md`).
+   - **C (registered or new `TaskKind`)**: reuse existing interactive/sandbox kinds before writing a new one — **19 registered kinds**: `composed`, `desktop` (4-OS Linux KVM: Linux OSWorld-Verified, Windows 11 WAA, macOS KVM Path B MacAgentBench, Android AVD/KVM AndroidWorld), `harbor`, `repo-patch`, `livecve`, `featurebench`, `phibench`, `webarena`, `swe-patch`, `terminal`, `code`, `code-numpy`, `mcq`, `mcq-image`, `math`, `math-expr`, `instruction-following`, `judge-qa`, `livebench-reasoning`.
+   - **D (re-pin & periodic refresh)**: update an already-onboarded benchmark to a new pinned upstream revision and refresh its certified record.
 
-4. **Build the slice.**
+4. **Build, pin, and track cleanly.**
    - Treat the intake agent as a hint: if `needs_review` occurs on rows with a valid question
      and gold answer, write a declarative `--mapping` by hand (`--until inspected`, then
      `--mapping`) at zero model cost.
    - Keep the full split that the kind grades accurately (`default_limit` in the entry keeps
      routine runs small). If taking a subset, document the selection rule and dropped count in
      `benchmarks/<id>/source.json`.
+   - Pin immutable upstream artifacts in `source.json` (40-char commit `revision`, file SHA-256 via
+     `files` / `asset_file`+`asset_sha256` / `asset_files` / `upstream_files` / `shards` /
+     `parquet_path`+`parquet_sha256` / `assets`, and OCI digest manifests `image_digests_file` /
+     `image_pins_file` / `base_image_pins` or Harbor `@sha256:` digests — never mutable tags).
+   - Set `upstream.adapter` to `"pinned-slice"` (never invent an unregistered adapter name) and
+     verify periodic tracking coverage (`dynbench maintain daily` / `dynbench.maintenance.build_maintenance_plan`).
    - Port an upstream scorer when available (pin commit and license).
    - Commit the build script (`scripts/data/`) or mapping so the slice can be deterministically
-     rebuilt during re-pins.
+     rebuilt during weekly drift sweeps or quarterly T0/T1/T2 inventory pruning.
+   - **Post-fix archive + clean re-run**: after fixing any grader, extractor, or upstream pin,
+     archive old local run journals/caches before re-running with a fresh `--cache` salt and
+     re-running `bench certify`.
    - Inspect a sample of staged `math` / `math-expr` golds to ensure they are clean expressions
      (drop or normalize prose, multi-answer prose, or malformed wrappers).
 
