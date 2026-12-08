@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from unittest import mock
@@ -603,6 +604,202 @@ def test_rapid_quota_drop_scoped_to_active_providers():
     alerts = rc._check_rapid_quota_drop(before, after, active_providers={"agy-cli"})
     assert len(alerts) >= 1
     assert alerts[0]["provider"] == "agy-cli"
+
+
+def test_acceleration_flags_command_construction_and_kvm_warm_pool_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    cfg = _write_models_toml(tmp_path / "models.toml")
+    monkeypatch.delenv("DYNBENCH_KVM_WARM_POOL", raising=False)
+
+    stage_rows = {
+        "muse-spark": [
+            {"benchmark_id": "osworld-linux", "task_id": "t1", "model_config_id": "muse-spark", "attempt": 0, "passed": False},
+        ],
+        "gemini-4-neon": [
+            {"benchmark_id": "osworld-linux", "task_id": "t1", "model_config_id": "gemini-4-neon", "attempt": 0, "passed": False},
+        ],
+    }
+
+    captured_calls: list[tuple[list[str], dict[str, str] | None]] = []
+    executed: list[str] = []
+    base_fake = _make_fake_runner(stage_rows, executed)
+
+    def capturing_run(cmd: list[str], *, allow_exit_codes: tuple[int, ...] = (0,), env: dict[str, str] | None = None) -> int:
+        captured_calls.append((list(cmd), dict(env) if env is not None else None))
+        return base_fake(cmd, allow_exit_codes=allow_exit_codes)
+
+    out_accel = tmp_path / "out_accel"
+    with mock.patch.object(rc, "_run", side_effect=capturing_run):
+        code = rc.main([
+            "--config", str(cfg),
+            "--stages", "muse-spark:2,gemini-4-neon:1",
+            "--gates", "",
+            "--select", "osworld-linux",
+            "--jobs", "6",
+            "--grade-jobs", "2",
+            "--prefetch-images",
+            "--kvm-warm-pool",
+            "--out-dir", str(out_accel),
+        ])
+
+    assert code == 0
+    assert executed == ["muse-spark", "gemini-4-neon"]
+    # Parent environment must NOT be mutated by --kvm-warm-pool
+    assert "DYNBENCH_KVM_WARM_POOL" not in os.environ
+
+    bench_calls = [(cmd, env) for cmd, env in captured_calls if "bench" in cmd and "run" in cmd]
+    cascade_calls = [(cmd, env) for cmd, env in captured_calls if "sota" in cmd and "cascade" in cmd]
+    assert len(bench_calls) == 2
+    assert len(cascade_calls) == 2
+    for cmd, env in bench_calls:
+        assert cmd[cmd.index("--jobs") + 1] == "6"
+        assert cmd[cmd.index("--grade-jobs") + 1] == "2"
+        assert "--prefetch-images" in cmd
+        assert env is not None and env.get("DYNBENCH_KVM_WARM_POOL") == "1"
+    for _, env in cascade_calls:
+        assert env is None
+
+    summary = json.loads((out_accel / "cascade-summary.json").read_text(encoding="utf-8"))
+    assert summary["acceleration"] == {
+        "grade_jobs": 2,
+        "prefetch_images": True,
+        "kvm_warm_pool": True,
+    }
+
+    # Without acceleration flags: no --grade-jobs, no --prefetch-images, no custom env
+    captured_plain: list[tuple[list[str], dict[str, str] | None]] = []
+    executed_plain: list[str] = []
+    base_fake_plain = _make_fake_runner(stage_rows, executed_plain)
+
+    def capturing_plain(cmd: list[str], *, allow_exit_codes: tuple[int, ...] = (0,), env: dict[str, str] | None = None) -> int:
+        captured_plain.append((list(cmd), dict(env) if env is not None else None))
+        return base_fake_plain(cmd, allow_exit_codes=allow_exit_codes)
+
+    out_plain = tmp_path / "out_plain"
+    with mock.patch.object(rc, "_run", side_effect=capturing_plain):
+        code_plain = rc.main([
+            "--config", str(cfg),
+            "--stages", "muse-spark:1",
+            "--gates", "",
+            "--select", "osworld-linux",
+            "--out-dir", str(out_plain),
+        ])
+    assert code_plain == 0
+    plain_bench_cmd, plain_bench_env = next((c, e) for c, e in captured_plain if "bench" in c and "run" in c)
+    assert "--grade-jobs" not in plain_bench_cmd
+    assert "--prefetch-images" not in plain_bench_cmd
+    assert plain_bench_env is None
+
+    # Invalid --grade-jobs < 1 must fail fast before launching anything
+    with pytest.raises(SystemExit, match="--grade-jobs must be >= 1"):
+        rc.main([
+            "--config", str(cfg),
+            "--stages", "muse-spark:1",
+            "--select", "osworld-linux",
+            "--grade-jobs", "0",
+            "--out-dir", str(tmp_path / "out_bad"),
+        ])
+
+
+def test_acceleration_flags_preserve_forbid_accounts_and_quota_guards(tmp_path: Path):
+    cfg = _write_models_toml(tmp_path / "models.toml")
+    stage_rows = {
+        "gpt-6.1-terra": [
+            {"benchmark_id": "bench-q", "task_id": "t1", "model_config_id": "gpt-6.1-terra", "attempt": 0, "passed": False},
+        ],
+        "gemini-4-neon": [
+            {"benchmark_id": "bench-q", "task_id": "t1", "model_config_id": "gemini-4-neon", "attempt": 0, "passed": False},
+        ],
+    }
+
+    # 1) Forbidden account violation still halts with exit 42 when acceleration flags are active
+    out_forbid = tmp_path / "out_forbid"
+    captured_forbid: list[tuple[list[str], dict[str, str] | None]] = []
+    executed_forbid: list[str] = []
+    base_fake_forbid = _make_fake_runner(stage_rows, executed_forbid)
+
+    def cap_forbid(cmd: list[str], *, allow_exit_codes: tuple[int, ...] = (0,), env: dict[str, str] | None = None) -> int:
+        captured_forbid.append((list(cmd), dict(env) if env is not None else None))
+        return base_fake_forbid(cmd, allow_exit_codes=allow_exit_codes)
+
+    quota_forbid_seq = [
+        _make_quotas(codex_25x_used=5.0, codex_25x_rem=95.0),
+        _make_quotas(codex_25x_used=5.0, codex_25x_rem=95.0),
+        _make_quotas(codex_25x_used=5.5, codex_25x_rem=94.5),
+    ]
+    with (
+        mock.patch.object(rc, "_run", side_effect=cap_forbid),
+        mock.patch.object(rc, "_fetch_magpie_quotas", side_effect=quota_forbid_seq),
+    ):
+        code_forbid = rc.main([
+            "--config", str(cfg),
+            "--stages", "gpt-6.1-terra:1,gemini-4-neon:1",
+            "--gates", "",
+            "--select", "bench-q",
+            "--grade-jobs", "3",
+            "--prefetch-images",
+            "--kvm-warm-pool",
+            "--check-quota",
+            "--forbid-accounts", "codex:yazwzay@gmail.com",
+            "--max-quota-drop-pct", "15.0",
+            "--max-quota-drop-7d-pct", "5.0",
+            "--out-dir", str(out_forbid),
+        ])
+
+    assert code_forbid == rc.FORBIDDEN_ACCOUNT_EXIT_CODE
+    assert executed_forbid == ["gpt-6.1-terra"]
+    b_cmd, b_env = next((c, e) for c, e in captured_forbid if "bench" in c and "run" in c)
+    assert b_cmd[b_cmd.index("--grade-jobs") + 1] == "3"
+    assert "--prefetch-images" in b_cmd
+    assert b_env is not None and b_env.get("DYNBENCH_KVM_WARM_POOL") == "1"
+    forbid_summary = json.loads((out_forbid / "cascade-summary.json").read_text(encoding="utf-8"))
+    assert forbid_summary["quota_circuit_breaker"]["reason"] == "forbidden_account_used"
+    assert forbid_summary["acceleration"] == {
+        "grade_jobs": 3,
+        "prefetch_images": True,
+        "kvm_warm_pool": True,
+    }
+
+    # 2) Rapid 7d quota drop still halts with exit 43 when acceleration flags are active
+    out_drop = tmp_path / "out_drop"
+    executed_drop: list[str] = []
+    base_fake_drop = _make_fake_runner(stage_rows, executed_drop)
+
+    def cap_drop(cmd: list[str], *, allow_exit_codes: tuple[int, ...] = (0,), env: dict[str, str] | None = None) -> int:
+        return base_fake_drop(cmd, allow_exit_codes=allow_exit_codes)
+
+    quota_drop_seq = [
+        _make_quotas(codex_5x_7d=99.0),
+        _make_quotas(codex_5x_7d=99.0),
+        _make_quotas(codex_5x_7d=91.0),  # -8% 7d drop > 5% threshold
+    ]
+    with (
+        mock.patch.object(rc, "_run", side_effect=cap_drop),
+        mock.patch.object(rc, "_fetch_magpie_quotas", side_effect=quota_drop_seq),
+    ):
+        code_drop = rc.main([
+            "--config", str(cfg),
+            "--stages", "gpt-6.1-terra:1,gemini-4-neon:1",
+            "--gates", "",
+            "--select", "bench-q",
+            "--grade-jobs", "2",
+            "--prefetch-images",
+            "--kvm-warm-pool",
+            "--check-quota",
+            "--forbid-accounts", "codex:yazwzay@gmail.com",
+            "--max-quota-drop-pct", "15.0",
+            "--max-quota-drop-7d-pct", "5.0",
+            "--out-dir", str(out_drop),
+        ])
+
+    assert code_drop == rc.QUOTA_DROP_EXIT_CODE
+    assert executed_drop == ["gpt-6.1-terra"]
+    drop_summary = json.loads((out_drop / "cascade-summary.json").read_text(encoding="utf-8"))
+    assert drop_summary["quota_circuit_breaker"]["reason"] == "rapid_quota_drop"
+    assert drop_summary["acceleration"] == {
+        "grade_jobs": 2,
+        "prefetch_images": True,
+        "kvm_warm_pool": True,
+    }
 
 
 

@@ -48,12 +48,60 @@ FORBIDDEN_ACCOUNT_EXIT_CODE = 42
 QUOTA_DROP_EXIT_CODE = 43
 
 
-def _run(cmd: list[str], *, allow_exit_codes: tuple[int, ...] = (0,)) -> int:
+def _run(
+    cmd: list[str],
+    *,
+    allow_exit_codes: tuple[int, ...] = (0,),
+    env: dict[str, str] | None = None,
+) -> int:
     print("+", " ".join(cmd), file=sys.stderr, flush=True)
-    proc = subprocess.run(cmd, check=False)
+    proc = subprocess.run(cmd, check=False, env=env)
     if proc.returncode not in allow_exit_codes:
         raise subprocess.CalledProcessError(proc.returncode, cmd)
     return proc.returncode
+
+
+def _build_bench_run_cmd(
+    *,
+    config: Path,
+    model_id: str,
+    stage_attempts: int,
+    jobs: int,
+    max_output_tokens: int,
+    journal: Path,
+    select: list[str],
+    limit: int | None = None,
+    judge: str | None = None,
+    task_filter: Path | None = None,
+    grade_jobs: int | None = None,
+    prefetch_images: bool = False,
+) -> list[str]:
+    """Construct the ``dynbench bench run`` invocation for one cascade stage."""
+    cmd = [
+        sys.executable, "-m", "dynbench", "bench", "run",
+        "--config", str(config),
+        "--models", model_id,
+        "--attempts", str(stage_attempts),
+        "--stop-on-pass",
+        "--resume",
+        "--keep-answers",
+        "--jobs", str(jobs),
+        "--max-output-tokens", str(max_output_tokens),
+        "--journal", str(journal),
+    ]
+    if grade_jobs is not None:
+        cmd += ["--grade-jobs", str(grade_jobs)]
+    if prefetch_images:
+        cmd += ["--prefetch-images"]
+    for sel in select:
+        cmd += ["--select", sel]
+    if limit is not None:
+        cmd += ["--limit", str(limit)]
+    if judge:
+        cmd += ["--judge", judge]
+    if task_filter is not None:
+        cmd += ["--task-filter", str(task_filter)]
+    return cmd
 
 
 def _parse_stages(spec: str, default_attempts: int) -> list[tuple[str, int]]:
@@ -654,6 +702,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-dir", type=Path, required=True, help="output directory for stage journals & filter plans")
     ap.add_argument("--attempts", type=int, default=3, help="default max fail-fast attempts per stage (default 3)")
     ap.add_argument("--jobs", type=int, default=4, help="parallel tasks per stage")
+    ap.add_argument(
+        "--grade-jobs",
+        type=int,
+        default=None,
+        metavar="N",
+        help="cap concurrent hardware grading/execution (Docker/GPU/KVM) independently of --jobs (passed to bench run)",
+    )
+    ap.add_argument(
+        "--prefetch-images",
+        action="store_true",
+        help="enable background lookahead container image prefetching (passed to bench run --prefetch-images)",
+    )
+    ap.add_argument(
+        "--kvm-warm-pool",
+        action="store_true",
+        help="enable KVM WarmVMPool fast-restore for desktop benchmarks (sets DYNBENCH_KVM_WARM_POOL=1 in child env)",
+    )
     ap.add_argument("--limit", type=int, default=None, help="optional per-benchmark task limit for pilots")
     ap.add_argument("--judge", default=None, help="optional judge model config_id")
     ap.add_argument("--max-output-tokens", type=int, default=4096)
@@ -715,6 +780,9 @@ def main(argv: list[str] | None = None) -> int:
         help="comma-separated provider names exempt from rapid-drop circuit breaker (default: muse-web)",
     )
     args = ap.parse_args(argv)
+    if args.grade_jobs is not None and args.grade_jobs < 1:
+        raise SystemExit("--grade-jobs must be >= 1")
+    bench_env = ({**os.environ, "DYNBENCH_KVM_WARM_POOL": "1"} if args.kvm_warm_pool else None)
 
     stages = _parse_stages(args.stages, args.attempts)
     if not stages:
@@ -770,6 +838,11 @@ def main(argv: list[str] | None = None) -> int:
     def _build_payload(*, early_stopped_empty: bool = False) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "stages": summary,
+            "acceleration": {
+                "grade_jobs": args.grade_jobs,
+                "prefetch_images": bool(args.prefetch_images),
+                "kvm_warm_pool": bool(args.kvm_warm_pool),
+            },
             "quota_circuit_breaker": circuit_breaker,
         }
         if quota_monitoring:
@@ -952,30 +1025,27 @@ def main(argv: list[str] | None = None) -> int:
                 last_pre_gate_filter = next_filter
             continue
 
-        cmd = [
-            sys.executable, "-m", "dynbench", "bench", "run",
-            "--config", str(args.config),
-            "--models", model_id,
-            "--attempts", str(stage_attempts),
-            "--stop-on-pass",
-            "--resume",
-            "--keep-answers",
-            "--jobs", str(args.jobs),
-            "--max-output-tokens", str(args.max_output_tokens),
-            "--journal", str(journal),
-        ]
-        for sel in args.select:
-            cmd += ["--select", sel]
-        if args.limit is not None:
-            cmd += ["--limit", str(args.limit)]
-        if args.judge:
-            cmd += ["--judge", args.judge]
-        if task_filter is not None:
-            cmd += ["--task-filter", str(task_filter)]
+        cmd = _build_bench_run_cmd(
+            config=args.config,
+            model_id=model_id,
+            stage_attempts=stage_attempts,
+            jobs=args.jobs,
+            max_output_tokens=args.max_output_tokens,
+            journal=journal,
+            select=args.select,
+            limit=args.limit,
+            judge=args.judge,
+            task_filter=task_filter,
+            grade_jobs=args.grade_jobs,
+            prefetch_images=bool(args.prefetch_images),
+        )
 
         # Exit code 1 from `bench run` means some rows were unscored (e.g. upstream timeout or quota hit);
         # `sota cascade` keeps unscored rows for the next stage rather than dropping them.
-        rc = _run(cmd, allow_exit_codes=(0, 1))
+        if bench_env is not None:
+            rc = _run(cmd, allow_exit_codes=(0, 1), env=bench_env)
+        else:
+            rc = _run(cmd, allow_exit_codes=(0, 1))
 
         # Re-fetch quotas immediately after stage execution to enforce forbidden-account & rapid-drop breakers.
         post_snap: dict[str, dict[str, Any]] | None = None

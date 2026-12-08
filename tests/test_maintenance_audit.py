@@ -1,7 +1,10 @@
 """Unit and integration tests for periodic maintenance auditing, budget/ledger hardening, and SOTA dynamic state."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -10,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from dynbench.adapters.models.api import APIModelAdapter
+from dynbench.cli.main import main as cli_main
 from dynbench.core.config import ModelEndpoint
 from dynbench.core.contracts import BenchmarkSource, BenchmarkVersion
 from dynbench.core.io import file_digest
@@ -249,6 +253,175 @@ class PeriodicMaintenanceAuditTests(unittest.TestCase):
             self.assertIn("sota_active_recheck_due", categories)
             self.assertIn("sota_maintainer_review_queue", categories)
             self.assertIn("budget_guard_attention", categories)
+
+    def test_cli_maintain_audit_certified_and_all_catalog_live_repo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state"
+            out_file = Path(tmp) / "audit.json"
+            with patch.dict(os.environ, {"DYNBENCH_ROOT": str(ROOT)}):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = cli_main([
+                        "--state-dir", str(state),
+                        "maintain", "audit",
+                        "--only-certified",
+                        "--fail-on-issues",
+                        "--output", str(out_file),
+                    ])
+                self.assertEqual(rc, 0)
+                payload = json.loads(buf.getvalue())
+                self.assertEqual(payload["schema"], "dynbench-maintenance-plan/v1")
+                self.assertTrue(payload["ok"])
+                self.assertEqual(payload["paid_model_calls"], 0)
+                self.assertEqual(payload["summary"]["scope"], "certified")
+                self.assertGreaterEqual(payload["summary"]["certified_total"], 68)
+                self.assertEqual(
+                    payload["summary"]["upstream_pins_covered"],
+                    payload["summary"]["upstream_pins_total"],
+                )
+                self.assertEqual(payload["summary"]["p0_count"], 0)
+                self.assertEqual(payload["summary"]["p1_count"], 0)
+                self.assertEqual(payload["actions"], [])
+                self.assertEqual(json.loads(out_file.read_text(encoding="utf-8")), payload)
+
+                buf_all = io.StringIO()
+                with contextlib.redirect_stdout(buf_all):
+                    rc_all = cli_main([
+                        "--state-dir", str(state),
+                        "maintain", "audit",
+                        "--all-catalog",
+                        "--fail-on-issues",
+                    ])
+                self.assertEqual(rc_all, 0)
+                payload_all = json.loads(buf_all.getvalue())
+                self.assertTrue(payload_all["ok"])
+                self.assertEqual(payload_all["paid_model_calls"], 0)
+                self.assertEqual(payload_all["summary"]["scope"], "catalog")
+                self.assertGreaterEqual(
+                    payload_all["summary"]["upstream_pins_total"],
+                    payload["summary"]["certified_total"],
+                )
+
+    def test_cli_maintain_audit_fail_on_issues_sota_state_and_stale_days(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state"
+            custom_sota = Path(tmp) / "custom-sota-state"
+            sota = SotaDynamicState(custom_sota)
+            sota.ingest_bench_journals(
+                [{
+                    "benchmark_id": "b1",
+                    "task_id": "t1",
+                    "model_config_id": "m1",
+                    "attempt": 0,
+                    "passed": False,
+                    "task_protocol_hash": "p1",
+                    "task_source_sha256": "h1",
+                }],
+                panel=["m1"],
+                min_attempts=1,
+            )
+
+            with patch.dict(os.environ, {"DYNBENCH_ROOT": str(ROOT)}):
+                # Without --fail-on-issues: exits 0 while surfacing ok=False and P1 review notice
+                buf_warn = io.StringIO()
+                with contextlib.redirect_stdout(buf_warn):
+                    rc_warn = cli_main([
+                        "--state-dir", str(state),
+                        "maintain", "audit",
+                        "--only-certified",
+                        "--sota-state-dir", str(custom_sota),
+                    ])
+                self.assertEqual(rc_warn, 0)
+                warn_doc = json.loads(buf_warn.getvalue())
+                self.assertFalse(warn_doc["ok"])
+                self.assertEqual(warn_doc["paid_model_calls"], 0)
+                self.assertTrue(warn_doc["human_review_required"])
+                self.assertGreaterEqual(warn_doc["summary"]["p1_count"], 1)
+                self.assertEqual(warn_doc["sota_state"]["pending_candidates_count"], 1)
+
+                # With --fail-on-issues: exits 1 and still prints full JSON report
+                buf_fail = io.StringIO()
+                with contextlib.redirect_stdout(buf_fail):
+                    rc_fail = cli_main([
+                        "--state-dir", str(state),
+                        "maintain", "audit",
+                        "--only-certified",
+                        "--sota-state-dir", str(custom_sota),
+                        "--fail-on-issues",
+                    ])
+                self.assertEqual(rc_fail, 1)
+                fail_doc = json.loads(buf_fail.getvalue())
+                self.assertFalse(fail_doc["ok"])
+                self.assertEqual(fail_doc["paid_model_calls"], 0)
+
+                # Invalid --stale-days < 1 returns CLI error exit code 2
+                err_buf = io.StringIO()
+                with contextlib.redirect_stderr(err_buf):
+                    rc_bad = cli_main([
+                        "--state-dir", str(state),
+                        "maintain", "audit",
+                        "--stale-days", "0",
+                    ])
+                self.assertEqual(rc_bad, 2)
+                self.assertIn("max_age_days", err_buf.getvalue())
+
+            # Synthetic repo with stale fingerprint + aging certified record triggers P0 + P2
+            synth = Path(tmp) / "repo"
+            (synth / "configs" / "benchmarks" / "entries").mkdir(parents=True)
+            (synth / "configs" / "benchmarks" / "certified").mkdir(parents=True)
+            (synth / "benchmarks" / "demo-bench").mkdir(parents=True)
+            (synth / "configs" / "benchmarks" / "catalog.json").write_text(
+                json.dumps({"schema": "dynbench-catalog/v2", "entries_dir": "entries", "benchmarks": []}),
+                encoding="utf-8",
+            )
+            (synth / "benchmarks" / "demo-bench" / "tasks.jsonl").write_text(
+                json.dumps({"task_id": "t1", "payload": {"question": "1+1?"}, "reference": {"answer": "2"}}) + "\n",
+                encoding="utf-8",
+            )
+            (synth / "benchmarks" / "demo-bench" / "source.json").write_text(
+                json.dumps({"revision": COMMIT_1, "license": "MIT"}),
+                encoding="utf-8",
+            )
+            (synth / "configs" / "benchmarks" / "entries" / "demo-bench.json").write_text(
+                json.dumps({
+                    "schema": "dynbench-benchmark/v1",
+                    "catalog": {
+                        "benchmark_id": "demo-bench",
+                        "task_kind": "math",
+                        "provenance": "authored-fixture",
+                        "tasks": "benchmarks/demo-bench/tasks.jsonl",
+                        "source": "benchmarks/demo-bench/source.json",
+                    },
+                }),
+                encoding="utf-8",
+            )
+            old_ts = (datetime.now(timezone.utc) - timedelta(days=45)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            (synth / "configs" / "benchmarks" / "certified" / "demo-bench.json").write_text(
+                json.dumps({
+                    "schema": "dynbench-certify/v1",
+                    "benchmark_id": "demo-bench",
+                    "status": "pass",
+                    "failed": [],
+                    "fingerprint": {"entry": "0" * 64, "tasks": "0" * 64, "source": "0" * 64},
+                    "run": {"certified_at": old_ts},
+                }),
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {"DYNBENCH_ROOT": str(synth)}):
+                buf_synth = io.StringIO()
+                with contextlib.redirect_stdout(buf_synth):
+                    rc_synth = cli_main([
+                        "--state-dir", str(state),
+                        "maintain", "audit",
+                        "--stale-days", "30",
+                        "--fail-on-issues",
+                    ])
+                self.assertEqual(rc_synth, 1)
+                synth_doc = json.loads(buf_synth.getvalue())
+                self.assertFalse(synth_doc["ok"])
+                self.assertEqual(synth_doc["summary"]["p0_count"], 1)
+                self.assertEqual(synth_doc["summary"]["p2_count"], 1)
+                self.assertEqual(len(synth_doc["certified_records"]["expired_records"]), 1)
 
 
 class MaintenanceAndDynamicStateBugFixTests(unittest.TestCase):

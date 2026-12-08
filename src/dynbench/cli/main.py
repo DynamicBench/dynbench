@@ -246,6 +246,8 @@ def main(argv: list[str] | None = None) -> int:
         # A collection pipeline with failing or stale observers must not look healthy to a scheduler.
         if isinstance(result, dict) and isinstance(result.get("health"), dict) and not result["health"].get("ok", True):
             return 3
+        if getattr(args, "fail_on_issues", False) and isinstance(result, dict) and not result.get("ok", True):
+            return 1
         return 0
     except (ValueError, OSError, TypeError, KeyError) as error:
         # Config/manifest parse errors are local; model/provider exceptions are classified in the adapter.

@@ -81,6 +81,11 @@ dynbench sota cascade --journal .local/sota_s3_strong.jsonl \
   --models <strong_model> --output .local/sota_s3_keep.json
 ```
 
+> **多阶段自动级联与执行加速（`scripts/sota/run_cascade.py`）**：生产环境可使用 `scripts/sota/run_cascade.py` 串联多阶段 `--stop-on-pass` 漏斗、双门禁（`--gates`）与动态配额熔断（`--check-quota`、`--forbid-accounts`、`--max-quota-drop-pct`），并通过以下透传参数启用执行期加速，无需手工注入环境变量：
+> - `--grade-jobs N`：透传至 `dynbench bench run --grade-jobs N`，将硬件判分并发（Docker/GPU/KVM）与 `--jobs` LLM 推理并发解耦；
+> - `--prefetch-images`：透传至 `dynbench bench run --prefetch-images`，按局部性分组提前异步预拉下一批容器镜像；
+> - `--kvm-warm-pool`：在子进程环境中启用 `DYNBENCH_KVM_WARM_POOL=1`，为桌面基准启用只读 CoW 热池快速恢复。
+
 ### 阶段 S4：跨家族多 SOTA 面板冻结确认（Frozen Multi-SOTA Panel）
 选取至少 **3 个不同模型家族**的旗舰模型，在 S3 残余题上各自独立运行 `attempts = 3`（不同尝试使用独立缓存盐值），并通过 `dynbench sota panel` 冻结面板协议指纹与输出预算（任何来自不同协议或预算的记录在筛选时自动剔除并单独计数，绝不混算）：
 
@@ -157,7 +162,7 @@ dynbench sota sync-state \
 当某道 `active` 题目在新模型复测中达到 `--confirm-passes` 次独立有效通过（且严格满足 `output_truncated == false` 与 `task_revision == rec["revision_hash"]`，防止截断输出或上游重锁后的旧记录误触发毕业）时，`sync-state` 自动将其状态迁移至 `graduated`，并在 `events.jsonl` 追加一条 `dynbench-sota-event/v1` 毕业记录（包含前置失败证据、新通过模型及确认次数）。后续周期的 SOTA-Fail 快照不再收录已毕业题目，并从已审合格候选池中按多样性配额补充，已发布的历史周快照保持不可变。
 
 **定期追踪、状态同步与修复重跑节律**：
-- **周度（Weekly）**：执行上游漂移与认证指纹巡检（`maintain daily` + `dynbench.maintenance.build_maintenance_plan`）并同步 `sota sync-state`，自动汇出待审 `candidate` / `disputed` 队列（强制 `human_review_required: true`）与预算账户余量（`BudgetAccount`）；
+- **周度（Weekly）**：执行上游漂移与认证指纹巡检（`dynbench maintain daily --registry configs/sources.json` + `dynbench maintain audit --only-certified --sota-state-dir .local/sota-state --stale-days 90 --fail-on-issues`，严格零模型调用）并同步 `sota sync-state`，自动汇出待审 `candidate` / `disputed` 队列（强制 `human_review_required: true`）与预算账户余量（`BudgetAccount`）；
 - **月度 / 新旗舰发布**：针对维护计划标出的超 30 天未复测 `active` 任务发起受预算保护的增量复测与毕业判定；
 - **季度（Quarterly）**：执行 T0/T1/T2 基准目录与 `tracker.json` 剪枝及超期认证记录刷新；
 - **修复后归档 + 干净重跑（Post-fix Archive + Clean Re-run）**：凡修复端点截断、评分器/提取器假阴性或完成基准重锁后，必须先归档旧日志与旧缓存，换用新 `--cache` 盐值重新运行完整样本，再生成新的 `frozen_panel.json` 并执行 `sota verify` 与 `sota sync-state`。

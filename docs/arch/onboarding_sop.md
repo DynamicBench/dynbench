@@ -110,7 +110,14 @@ dynbench intake show <candidate>
 
 当上游数据集、评测脚本或镜像依赖更新后，按以下固定节律与重锁规范执行：
 
-1. **周度巡检（Weekly Fingerprint & Upstream Drift Sweep）**：运行 `dynbench maintain daily --registry configs/sources.json` 与只读维护计划器（`dynbench.maintenance.build_maintenance_plan`，零模型调用），统一核查全部已认证基准的 `source.json` 上游漂移、OCI 镜像清单哈希以及 `configs/benchmarks/certified/*.json` 指纹一致性。
+1. **周度巡检（Weekly Fingerprint & Upstream Drift Sweep）**：运行 `dynbench maintain daily --registry configs/sources.json` 与零成本只读维护审计命令：
+
+```bash
+dynbench maintain audit --only-certified --fail-on-issues
+# 可选：--all-catalog（全目录核查）、--sota-state-dir <path>、--stale-days 90
+```
+
+该命令封装 `dynbench.maintenance.build_maintenance_plan`（严格 `paid_model_calls == 0`），以结构化 JSON 输出全部已认证基准的 `source.json` 上游漂移、OCI 镜像清单哈希、`configs/benchmarks/certified/*.json` 指纹一致性及 SOTA-Fail 状态队列；配合 `--fail-on-issues` 可在存在 P0/P1 问题时以非零退出码直接阻断 CI/Cron。
 2. **上游重锁操作**：使用原构建脚本针对新不可变 `revision` 重建切片，同步更新 `benchmarks/<id>/source.json`、`data_recipe.revision` 与受影响的 OCI digest 清单，重新执行第 3 节的认证门禁，并在提交说明中写明上游变更内容（新增题目、修正答案、题量变化）。
 3. **季度目录剪枝（Quarterly T0/T1/T2 Inventory Pruning）**：按季度复盘 `configs/inventory.json` 与 `configs/benchmarks/tracker.json` 中的 T0/T1/T2 基准分层，淘汰饱和或失活基准，并对超期（默认 > 90 天）认证记录安排抽样复核刷新。
 4. **修复后归档与干净重跑协议（Post-fix Archive + Clean Re-run）**：凡修复评分器、答案提取器、镜像依赖或重锁上游版本后，必须先归档修复前的旧评测日志与缓存，再使用全新的 `--cache` 盐值与干净日志路径重新执行冒烟与评测，严禁将修复前后的结果行混算。
@@ -155,6 +162,7 @@ dynbench bench certify <id> \
 python -m pytest -q
 python scripts/ci/check_contracts.py
 python scripts/ci/certify_changed.py --base origin/dev
+dynbench maintain audit --only-certified --fail-on-issues
 ```
 
 CI 会在每个 Pull Request 上无密钥重跑 `scripts/ci/certify_changed.py`：对所有新增或修改的基准核验离线契约、认证记录完整性及文件指纹一致性。PR 说明应清晰列出：认证记录状态、题量与筛选规则、许可策略、未覆盖的宿主机检查项及冒烟调用次数。

@@ -15,6 +15,7 @@ from ..core.store import AuditStore
 from ..execution import DockerRunner, DockerTask, HarnessSpec
 from ..maintenance.budget import load_prices
 from ..publishing.package import package_source
+from .maintain import add_audit_parser, run_audit
 
 
 COMMANDS = {"interfaces", "schema", "maintain", "dataset", "judge", "budget", "schedule", "dedupe", "review", "collection", "evolve", "agent", "harness", "submission", "publish"}
@@ -43,6 +44,7 @@ def add_commands(commands):
     maint.add_parser("status")
     retry = maint.add_parser("requeue")
     retry.add_argument("--job-id", required=True)
+    add_audit_parser(maint)
 
     dataset = commands.add_parser("dataset").add_subparsers(dest="action", required=True).add_parser("import")
     dataset.add_argument("--manifest", type=Path, required=True)
@@ -189,6 +191,8 @@ def execute(args) -> dict:
             return result
         if args.action == "work":
             return api.work(state, max_jobs=args.max_jobs, retry=args.retry_errors, limit=args.limit)
+        if args.action == "audit":
+            return run_audit(args)
         queue = api.WorkQueue(state)
         try:
             if args.action == "requeue":
