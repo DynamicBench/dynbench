@@ -332,6 +332,16 @@ class CheckerCompileCache:
         ``out_bin_path``. Otherwise host ``[compiler, *flags, '-o', str(out_bin), str(src_path)]``
         is invoked via ``self._run``.
         """
+        if (
+            not isinstance(source_filename, str)
+            or not source_filename
+            or source_filename in (".", "..")
+            or "/" in source_filename
+            or "\\" in source_filename
+            or "\x00" in source_filename
+            or Path(source_filename).name != source_filename
+        ):
+            raise ValueError(f"source_filename must be a safe basename, got {source_filename!r}")
         src_bytes = source.encode("utf-8") if isinstance(source, str) else bytes(source)
         if not src_bytes.strip():
             raise ValueError("checker source must be non-empty")

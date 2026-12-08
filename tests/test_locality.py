@@ -207,3 +207,94 @@ def test_image_disk_lru_evicts_oldest_unpinned_and_respects_protected():
     assert removed == [img_b, img_a]
     assert lru.total_bytes == 80
     assert lru.tracked_images() == [img_base, img_c]
+
+
+def test_runner_schedules_by_locality_while_preserving_catalog_order(tmp_path, monkeypatch):
+    from dynbench.benchmarks import runner
+    from dynbench.benchmarks.base import RunContext
+    from dynbench.core.config import ModelEndpoint
+
+    img_a = "repo/a@sha256:" + "a" * 64
+    img_b = "repo/b@sha256:" + "b" * 64
+    img_c = "repo/c@sha256:" + "c" * 64
+    records = tuple(
+        types.SimpleNamespace(
+            task=types.SimpleNamespace(
+                task_id=tid,
+                benchmark_id="locality-demo",
+                source_revision="rev1",
+                payload={"image": img},
+            ),
+            reference={"answer": "ok"},
+        )
+        for tid, img in (
+            ("t1", img_a),
+            ("t2", img_b),
+            ("t3", img_a),
+            ("t4", img_c),
+            ("t5", img_b),
+            ("t6", img_a),
+        )
+    )
+
+    executed: list[tuple[str, int]] = []
+
+    class FakeKind:
+        name = "fake-locality"
+        grader_id = "fake/v1"
+        environment = "docker-task"
+        interactive = False
+        roles: dict = {}
+
+        def load(self, root, entry, limit, *, state_dir=None, auto_pull=False):
+            return records[:limit]
+
+        def run_task(self, ctx, entry, record, handle):
+            call_idx = len(executed)
+            executed.append((record.task.task_id, call_idx))
+            return {
+                "benchmark_id": entry["benchmark_id"],
+                "provenance": entry["provenance"],
+                "task_kind": self.name,
+                "task_id": record.task.task_id,
+                "source_revision": record.task.source_revision,
+                "model_config_id": handle.endpoint.config_id,
+                "requested_model": handle.endpoint.model_name,
+                "model_config_fingerprint": handle.fingerprint,
+                "grader": self.grader_id,
+                "status": "ok",
+                "passed": True,
+            }
+
+    from dynbench.benchmarks.base import KINDS
+
+    fake_kind = FakeKind()
+    monkeypatch.setitem(KINDS, "fake-locality", fake_kind)
+
+    catalog = {"catalog_id": "test-cat", "benchmarks": []}
+    entry = {
+        "benchmark_id": "locality-demo",
+        "task_kind": "fake-locality",
+        "provenance": "ported",
+        "default_limit": 6,
+    }
+    endpoint = ModelEndpoint("m1", "test-model", "openai_compatible", "https://example.invalid/v1", auth="none")
+
+    # 1. Standard batch (jobs=1): execution order groups by image; output preserves catalog order.
+    ctx = RunContext(root=tmp_path, state_dir=tmp_path / "state", options={"jobs": 1})
+    journal_path = tmp_path / "run.jsonl"
+    report = runner.run(ctx, catalog, [entry], [endpoint], limit=6, journal=journal_path, log=lambda _: None)
+
+    assert [tid for tid, _ in executed] == ["t1", "t3", "t6", "t2", "t5", "t4"]
+    assert [r["task_id"] for r in report["models"][0]["results"]] == ["t1", "t2", "t3", "t4", "t5", "t6"]
+
+    # 2. Fail-fast multi-attempt batch (stop_on_pass=True, attempts=2): same locality execution & catalog output order.
+    executed.clear()
+    ctx_ff = RunContext(
+        root=tmp_path,
+        state_dir=tmp_path / "state2",
+        options={"jobs": 1, "attempts": 2, "stop_on_pass": True},
+    )
+    report_ff = runner.run(ctx_ff, catalog, [entry], [endpoint], limit=6, log=lambda _: None)
+    assert [tid for tid, _ in executed] == ["t1", "t3", "t6", "t2", "t5", "t4"]
+    assert [r["task_id"] for r in report_ff["models"][0]["results"]] == ["t1", "t2", "t3", "t4", "t5", "t6"]

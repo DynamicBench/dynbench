@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import re
 import time
 
@@ -31,6 +32,8 @@ from ...compose import assets as asset_store
 from ...compose import graders as G
 from ...compose import judges as J
 from ..base import TRUNCATED, TaskKind, register, sha
+
+logger = logging.getLogger(__name__)
 
 JUDGES = {"judge": J.judge, "rubric-judge": J.rubric_judge, "pairwise-judge": J.pairwise_judge}
 CONTAINER_GRADERS = ("script", "program", "kernel-opt")
@@ -568,8 +571,8 @@ class Composed(TaskKind):
             for _, h in reversed(hosts):
                 try:
                     h.close()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.debug("ignoring error closing tool host during startup cleanup: %s", exc)
             raise
         if len(hosts) == 1:
             return hosts[0][1]
@@ -818,8 +821,8 @@ class Composed(TaskKind):
             if hasattr(model.endpoint, "key"):
                 try:
                     env["OPENAI_API_KEY"] = model.endpoint.key()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.debug("omitting OPENAI_API_KEY for external harness (%s): %s", model.endpoint.config_id, exc)
             envelope = run_external_episode(
                 harness,
                 benchmark_id=entry["benchmark_id"],

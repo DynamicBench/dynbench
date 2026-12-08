@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import queue
 import subprocess
@@ -27,6 +28,8 @@ from typing import Callable, Sequence
 
 from .environments import DesktopEnvironment
 from .paths import expand_path, public_path
+
+logger = logging.getLogger(__name__)
 
 
 def sha256_text(value: str) -> str:
@@ -320,8 +323,8 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
             try:
                 for raw in proc.stdout:
                     line_q.put(raw)
-            except Exception:
-                pass
+            except (OSError, ValueError) as exc:
+                logger.debug("bridge stdout reader stopped: %s", exc)
             finally:
                 line_q.put(None)
 
@@ -333,8 +336,8 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
                     stderr_buf.append(raw)
                     if len(stderr_buf) > 200:
                         del stderr_buf[:100]
-            except Exception:
-                pass
+            except (OSError, ValueError) as exc:
+                logger.debug("bridge stderr drainer stopped: %s", exc)
 
         threading.Thread(target=_reader, daemon=True).start()
         threading.Thread(target=_stderr_drainer, daemon=True).start()
@@ -392,8 +395,8 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
         try:
             if proc.poll() is not None:
                 return proc.stderr.read() or ""
-        except Exception:
-            pass
+        except (OSError, ValueError) as exc:
+            logger.debug("bridge stderr drain failed: %s", exc)
         return ""
 
     def close(self) -> None:
@@ -408,12 +411,12 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
                 try:
                     proc.stdin.write(json.dumps({"phase": "close"}) + "\n")
                     proc.stdin.flush()
-                except Exception:
-                    pass
+                except (OSError, ValueError) as exc:
+                    logger.debug("bridge close signal failed: %s", exc)
                 try:
                     proc.stdin.close()
-                except Exception:
-                    pass
+                except OSError as exc:
+                    logger.debug("bridge stdin close failed: %s", exc)
             if proc.poll() is None:
                 try:
                     proc.wait(timeout=10)
@@ -429,8 +432,8 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
                 if stream is not None:
                     try:
                         stream.close()
-                    except Exception:
-                        pass
+                    except OSError as exc:
+                        logger.debug("bridge stream close failed: %s", exc)
 
     def _bridge(self, env: DesktopEnvironment, task: LoadedTask, phase: str, final_action: str | None = None,
                 final_answer: str | None = None, timeout: int = 900) -> dict:

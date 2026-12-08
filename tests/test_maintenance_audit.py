@@ -126,11 +126,14 @@ class PeriodicMaintenanceAuditTests(unittest.TestCase):
         self.assertEqual(cert_pins["covered_schema_aware"], cert_pins["total"])
         self.assertTrue(cert_pins["ok"], msg=f"Pin audit issues: {cert_pins}")
         self.assertEqual(cert_pins["untracked_upstream"], [])
+        self.assertEqual(cert_pins["unregistered_adapters"], [])
+        self.assertEqual(cert_pins["legacy_pinned_blind_spots"], [])
         self.assertEqual(cert_pins["unpinned"], [])
         self.assertEqual(cert_pins["oci_pin_errors"], [])
 
         all_pins = audit_upstream_pins(ROOT, only_certified=False)
         self.assertEqual(all_pins["covered_schema_aware"], all_pins["total"])
+        self.assertEqual(all_pins["unregistered_adapters"], [])
         self.assertTrue(all_pins["ok"])
 
         cert_records = audit_certified_records(ROOT)
@@ -139,6 +142,10 @@ class PeriodicMaintenanceAuditTests(unittest.TestCase):
         self.assertEqual(cert_records["failed_records"], [])
         self.assertEqual(cert_records["orphan_records"], [])
         self.assertTrue(cert_records["ok"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            clean_plan = build_maintenance_plan(ROOT, Path(tmp), only_certified=True)
+            self.assertEqual(clean_plan["actions"], [])
 
     def test_audit_certified_records_detects_stale_fingerprint_expiry_and_failed_status(self):
         with tempfile.TemporaryDirectory() as tmp:

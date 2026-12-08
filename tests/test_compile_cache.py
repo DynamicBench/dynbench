@@ -257,3 +257,16 @@ def test_compile_cache_error_propagates_cleanly_without_partial_entry(tmp_path: 
     with pytest.raises(CheckerCompileError, match="syntax error"):
         cache.get_or_compile("invalid c++", flags=("-O1",), compiler_version="g++ 14.2.0", compile_fn=fail_compile)
     assert [p for p in (tmp_path / "cache" / "bins").rglob("*") if p.is_file()] == []
+
+
+def test_compile_cache_rejects_unsafe_source_filename(tmp_path: Path):
+    cache = CheckerCompileCache(tmp_path / "cache")
+    for bad in ("", ".", "..", "../escape.cpp", "sub/checker.cpp", "/abs/checker.cpp", "a\\b.cpp", "bad\x00.cpp"):
+        with pytest.raises(ValueError, match="safe basename"):
+            cache.get_or_compile(
+                SAMPLE_CPP_CHECKER,
+                flags=("-O1",),
+                compiler_version="g++ 14.2.0",
+                compile_fn=lambda src, out: out.write_bytes(b"ok"),
+                source_filename=bad,
+            )

@@ -13,9 +13,13 @@ the ungrouped form. Lists such as ``1,2,3`` do not match the pattern and keep th
 from __future__ import annotations
 
 import json
+import logging
 import re
+import subprocess
 
 from ..base import TaskKind, register, sha
+
+logger = logging.getLogger(__name__)
 
 
 def _fix_fracs(s: str) -> str:
@@ -150,11 +154,10 @@ class _SymbolicWorker:
             for chunk in iter(lambda: pipe.read(4096), ""):
                 if sum(len(c) for c in chunks) < 16384:
                     chunks.append(chunk)
-        except Exception:
-            pass
+        except (OSError, ValueError) as exc:
+            logger.debug("symbolic worker stderr drain stopped: %s", exc)
 
     def _start(self):
-        import subprocess
         import sys
         import threading
         if self._proc is None or self._proc.poll() is not None:
@@ -175,19 +178,19 @@ class _SymbolicWorker:
                 try:
                     proc.kill()
                     proc.wait(timeout=5)
-                except Exception:
-                    pass
+                except (OSError, subprocess.SubprocessError) as exc:
+                    logger.debug("symbolic worker kill/wait failed: %s", exc)
             else:
                 try:
                     proc.wait(timeout=1)
-                except Exception:
-                    pass
+                except (OSError, subprocess.SubprocessError) as exc:
+                    logger.debug("symbolic worker reap failed: %s", exc)
             for stream in (proc.stdin, proc.stdout, proc.stderr):
                 if stream is not None:
                     try:
                         stream.close()
-                    except Exception:
-                        pass
+                    except OSError as exc:
+                        logger.debug("symbolic worker stream close failed: %s", exc)
 
     def check(self, gold: str, answer: str) -> bool | None:
         import select

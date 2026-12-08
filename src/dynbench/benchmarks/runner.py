@@ -17,6 +17,7 @@ from pathlib import Path
 
 from ..execution.docker import DockerRunner
 from ..execution.gpu import GPUAllocator, GradeLimiter
+from ..execution.locality import default_locality_key, order_tasks_by_locality
 from ..execution.pool import ContainerPool
 from . import capabilities
 from .base import ModelHandle, RunContext, get_kind, sha
@@ -364,9 +365,15 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                             break
                     return out_rows
 
+                scheduled_tasks = (
+                    order_tasks_by_locality(range(len(task_items)), key_fn=lambda i: default_locality_key(task_items[i]))
+                    if len(task_items) > 1
+                    else list(range(len(task_items)))
+                )
                 task_results: dict[int, list[dict]] = {}
                 parallel_tasks = []
-                for idx, (kind, entry, record) in enumerate(task_items):
+                for idx in scheduled_tasks:
+                    kind, entry, record = task_items[idx]
                     if _can_parallelize(kind):
                         parallel_tasks.append(idx)
                     else:
@@ -385,9 +392,15 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                         for attempt in range(attempts):
                             key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
                             work.append((key, kind, entry, record, handles[attempt], attempt))
+                scheduled_work = (
+                    order_tasks_by_locality(range(len(work)), key_fn=lambda i: default_locality_key(work[i]))
+                    if len(work) > 1
+                    else list(range(len(work)))
+                )
                 results: dict[int, dict] = {}
                 parallel = []
-                for index, (key, kind, entry, record, handle, attempt) in enumerate(work):
+                for index in scheduled_work:
+                    key, kind, entry, record, handle, attempt = work[index]
                     if key in done:
                         results[index] = {**done[key], "resumed": True}
                     elif _can_parallelize(kind):

@@ -394,7 +394,7 @@ class DesktopHostNeeds(unittest.TestCase):
         from dynbench.setup import catalog_view
         needs = {r["benchmark_id"]: r["host_needs"] for r in catalog_view.search(ROOT)}
         self.assertEqual(needs["osworld-linux"], ["docker"])          # container backend: any host with Docker
-        self.assertEqual(needs["waa-windows"], ["kvm", "x86_64"])      # VM only
+        self.assertEqual(needs["waa-windows"], ["docker", "kvm", "x86_64"])  # Docker + x86_64 KVM container-VM
         self.assertEqual(needs["macos-ported"], ["kvm-or-tart"])       # VM, or tart on Apple silicon
         report = catalog_view.requirements([r for r in catalog_view.search(ROOT) if r["benchmark_id"] == "macos-ported"],
                                            host={"arch": "arm64", "kvm": False, "docker": True, "tart": False})

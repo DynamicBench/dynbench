@@ -35,7 +35,7 @@ from ..selection.dynamic_state import SotaDynamicState
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
-_REGISTERED_WORK_ADAPTERS = frozenset({"jsonl", "mmlu_pro", "pinned-slice"})
+_REGISTERED_WORK_ADAPTERS = frozenset({"jsonl", "mmlu_pro", "pinned-slice", "composed-on-demand"})
 
 _OCI_PIN_FILE_PAIRS = (
     ("image_digests_file", "image_digests_sha256"),
@@ -330,7 +330,7 @@ def audit_upstream_pins(
             comparable = bool(extracted["files"] or extracted["revision"])
             # Also track legacy discovery/pinned.py blind spots so maintainers see what needs fixing
             old_pin = legacy_pins(root, entry)
-            if not old_pin["files"]:
+            if not (old_pin["files"] or old_pin["revision"]):
                 legacy_blind_spots.append({
                     "benchmark_id": bid,
                     "task_kind": entry["task_kind"],

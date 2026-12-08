@@ -20,11 +20,14 @@ Paid requests happen only in ``controls`` for judge kinds (6 judge calls) and in
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
 from . import runner
 from .base import RunContext, get_kind
 from .catalog import DEFAULT_CATALOG, ENTRY_SCHEMA, entries_dir, load_catalog, select
+
+logger = logging.getLogger(__name__)
 
 
 def _check(name: str, ok: bool | None, detail=None) -> dict:
@@ -107,8 +110,8 @@ def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pa
         if not tasks_path.is_file():
             try:
                 tasks_path = ensure_tasks(root, ctx.state_dir, entry)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("ensure_tasks failed for %s during certify precheck: %s", benchmark_id, exc)
     # Every task, not the entry's default_limit (validate and controls take a per-benchmark limit).
     every = max(1, min(100000, sum(1 for line in tasks_path.read_text(encoding="utf-8").splitlines()
                                    if line.strip()))) if tasks_path and tasks_path.is_file() else None
