@@ -19,7 +19,7 @@ def add_parsers(commands) -> None:
     child.add_argument("--url", required=True, help="OpenAI-compatible base URL, e.g. https://host/v1")
     child.add_argument("--key-env", required=True, help="name of the environment variable holding the key")
     child.add_argument("--models", nargs="+", help="probe only these (default: every listed model)")
-    child.add_argument("--probes", nargs="+", default=list(scan.PROBES), choices=scan.PROBES)
+    child.add_argument("--probes", nargs="+", default=list(scan.PROBES), choices=scan.ALL_PROBES)
     child.add_argument("--write-config", type=Path, help="write callable models as a model TOML")
 
     setup = commands.add_parser("setup", help="Choose benchmarks and models, check what is missing, write a run config")
@@ -28,7 +28,7 @@ def add_parsers(commands) -> None:
     setup.add_argument("--select", action="append", help="benchmark ids, tags or 'all'; repeatable or comma-separated")
     setup.add_argument("--models", nargs="+", help="model ids to use (non-interactive)")
     setup.add_argument("--judge", help="model id for the judge role")
-    setup.add_argument("--probes", nargs="+", default=list(scan.PROBES), choices=scan.PROBES)
+    setup.add_argument("--probes", nargs="+", default=list(scan.PROBES), choices=scan.ALL_PROBES)
     setup.add_argument("--harness", type=Path, help="injected harness JSON for terminal / swe-patch benchmarks")
     setup.add_argument("--run", action="store_true", help="start the run when the selection is runnable")
     setup.add_argument("--limit", type=int, default=2, help="tasks per benchmark for --run")

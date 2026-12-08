@@ -165,7 +165,7 @@ SPECS = {
                     {"type": "object", "required": ["url", "key_env"],
                      "properties": {"url": {"type": "string"}, "key_env": {"type": "string"},
                                     "models": {"type": "array", "items": {"type": "string"}},
-                                    "probes": {"type": "array", "items": {"enum": list(scan.PROBES)}}}}),
+                                    "probes": {"type": "array", "items": {"enum": list(scan.ALL_PROBES)}}}}),
     "check_setup": ("Say, per benchmark, whether it can run on this host with these models and what is missing.",
                     {"type": "object", "required": ["benchmarks"],
                      "properties": {"benchmarks": {"type": "array", "items": {"type": "string"}},

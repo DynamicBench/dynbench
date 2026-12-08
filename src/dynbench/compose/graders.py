@@ -168,6 +168,11 @@ def _exact(answer, reference, options, context):
 
 
 def _choice(answer, reference, options, context):
+    if not isinstance(answer, str):
+        return {"passed": False, "equivalence": "malformed"}
+    max_len = int(options.get("max_answer_chars", 2048))
+    if len(answer) > max_len:
+        return {"passed": False, "equivalence": "overlong"}
     letter = extract_final("mcq", f"FINAL: {answer}")
     return {"passed": letter is not None and letter == str(reference["answer"]).strip().upper()}
 

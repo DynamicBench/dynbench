@@ -94,6 +94,23 @@ class Composed(TaskKind):
         for section in ("images", "audio"):
             if self._contains_reference(inputs_cfg.get(section), allow_sha_pin=True):
                 raise ValueError(f"{entry['benchmark_id']}: composition.inputs.{section} cannot read from reference")
+        audio_cfg = inputs_cfg.get("audio")
+        if audio_cfg is not None:
+            audio_specs = audio_cfg if isinstance(audio_cfg, list) else [audio_cfg]
+            for aspec in audio_specs:
+                if isinstance(aspec, dict):
+                    if not isinstance(aspec.get("asset"), str) or not aspec["asset"]:
+                        raise ValueError(f"{entry['benchmark_id']}: composition.inputs.audio dict spec needs an 'asset'")
+                    if aspec.get("format") is not None and aspec["format"] not in ("wav", "mp3", "flac"):
+                        raise ValueError(f"{entry['benchmark_id']}: unsupported audio format {aspec['format']!r}")
+                    if aspec.get("max_bytes") is not None and (isinstance(aspec["max_bytes"], bool) or int(aspec["max_bytes"]) < 1):
+                        raise ValueError(f"{entry['benchmark_id']}: composition.inputs.audio max_bytes must be positive")
+                    if aspec.get("sample_rate") is not None and not (8000 <= int(aspec["sample_rate"]) <= 48000):
+                        raise ValueError(f"{entry['benchmark_id']}: composition.inputs.audio sample_rate must be 8000..48000")
+                    if aspec.get("channels") is not None and not (1 <= int(aspec["channels"]) <= 2):
+                        raise ValueError(f"{entry['benchmark_id']}: composition.inputs.audio channels must be 1 or 2")
+                elif not isinstance(aspec, str) or not aspec:
+                    raise ValueError(f"{entry['benchmark_id']}: invalid composition.inputs.audio item {aspec!r}")
         if inputs_cfg.get("system_field") is not None:
             if self._contains_reference(inputs_cfg.get("system_field"), allow_sha_pin=False):
                 raise ValueError(f"{entry['benchmark_id']}: composition.inputs.system_field cannot read from reference")
@@ -240,13 +257,17 @@ class Composed(TaskKind):
     def _unwrap_media_bytes(value) -> bytes:
         import base64
         if isinstance(value, (bytes, bytearray)):
-            return bytes(value)
-        if isinstance(value, dict) and isinstance(value.get("bytes"), (bytes, bytearray)):
-            return bytes(value["bytes"])
-        if isinstance(value, str):
+            out = bytes(value)
+        elif isinstance(value, dict) and isinstance(value.get("bytes"), (bytes, bytearray)):
+            out = bytes(value["bytes"])
+        elif isinstance(value, str):
             raw = value.split(",", 1)[1] if value.startswith("data:") and "," in value else value
-            return base64.b64decode(raw)
-        raise ValueError(f"media field did not resolve to bytes (got {type(value).__name__})")
+            out = base64.b64decode(raw)
+        else:
+            raise ValueError(f"media field did not resolve to bytes (got {type(value).__name__})")
+        if not out:
+            raise ValueError("media field resolved to empty bytes")
+        return out
 
     def _field(self, ctx, source, payload: dict, reference: dict, assets: dict, *, allow_reference: bool = True):
         if isinstance(source, str):
@@ -261,7 +282,13 @@ class Composed(TaskKind):
             for part in key.split("."):
                 value = value.get(part) if isinstance(value, dict) else None
             return value
-        rows = self._value(ctx, assets, source["asset"])
+        asset_name = source["asset"]
+        if isinstance(asset_name, str) and asset_name.startswith("payload."):
+            resolved_asset = self._field(ctx, asset_name, payload, reference, assets, allow_reference=allow_reference)
+            if not isinstance(resolved_asset, str) or not resolved_asset:
+                raise ValueError(f"dynamic asset field {asset_name!r} did not resolve to an asset name")
+            asset_name = resolved_asset
+        rows = self._value(ctx, assets, asset_name)
         if "row" in source:
             idx_raw = source["row"]
             idx = int(self._field(ctx, idx_raw, payload, reference, assets, allow_reference=allow_reference)) if isinstance(idx_raw, str) else int(idx_raw)
@@ -674,18 +701,59 @@ class Composed(TaskKind):
         inputs = comp.get("inputs", {})
         payload = record.task.payload
         assets = self._assets(entry, record)
-        audios = []
-        for name in inputs.get("audio", []):
-            if isinstance(name, dict):
-                if self._contains_reference(name):
+        audio_cfg = inputs.get("audio")
+        specs = audio_cfg if isinstance(audio_cfg, list) else ([audio_cfg] if audio_cfg else [])
+        audios: list[bytes] = []
+
+        def _maybe_normalize(raw_bytes: bytes, opts: dict | None) -> bytes:
+            if not opts:
+                return raw_bytes
+            wants_norm = bool(
+                opts.get("normalize")
+                or opts.get("format") is not None
+                or opts.get("sample_rate") is not None
+                or opts.get("channels") is not None
+            )
+            max_bytes = int(opts["max_bytes"]) if opts.get("max_bytes") is not None else 24 * 1024 * 1024
+            if not wants_norm:
+                if opts.get("max_bytes") is not None and len(raw_bytes) > max_bytes:
+                    raise ValueError(f"{record.task.task_id}: audio clip ({len(raw_bytes)} bytes) exceeds max_bytes={max_bytes}")
+                return raw_bytes
+            from ...compose.media import normalize_audio_bytes
+            target_fmt = str(opts.get("format") or "wav")
+            sr = int(opts["sample_rate"]) if opts.get("sample_rate") is not None else (16000 if opts.get("normalize") else None)
+            ch = int(opts["channels"]) if opts.get("channels") is not None else (1 if opts.get("normalize") else None)
+            passthrough_same = not opts.get("normalize") and sr is None and ch is None
+            norm_bytes, _ = normalize_audio_bytes(
+                raw_bytes,
+                ctx.state_dir,
+                sample_rate=sr,
+                channels=ch,
+                target_format=target_fmt,
+                max_bytes=max_bytes,
+                passthrough_if_matching=passthrough_same,
+            )
+            return norm_bytes
+
+        for spec in specs:
+            if isinstance(spec, dict):
+                if self._contains_reference(spec):
                     raise ValueError(f"{record.task.task_id}: input audio spec reads the reference")
-                val = self._field(ctx, name, payload, record.reference or {}, assets, allow_reference=False)
-                items = val if isinstance(val, list) else ([val] if val is not None else [])
-                for raw in items:
-                    if raw is not None:
-                        audios.append(self._unwrap_media_bytes(raw))
+                if "column" in spec:
+                    val = self._field(ctx, spec, payload, record.reference or {}, assets, allow_reference=False)
+                    items = val if isinstance(val, list) else ([val] if val is not None else [])
+                    for raw in items:
+                        if raw is not None:
+                            audios.append(_maybe_normalize(self._unwrap_media_bytes(raw), spec))
+                else:
+                    raw_name = spec["asset"]
+                    names = payload.get(raw_name[8:], []) if isinstance(raw_name, str) and raw_name.startswith("payload.") else [raw_name]
+                    if isinstance(names, str):
+                        names = [names]
+                    for item in names:
+                        audios.append(_maybe_normalize(self._unwrap_media_bytes(self._value(ctx, assets, item)), spec))
                 continue
-            names = payload.get(name[8:], []) if name.startswith("payload.") else [name]
+            names = payload.get(spec[8:], []) if spec.startswith("payload.") else [spec]
             if isinstance(names, str):
                 names = [names]
             for item in names:

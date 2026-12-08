@@ -6,11 +6,14 @@ scan costs at most ``len(models) * len(probes)`` calls. Keys never enter results
 """
 from __future__ import annotations
 
+import io
 import json
+import math
 import struct
 import time
 import urllib.error
 import urllib.request
+import wave
 import zlib
 from dataclasses import dataclass, field
 from typing import Callable
@@ -18,6 +21,7 @@ from typing import Callable
 # (url, headers, body or None for GET, timeout) -> (status, parsed json or None)
 Transport = Callable[[str, dict, dict | None, int], tuple[int | None, dict | None]]
 PROBES = ("text", "image", "tools")
+ALL_PROBES = ("text", "image", "audio", "tools")
 
 
 def _http(url: str, headers: dict, body: dict | None, timeout: int) -> tuple[int | None, dict | None]:
@@ -46,6 +50,19 @@ def solid_png(rgb: tuple[int, int, int], size: int = 32) -> bytes:
             + chunk(b"IDAT", zlib.compress(row * size)) + chunk(b"IEND", b""))
 
 
+def tone_wav(freq_hz: float = 440.0, duration_s: float = 0.5, sample_rate: int = 16000) -> bytes:
+    """A tiny pure sine-wave WAV clip, built without audio libraries."""
+    n_samples = max(1, int(sample_rate * duration_s))
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        samples = [int(16000 * math.sin(2.0 * math.pi * freq_hz * i / sample_rate)) for i in range(n_samples)]
+        wf.writeframes(struct.pack("<" + "h" * n_samples, *samples))
+    return buf.getvalue()
+
+
 def _probe_body(model: str, probe: str) -> dict:
     if probe == "text":
         return {"model": model, "messages": [{"role": "user", "content": "Reply with the single word: pong"}]}
@@ -55,12 +72,38 @@ def _probe_body(model: str, probe: str) -> dict:
         return {"model": model, "messages": [{"role": "user", "content": [
             {"type": "text", "text": "What is the colour of this image? Answer with one English word."},
             {"type": "image_url", "image_url": {"url": url}}]}]}
+    if probe == "audio":
+        import base64
+        data = base64.b64encode(tone_wav(440.0, 0.5, 16000)).decode()
+        return {"model": model, "messages": [{"role": "user", "content": [
+            {"type": "text", "text": "What sound do you hear in this audio clip? Describe briefly in English."},
+            {"type": "input_audio", "input_audio": {"data": data, "format": "wav"}}]}]}
     if probe == "tools":
         return {"model": model, "messages": [{"role": "user", "content": "What is the weather in Paris? Use the tool."}],
                 "tools": [{"type": "function", "function": {
                     "name": "get_weather", "description": "Current weather for a city",
                     "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}]}
     raise ValueError(f"unknown probe {probe}")
+
+
+_AUDIO_MISSING_PHRASES = (
+    "no audio",
+    "cannot hear",
+    "can't hear",
+    "cannot access",
+    "can't access",
+    "not attached",
+    "was not attached",
+    "did not receive",
+    "didn't receive",
+    "[attachment",
+    "placeholder",
+    "unable to hear",
+    "unable to listen",
+)
+_AUDIO_TONE_WORDS = (
+    "tone", "beep", "sine", "hum", "pitch", "whistle", "buzz", "note", "440", "hz", "frequency", "continuous", "steady",
+)
 
 
 def _judge(probe: str, data: dict | None) -> tuple[bool, str]:
@@ -74,6 +117,13 @@ def _judge(probe: str, data: dict | None) -> tuple[bool, str]:
     if probe == "image":
         # The model must see the image, not just accept the request (an API may silently drop images).
         return ("red" in text.lower(), "ok" if "red" in text.lower() else "image_not_seen")
+    if probe == "audio":
+        # The model must genuinely hear the sine-wave tone, not receive a dropped placeholder.
+        low = text.lower()
+        if any(phrase in low for phrase in _AUDIO_MISSING_PHRASES):
+            return False, "audio_not_heard"
+        heard = any(word in low for word in _AUDIO_TONE_WORDS)
+        return (heard, "ok" if heard else "audio_not_heard")
     calls = message.get("tool_calls") or []
     named = any((c.get("function") or {}).get("name") == "get_weather" for c in calls if isinstance(c, dict))
     return named, "ok" if named else "no_tool_call"
@@ -106,7 +156,7 @@ class ModelScan:
 
     @property
     def capabilities(self) -> list[str]:
-        return [p for p in PROBES if self.probes.get(p, {}).get("ok")]
+        return [p for p in ALL_PROBES if self.probes.get(p, {}).get("ok")]
 
     def as_dict(self) -> dict:
         return {"model": self.model, "listed": self.listed, "callable": self.callable,
@@ -162,7 +212,7 @@ def to_toml(report: dict, key_env: str, *, family: str = "unknown", requests_per
         if not result["callable"]:
             continue
         config_id = "".join(c if c.isalnum() or c in "_.-" else "-" for c in result["model"]).strip("-.")
-        caps = [c for c in result["capabilities"] if c in ("text", "image", "tools")]
+        caps = [c for c in result["capabilities"] if c in ("text", "image", "audio", "tools")]
         lines += ["[[models]]", f'config_id = "{config_id}"', f'model_name = "{result["model"]}"',
                   f"capabilities = {json.dumps(caps)}", 'protocol = "openai_compatible"', f'url = "{report["url"]}"',
                   f'key_env = "{key_env}"', f'family = "{family}"', 'revision = "unknown"',
