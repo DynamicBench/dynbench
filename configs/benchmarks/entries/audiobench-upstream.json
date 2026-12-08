@@ -5,39 +5,27 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/audiobench-upstream/source.json",
-    "tasks": "benchmarks/audiobench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/audiobench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/audiobench-upstream/fetch.py",
+      "sha256": "5851d41b3d69bf3312c384601ee547e98d2d9b4c8f0a41fceb3d6f56ac19569c"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "audiobench:dream-0000",
+      "audiobench:dream-0004"
+    ],
     "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/AudioLLMs/dream_tts_mcq_test@a495d7c2a1facf4eb27af6dfc4c3878de8828cf8/data/test-00000-of-00005.parquet",
-          "sha256": "82d5ae6e7f185960b2c2d83d68bd3da0a5892be83ec6abcff522306e028b8eae",
-          "row_groups": [
-            0
-          ]
-        }
-      },
       "inputs": {
-        "template": "Listen to the audio and answer the question.\n\nQuestion: {question}\nOptions:\n{choices}\n\nReply with the exact chosen option (including its letter prefix) on the last line in the format:\nFINAL: <option>",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "instruction",
-            "sha256": "payload.question_sha256"
-          },
-          "choices": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "choices",
-            "sha256": "payload.choices_sha256"
-          }
-        },
+        "template": "Listen carefully to the audio clip and answer the multiple-choice question.\n\nQuestion:\n{question}\n\nChoices:\n{choices}\n\nRespond with only the letter (A, B, or C) of the correct option on the last line.",
         "audio": [
           {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "context"
+            "asset": "shard",
+            "row": "payload.row_in_rg",
+            "column": "context",
+            "sha256": "payload.audio_sha256",
+            "max_bytes": 25165824
           }
         ]
       },
@@ -45,18 +33,18 @@
         "type": "single"
       },
       "answer": {
-        "extract": "final-line"
+        "extract": "last-line"
       },
       "grader": {
-        "type": "exact"
+        "type": "choice"
       }
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "multimodal",
       "composed",
-      "audio"
+      "audio",
+      "mcq"
     ],
     "requires": {
       "model": [
@@ -70,6 +58,6 @@
     "location": "hf://datasets/AudioLLMs/dream_tts_mcq_test",
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
-    "license": "Apache-2.0"
+    "license": "CC-BY-NC-4.0"
   }
 }

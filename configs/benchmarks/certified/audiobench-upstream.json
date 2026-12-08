@@ -1,0 +1,83 @@
+{
+  "benchmark_id": "audiobench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/audiobench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 1913,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "audiobench:dream-0000",
+          "audiobench:dream-0004"
+        ],
+        "controls": 16,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/AudioLLMs/dream_tts_mcq_test",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "non-commercial",
+        "license": "CC-BY-NC-4.0",
+        "note": "release may ship ids and hashes only"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "e0bbc0b52fdff888a045fe8137e6e4da5e3e809db914731063650e14929bc687",
+    "source": "320ec0c2070747497ea90bf4f557a229074812b6dbb372ac1d4f94603281825f",
+    "tasks": "5851d41b3d69bf3312c384601ee547e98d2d9b4c8f0a41fceb3d6f56ac19569c"
+  },
+  "run": {
+    "certified_at": "2026-12-08T10:03:57Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "qwen2-audio"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

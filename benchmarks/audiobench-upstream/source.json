@@ -3,10 +3,48 @@
   "location": "hf://datasets/AudioLLMs/dream_tts_mcq_test",
   "upstream_origin": "https://github.com/AudioLLMs/AudioBench",
   "revision": "a495d7c2a1facf4eb27af6dfc4c3878de8828cf8",
-  "license": "Apache-2.0",
-  "asset_file": "data/test-00000-of-00005.parquet",
-  "asset_sha256": "82d5ae6e7f185960b2c2d83d68bd3da0a5892be83ec6abcff522306e028b8eae",
-  "tasks_count": 1,
-  "tasks_sha256": "881f6fd6683056b1aa3369154f006ae656229cd74ee3267359d2b1df3601f874",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "license": "CC-BY-NC-4.0",
+  "pointer_only": true,
+  "audio_format": "wav",
+  "selection_rule": "full official test split of AudioLLMs/dream_tts_mcq_test (all 5 Parquet shards, 0 rows dropped)",
+  "dropped_rows": 0,
+  "tasks_count": 1913,
+  "tasks_sha256": "5851d41b3d69bf3312c384601ee547e98d2d9b4c8f0a41fceb3d6f56ac19569c",
+  "by_answer": {
+    "A": 586,
+    "B": 663,
+    "C": 664
+  },
+  "shards": [
+    {
+      "index": 0,
+      "relpath": "data/test-00000-of-00005.parquet",
+      "sha256": "82d5ae6e7f185960b2c2d83d68bd3da0a5892be83ec6abcff522306e028b8eae",
+      "rows": 383
+    },
+    {
+      "index": 1,
+      "relpath": "data/test-00001-of-00005.parquet",
+      "sha256": "fdded6f440be45108c1949115dc4464b97e49b2eb4cff565f34f295c428f436b",
+      "rows": 383
+    },
+    {
+      "index": 2,
+      "relpath": "data/test-00002-of-00005.parquet",
+      "sha256": "e3c18a138b9c9d0b31e1a3a52d75ed70cc5fcc9813a3f690c28fcfbd47a065f3",
+      "rows": 383
+    },
+    {
+      "index": 3,
+      "relpath": "data/test-00003-of-00005.parquet",
+      "sha256": "44fed2bb5126a3a9eb3711555feb42c866fd946461bab8845c5a36b2af7d296f",
+      "rows": 382
+    },
+    {
+      "index": 4,
+      "relpath": "data/test-00004-of-00005.parquet",
+      "sha256": "8dde7759bce43db948c83c2fce905defe58840eefad2481cbb4d6b4f1db2f840",
+      "rows": 382
+    }
+  ]
 }
