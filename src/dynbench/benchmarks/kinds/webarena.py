@@ -29,9 +29,11 @@ import secrets
 import subprocess
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
+from ...execution.locality import canonical_locality_key
 from ..base import register, run_id, sha
 from ..images import ensure_built
 from .terminal import SYSTEM_PROMPT, TerminalTask
@@ -78,6 +80,30 @@ _EXTRACT_ANSWER_PY = (
 
 def site_env_key(site: str) -> str:
     return site.upper().replace("-", "_")
+
+
+def canonical_sites(raw_sites: Any) -> tuple[str, ...]:
+    """Return a canonical sorted, deduplicated tuple of WebArena site names."""
+    if raw_sites is None:
+        return ()
+    if isinstance(raw_sites, str):
+        s = raw_sites.strip()
+        return (s,) if s else ()
+    if isinstance(raw_sites, Iterable):
+        return tuple(sorted({str(s).strip() for s in raw_sites if s is not None and str(s).strip()}))
+    return ()
+
+
+def _ordered_unique_sites(raw_sites: Any) -> list[str]:
+    """Preserve primary-site order (``sites[0]`` for upstream grader) while deduplicating."""
+    if raw_sites is None:
+        return []
+    if isinstance(raw_sites, str):
+        s = raw_sites.strip()
+        return [s] if s else []
+    if isinstance(raw_sites, Iterable):
+        return list(dict.fromkeys(str(s).strip() for s in raw_sites if s is not None and str(s).strip()))
+    return []
 
 
 def site_container_env(site: str, port: int, eval_token: str) -> dict[str, str]:
@@ -192,6 +218,40 @@ class WebArenaTask(TerminalTask):
     def question(self, payload: dict) -> str:
         return str(payload.get("question") or payload["instruction"])
 
+    def locality_key(self, record) -> str:
+        """Canonical sorted site-set locality key matching ``execution.locality.default_locality_key``."""
+        payload = getattr(getattr(record, "task", None), "payload", None) or {}
+        raw = payload.get("sites") or payload.get("webarena_sites") or payload.get("site_names") or payload.get("site")
+        sites = canonical_sites(raw)
+        if sites:
+            return canonical_locality_key(sites)
+        bid = getattr(getattr(record, "task", None), "benchmark_id", None)
+        return f"bench:{bid}" if isinstance(bid, str) and bid.strip() else "__default__"
+
+    def load(self, root: Path, entry: dict, limit: int, *, state_dir: Path | None = None,
+             auto_pull: bool = False):
+        records = super().load(root, entry, limit, state_dir=state_dir, auto_pull=auto_pull)
+        site_catalog = (entry.get("webarena") or {}).get("sites") or {}
+        for rec in records:
+            payload = rec.task.payload
+            raw_sites = payload.get("sites") or payload.get("webarena_sites") or payload.get("site_names") or payload.get("site")
+            ordered = _ordered_unique_sites(raw_sites)
+            if ordered:
+                # Keep primary-site order in payload["sites"] (upstream grader reads sites[0])
+                # while exposing canonical sorted site tuple + site_images for locality & prefetch.
+                payload["sites"] = ordered
+                sorted_sites = list(canonical_sites(ordered))
+                payload["webarena_sites"] = sorted_sites
+                if site_catalog and "site_images" not in payload:
+                    images = {
+                        s: site_catalog[s]["image"]
+                        for s in sorted_sites
+                        if isinstance(site_catalog.get(s), dict) and site_catalog[s].get("image")
+                    }
+                    if images:
+                        payload["site_images"] = images
+        return records
+
     def check_entry(self, root: Path, entry: dict) -> None:
         if not entry.get("tasks"):
             raise ValueError(f"{entry['benchmark_id']}: tasks file required")
@@ -305,42 +365,130 @@ class WebArenaTask(TerminalTask):
             err = (done.stderr or b"").decode("utf-8", "replace").strip()
             raise RuntimeError(f"WebArena site {site}:{port} failed health probe: {err[:300]}")
 
+    def _start_site_container(
+        self,
+        ctx,
+        site: str,
+        sinfo: dict[str, Any],
+        svc_name: str,
+        network_name: str,
+        eval_token: str,
+    ) -> str:
+        docker = self._docker(ctx)
+        self._ensure_site_image(ctx, sinfo["image"])
+        env_args: list[str] = []
+        for k, v in sorted(site_container_env(site, int(sinfo["port"]), eval_token).items()):
+            env_args += ["-e", f"{k}={v}"]
+        docker(
+            "run", "-d", "--name", svc_name,
+            "--label", f"dynbench={self.name}",
+            "--network", network_name,
+            "--network-alias", site,
+            "--memory", str(sinfo.get("memory", "2g")),
+            "--cpus", str(sinfo.get("cpus", 2)),
+            *env_args,
+            sinfo["image"],
+            timeout=120,
+        )
+        return svc_name
+
+    def _start_sites(
+        self,
+        ctx,
+        site_catalog: dict[str, Any],
+        task_sites: list[str],
+        network_name: str,
+        suffix: str,
+        eval_token: str,
+    ) -> list[str]:
+        """Launch all required site containers for an episode (in parallel when >1 site)."""
+        specs = [(site, f"dynbench-wap-svc-{site}-{suffix}", site_catalog[site]) for site in task_sites]
+        if len(specs) == 1:
+            site, svc_name, sinfo = specs[0]
+            return [self._start_site_container(ctx, site, sinfo, svc_name, network_name, eval_token)]
+
+        first_error: BaseException | None = None
+        launched: dict[str, str] = {}
+        with ThreadPoolExecutor(max_workers=min(len(specs), 8), thread_name_prefix="dynbench-wap-start") as pool:
+            futures = {
+                pool.submit(self._start_site_container, ctx, site, sinfo, svc_name, network_name, eval_token): site
+                for site, svc_name, sinfo in specs
+            }
+            # Wait for ALL launch threads to settle before raising so teardown never races a sibling docker run.
+            for fut in as_completed(futures):
+                site = futures[fut]
+                try:
+                    launched[site] = fut.result()
+                except BaseException as exc:
+                    if first_error is None:
+                        first_error = exc
+        if first_error is not None:
+            raise first_error
+        return [launched[site] for site, _, _ in specs]
+
+    def _wait_sites_ready(
+        self,
+        ctx,
+        agent_name: str,
+        site_catalog: dict[str, Any],
+        task_sites: list[str],
+    ) -> None:
+        """Poll HTTP health across all required sites in parallel so startup takes max(site_boot)."""
+        if len(task_sites) == 1:
+            site = task_sites[0]
+            sinfo = site_catalog[site]
+            self._wait_site_ready(ctx, agent_name, site, int(sinfo["port"]), timeout_s=int(sinfo.get("boot_timeout", 90)))
+            return
+
+        first_error: BaseException | None = None
+        pool = ThreadPoolExecutor(max_workers=min(len(task_sites), 8), thread_name_prefix="dynbench-wap-probe")
+        try:
+            futures = {
+                pool.submit(
+                    self._wait_site_ready,
+                    ctx,
+                    agent_name,
+                    site,
+                    int(site_catalog[site]["port"]),
+                    int(site_catalog[site].get("boot_timeout", 90)),
+                ): site
+                for site in task_sites
+            }
+            for fut in as_completed(futures):
+                try:
+                    fut.result()
+                except BaseException as exc:
+                    if first_error is None:
+                        first_error = exc
+                        # Remove agent container immediately so any sibling `docker exec` health probe
+                        # exits promptly instead of waiting out its full boot_timeout.
+                        try:
+                            self._docker(ctx)("rm", "-f", "-v", agent_name, timeout=30, check=False)
+                        except Exception:
+                            pass
+        finally:
+            pool.shutdown(wait=True)
+        if first_error is not None:
+            raise first_error
+
     def _start_stack(self, ctx, entry: dict, record, run_tag: str) -> dict[str, Any]:
         docker = self._docker(ctx)
         site_catalog = entry["webarena"]["sites"]
-        task_sites = [str(s) for s in (record.task.payload.get("sites") or [])]
+        task_sites = _ordered_unique_sites(record.task.payload.get("sites"))
         if not task_sites:
             raise ValueError(f"{record.task.task_id}: task has no sites")
         eval_token = secrets.token_hex(24)
         suffix = sha(run_id(ctx.stamp, run_tag, record.task.task_id, uuid.uuid4().hex[:8]))[:14]
         network_name = f"dynbench-wap-net-{suffix}"
         agent_name = f"dynbench-wap-agent-{suffix}"
-        service_names: list[str] = []
+        planned_service_names = [f"dynbench-wap-svc-{site}-{suffix}" for site in task_sites]
 
         agent_ref = self._build_local_image(ctx, entry, "agent_image")
         grader_ref = self._build_local_image(ctx, entry, "grader_image")
 
         docker("network", "create", "--internal", network_name, timeout=30)
         try:
-            for site in task_sites:
-                sinfo = site_catalog[site]
-                self._ensure_site_image(ctx, sinfo["image"])
-                svc_name = f"dynbench-wap-svc-{site}-{suffix}"
-                env_args: list[str] = []
-                for k, v in sorted(site_container_env(site, int(sinfo["port"]), eval_token).items()):
-                    env_args += ["-e", f"{k}={v}"]
-                docker(
-                    "run", "-d", "--name", svc_name,
-                    "--label", f"dynbench={self.name}",
-                    "--network", network_name,
-                    "--network-alias", site,
-                    "--memory", str(sinfo.get("memory", "2g")),
-                    "--cpus", str(sinfo.get("cpus", 2)),
-                    *env_args,
-                    sinfo["image"],
-                    timeout=120,
-                )
-                service_names.append(svc_name)
+            service_names = self._start_sites(ctx, site_catalog, task_sites, network_name, suffix, eval_token)
 
             docker(
                 "run", "-d", "--name", agent_name,
@@ -358,11 +506,9 @@ class WebArenaTask(TerminalTask):
                 timeout=120,
             )
 
-            for site in task_sites:
-                sinfo = site_catalog[site]
-                self._wait_site_ready(ctx, agent_name, site, int(sinfo["port"]), timeout_s=int(sinfo.get("boot_timeout", 90)))
+            self._wait_sites_ready(ctx, agent_name, site_catalog, task_sites)
         except Exception:
-            self._teardown_stack(ctx, [agent_name, *service_names], network_name)
+            self._teardown_stack(ctx, [agent_name, *planned_service_names], network_name)
             raise
 
         return {
@@ -377,8 +523,18 @@ class WebArenaTask(TerminalTask):
 
     def _teardown_stack(self, ctx, names: list[str], network_name: str) -> None:
         docker = self._docker(ctx)
-        for cname in names:
-            docker("rm", "-f", "-v", cname, timeout=60, check=False)
+        unique_names = list(dict.fromkeys(n for n in names if n))
+        if len(unique_names) <= 1:
+            for cname in unique_names:
+                docker("rm", "-f", "-v", cname, timeout=60, check=False)
+        else:
+            with ThreadPoolExecutor(max_workers=min(len(unique_names), 8), thread_name_prefix="dynbench-wap-rm") as pool:
+                futs = [pool.submit(docker, "rm", "-f", "-v", cname, timeout=60, check=False) for cname in unique_names]
+                for fut in futs:
+                    try:
+                        fut.result()
+                    except Exception:
+                        pass
         docker("network", "rm", network_name, timeout=30, check=False)
 
     def _extract_answer(self, ctx, agent_name: str) -> str:

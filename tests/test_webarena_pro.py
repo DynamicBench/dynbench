@@ -307,3 +307,272 @@ def test_extract_answer_py_hardening_rejects_symlinks_and_non_regular_files(tmp_
     proc_dir = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
     assert proc_dir.stdout == ""
 
+
+def test_webarena_locality_key_and_clustering(tmp_path: Path):
+    """WebArenaTask.load exposes canonical sorted sites & site_images while preserving primary sites[0]."""
+    from dynbench.execution.locality import default_locality_key, extract_image_refs, order_tasks_by_locality
+
+    digest_a = "sha256:" + "1" * 64
+    digest_b = "sha256:" + "2" * 64
+    digest_c = "sha256:" + "3" * 64
+    (tmp_path / "env").mkdir()
+    (tmp_path / "grader").mkdir()
+    tasks_path = tmp_path / "tasks.jsonl"
+    rows = [
+        {
+            "task_id": "t1",
+            "payload": {"question": "q1", "sites": ["nextcloud", "flight-search"]},
+            "reference": {"eval": {"nodes": []}},
+        },
+        {
+            "task_id": "t2",
+            "payload": {"question": "q2", "sites": ["acidwave"]},
+            "reference": {"eval": {"nodes": []}},
+        },
+        {
+            "task_id": "t3",
+            "payload": {"question": "q3", "sites": ["flight-search", "nextcloud", "flight-search"]},
+            "reference": {"eval": {"nodes": []}},
+        },
+        {
+            "task_id": "t4",
+            "payload": {"question": "q4", "sites": ["acidwave"]},
+            "reference": {"eval": {"nodes": []}},
+        },
+    ]
+    tasks_path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    entry = {
+        "benchmark_id": "synthetic-wap",
+        "task_kind": "webarena",
+        "revision": "rev-1",
+        "tasks": "tasks.jsonl",
+        "webarena": {
+            "agent_image": {"build": "env"},
+            "grader_image": {"build": "grader"},
+            "sites": {
+                "acidwave": {"image": f"webarenapro/acidwave@{digest_a}", "port": 80},
+                "flight-search": {"image": f"webarenapro/flight-search@{digest_b}", "port": 7860},
+                "nextcloud": {"image": f"webarenapro/nextcloud@{digest_c}", "port": 80},
+            },
+        },
+    }
+
+    kind = WebArenaTask()
+    records = kind.load(tmp_path, entry, limit=10, state_dir=tmp_path / ".local")
+    assert len(records) == 4
+    # Primary site order preserved for upstream grader's `website = sites[0]`, duplicates removed.
+    assert records[0].task.payload["sites"] == ["nextcloud", "flight-search"]
+    assert records[2].task.payload["sites"] == ["flight-search", "nextcloud"]
+    # Canonical sorted site list + site_images populated for locality & AsyncImagePrefetcher.
+    assert records[0].task.payload["webarena_sites"] == ["flight-search", "nextcloud"]
+    assert records[2].task.payload["webarena_sites"] == ["flight-search", "nextcloud"]
+    assert set(extract_image_refs(records[0])) == {
+        f"webarenapro/flight-search@{digest_b}",
+        f"webarenapro/nextcloud@{digest_c}",
+    }
+
+    # locality_key matches default_locality_key on runner work tuples (kind, entry, record).
+    for rec in records:
+        assert kind.locality_key(rec) == default_locality_key((kind, entry, rec))
+    assert kind.locality_key(records[0]) == "sites:flight-search+nextcloud"
+    assert kind.locality_key(records[2]) == "sites:flight-search+nextcloud"
+    assert kind.locality_key(records[1]) == "sites:acidwave"
+
+    # order_tasks_by_locality clusters identical site-sets together: [t1, t3, t2, t4].
+    work = [(kind, entry, r) for r in records]
+    ordered = order_tasks_by_locality(work, key_fn=default_locality_key)
+    assert [r.task.task_id for _, _, r in ordered] == ["t1", "t3", "t2", "t4"]
+
+
+def _synthetic_webarena_stack_fixtures(tmp_path: Path):
+    from dynbench.benchmarks.base import RunContext
+
+    digests = {
+        "acidwave": "sha256:" + "a" * 64,
+        "flight-search": "sha256:" + "b" * 64,
+        "minerva-lite": "sha256:" + "c" * 64,
+    }
+    (tmp_path / "env").mkdir(exist_ok=True)
+    (tmp_path / "grader").mkdir(exist_ok=True)
+    entry = {
+        "benchmark_id": "synthetic-wap",
+        "task_kind": "webarena",
+        "webarena": {
+            "agent_image": {"build": "env"},
+            "grader_image": {"build": "grader"},
+            "sites": {
+                "acidwave": {"image": f"webarenapro/acidwave@{digests['acidwave']}", "port": 80},
+                "flight-search": {"image": f"webarenapro/flight-search@{digests['flight-search']}", "port": 7860},
+                "minerva-lite": {"image": f"webarenapro/minerva-lite@{digests['minerva-lite']}", "port": 8000},
+            },
+        },
+    }
+    record = SimpleNamespace(
+        task=SimpleNamespace(
+            task_id="wap-3site",
+            payload={"question": "q", "sites": ["acidwave", "flight-search", "minerva-lite"]},
+        ),
+        reference={"eval": {"nodes": []}},
+    )
+    ctx = RunContext(tmp_path, tmp_path / ".local")
+    return ctx, entry, record
+
+
+def test_webarena_parallel_multi_site_startup_and_isolation(tmp_path: Path, monkeypatch):
+    """3-site WebArenaTask launches containers & polls health concurrently in max(site_boot) with strict isolation."""
+    import subprocess
+    import threading
+    import time
+
+    ctx, entry, record = _synthetic_webarena_stack_fixtures(tmp_path)
+    kind = WebArenaTask()
+    monkeypatch.setattr(kind, "_build_local_image", lambda c, e, k: f"dynbench/fake-{k}:lock")
+    monkeypatch.setattr(kind, "_ensure_site_image", lambda c, img: "sha256:present")
+
+    launch_barrier = threading.Barrier(3, timeout=3.0)
+    probe_barrier = threading.Barrier(3, timeout=3.0)
+    lock = threading.Lock()
+    networks_created: list[tuple[str, ...]] = []
+    networks_removed: list[str] = []
+    containers_started: dict[str, tuple[str, ...]] = {}
+    containers_removed: list[str] = []
+
+    def fake_docker(*args, timeout=120, check=True, input_bytes=None, env=None):
+        if args[:2] == ("network", "create"):
+            with lock:
+                networks_created.append(args)
+            return subprocess.CompletedProcess(["docker", *args], 0, b"net-id\n", b"")
+        if args[:2] == ("network", "rm"):
+            with lock:
+                networks_removed.append(args[2])
+            return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+        if args[:1] == ("run",):
+            cname = args[args.index("--name") + 1]
+            if "-svc-" in cname:
+                # Barrier proves all 3 site `docker run` calls execute concurrently!
+                launch_barrier.wait()
+                time.sleep(0.05)
+            with lock:
+                containers_started[cname] = args
+            return subprocess.CompletedProcess(["docker", *args], 0, b"cid\n", b"")
+        if args[:1] == ("exec",):
+            # Barrier proves all 3 site health-check probes execute concurrently!
+            probe_barrier.wait()
+            time.sleep(0.05)
+            return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+        if args[:1] == ("rm",):
+            with lock:
+                containers_removed.append(args[-1])
+            return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+        return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+
+    monkeypatch.setattr(kind, "_docker", lambda c: fake_docker)
+
+    stack = kind._start_stack(ctx, entry, record, "run1")
+    try:
+        assert len(stack["service_names"]) == 3
+        # Network MUST be --internal (zero internet egress).
+        assert any("--internal" in cmd for cmd in networks_created)
+        # Per-episode WP_EVAL_TOKEN passed to every site container, NEVER to agent container!
+        token = stack["eval_token"]
+        assert len(token) == 48
+        agent_cmd = containers_started[stack["agent_name"]]
+        assert not any("WP_EVAL_TOKEN" in str(a) for a in agent_cmd)
+        assert "--cap-drop=ALL" in agent_cmd
+        assert "--security-opt=no-new-privileges" in agent_cmd
+        for svc_name in stack["service_names"]:
+            svc_cmd = containers_started[svc_name]
+            assert f"WP_EVAL_TOKEN={token}" in svc_cmd
+    finally:
+        kind._teardown_stack(ctx, [stack["agent_name"], *stack["service_names"]], stack["network"])
+
+    assert set(containers_removed) == {stack["agent_name"], *stack["service_names"]}
+    assert networks_removed == [stack["network"]]
+
+
+def test_webarena_partial_site_failure_rolls_back_cleanly(tmp_path: Path, monkeypatch):
+    """Partial failure during either parallel container launch OR parallel health polling rolls back all resources."""
+    import subprocess
+    import threading
+    import time
+
+    # Case A: Site 2 fails during parallel `docker run` while sites 1 and 3 succeed concurrently.
+    ctx_a, entry_a, record_a = _synthetic_webarena_stack_fixtures(tmp_path)
+    kind = WebArenaTask()
+    monkeypatch.setattr(kind, "_build_local_image", lambda c, e, k: f"dynbench/fake-{k}:lock")
+    monkeypatch.setattr(kind, "_ensure_site_image", lambda c, img: "sha256:present")
+
+    lock_a = threading.Lock()
+    removed_a: list[str] = []
+    nets_removed_a: list[str] = []
+    barrier_a = threading.Barrier(3, timeout=3.0)
+
+    def docker_fail_launch(*args, timeout=120, check=True, input_bytes=None, env=None):
+        if args[:1] == ("run",):
+            cname = args[args.index("--name") + 1]
+            barrier_a.wait()
+            if "flight-search" in cname:
+                raise subprocess.CalledProcessError(125, ["docker", *args], stderr=b"boom")
+            time.sleep(0.05)  # sibling finishes slightly after failing site
+            return subprocess.CompletedProcess(["docker", *args], 0, b"cid\n", b"")
+        if args[:1] == ("rm",):
+            with lock_a:
+                removed_a.append(args[-1])
+            return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+        if args[:2] == ("network", "rm"):
+            with lock_a:
+                nets_removed_a.append(args[2])
+            return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+        return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+
+    monkeypatch.setattr(kind, "_docker", lambda c: docker_fail_launch)
+    with pytest.raises(subprocess.CalledProcessError):
+        kind._start_stack(ctx_a, entry_a, record_a, "fail-launch")
+
+    # All 3 planned site containers + agent + internal network must be torn down!
+    assert any("acidwave" in c for c in removed_a)
+    assert any("flight-search" in c for c in removed_a)
+    assert any("minerva-lite" in c for c in removed_a)
+    assert any("-agent-" in c for c in removed_a)
+    assert len(nets_removed_a) == 1
+
+    # Case B: All 3 site containers start, then site 2 fails health probe while siblings are still probing.
+    ctx_b, entry_b, record_b = _synthetic_webarena_stack_fixtures(tmp_path)
+    lock_b = threading.Lock()
+    removed_b: list[str] = []
+    nets_removed_b: list[str] = []
+    agent_killed = threading.Event()
+
+    def docker_fail_probe(*args, timeout=120, check=True, input_bytes=None, env=None):
+        if args[:1] == ("exec",):
+            script = args[-1]
+            if "flight-search" in script:
+                return subprocess.CompletedProcess(["docker", *args], 1, b"", b"connection refused")
+            # Sibling probes wait for agent removal to prove fast unblock on failure!
+            agent_killed.wait(timeout=3.0)
+            return subprocess.CompletedProcess(["docker", *args], 1, b"", b"container removed")
+        if args[:1] == ("rm",):
+            cname = args[-1]
+            with lock_b:
+                removed_b.append(cname)
+            if "-agent-" in cname:
+                agent_killed.set()
+            return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+        if args[:2] == ("network", "rm"):
+            with lock_b:
+                nets_removed_b.append(args[2])
+            return subprocess.CompletedProcess(["docker", *args], 0, b"", b"")
+        return subprocess.CompletedProcess(["docker", *args], 0, b"ok\n", b"")
+
+    monkeypatch.setattr(kind, "_docker", lambda c: docker_fail_probe)
+    with pytest.raises(RuntimeError, match="flight-search"):
+        kind._start_stack(ctx_b, entry_b, record_b, "fail-probe")
+
+    assert agent_killed.is_set()
+    assert any("acidwave" in c for c in removed_b)
+    assert any("flight-search" in c for c in removed_b)
+    assert any("minerva-lite" in c for c in removed_b)
+    assert any("-agent-" in c for c in removed_b)
+    assert len(nets_removed_b) == 1
+

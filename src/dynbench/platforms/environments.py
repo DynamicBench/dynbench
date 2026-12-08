@@ -28,7 +28,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Iterator, Sequence
+from typing import Callable, Iterable, Iterator, Sequence
 
 from .actions import Action
 from .guest import AdbGuest, CommandResult, GuestChannel, HttpGuest, SshGuest
@@ -53,10 +53,64 @@ def _docker(cmd: Sequence[str]) -> subprocess.CompletedProcess:
     return subprocess.run(list(cmd), capture_output=True, text=True, timeout=600)
 
 
+_PORT_RESERVE_LOCK = threading.Lock()
+_RESERVED_PORTS: dict[int, float] = {}
+_PORT_RESERVE_TTL_S = 180.0
+
+
+def _purge_expired_ports_locked(now: float) -> None:
+    expired = [port for port, ts in _RESERVED_PORTS.items() if now - ts > _PORT_RESERVE_TTL_S]
+    for port in expired:
+        _RESERVED_PORTS.pop(port, None)
+
+
+def _release_reserved_ports(ports: Iterable[int]) -> None:
+    with _PORT_RESERVE_LOCK:
+        for port in ports:
+            _RESERVED_PORTS.pop(int(port), None)
+
+
+def _allocate_unique_loopback_ports(keys: Sequence[str]) -> dict[str, int]:
+    """Reserve ``len(keys)`` distinct free loopback ports atomically across concurrent KVM starts."""
+    if not keys:
+        return {}
+    sockets: list[socket.socket] = []
+    allocated: dict[str, int] = {}
+    with _PORT_RESERVE_LOCK:
+        now = time.monotonic()
+        _purge_expired_ports_locked(now)
+        try:
+            for key in keys:
+                chosen: int | None = None
+                for _ in range(64):
+                    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    sock.bind(("127.0.0.1", 0))
+                    port = int(sock.getsockname()[1])
+                    if port in _RESERVED_PORTS or port in allocated.values():
+                        sock.close()
+                        continue
+                    sockets.append(sock)
+                    chosen = port
+                    break
+                if chosen is None:
+                    raise EnvironmentError_("failed to allocate distinct free loopback ports")
+                allocated[key] = chosen
+                _RESERVED_PORTS[chosen] = now
+        except Exception:
+            for port in allocated.values():
+                _RESERVED_PORTS.pop(port, None)
+            raise
+        finally:
+            for sock in sockets:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+    return allocated
+
+
 def free_loopback_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+    return _allocate_unique_loopback_ports(("port",))["port"]
 
 
 def _parse_qmp_snapshot_tags(info_output: str) -> set[str]:
@@ -171,6 +225,7 @@ class QemuDockerVM(DesktopEnvironment):
         self._driver: QMPDriver | None = None
         self._guest: GuestChannel | None = None
         self._evidence: dict = {}
+        self._abort_event: threading.Event | None = None
         layers = chain.chain(top_layer)
         if layers[0].os != self.os_name:
             raise ValueError(f"layer chain targets {layers[0].os}, environment is {self.os_name}")
@@ -208,15 +263,31 @@ class QemuDockerVM(DesktopEnvironment):
     desktop_ready_command: str | None = None
     desktop_settle_s = 0.0
 
+    def _check_aborted(self) -> None:
+        if self._abort_event is not None and self._abort_event.is_set():
+            raise EnvironmentError_("VM start aborted")
+
+    def _wait_or_abort(self, seconds: float) -> None:
+        self._check_aborted()
+        if seconds <= 0:
+            return
+        if self._abort_event is not None and self.sleep is time.sleep:
+            if self._abort_event.wait(timeout=seconds):
+                raise EnvironmentError_("VM start aborted")
+        else:
+            self.sleep(seconds)
+            self._check_aborted()
+
     def wait_desktop(self, deadline: float) -> None:
         if not self.desktop_ready_command:
             return
         while self._guest.run(self.desktop_ready_command, timeout=30).returncode != 0:
+            self._check_aborted()
             self._assert_running()
             if self.clock() > deadline:
                 raise EnvironmentError_("desktop session not ready before boot timeout")
-            self.sleep(5)
-        self.sleep(self.desktop_settle_s)
+            self._wait_or_abort(5)
+        self._wait_or_abort(self.desktop_settle_s)
 
     # -- lifecycle ----------------------------------------------------------------
     def docker_run_argv(self, run_id: str) -> list[str]:
@@ -292,23 +363,39 @@ class QemuDockerVM(DesktopEnvironment):
             overlay = self.chain.create_task_overlay(self.top_layer, storage, self.disk_filename)
             os.chmod(overlay["path"], 0o666)
         self.prepare_storage(storage)
-        self.ports = {}
+        port_keys: list[str] = []
         if self.guest_service_port:
-            self.ports["guest"] = free_loopback_port()
+            port_keys.append("guest")
         if self.viewer_port and self.network.publish_viewer:
-            self.ports["viewer"] = free_loopback_port()
-        argv = self.docker_run_argv(run_id)
-        proc = self.docker(argv)
-        if proc.returncode != 0:
-            raise EnvironmentError_(f"docker run failed: {proc.stderr.strip()[:300]}")
+            port_keys.append("viewer")
+        proc = None
+        for attempt in range(3):
+            self._check_aborted()
+            self.ports = _allocate_unique_loopback_ports(port_keys) if port_keys else {}
+            argv = self.docker_run_argv(run_id)
+            proc = self.docker(argv)
+            if proc.returncode == 0:
+                break
+            _release_reserved_ports(self.ports.values())
+            err_lower = (proc.stderr or "").lower()
+            is_port_conflict = (
+                "port is already allocated" in err_lower
+                or "address already in use" in err_lower
+                or "bind for 127.0.0.1:" in err_lower
+            )
+            if not is_port_conflict or attempt == 2:
+                raise EnvironmentError_(f"docker run failed: {proc.stderr.strip()[:300]}")
+        assert proc is not None
         self.container = proc.stdout.strip()
+        self._check_aborted()
         sock = self.run_dir / "ctl" / "qmp.sock"
         deadline = t0 + self.boot_timeout
         while not sock.exists():
+            self._check_aborted()
             self._assert_running()
             if self.clock() > deadline:
                 raise EnvironmentError_("QMP socket did not appear")
-            self.sleep(2)
+            self._wait_or_abort(2)
         if self.runtime_user_is_root or not os.access(sock, os.R_OK | os.W_OK):
             # QEMU inside the container may run as root or a different UID (e.g. uid 1000 in docker-osx).
             self.docker(["docker", "exec", self.container, "chmod", "0666", f"{CTL_DIR}/qmp.sock"])
@@ -326,10 +413,11 @@ class QemuDockerVM(DesktopEnvironment):
             channel_ready_s = round(self.clock() - t0, 1)
         else:
             while not self._guest.ready():
+                self._check_aborted()
                 self._assert_running()
                 if self.clock() > deadline:
                     raise EnvironmentError_("guest verifier channel not ready before boot timeout")
-                self.sleep(5)
+                self._wait_or_abort(5)
             channel_ready_s = round(self.clock() - t0, 1)
             if not self.build_layer:
                 # A layer being built may not have a desktop session yet (that is what it adds).
@@ -527,6 +615,9 @@ class QemuDockerVM(DesktopEnvironment):
                              f"{self.run_dir}:/victim", self.image, "-rf", "/victim/storage", "/victim/ctl"])
                 shutil.rmtree(self.run_dir, ignore_errors=True)
             info["run_dir_removed"] = not self.run_dir.exists()
+        if self.ports:
+            _release_reserved_ports(self.ports.values())
+            self.ports = {}
         return info
 
     def evidence(self) -> dict:
@@ -802,25 +893,35 @@ class AndroidEnvironment(DesktopEnvironment):
                 except OSError:
                     return False
 
-        console = None
-        for candidate in range(5554, 5586, 2):
-            if _can_bind(candidate) and _can_bind(candidate + 1):
-                console = candidate
-                break
-        if console is None:
-            raise EnvironmentError_(
-                "no free paired (console, adb) loopback ports in 5554..5585 for Android KVM AVD"
-            )
-        grpc = None
-        for candidate in range(8554, 8654):
-            if _can_bind(candidate):
-                grpc = candidate
-                break
-        if grpc is None:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.bind(("127.0.0.1", 0))
-                grpc = int(s.getsockname()[1])
-        return console, console + 1, grpc
+        with _PORT_RESERVE_LOCK:
+            now = time.monotonic()
+            _purge_expired_ports_locked(now)
+            console = None
+            for candidate in range(5554, 5586, 2):
+                if candidate in _RESERVED_PORTS or (candidate + 1) in _RESERVED_PORTS:
+                    continue
+                if _can_bind(candidate) and _can_bind(candidate + 1):
+                    console = candidate
+                    break
+            if console is None:
+                raise EnvironmentError_(
+                    "no free paired (console, adb) loopback ports in 5554..5585 for Android KVM AVD"
+                )
+            grpc = None
+            for candidate in range(8554, 8654):
+                if candidate in _RESERVED_PORTS:
+                    continue
+                if _can_bind(candidate):
+                    grpc = candidate
+                    break
+            if grpc is None:
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                    s.bind(("127.0.0.1", 0))
+                    grpc = int(s.getsockname()[1])
+            _RESERVED_PORTS[console] = now
+            _RESERVED_PORTS[console + 1] = now
+            _RESERVED_PORTS[grpc] = now
+            return console, console + 1, grpc
 
     def docker_run_argv(self, run_id: str) -> list[str]:
         cname = f"dynbench-android-{run_id}"[:120]
@@ -1028,6 +1129,9 @@ class AndroidEnvironment(DesktopEnvironment):
             self.docker(["docker", "rm", "-f", "-v", self.container])
             self._evidence["removed"] = True
             self.container = None
+        _release_reserved_ports(
+            p for p in (self.console_port, self._host_adb_port, self.grpc_port) if p is not None
+        )
         self.console_port = None
         self._host_adb_port = None
         self.grpc_port = None
@@ -1163,10 +1267,13 @@ class WarmVMPool:
 
         self._lock = threading.Lock()
         self._cond = threading.Condition(self._lock)
+        self._abort_event = threading.Event()
         self._ready: deque[tuple[DesktopEnvironment, dict, str]] = deque()
         self._checked_out: set[DesktopEnvironment] = set()
+        self._inflight_vms: dict[str, DesktopEnvironment] = {}
         self._threads: list[threading.Thread] = []
         self._inflight = 0
+        self._waiters = 0
         self._seq = 0
         self._started = 0
         self._hits = 0
@@ -1189,10 +1296,11 @@ class WarmVMPool:
             return False
         return True
 
-    def _launch_preboot_locked(self) -> bool:
+    def _launch_preboot_locked(self, *, max_pending: int | None = None) -> bool:
         if not self._can_start_more_locked():
             return False
-        if len(self._ready) + self._inflight >= self.max_warm:
+        limit = self.max_warm if max_pending is None else max_pending
+        if len(self._ready) + self._inflight >= limit:
             return False
         run_id = self._next_run_id_locked()
         self._started += 1
@@ -1219,28 +1327,49 @@ class WarmVMPool:
     def _preboot_worker(self, run_id: str) -> None:
         vm: DesktopEnvironment | None = None
         try:
+            with self._cond:
+                if self._closed:
+                    self._inflight -= 1
+                    self._stopped_inflight += 1
+                    self._cond.notify_all()
+                    return
             vm = self._factory()
+            if hasattr(vm, "_abort_event"):
+                vm._abort_event = self._abort_event
+            with self._cond:
+                if self._closed:
+                    self._inflight -= 1
+                    self._stopped_inflight += 1
+                    self._cond.notify_all()
+                    return
+                self._inflight_vms[run_id] = vm
             evidence = dict(vm.start(run_id))
             evidence["warm_run_id"] = run_id
         except Exception as exc:
             if vm is not None:
                 self._safe_stop_vm(vm, f"preboot-error:{run_id}")
             with self._cond:
+                self._inflight_vms.pop(run_id, None)
                 self._inflight -= 1
-                self._failed_preboots += 1
-                self._last_error = exc
+                if self._closed:
+                    self._stopped_inflight += 1
+                else:
+                    self._failed_preboots += 1
+                    self._last_error = exc
                 self._cond.notify_all()
             return
         except BaseException:
             if vm is not None:
                 self._safe_stop_vm(vm, f"preboot-abort:{run_id}")
             with self._cond:
+                self._inflight_vms.pop(run_id, None)
                 self._inflight -= 1
                 self._cond.notify_all()
             raise
 
         discard = False
         with self._cond:
+            self._inflight_vms.pop(run_id, None)
             self._inflight -= 1
             if self._closed:
                 discard = True
@@ -1298,24 +1427,38 @@ class WarmVMPool:
                     candidate = self._ready.popleft()
                     was_instant_hit = True
                 else:
-                    if self._inflight == 0:
-                        if not self._launch_preboot_locked():
-                            raise EnvironmentError_("WarmVMPool exhausted max_total_starts budget")
-                    while not self._ready and self._inflight > 0 and not self._closed:
-                        if deadline is not None:
-                            rem = deadline - self.clock()
-                            if rem <= 0:
-                                raise EnvironmentError_("timed out waiting for warm VM pre-boot")
-                            self._cond.wait(timeout=rem)
-                        else:
-                            self._cond.wait(timeout=0.5)
-                    if self._closed:
-                        raise EnvironmentError_("WarmVMPool closed while waiting for warm VM")
-                    if self._ready:
+                    self._waiters += 1
+                    try:
+                        failed_before = self._failed_preboots
+                        while not self._ready and not self._closed:
+                            target_pending = max(self.max_warm, self._waiters)
+                            if (len(self._ready) + self._inflight) < target_pending:
+                                launched = self._launch_preboot_locked(max_pending=target_pending)
+                                if not launched and self._inflight == 0:
+                                    if self._failed_preboots > failed_before:
+                                        err = self._last_error
+                                        raise EnvironmentError_(f"warm VM pre-boot failed: {err}") from err
+                                    raise EnvironmentError_("WarmVMPool exhausted max_total_starts budget")
+                            if self._inflight == 0:
+                                if self._failed_preboots > failed_before:
+                                    err = self._last_error
+                                    raise EnvironmentError_(f"warm VM pre-boot failed: {err}") from err
+                                raise EnvironmentError_("WarmVMPool exhausted max_total_starts budget")
+                            if deadline is not None:
+                                rem = deadline - self.clock()
+                                if rem <= 0:
+                                    raise EnvironmentError_("timed out waiting for warm VM pre-boot")
+                                self._cond.wait(timeout=rem)
+                            else:
+                                self._cond.wait(timeout=0.5)
+                            if not self._ready and self._inflight == 0 and self._failed_preboots > failed_before:
+                                err = self._last_error
+                                raise EnvironmentError_(f"warm VM pre-boot failed: {err}") from err
+                        if self._closed:
+                            raise EnvironmentError_("WarmVMPool closed while waiting for warm VM")
                         candidate = self._ready.popleft()
-                    else:
-                        err = self._last_error
-                        raise EnvironmentError_(f"warm VM pre-boot failed: {err}") from err
+                    finally:
+                        self._waiters -= 1
 
             vm, evidence, run_id = candidate
             if not self._is_vm_healthy(vm):
@@ -1383,6 +1526,7 @@ class WarmVMPool:
         """Stop all ready, checked-out, and in-flight VMs so zero containers remain."""
         with self._cond:
             self._closed = True
+            self._abort_event.set()
             ready_vms = [vm for vm, _, _ in self._ready]
             self._ready.clear()
             checked_out_vms = list(self._checked_out)
@@ -1399,15 +1543,18 @@ class WarmVMPool:
                 rem = max(0.05, deadline - time.monotonic())
                 thread.join(timeout=rem)
 
-        # Drain anything that could have raced before closing.
+        # Drain anything that raced before closing or remained stuck in-flight past join_timeout.
         with self._lock:
             stragglers = [vm for vm, _, _ in self._ready]
             self._ready.clear()
+            stuck_inflight = list(self._inflight_vms.values())
+            self._inflight_vms.clear()
             stopped_inflight = self._stopped_inflight
             total_started = self._started
             hits = self._hits
             misses = self._misses
         stopped_ready += sum(1 for vm in stragglers if self._safe_stop_vm(vm, "close-straggler"))
+        stopped_inflight += sum(1 for vm in stuck_inflight if self._safe_stop_vm(vm, "close-inflight-stuck"))
 
         atexit.unregister(self.close)
 
@@ -1421,6 +1568,148 @@ class WarmVMPool:
         }
 
     def __enter__(self) -> "WarmVMPool":
+        return self
+
+    def __exit__(self, *exc) -> bool:
+        self.close()
+        return False
+
+
+def warm_vm_pool_key(vm: QemuDockerVM) -> tuple[str, str, str, tuple[tuple[str, str], ...]]:
+    """Canonical pool key ``(os_name, layer_name, image, runtime_env_extra)`` for ``WarmVMPoolRegistry``."""
+    extra = vm.options.get("runtime_env_extra") or {}
+    canonical_extra = tuple(sorted((str(k), str(v)) for k, v in extra.items()))
+    return (vm.os_name, vm.top_layer, vm.image, canonical_extra)
+
+
+class WarmVMLease(DesktopEnvironment):
+    """Per-episode ``DesktopEnvironment`` proxy backed by a single fresh CoW VM from ``WarmVMPool``.
+
+    Acquires an untouched pre-booted VM inside ``start(run_id)`` and unconditionally destroys it via
+    ``pool.release(vm)`` (``vm.stop()``) on ``stop()`` (idempotent). Never reuses a VM across episodes.
+    """
+
+    def __init__(
+        self,
+        pool: WarmVMPool,
+        template: DesktopEnvironment,
+        *,
+        acquire_timeout: float | None = None,
+    ) -> None:
+        self._pool = pool
+        self._template = template
+        self._acquire_timeout = acquire_timeout
+        self._vm: DesktopEnvironment | None = None
+        self._evidence: dict = {}
+        self._release_lock = threading.Lock()
+        self._released = False
+        self.os_name = getattr(template, "os_name", "abstract")
+
+    def _target(self) -> DesktopEnvironment:
+        return self._vm if self._vm is not None else self._template
+
+    def __getattr__(self, name: str):
+        return getattr(self._target(), name)
+
+    def start(self, run_id: str) -> dict:
+        if self._vm is not None:
+            return dict(self._evidence)
+        vm, evidence = self._pool.acquire(timeout=self._acquire_timeout)
+        self._vm = vm
+        self._evidence = {**evidence, "episode_run_id": run_id}
+        return dict(self._evidence)
+
+    def observe(self, max_width: int | None = None):
+        if self._vm is None:
+            raise EnvironmentError_("environment not started")
+        return self._vm.observe(max_width)
+
+    def act(self, action: Action, shown: tuple[int, int]) -> None:
+        if self._vm is None:
+            raise EnvironmentError_("environment not started")
+        self._vm.act(action, shown)
+
+    @property
+    def guest(self) -> GuestChannel:
+        if self._vm is None:
+            raise EnvironmentError_("environment not started")
+        return self._vm.guest
+
+    def guest_endpoint(self) -> tuple[str, int]:
+        if self._vm is None:
+            raise EnvironmentError_("environment not started")
+        return self._vm.guest_endpoint()
+
+    def stop(self) -> dict:
+        with self._release_lock:
+            if self._released:
+                return {"container_removed": True, "already_stopped": True}
+            self._released = True
+            vm = self._vm
+            self._vm = None
+        if vm is None:
+            return {"container_removed": False, "run_dir_removed": False, "never_started": True}
+        return self._pool.release(vm)
+
+    def evidence(self) -> dict:
+        return dict(self._evidence)
+
+
+class WarmVMPoolRegistry:
+    """Thread-safe run-scoped registry of ``WarmVMPool`` instances keyed by VM specification."""
+
+    def __init__(self, *, max_warm: int = 1, max_total_starts: int | None = None) -> None:
+        if type(max_warm) is not int or not (1 <= max_warm <= 4):
+            raise ValueError("max_warm must be an integer between 1 and 4")
+        self.max_warm = max_warm
+        self.max_total_starts = max_total_starts
+        self._lock = threading.Lock()
+        self._pools: dict[tuple, WarmVMPool] = {}
+        self._closed = False
+        atexit.register(self.close)
+
+    def get_or_create(
+        self,
+        key: tuple,
+        factory: Callable[[], DesktopEnvironment],
+        *,
+        run_id_prefix: str = "warm",
+        max_warm: int | None = None,
+        max_total_starts: int | None = None,
+    ) -> WarmVMPool:
+        with self._lock:
+            if self._closed:
+                raise EnvironmentError_("WarmVMPoolRegistry is closed")
+            pool = self._pools.get(key)
+            if pool is None:
+                eff_max_warm = self.max_warm if max_warm is None else max_warm
+                eff_max_starts = self.max_total_starts if max_total_starts is None else max_total_starts
+                pool = WarmVMPool(
+                    factory,
+                    max_warm=eff_max_warm,
+                    run_id_prefix=run_id_prefix,
+                    auto_replenish=True,
+                    max_total_starts=eff_max_starts,
+                )
+                self._pools[key] = pool
+            return pool
+
+    def pools(self) -> dict[tuple, WarmVMPool]:
+        with self._lock:
+            return dict(self._pools)
+
+    def close(self, *, join_timeout: float = 30.0) -> dict[tuple, dict[str, int]]:
+        with self._lock:
+            self._closed = True
+            items = list(self._pools.items())
+            self._pools.clear()
+        summaries: dict[tuple, dict[str, int]] = {}
+        for key, pool in items:
+            summaries[key] = pool.close(join_timeout=join_timeout)
+        atexit.unregister(self.close)
+        return summaries
+
+    def __enter__(self) -> "WarmVMPoolRegistry":
         return self
 
     def __exit__(self, *exc) -> bool:

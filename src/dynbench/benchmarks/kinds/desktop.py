@@ -13,11 +13,39 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
+import weakref
 from dataclasses import dataclass
 from pathlib import Path
 
 from ...platforms.paths import expand_path
 from ..base import TaskKind, register, run_id, sha
+
+_TRUTHY = frozenset({"1", "true", "yes", "on"})
+_FALSY = frozenset({"0", "false", "no", "off", ""})
+
+
+def _parse_bool_env(raw: str | None) -> bool | None:
+    if raw is None:
+        return None
+    val = raw.strip().lower()
+    if val in _TRUTHY:
+        return True
+    if val in _FALSY:
+        return False
+    return None
+
+
+def _parse_positive_int(raw, name: str) -> int:
+    if isinstance(raw, bool):
+        raise ValueError(f"{name} must be a positive integer")
+    try:
+        val = int(str(raw).strip())
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}") from exc
+    if val < 1:
+        raise ValueError(f"{name} must be >= 1, got {val}")
+    return val
 
 
 @dataclass(frozen=True)
@@ -106,7 +134,88 @@ class DesktopTask(TaskKind):
     @staticmethod
     def episode_id(ctx, entry, record, who: str) -> str:
         # The QMP socket lives under <run_root>/<run_id>/ctl/; AF_UNIX paths max out at 107 bytes, so keep this short.
-        return run_id(ctx.stamp, sha(entry["benchmark_id"] + "/" + record.relative_path)[:8], who[:16])
+        # Include a 6-hex random suffix so concurrent attempts/episodes (--grade-jobs 2) never collide on run_dir/name.
+        return run_id(ctx.stamp, sha(entry["benchmark_id"] + "/" + record.relative_path)[:8],
+                      who[:12], uuid.uuid4().hex[:6])
+
+    @staticmethod
+    def _warm_pool_config(ctx) -> tuple[bool, int, object | None]:
+        """Resolve opt-in KVM warm pool settings from ``ctx.options`` and ``DYNBENCH_KVM_*`` env vars."""
+        from ...platforms.environments import WarmVMPoolRegistry
+
+        opt = ctx.options.get("kvm_warm_pool")
+        external_registry: WarmVMPoolRegistry | None = opt if isinstance(opt, WarmVMPoolRegistry) else None
+        requested_max: int | None = None
+
+        if external_registry is not None:
+            enabled = True
+            requested_max = external_registry.max_warm
+        elif isinstance(opt, dict):
+            enabled = bool(opt.get("enabled", True))
+            if opt.get("max_warm") is not None:
+                requested_max = _parse_positive_int(opt["max_warm"], "kvm_warm_pool.max_warm")
+        elif opt is not None:
+            enabled = bool(opt)
+        else:
+            env_enabled = _parse_bool_env(os.environ.get("DYNBENCH_KVM_WARM_POOL"))
+            enabled = bool(env_enabled)
+
+        if ctx.options.get("kvm_max_warm") is not None:
+            requested_max = _parse_positive_int(ctx.options["kvm_max_warm"], "kvm_max_warm")
+
+        env_cap_raw = os.environ.get("DYNBENCH_KVM_MAX_WARM")
+        env_cap = _parse_positive_int(env_cap_raw, "DYNBENCH_KVM_MAX_WARM") if (env_cap_raw and env_cap_raw.strip()) else None
+        hard_cap = min(4, env_cap) if env_cap is not None else 4
+
+        if requested_max is not None:
+            max_warm = min(max(1, requested_max), hard_cap)
+        elif env_cap is not None:
+            max_warm = hard_cap
+        else:
+            max_warm = 1
+
+        return enabled, max_warm, external_registry
+
+    @staticmethod
+    def _get_warm_pool_registry(ctx, max_warm: int, external_registry=None):
+        from ...platforms.environments import WarmVMPoolRegistry
+
+        if external_registry is not None:
+            return external_registry
+
+        def _create() -> WarmVMPoolRegistry:
+            reg = WarmVMPoolRegistry(max_warm=max_warm)
+            try:
+                weakref.finalize(ctx, reg.close)
+            except TypeError:
+                pass
+            return reg
+
+        return ctx.cached("_desktop_warm_vm_pools", _create)
+
+    @staticmethod
+    def close_warm_pools(ctx, *, join_timeout: float = 30.0) -> dict:
+        """Close and remove any run-scoped ``WarmVMPoolRegistry`` attached to ``ctx``."""
+        cache = getattr(ctx, "_cache", None)
+        guard = getattr(ctx, "_locks_guard", None)
+        locks = getattr(ctx, "_locks", None)
+        if not isinstance(cache, dict):
+            return {}
+        key = "_desktop_warm_vm_pools"
+        if guard is not None and isinstance(locks, dict):
+            with guard:
+                key_lock = locks.get(key)
+            if key_lock is not None:
+                with key_lock:
+                    reg = cache.pop(key, None)
+            else:
+                with guard:
+                    reg = cache.pop(key, None)
+        else:
+            reg = cache.pop(key, None)
+        if reg is None:
+            return {}
+        return reg.close(join_timeout=join_timeout)
 
     def _resolve_desktop_profile(self, ctx, env_spec: dict) -> tuple[dict, str | None]:
         """Resolve ``--env-profile`` for this desktop OS and map to an explicit backend override when requested."""
@@ -138,7 +247,12 @@ class DesktopTask(TaskKind):
     def _episode(self, ctx, entry, record, model=None, mode: str = "agent") -> dict:
         from ...platforms.adapters import adapter_from_config
         from ...platforms.agent import AdapterModelClient, ModelClient, run_episode
-        from ...platforms.environments import environment_from_config
+        from ...platforms.environments import (
+            QemuDockerVM,
+            WarmVMLease,
+            environment_from_config,
+            warm_vm_pool_key,
+        )
         config = self._config(ctx.root, entry)
         adapter = adapter_from_config(config, entry["adapter"], str(ctx.root))
         task = adapter.load(record.relative_path)
@@ -163,7 +277,8 @@ class DesktopTask(TaskKind):
         rid = self.episode_id(ctx, entry, record, model.endpoint.config_id if model else mode)
         env_spec = config["environments"][entry["environment"]]
         prof, backend_override = self._resolve_desktop_profile(ctx, env_spec)
-        env = environment_from_config(config, entry["environment"], **({"backend": backend_override} if backend_override else {}))
+        env_kwargs = {"backend": backend_override} if backend_override else {}
+        env = environment_from_config(config, entry["environment"], **env_kwargs)
         # Reconcile reported env_profile with the actual backend chosen for this host (never claim linux-kvm on container).
         actual_backend = getattr(env, "backend_name", None) or type(env).__name__.lower()
         if "container" in actual_backend and prof.get("selected") == "linux-kvm":
@@ -172,8 +287,26 @@ class DesktopTask(TaskKind):
             prof = {**prof, "selected": "macos-tart", "status": "lite-unverified" if prof.get("status") != "lite-aligned" else "lite-aligned"}
         elif getattr(env, "backend", None) == "redroid" and prof.get("selected") == "android-kvm":
             prof = {**prof, "selected": "android-redroid", "status": "lite-unverified" if prof.get("status") != "lite-aligned" else "lite-aligned"}
-        out = run_episode(env, adapter, task, model=client, run_id=rid,
-                          max_steps=int(ctx.options.get("max_steps") or self.max_steps), oracle=oracle)
+
+        use_warm_pool, max_warm, external_registry = self._warm_pool_config(ctx)
+        if use_warm_pool and isinstance(env, QemuDockerVM):
+            pool_key = warm_vm_pool_key(env)
+            registry = self._get_warm_pool_registry(ctx, max_warm, external_registry=external_registry)
+            pool = registry.get_or_create(
+                pool_key,
+                lambda: environment_from_config(config, entry["environment"], **env_kwargs),
+                run_id_prefix=f"w-{env.os_name[:8]}",
+                max_warm=max_warm,
+            )
+            lease = WarmVMLease(pool, env, acquire_timeout=float(env.boot_timeout) + 30.0)
+            try:
+                out = run_episode(lease, adapter, task, model=client, run_id=rid,
+                                  max_steps=int(ctx.options.get("max_steps") or self.max_steps), oracle=oracle)
+            finally:
+                lease.stop()
+        else:
+            out = run_episode(env, adapter, task, model=client, run_id=rid,
+                              max_steps=int(ctx.options.get("max_steps") or self.max_steps), oracle=oracle)
         out["_env_profile"] = prof
         return out
 
@@ -223,12 +356,15 @@ class DesktopTask(TaskKind):
 
     def controls(self, ctx, entry, records) -> list[dict]:
         rows = []
-        for record in records:
-            for mode, expected in (("negative_control", False), ("oracle", True)):
-                episode = self._episode(ctx, entry, record, None, mode)
-                observed = None if episode.get("harness_error") else episode.get("passed")
-                rows.append({"control": mode, "task_id": record.task.task_id, "expected_pass": expected,
-                             "observed_pass": observed, "ok": observed is expected,
-                             "verifier": episode.get("verifier"), "environment": episode.get("environment"),
-                             "harness_error": episode.get("harness_error")})
+        try:
+            for record in records:
+                for mode, expected in (("negative_control", False), ("oracle", True)):
+                    episode = self._episode(ctx, entry, record, None, mode)
+                    observed = None if episode.get("harness_error") else episode.get("passed")
+                    rows.append({"control": mode, "task_id": record.task.task_id, "expected_pass": expected,
+                                 "observed_pass": observed, "ok": observed is expected,
+                                 "verifier": episode.get("verifier"), "environment": episode.get("environment"),
+                                 "harness_error": episode.get("harness_error")})
+        finally:
+            self.close_warm_pools(ctx)
         return rows

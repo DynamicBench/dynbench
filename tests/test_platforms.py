@@ -373,6 +373,72 @@ class EnvironmentTests(unittest.TestCase):
             env.container = "cid"
             self.assertEqual(env.guest_endpoint(), ("172.30.0.5", 5000))
 
+    def test_qemu_vm_retries_port_conflict_and_releases_reserved_ports_on_stop(self):
+        from dynbench.platforms.environments import _RESERVED_PORTS
+
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            run_attempts = {"n": 0}
+            seen_ports = []
+
+            def docker(cmd):
+                if cmd[:2] == ["docker", "run"]:
+                    run_attempts["n"] += 1
+                    ports = [int(cmd[i + 1].split(":")[1]) for i, a in enumerate(cmd) if a == "-p"]
+                    seen_ports.append(tuple(ports))
+                    if run_attempts["n"] == 1:
+                        return subprocess.CompletedProcess(
+                            cmd, 125, "", "docker: Error response from daemon: Bind for 127.0.0.1:40000 failed: port is already allocated."
+                        )
+                    for i, a in enumerate(cmd):
+                        if a == "-v" and cmd[i + 1].endswith(":/dynbench"):
+                            (Path(cmd[i + 1].split(":", 1)[0]) / "qmp.sock").write_text("", encoding="utf-8")
+                    return subprocess.CompletedProcess(cmd, 0, "cid-retry\n", "")
+                if cmd[:2] == ["docker", "inspect"]:
+                    return subprocess.CompletedProcess(cmd, 0, "true\n", "")
+                if cmd[:3] == ["docker", "image", "inspect"]:
+                    return subprocess.CompletedProcess(cmd, 0, "sha256:img\n", "")
+                if cmd[:2] == ["docker", "version"]:
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps({"Version": "27.0"}), "")
+                if cmd[:2] == ["docker", "context"]:
+                    return subprocess.CompletedProcess(cmd, 0, "default\n", "")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            class FakeClient:
+                def close(self):
+                    pass
+
+            class FakeGuest:
+                def ready(self):
+                    return True
+
+                def run(self, command, timeout=60):
+                    return CommandResult(0, "ok\n", "")
+
+                def describe(self):
+                    return {"kind": "http"}
+
+            env = WindowsVM(
+                name="w",
+                image="dockurr/windows@" + DIGEST,
+                top_layer="win-base",
+                chain=DiskChain(make_layers(tmp), qemu_img=FakeQemuImg()),
+                run_root=str(tmp / "runs"),
+                docker=docker,
+                sleep=lambda _: None,
+                qmp_factory=lambda _: FakeClient(),
+            )
+            env.make_guest = lambda: FakeGuest()
+            env.start("retry1")
+            try:
+                self.assertEqual(run_attempts["n"], 2)
+                self.assertEqual(len(set(seen_ports[1])), 2)
+                active_ports = list(env.ports.values())
+                self.assertTrue(all(p in _RESERVED_PORTS for p in active_ports))
+            finally:
+                env.stop()
+            self.assertTrue(all(p not in _RESERVED_PORTS for p in active_ports))
+
 
 def make_layers_noop(tmp: Path):
     from dynbench.platforms.environments import load_layers
