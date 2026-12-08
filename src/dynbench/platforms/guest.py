@@ -72,7 +72,8 @@ class HttpGuest(GuestChannel):
             data = json.loads(self.opener(req, timeout + 10))
         except urllib.error.HTTPError as exc:
             code = exc.code
-            exc.close()
+            if getattr(exc, "fp", None) is not None:
+                exc.close()
             return CommandResult(-1, "", f"http {code}")
         return CommandResult(int(data.get("returncode", -1) if data.get("status") == "success" else -1),
                              data.get("output", "") or "", data.get("error", data.get("message", "")) or "")
@@ -83,7 +84,8 @@ class HttpGuest(GuestChannel):
         try:
             return self.opener(req, 60)
         except urllib.error.HTTPError as exc:
-            exc.close()
+            if getattr(exc, "fp", None) is not None:
+                exc.close()
             return None
 
     def describe(self) -> dict:

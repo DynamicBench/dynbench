@@ -190,7 +190,7 @@ class WebHost:
                 status = resp.status
                 headers = {k: v for k, v in resp.headers.items() if k.lower() in KEPT_HEADERS}
         except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError, TimeoutError) as exc:
-            if isinstance(exc, urllib.error.HTTPError):
+            if isinstance(exc, urllib.error.HTTPError) and getattr(exc, "fp", None) is not None:
                 exc.close()
             err_msg = str(exc).replace(url, safe_url)
             return {"ok": False, "error": err_msg[:300]}

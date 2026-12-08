@@ -35,9 +35,10 @@ def _http(url: str, headers: dict, body: dict | None, timeout: int) -> tuple[int
             status = response.status
     except urllib.error.HTTPError as error:
         try:
-            raw, status = error.read(64 * 1024), error.code
+            raw, status = (error.read(64 * 1024) if getattr(error, "fp", None) is not None else b""), error.code
         finally:
-            error.close()
+            if getattr(error, "fp", None) is not None:
+                error.close()
     try:
         return status, json.loads(raw)
     except ValueError:

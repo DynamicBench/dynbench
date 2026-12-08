@@ -73,10 +73,11 @@ def _vercel_api(token: str, method: str, path: str, *, body: bytes | dict | None
             return json.loads(raw) if raw.strip() else {}
     except urllib.error.HTTPError as err:
         try:
-            raw_err = err.read().decode("utf-8", "replace")
+            raw_err = err.read().decode("utf-8", "replace") if getattr(err, "fp", None) is not None else ""
             code = err.code
         finally:
-            err.close()
+            if getattr(err, "fp", None) is not None:
+                err.close()
         try:
             parsed_err = json.loads(raw_err)
         except ValueError:

@@ -164,13 +164,21 @@ class ResourceCleanupAndHygieneTests(unittest.TestCase):
                 super().close()
 
         def _failing_opener(_req, _timeout):
-            raise _TrackedHTTPError("http://127.0.0.1:5000/execute", 500, "err", {}, None)
+            raise _TrackedHTTPError("http://127.0.0.1:5000/execute", 500, "err", {}, io.BytesIO(b"err"))
 
         guest = HttpGuest("127.0.0.1", 5000, opener=_failing_opener)
         res = guest.run("echo hi")
         self.assertEqual(res.returncode, -1)
         self.assertIsNone(guest.read_file("/etc/hosts"))
         self.assertEqual(len(closed), 2)
+
+        # Python 3.11 compatibility: synthetic HTTPError with fp=None must not crash on close().
+        def _none_fp_opener(_req, _timeout):
+            raise urllib.error.HTTPError("http://127.0.0.1:5000/execute", 502, "bad gw", {}, None)
+
+        guest_none = HttpGuest("127.0.0.1", 5000, opener=_none_fp_opener)
+        self.assertEqual(guest_none.run("echo hi").stderr, "http 502")
+        self.assertIsNone(guest_none.read_file("/etc/hosts"))
 
     def test_adb_guest_timeout_returns_error_result(self):
         def _timeout_runner(cmd, timeout):
