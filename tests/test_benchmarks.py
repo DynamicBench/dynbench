@@ -26,13 +26,18 @@ def entry(benchmark_id):
 
 
 def desktop_tasks_present(e):
-    """Relative task roots ship with the repo; ${DYNBENCH_NATIVE} ones are upstream checkouts that may be missing."""
+    """True when the desktop adapter's task_root (and on-demand tasks file, if any) exist locally."""
     config = json.loads((ROOT / e["desktop_config"]).read_text())
     try:
         task_root = Path(expand_path(config["adapters"][e["adapter"]]["task_root"]))
     except ValueError:
         return False
-    return not task_root.is_absolute() or task_root.exists()
+    resolved = task_root if task_root.is_absolute() else (ROOT / task_root)
+    if not resolved.exists():
+        return False
+    if e.get("tasks") and not (ROOT / e["tasks"]).is_file():
+        return False
+    return True
 
 
 class FakeAdapter:

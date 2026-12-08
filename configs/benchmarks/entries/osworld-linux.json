@@ -4,16 +4,40 @@
     "benchmark_id": "osworld-linux",
     "task_kind": "desktop",
     "provenance": "upstream",
-    "desktop_config": "configs/platforms/desktop.json",
+    "desktop_config": "benchmarks/osworld-linux/desktop.json",
     "adapter": "osworld",
-    "upstream_repo": "https://github.com/xlang-ai/OSWorld",
-    "upstream_commit": "044bc33901cb893808e3f91ebc9a17ed8e54b44c",
-    "default_limit": 1,
     "environment": "linux",
+    "source": "benchmarks/osworld-linux/source.json",
+    "tasks": "data/benchmarks/osworld-linux/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/osworld-linux/fetch.py",
+      "sha256": "46e8856d5d8af0da90ed51b1f7ae9feadc54bc55a1d4b46d265b3cc78b1d6b86"
+    },
+    "upstream_repo": "https://github.com/xlang-ai/OSWorld",
+    "upstream_commit": "98c0c7082d428ab7c713446b7e740b9c502374d9",
+    "default_limit": 2,
+    "certify_tasks": [
+      "e0df059f-28a6-4169-924f-b9623e7184cc",
+      "982d12a5-beab-424f-8d38-d2a48429e511",
+      "8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89",
+      "b3d4a89c-53f2-4d6b-8b6a-541fb5d205fa"
+    ],
     "tags": [
+      "upstream",
       "desktop",
-      "linux"
-    ]
+      "linux",
+      "gui"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": [
+        "gui"
+      ]
+    }
   },
   "upstream": {
     "family": "osworld",

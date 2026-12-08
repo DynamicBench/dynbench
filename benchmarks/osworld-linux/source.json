@@ -1,0 +1,46 @@
+{
+  "benchmark_id": "osworld-linux",
+  "location": "git+https://github.com/xlang-ai/OSWorld",
+  "revision": "98c0c7082d428ab7c713446b7e740b9c502374d9",
+  "license": "Apache-2.0",
+  "manifest": "benchmarks/osworld-linux/manifest.json",
+  "manifest_sha256": "41505ca5f19f6dad0ec4b17d9eb47eea9e2768cac1262d0915a5785b6c2dbf9c",
+  "desktop_config": "benchmarks/osworld-linux/desktop.json",
+  "selection": {
+    "rule": "all 360 official OSWorld-Verified Linux desktop tasks from evaluation_examples/test_nogdrive.json at pinned xlang-ai/OSWorld commit 98c0c7082d428ab7c713446b7e740b9c502374d9 (spanning all 10 desktop domains including 26 infeasible tasks)",
+    "historical_verified_tasks": 369,
+    "upstream_active_tasks": 368,
+    "rows": 360,
+    "dropped": 9,
+    "dropped_breakdown": {
+      "retired_upstream": 1,
+      "retired_upstream_detail": "chrome/da46d875-6b82-4681-9284-653b0c7ae241.json retired upstream in commit 0c2f18a (issue #607: live MBTA public appointment booking form with real-world booking and email side effects)",
+      "requires_google_drive_oauth": 8,
+      "requires_google_drive_oauth_detail": "8 multi_apps tasks in test_all.json excluded by official test_nogdrive.json because they require personal Google Drive OAuth credentials (evaluation_examples/settings/googledrive/settings.yml and settings/google/settings.json)"
+    },
+    "infeasible_tasks": 26,
+    "domains": {
+      "chrome": 45,
+      "gimp": 26,
+      "libreoffice_calc": 47,
+      "libreoffice_impress": 47,
+      "libreoffice_writer": 23,
+      "multi_apps": 93,
+      "os": 24,
+      "thunderbird": 15,
+      "vlc": 17,
+      "vs_code": 23
+    }
+  },
+  "grading_alignment": {
+    "protocol": "Official OSWorld SetupController.setup + DesktopEnv.evaluate getters and metrics bridged via scripts/desktop/official_eval_bridge.py (--flavor osworld) over the hidden guest HTTP verifier channel (:5000, plus :9222 Chrome CDP and :8080 VLC HTTP) on DynBench desktop os=linux (LinuxVM with happysixd/osworld-docker and read-only SHA-256-pinned linux-base Ubuntu 22.04 qcow2 layer).",
+    "base_image_dataset": "hf://datasets/xlangai/ubuntu_osworld@a5d9c3eaae98eebf6e3a0beb84e7e47cf72ae133/Ubuntu.qcow2.zip",
+    "base_image_zip_sha256": "b795b6cd4c69b252c1b4f10150a347795555032501b60fd031751ed09b896712",
+    "base_image_qcow2_sha256": "6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313",
+    "bootstrap_script": "scripts/desktop/setup_osworld_kvm.sh",
+    "host_requirements": "Live KVM execution and controls require a Linux x86_64 host with Docker + /dev/kvm, qemu-img, the finalized linux-base layer under ${DYNBENCH_IMAGES}/layers/linux-base, and the pinned OSWorld evaluator venv under ${DYNBENCH_NATIVE}/OSWorld/.venv."
+  },
+  "built_by": "benchmarks/osworld-linux/fetch.py",
+  "tasks_count": 360,
+  "tasks_sha256": "46e8856d5d8af0da90ed51b1f7ae9feadc54bc55a1d4b46d265b3cc78b1d6b86"
+}
