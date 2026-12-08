@@ -24,12 +24,14 @@ recorded responses without touching the network.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
 import re
 import socket
 import time
+import urllib.error
 from pathlib import Path
 from urllib.parse import parse_qsl, quote_plus, urlencode, urlparse, urlunparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -47,7 +49,7 @@ def _redact_url_secrets(url: str) -> str:
         pairs = parse_qsl(parsed.query, keep_blank_values=True)
         redacted = [(k, "***" if _SECRET_QUERY_KEYS.search(k) else v) for k, v in pairs]
         return urlunparse(parsed._replace(query=urlencode(redacted)))
-    except Exception:
+    except ValueError:
         return url
 
 
@@ -187,7 +189,9 @@ class WebHost:
                 body = resp.read(max_bytes)
                 status = resp.status
                 headers = {k: v for k, v in resp.headers.items() if k.lower() in KEPT_HEADERS}
-        except Exception as exc:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError, TimeoutError) as exc:
+            if isinstance(exc, urllib.error.HTTPError):
+                exc.close()
             err_msg = str(exc).replace(url, safe_url)
             return {"ok": False, "error": err_msg[:300]}
 
@@ -210,12 +214,20 @@ class WebHost:
             body_path = self.bodies_dir / digest
             if not body_path.exists():
                 tmp_b = self.bodies_dir / f".{digest}.{tag}.tmp"
-                tmp_b.write_bytes(body)
-                os.replace(tmp_b, body_path)
+                try:
+                    tmp_b.write_bytes(body)
+                    os.replace(tmp_b, body_path)
+                except BaseException:
+                    tmp_b.unlink(missing_ok=True)
+                    raise
             rec_path = self.records_dir / f"{key}.json"
             tmp_r = self.records_dir / f".{key}.{tag}.tmp"
-            tmp_r.write_text(json.dumps(record, indent=2), encoding="utf-8")
-            os.replace(tmp_r, rec_path)
+            try:
+                tmp_r.write_text(json.dumps(record, indent=2), encoding="utf-8")
+                os.replace(tmp_r, rec_path)
+            except BaseException:
+                tmp_r.unlink(missing_ok=True)
+                raise
             self.index[key] = record
         self.episode_records.append({"request_key": key, "url": safe_url, "body_sha256": digest, "mode": self.mode})
         return {"ok": True, "result": text, "evidence": evidence}

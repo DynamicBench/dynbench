@@ -11,6 +11,7 @@ import base64
 import hashlib
 import inspect
 import json
+import logging
 import time
 import urllib.error
 import urllib.request
@@ -369,8 +370,8 @@ def run_episode(env: DesktopEnvironment, adapter: BenchmarkAdapter, task: Loaded
         if hasattr(adapter, "close"):
             try:
                 adapter.close()
-            except Exception:
-                pass
+            except Exception as close_exc:
+                logging.getLogger(__name__).warning("desktop adapter.close() failed: %s", close_exc)
         if not keep_running:
             record["teardown"] = env.stop()
     return record

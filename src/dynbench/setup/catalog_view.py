@@ -53,7 +53,7 @@ def _task_count(root: Path, entry: dict) -> int | None:
         try:
             from ..core.data import resolve_tasks_path
             path = resolve_tasks_path(root, entry)
-        except Exception:
+        except (OSError, ValueError, KeyError):
             pass
     if not path.exists() or path.suffix != ".jsonl":
         return None

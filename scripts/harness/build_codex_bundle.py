@@ -7,7 +7,6 @@ Prints the image ID to put into the harness JSON.
 import argparse
 import hashlib
 import json
-import platform
 import shutil
 import subprocess
 import tarfile

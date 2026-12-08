@@ -502,21 +502,15 @@ class APIModelAdapter:
             for key, value in usage.items():
                 if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 0):
                     raise ModelError("response_error")
-            # Only explicit allowlisted fields are stored; provider metadata and headers are discarded.
-            for secret in [endpoint.key()] if endpoint.key() else []:
-                text = text.replace(secret, "[REDACTED]")
-                returned_model = returned_model.replace(secret, "[REDACTED]")
-                if routed_model is not None:
-                    routed_model = routed_model.replace(secret, "[REDACTED]")
-                if isinstance(finish, str):
-                    finish = finish.replace(secret, "[REDACTED]")
             if not isinstance(finish, str):
                 raise ModelError("response_error")
-            secrets = [endpoint.key()] if endpoint.key() else []
-            def redact(text: str) -> str:
-                for secret in secrets:
-                    text = text.replace(secret, "[REDACTED]")
-                return text
+            # Only explicit allowlisted fields are stored; provider metadata and headers are discarded.
+            secret = endpoint.key() or ""
+            def redact(value: str) -> str:
+                return value.replace(secret, "[REDACTED]") if secret else value
+            text, returned_model, finish = redact(text), redact(returned_model), redact(finish)
+            if routed_model is not None:
+                routed_model = redact(routed_model)
             tool_calls = []
             for cid, name, raw in calls:
                 _, raw_text = _arguments(raw)

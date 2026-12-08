@@ -70,8 +70,12 @@ class RFBClient:
     def __init__(self, host: str, port: int, *, password: str | None = None, user: str | None = None,
                  timeout: float = 30.0, connect=socket.create_connection):
         self.sock = connect((host, port), timeout)
-        self.sock.settimeout(timeout)
-        self._handshake(password, user)
+        try:
+            self.sock.settimeout(timeout)
+            self._handshake(password, user)
+        except BaseException:
+            self.close()
+            raise
 
     # ---- low level
     def _recv(self, n: int) -> bytes:
@@ -169,3 +173,9 @@ class RFBClient:
             self.sock.close()
         except OSError:
             pass
+
+    def __enter__(self) -> "RFBClient":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()

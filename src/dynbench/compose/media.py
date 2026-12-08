@@ -12,23 +12,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Callable
+
+from ..core.io import file_digest as _file_sha256
 
 
 class MediaError(OSError):
     """Raised when media preprocessing fails or a required host binary (e.g. ffmpeg) is absent."""
-
-
-def _file_sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        while chunk := f.read(1 << 20):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def recipe_digest(spec: dict) -> str:
@@ -52,6 +48,71 @@ def _probe_duration(video_path: Path, ffprobe: str) -> float | None:
         return None
 
 
+def _cached_frame_dir(cache_dir: Path, key: str, populate: Callable[[Path], list[Path]]) -> list[bytes]:
+    """Return cached image bytes from ``cache_dir``, atomically populating via ``populate(tmp_dir)`` on miss."""
+    marker = cache_dir / ".done.json"
+    if marker.is_file():
+        names = json.loads(marker.read_text(encoding="utf-8"))
+        return [(cache_dir / n).read_bytes() for n in names]
+    cache_dir.parent.mkdir(parents=True, exist_ok=True)
+    tmp_dir = Path(tempfile.mkdtemp(prefix=f".{key}-", dir=cache_dir.parent))
+    try:
+        files = populate(tmp_dir)
+        names = [f.name for f in files]
+        (tmp_dir / ".done.json").write_text(json.dumps(names), encoding="utf-8")
+        try:
+            os.replace(tmp_dir, cache_dir)
+        except OSError:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            if not marker.is_file():
+                raise
+            names = json.loads(marker.read_text(encoding="utf-8"))
+        return [(cache_dir / n).read_bytes() for n in names]
+    except Exception:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        raise
+
+
+def _run_ffmpeg_audio(
+    ffmpeg: str,
+    src_path: Path,
+    out_path: Path,
+    key: str,
+    *,
+    sample_rate: int | None,
+    channels: int | None,
+    target_format: str,
+    max_bytes: int,
+) -> None:
+    """Normalize ``src_path`` via ffmpeg into a temp file and atomically swap into ``out_path``."""
+    fd: int | None = None
+    tmp_path: Path | None = None
+    try:
+        fd, tmp_name = tempfile.mkstemp(prefix=f".out-{key}-", suffix=f".{target_format}", dir=out_path.parent)
+        tmp_path = Path(tmp_name)
+        os.close(fd)
+        fd = None
+        cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(src_path)]
+        if sample_rate is not None:
+            cmd += ["-ar", str(int(sample_rate))]
+        if channels is not None:
+            cmd += ["-ac", str(int(channels))]
+        cmd.append(str(tmp_path))
+        done = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+        if done.returncode != 0:
+            raise MediaError(f"ffmpeg audio normalization failed: {done.stderr.strip()[-300:]}")
+        size = tmp_path.stat().st_size
+        if size > max_bytes:
+            raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
+        os.replace(tmp_path, out_path)
+        tmp_path = None
+    finally:
+        if fd is not None:
+            os.close(fd)
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+
+
 def extract_video_frames(
     video_path: Path,
     state_dir: Path,
@@ -68,10 +129,8 @@ def extract_video_frames(
         raise ValueError("num_frames must be between 1 and 128")
     if max_dim < 64 or max_dim > 4096:
         raise ValueError("max_dim must be between 64 and 4096")
-    if fps is not None:
-        import math
-        if not math.isfinite(float(fps)) or float(fps) <= 0:
-            raise ValueError("fps must be a positive finite number")
+    if fps is not None and (not math.isfinite(float(fps)) or float(fps) <= 0):
+        raise ValueError("fps must be a positive finite number")
 
     video_path = Path(video_path)
     src_hash = _file_sha256(video_path)
@@ -84,48 +143,29 @@ def extract_video_frames(
         "format": image_format,
     })[:24]
     cache_dir = Path(state_dir) / "media" / "video" / key
-    marker = cache_dir / ".done.json"
-    if marker.is_file():
-        names = json.loads(marker.read_text(encoding="utf-8"))
-        return [(cache_dir / n).read_bytes() for n in names]
 
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        raise MediaError("ffmpeg is required for video frame extraction but was not found on PATH")
-    ffprobe = shutil.which("ffprobe")
-
-    if fps is None:
-        duration = _probe_duration(video_path, ffprobe) if ffprobe else None
-        eff_fps = max(1e-4, num_frames / duration) if duration else 1.0
-    else:
-        eff_fps = float(fps)
-
-    vf = f"fps={eff_fps:.6f},scale='min({max_dim},iw)':'min({max_dim},ih)':force_original_aspect_ratio=decrease"
-    cache_dir.parent.mkdir(parents=True, exist_ok=True)
-    tmp_dir = Path(tempfile.mkdtemp(prefix=f".{key}-", dir=cache_dir.parent))
-    try:
-        pattern = str(tmp_dir / f"frame_%04d.{image_format}")
+    def _populate(tmp_dir: Path) -> list[Path]:
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            raise MediaError("ffmpeg is required for video frame extraction but was not found on PATH")
+        ffprobe = shutil.which("ffprobe")
+        if fps is None:
+            duration = _probe_duration(video_path, ffprobe) if ffprobe else None
+            eff_fps = max(1e-4, num_frames / duration) if duration else 1.0
+        else:
+            eff_fps = float(fps)
+        vf = f"fps={eff_fps:.6f},scale='min({max_dim},iw)':'min({max_dim},ih)':force_original_aspect_ratio=decrease"
         cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(video_path),
-               "-vf", vf, "-frames:v", str(num_frames), pattern]
+               "-vf", vf, "-frames:v", str(num_frames), str(tmp_dir / f"frame_%04d.{image_format}")]
         done = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
         if done.returncode != 0:
             raise MediaError(f"ffmpeg frame extraction failed: {done.stderr.strip()[-300:]}")
         frames = sorted(tmp_dir.glob(f"frame_*.{image_format}"))
         if not frames:
             raise MediaError(f"ffmpeg extracted 0 frames from {video_path.name}")
-        names = [f.name for f in frames]
-        (tmp_dir / ".done.json").write_text(json.dumps(names), encoding="utf-8")
-        try:
-            os.replace(tmp_dir, cache_dir)
-        except OSError:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
-            if not marker.is_file():
-                raise
-            names = json.loads(marker.read_text(encoding="utf-8"))
-        return [(cache_dir / n).read_bytes() for n in names]
-    except Exception:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        raise
+        return frames
+
+    return _cached_frame_dir(cache_dir, key, _populate)
 
 
 def normalize_audio(
@@ -166,28 +206,11 @@ def normalize_audio(
     cache_dir.mkdir(parents=True, exist_ok=True)
     out_path = cache_dir / f"{key}.{target_format}"
     if not out_path.is_file():
-        fd: int | None = None
-        tmp_path: Path | None = None
-        try:
-            fd, tmp_name = tempfile.mkstemp(prefix=f".{key}-", suffix=f".{target_format}", dir=cache_dir)
-            tmp_path = Path(tmp_name)
-            os.close(fd)
-            fd = None
-            cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(audio_path),
-                   "-ar", str(sample_rate), "-ac", str(channels), str(tmp_path)]
-            done = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
-            if done.returncode != 0:
-                raise MediaError(f"ffmpeg audio normalization failed: {done.stderr.strip()[-300:]}")
-            size = tmp_path.stat().st_size
-            if size > max_bytes:
-                raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
-            os.replace(tmp_path, out_path)
-            tmp_path = None
-        finally:
-            if fd is not None:
-                os.close(fd)
-            if tmp_path is not None:
-                tmp_path.unlink(missing_ok=True)
+        _run_ffmpeg_audio(
+            ffmpeg, audio_path, out_path, key,
+            sample_rate=sample_rate, channels=channels,
+            target_format=target_format, max_bytes=max_bytes,
+        )
     size = out_path.stat().st_size
     if size > max_bytes:
         raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
@@ -245,9 +268,7 @@ def normalize_audio_bytes(
     out_path = cache_dir / f"{key}.{target_format}"
     if not out_path.is_file():
         in_fd: int | None = None
-        out_fd: int | None = None
         in_path: Path | None = None
-        tmp_path: Path | None = None
         try:
             in_fd, in_name = tempfile.mkstemp(prefix=f".in-{key}-", suffix=f".{detected}", dir=cache_dir)
             in_path = Path(in_name)
@@ -255,33 +276,16 @@ def normalize_audio_bytes(
             in_fd = None
             with handle:
                 handle.write(raw)
-            out_fd, out_name = tempfile.mkstemp(prefix=f".out-{key}-", suffix=f".{target_format}", dir=cache_dir)
-            tmp_path = Path(out_name)
-            os.close(out_fd)
-            out_fd = None
-            cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(in_path)]
-            if sample_rate is not None:
-                cmd += ["-ar", str(int(sample_rate))]
-            if channels is not None:
-                cmd += ["-ac", str(int(channels))]
-            cmd.append(str(tmp_path))
-            done = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
-            if done.returncode != 0:
-                raise MediaError(f"ffmpeg audio normalization failed: {done.stderr.strip()[-300:]}")
-            size = tmp_path.stat().st_size
-            if size > max_bytes:
-                raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
-            os.replace(tmp_path, out_path)
-            tmp_path = None
+            _run_ffmpeg_audio(
+                ffmpeg, in_path, out_path, key,
+                sample_rate=sample_rate, channels=channels,
+                target_format=target_format, max_bytes=max_bytes,
+            )
         finally:
             if in_fd is not None:
                 os.close(in_fd)
-            if out_fd is not None:
-                os.close(out_fd)
             if in_path is not None:
                 in_path.unlink(missing_ok=True)
-            if tmp_path is not None:
-                tmp_path.unlink(missing_ok=True)
     size = out_path.stat().st_size
     if size > max_bytes:
         raise MediaError(f"normalized audio ({size} bytes) exceeds max_bytes={max_bytes}")
@@ -304,19 +308,12 @@ def render_pdf_pages(
     src_hash = _file_sha256(pdf_path)
     key = recipe_digest({"op": "pdf_pages/v1", "src_sha256": src_hash, "dpi": dpi, "max_pages": max_pages})[:24]
     cache_dir = Path(state_dir) / "media" / "pdf" / key
-    marker = cache_dir / ".done.json"
-    if marker.is_file():
-        names = json.loads(marker.read_text(encoding="utf-8"))
-        return [(cache_dir / n).read_bytes() for n in names]
 
-    pdftoppm = shutil.which("pdftoppm")
-    if not pdftoppm:
-        raise MediaError("pdftoppm (poppler) is required for PDF page rendering but was not found on PATH")
-    cache_dir.parent.mkdir(parents=True, exist_ok=True)
-    tmp_dir = Path(tempfile.mkdtemp(prefix=f".{key}-", dir=cache_dir.parent))
-    try:
-        prefix = str(tmp_dir / "page")
-        cmd = [pdftoppm, "-png", "-r", str(dpi), "-f", "1", "-l", str(max_pages), str(pdf_path), prefix]
+    def _populate(tmp_dir: Path) -> list[Path]:
+        pdftoppm = shutil.which("pdftoppm")
+        if not pdftoppm:
+            raise MediaError("pdftoppm (poppler) is required for PDF page rendering but was not found on PATH")
+        cmd = [pdftoppm, "-png", "-r", str(dpi), "-f", "1", "-l", str(max_pages), str(pdf_path), str(tmp_dir / "page")]
         done = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
         if done.returncode != 0:
             raise MediaError(f"pdftoppm failed: {done.stderr.strip()[-300:]}")
@@ -328,16 +325,6 @@ def render_pdf_pages(
         pages = sorted(tmp_dir.glob("page-*.png"), key=_page_num)
         if not pages:
             raise MediaError(f"pdftoppm produced 0 pages for {pdf_path.name}")
-        names = [p.name for p in pages]
-        (tmp_dir / ".done.json").write_text(json.dumps(names), encoding="utf-8")
-        try:
-            os.replace(tmp_dir, cache_dir)
-        except OSError:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
-            if not marker.is_file():
-                raise
-            names = json.loads(marker.read_text(encoding="utf-8"))
-        return [(cache_dir / n).read_bytes() for n in names]
-    except Exception:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        raise
+        return pages
+
+    return _cached_frame_dir(cache_dir, key, _populate)

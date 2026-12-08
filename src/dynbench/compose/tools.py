@@ -18,8 +18,10 @@ state against ``reference.expected_state``); any text grader can grade the final
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import select
 import subprocess
 import time
 from pathlib import Path
@@ -27,8 +29,78 @@ from pathlib import Path
 from ..benchmarks.base import TRUNCATED, sha
 from ..core.models import TaskSpec
 
+_LOG = logging.getLogger(__name__)
 DEFAULT_STOP = "###STOP###"
 _SAFE_MOUNT_PATH = re.compile(r"^/assets/[A-Za-z0-9._/+\- ()]+$")
+
+
+def json_pipe_send(proc, message: dict) -> None:
+    """Write one JSON-line message to an unbuffered (or text) subprocess stdin pipe."""
+    payload = json.dumps(message) + "\n"
+    try:
+        proc.stdin.write(payload.encode("utf-8"))
+    except TypeError:
+        proc.stdin.write(payload)
+    proc.stdin.flush()
+
+
+def json_pipe_readline(proc, buf: bytearray, deadline: float, timeout_msg: str) -> str:
+    """Read one newline-delimited UTF-8 line from ``proc.stdout`` before ``deadline``."""
+    stdout = proc.stdout
+    fd: int | None = None
+    if hasattr(stdout, "fileno"):
+        try:
+            fd = stdout.fileno()
+        except (OSError, ValueError):
+            fd = None
+    if fd is None:
+        raw = stdout.readline()
+        return raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else (raw or "")
+    while True:
+        nl = buf.find(b"\n")
+        if nl != -1:
+            raw = bytes(buf[:nl + 1])
+            del buf[:nl + 1]
+            return raw.decode("utf-8", "replace")
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            raise TimeoutError(timeout_msg)
+        ready, _, _ = select.select([fd], [], [], rem)
+        if not ready:
+            raise TimeoutError(timeout_msg)
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            if buf:
+                raw = bytes(buf)
+                buf.clear()
+                return raw.decode("utf-8", "replace")
+            return ""
+        buf.extend(chunk)
+
+
+def close_container_proc(proc, docker: str, container: str) -> None:
+    """Reap a container exec/run subprocess, close its pipes, and always remove the container."""
+    try:
+        if proc is not None:
+            try:
+                if proc.stdin:
+                    proc.stdin.close()
+                proc.wait(timeout=10)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    proc.kill()
+                    proc.wait(timeout=5)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            finally:
+                for stream in (proc.stdin, proc.stdout, proc.stderr):
+                    if stream and not stream.closed:
+                        try:
+                            stream.close()
+                        except OSError:
+                            pass
+    finally:
+        subprocess.run([docker, "rm", "-f", container], capture_output=True, timeout=60)
 
 
 def validate_mount_target(container_path: str) -> str:
@@ -139,52 +211,13 @@ class Sandbox:
             raise
 
     def _send(self, message: dict) -> None:
-        payload = json.dumps(message) + "\n"
-        try:
-            self.proc.stdin.write(payload.encode("utf-8"))
-        except TypeError:
-            self.proc.stdin.write(payload)
-        self.proc.stdin.flush()
+        json_pipe_send(self.proc, message)
 
     def _read(self) -> dict:
-        import os
-        import select
-        import time as _time
-        stdout = self.proc.stdout
-        line = ""
-        use_fd = False
-        if hasattr(stdout, "fileno"):
-            try:
-                fd = stdout.fileno()
-                use_fd = True
-            except (OSError, ValueError):
-                use_fd = False
-        if not use_fd:
-            raw = stdout.readline()
-            line = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else (raw or "")
-        else:
-            deadline = _time.monotonic() + self.timeout
-            while True:
-                nl = self._buf.find(b"\n")
-                if nl != -1:
-                    raw = bytes(self._buf[:nl + 1])
-                    del self._buf[:nl + 1]
-                    line = raw.decode("utf-8", "replace")
-                    break
-                rem = deadline - _time.monotonic()
-                if rem <= 0:
-                    raise TimeoutError(f"tool server {self.name} timed out after {self.timeout}s")
-                ready, _, _ = select.select([fd], [], [], rem)
-                if not ready:
-                    raise TimeoutError(f"tool server {self.name} timed out after {self.timeout}s")
-                chunk = os.read(fd, 65536)
-                if not chunk:
-                    if self._buf:
-                        raw = bytes(self._buf)
-                        self._buf.clear()
-                        line = raw.decode("utf-8", "replace")
-                    break
-                self._buf.extend(chunk)
+        line = json_pipe_readline(
+            self.proc, self._buf, time.monotonic() + self.timeout,
+            f"tool server {self.name} timed out after {self.timeout}s",
+        )
         if not line:
             err_raw = self.proc.stderr.read() if self.proc.stderr else b""
             err_txt = err_raw.decode("utf-8", "replace") if isinstance(err_raw, (bytes, bytearray)) else (err_raw or "")
@@ -196,22 +229,7 @@ class Sandbox:
         return self._read()
 
     def close(self) -> None:
-        if self.proc is not None:
-            try:
-                if self.proc.stdin:
-                    self.proc.stdin.close()
-                self.proc.wait(timeout=10)
-            except (OSError, subprocess.TimeoutExpired):
-                self.proc.kill()
-                self.proc.wait(timeout=5)
-            finally:
-                for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
-                    if stream and not stream.closed:
-                        try:
-                            stream.close()
-                        except OSError:
-                            pass
-        subprocess.run([self.docker, "rm", "-f", self.name], capture_output=True, timeout=60)
+        close_container_proc(self.proc, self.docker, self.name)
 
 
 class CompositeToolHost:
@@ -253,11 +271,11 @@ class CompositeToolHost:
         return {"ok": False, "error": f"unknown op: {op}"}
 
     def close(self) -> None:
-        for _, host in reversed(self.hosts):
+        for label, host in reversed(self.hosts):
             try:
                 host.close()
-            except Exception:
-                pass
+            except Exception as exc:
+                _LOG.warning("composite tool host %r close() failed: %s", label, exc)
 
 
 def simulate_user(ctx, instruction: str, template: str, messages: list[dict], max_tokens: int):

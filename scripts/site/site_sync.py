@@ -746,54 +746,6 @@ def status_page(data: dict) -> str:
     )
 
 
-def acceptance_page(data: dict) -> str:
-    plugins = data["plugins"]
-    totals = plugins["totals"]
-    real = sorted(plugins["real_model"], key=lambda r: r["benchmark_id"])
-    stability = data["stability"]
-    deepseek = data["desktop_deepseek"]
-    out = [
-        ":::caution[样本很小]\n这些是框架验收记录：每个 benchmark 只跑几题，用来证明接入、隔离和判分是对的，不是榜单分数。\n:::\n",
-        "## 插件化统一入口（2026-10-31）\n",
-        f"所有 benchmark 经同一入口运行。无模型对照 {totals['controls_ok']}/{totals['controls']} 符合预期；"
-        f"`deepseek-flash` 共 {totals['real_model_calls']} 次调用，{totals['real_model_passed']} 通过、"
-        f"{totals['real_model_failed']} 失败、{totals['real_model_unscored']} 未判分，参考答案未进入模型输入。\n",
-        table(["benchmark", "来源", "通过", "调用", "Docker 内判分", "输出上限"],
-              [[f"`{r['benchmark_id']}`", r["provenance"], r["passed"], r["calls"], r["graded_in_docker"], r["max_output_tokens"]]
-               for r in real], "llrrrr"),
-        "\n对照是不调用被测模型的判分器检查：空提交、错误实现、无操作必须被判失败，参考解必须通过；裁判类用两种裁判各做一遍。\n",
-        table(["benchmark", "对照项", "符合"],
-              [[f"`{c['benchmark_id']}`", "、".join(c["by_control"]), f"{c['ok']}/{c['controls']}"] for c in plugins["controls"]], "llr"),
-        f"\n## 稳定性复测（{stability['rounds']} 轮）\n",
-        f"`deepseek-flash`、输出上限 4096、每个 benchmark 最多 10 题，共 {stability['totals']['calls']} 次调用："
-        f"{stability['totals']['passed']} 通过、{stability['totals']['failed']} 失败，其中 {stability['totals']['truncated']} 次是思考用满输出上限被截断。\n",
-        table(["benchmark", "每轮通过率", "始终失败的题"],
-              [[f"`{name}`", " / ".join(f"{rate:.1f}" for rate in b["pass_rate_per_round"]),
-                "、".join(f"`{t}`" for t in b["never_pass"]) or "无"] for name, b in sorted(stability["benchmarks"].items())], "lll"),
-    ]
-    titles = {b["os"]: b["title"] for b in data["inventory"]["environments"]["backbones"]}
-    # Backbone order first; a recorded platform that is no longer a backbone keeps its raw name.
-    recorded = {*data["desktop_rerun"], *deepseek["platforms"]}
-    names = [os for os in titles if os in recorded] + sorted(recorded - set(titles))
-    titles.update({n: n for n in names if n not in titles})
-    out += [
-        f"\n## 桌面 {len(names)} 个平台\n",
-        f"每个平台 3 个任务、每题 1 次，{'、'.join(titles[n] for n in names)} 轮流开机，每次新 overlay，结束后容器全部删除。\n",
-    ]
-    rows = []
-    for label, platforms in (("视觉模型复测", data["desktop_rerun"]), ("DeepSeek 官方 API", deepseek["platforms"])):
-        for name in (n for n in names if n in platforms):
-            p = platforms[name]
-            per_model = "；".join(f"`{_public_model_label(m)}` {v['passed']}/{v['passed'] + v['failed']}" for m, v in p["per_model"].items())
-            rows.append([label, name, f"{p['model_passed']}/{p['model_episodes']}", per_model,
-                         "正常" if p["grader_controls_ok"] else "异常", "是" if p["all_torn_down"] else "否"])
-    out.append(table(["批次", "平台", "通过", "分模型", "对照", "已回收"], rows, "llrlll"))
-    controls = deepseek["totals"]["controls"]
-    out.append(f"\nDeepSeek 批次的负对照 {controls['negative_failed']} 个全部失败、正对照 {controls['oracle_passed']} 个全部通过。"
-               f"详见[统一桌面平台]({rel_site_url('results/acceptance', 'platform/desktop')})和[开发进度]({rel_site_url('results/acceptance', 'roadmap/status')})。\n")
-    return "\n".join(out)
-
-
 def words(values: list, labels: dict) -> str:
     return "、".join(labels.get(v, v) for v in values) or "—"
 
@@ -805,46 +757,6 @@ def details(summary: str, body: str, open_: bool = False) -> str:
 
 def todo_list(items: list) -> str:
     return "".join(f"- [ ] {t}\n" for t in items)
-
-
-def inventory_benchmarks_page(data: dict) -> str:
-    inv = data["inventory"]
-    labels, counts = inv["labels"], inv["counts"]
-    caps = labels["capabilities"]
-    out = [f"清单里共 {counts['benchmarks']} 个 benchmark：{counts['integrated']} 个已接入，{counts['planned']} 个计划中，"
-           f"按任务类型分组。一个 benchmark 可以对应多个 catalog 条目（不同切片或来源）。"
-           f"本页由 `configs/inventory.json` 生成，并和 catalog、能力词表逐项核对。\n\n"
-           f"「需要」一栏是题型自带的需求加上条目里 `requires` 声明的额外需求；harness 给不了的会标出来，"
-           f"模型不具备的在 `bench run` 付费调用前就被拒绝。\n\n"]
-    for group in inv["benchmarks"]:
-        out.append(f"## {group['title']}\n\n{group['summary']}\n\n")
-        for item in group["items"]:
-            status = labels["status"][item["status"]]
-            up_url = normalize_upstream_url(item.get("upstream"))
-            facts = [["状态", status],
-                     ["题型", words(item["kinds"], {k: f"`{k}`" for k in item["kinds"]})],
-                     ["Harness", words(item["harnesses"], {h: f"`{h}`" for h in item["harnesses"]})],
-                     ["需要模型输入", words(item["needs"]["model"], caps)],
-                     ["需要动作", words(item["needs"]["actions"], caps)],
-                     ["上游", f"[{item['upstream']}]({up_url})" if up_url else (item.get("upstream") or "—")]]
-            for gap in item["gaps"]:
-                facts.append(["缺口", f"`{gap['harness']}` 还不能提供 {words(gap['missing'], caps)}"])
-            body = table(["", ""], facts)
-            if item.get("note"):
-                body += f"\n{item['note']}\n"
-            if item["entries"]:
-                body += "\n" + table(["catalog 条目", "来源", "题数", "许可", "固定版本"],
-                                      [[f"`{e['benchmark_id']}`", labels["provenance"].get(e["provenance"], e["provenance"]),
-                                        e["tasks"] if not e.get("environment") else f"{e['tasks']}（{e['environment']}）",
-                                        e.get("license") or "—", f"`{e['revision'][:12]}`" if e.get("revision") else ""]
-                                       for e in item["entries"]], "llrll")
-            if item.get("todo"):
-                body += "\n待办：\n\n" + todo_list(item["todo"])
-            size = f"，{item['tasks']} 题" if item["entries"] else ""
-            out.append(details(f"<strong>{item['name']}</strong>（{status}{size}）", body))
-    out.append(f"每个条目的来源文件和抽样方式见[已接入的 benchmark]({rel_site_url('inventory/benchmarks', 'arch/catalog')})，"
-               f"接入步骤见[接入 benchmark]({rel_site_url('inventory/benchmarks', 'arch/adding-benchmarks')})。\n")
-    return "".join(out)
 
 
 def inventory_harnesses_page(data: dict) -> str:
@@ -902,38 +814,6 @@ def inventory_environments_page(data: dict) -> str:
     return "".join(out)
 
 
-def todo_page(data: dict) -> str:
-    inv = data["inventory"]
-    goals = inv["goals"]
-    # Item-level todos sit with the benchmark or harness they belong to.
-    status = inv["labels"]["status"]
-    items = [(f"{b['name']}（{status[b['status']]}的 benchmark）", b["todo"])
-             for group in inv["benchmarks"] for b in group["items"] if b.get("todo")]
-    for group in inv["harnesses"]:
-        items += [(f"{h['name']}（harness `{h['id']}`，{status[h['status']]}）", h["todo"]) for h in group["items"] if h.get("todo")]
-        if group.get("todo"):
-            items.append((f"{group['title']}（harness 分组）", group["todo"]))
-    total, in_goals = inv["counts"]["todos"], sum(len(g["todo"]) for g in goals)
-    if total != in_goals + sum(len(t) for _, t in items):
-        raise SystemExit(f"todo page lists {in_goals + sum(len(t) for _, t in items)} todos, counts.todos is {total}")
-    out = [f"现在还有 {total} 项待办：{len(goals)} 个目标下 {in_goals} 项，"
-           f"具体 benchmark 和 harness 上 {total - in_goals} 项。目标按顺序排列，后面的建立在前面之上。"
-           f"本页由 `configs/inventory.json` 生成，和首页、各目标页是同一份清单；"
-           f"逐条的完成记录和证据见[已验证功能状态]({rel_site_url('roadmap', 'roadmap/status')})，完整架构见[文档总览]({rel_site_url('roadmap', 'start/vision')})。\n\n",
-           table(["目标", "已完成", "待办"],
-                 [[f"{i}. [{g['title']}]({rel_site_url('roadmap', g['page']['slug'])})", len(g["done"]), len(g["todo"])]
-                  for i, g in enumerate(goals, 1)], "lrr"), "\n"]
-    for i, goal in enumerate(goals, 1):
-        out.append(f"## {i}. {goal['title']}\n\n{goal['summary']}\n\n{todo_list(goal['todo'])}\n")
-        out.append(details(f"已完成 {len(goal['done'])} 项", "".join(f"- [x] {t}\n" for t in goal["done"])))
-        out.append(f"流程图和相关文档见[目标：{goal['title']}]({rel_site_url('roadmap', goal['page']['slug'])})。\n\n")
-    out.append(f"## 具体 benchmark 与 harness\n\n计划接入的 benchmark 和还没跑通的 harness 各自要补的事，"
-               f"详情见[Benchmark 清单]({rel_site_url('roadmap', 'inventory/benchmarks')})和[Harness 清单]({rel_site_url('roadmap', 'inventory/harnesses')})。\n\n")
-    for name, todo in items:
-        out.append(f"### {name}\n\n{todo_list(todo)}\n")
-    return "".join(out)
-
-
 # slug -> (title, description, page builder); page_titles() also reads this.
 GENERATED = {
     "arch/catalog": ("已接入的 benchmark", "catalog 中的全部条目、题型插件、来源与固定版本。", catalog_page),
@@ -963,11 +843,6 @@ def prune_stale_generated_md(written: list[Path]) -> int:
         except OSError:
             pass
     return removed
-
-
-def shell_text(text: str) -> str:
-    """Shell commands with continuations joined and whitespace collapsed, for substring checks."""
-    return re.sub(r"\s+", " ", text.replace("\\\n", " "))
 
 
 def drift_checks(data: dict) -> None:

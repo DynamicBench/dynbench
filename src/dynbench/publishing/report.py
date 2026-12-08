@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..adapters.benchmarks.mmlu_pro import load_suite
-from ..core.io import digest, now, write_json
+from ..core.io import digest, write_json
 from ..maintenance.state import Ledger
 from ..selection.panel import evaluate_panel
 

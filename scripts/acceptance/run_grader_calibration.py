@@ -15,7 +15,6 @@ MBPP needs pyarrow (e.g. .local/venv-data/bin/python).
 from __future__ import annotations
 
 import argparse
-import ast
 import gzip
 import json
 import re
@@ -40,12 +39,13 @@ ENTRY = re.compile(r"assert\s+(?:not\s+)?\(?\s*(?:set\()?(?:math\.isclose\()?([A
 def humaneval(path: Path):
     if file_digest(path) != HUMANEVAL_SHA:
         raise ValueError("HumanEval file does not match pinned sha256")
-    for line in gzip.open(path, "rt", encoding="utf-8"):
-        row = json.loads(line)
-        task = DockerTask(row["task_id"], {"prompt": row["prompt"], "entry_point": row["entry_point"]},
-                          "humaneval", "openai-human-eval-master")
-        record = ContainerTaskRecord(task, {"test": row["test"], "entry_point": row["entry_point"]})
-        yield record, row["canonical_solution"], "    return None\n"
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            task = DockerTask(row["task_id"], {"prompt": row["prompt"], "entry_point": row["entry_point"]},
+                              "humaneval", "openai-human-eval-master")
+            record = ContainerTaskRecord(task, {"test": row["test"], "entry_point": row["entry_point"]})
+            yield record, row["canonical_solution"], "    return None\n"
 
 
 def mbpp(path: Path):

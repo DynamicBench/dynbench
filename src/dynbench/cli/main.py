@@ -10,7 +10,6 @@ from ..adapters.benchmarks.mmlu_pro import MMLUProAdapter, load_suite
 from ..core.config import doctor, load_config
 from ..core.env import load_env
 from ..core.resources import data_root, default_state_dir
-from ..core.io import write_json
 from ..core.models import TaskSpec
 from ..maintenance.runner import rescore, run_suite
 from ..publishing.report import export_summary, markdown_report, public_summary
@@ -122,33 +121,15 @@ def main(argv: list[str] | None = None) -> int:
         env_file = args.env_file if args.env_file is not None else Path(".env")
         if args.env_file is not None or env_file.exists():
             load_env(env_file)
-        if args.command == "image":
-            from ..setup.cli import run_image
-            return run_image(args)
-        if args.command == "console":
-            from ..setup.cli import run_console
-            return run_console(args)
-        if args.command == "serve":
-            from ..setup.cli import run_serve
-            return run_serve(args)
-        if args.command == "env":
-            from ..setup.cli import run_env
-            return run_env(args)
-        if args.command == "data":
-            from ..setup.cli import run_data
-            return run_data(args)
-        if args.command == "intake":
-            from ..setup.cli import run_intake
-            return run_intake(args)
-        if args.command == "discover":
-            from ..setup.cli import run_discover
-            return run_discover(args)
-        if args.command == "sota":
-            from ..setup.cli import run_sota
-            return run_sota(args)
-        if args.command in ("models", "setup"):
+        if args.command in {"image", "console", "serve", "env", "data", "intake", "discover", "sota", "models", "setup"}:
             from ..setup import cli as setup_cli
-            return setup_cli.run_models(args) if args.command == "models" else setup_cli.run_setup(args)
+            handlers = {
+                "image": setup_cli.run_image, "console": setup_cli.run_console, "serve": setup_cli.run_serve,
+                "env": setup_cli.run_env, "data": setup_cli.run_data, "intake": setup_cli.run_intake,
+                "discover": setup_cli.run_discover, "sota": setup_cli.run_sota,
+                "models": setup_cli.run_models, "setup": setup_cli.run_setup,
+            }
+            return handlers[args.command](args)
         if args.command == "bench":
             from .bench import execute as bench_execute
             return bench_execute(args)

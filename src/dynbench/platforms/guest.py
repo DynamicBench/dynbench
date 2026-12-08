@@ -35,7 +35,7 @@ class GuestChannel:
     def ready(self) -> bool:
         try:
             return self.run("echo dynbench-ready", timeout=15).stdout.strip().endswith("dynbench-ready")
-        except Exception:
+        except (OSError, ValueError, urllib.error.URLError, subprocess.SubprocessError, RuntimeError):
             return False
 
     def describe(self) -> dict:
@@ -71,7 +71,9 @@ class HttpGuest(GuestChannel):
         try:
             data = json.loads(self.opener(req, timeout + 10))
         except urllib.error.HTTPError as exc:
-            return CommandResult(-1, "", f"http {exc.code}")
+            code = exc.code
+            exc.close()
+            return CommandResult(-1, "", f"http {code}")
         return CommandResult(int(data.get("returncode", -1) if data.get("status") == "success" else -1),
                              data.get("output", "") or "", data.get("error", data.get("message", "")) or "")
 
@@ -80,7 +82,8 @@ class HttpGuest(GuestChannel):
         req = urllib.request.Request(self.base_url + "/file", data=body, method="POST")
         try:
             return self.opener(req, 60)
-        except urllib.error.HTTPError:
+        except urllib.error.HTTPError as exc:
+            exc.close()
             return None
 
     def describe(self) -> dict:
@@ -92,6 +95,14 @@ SshRunner = Callable[..., subprocess.CompletedProcess]
 
 def _ssh_runner(cmd: Sequence[str], timeout: int, stdin: str | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout, input=stdin)
+
+
+def _run_cmd(runner: SshRunner, cmd: Sequence[str], timeout: int, stdin: str | None = None) -> CommandResult:
+    try:
+        proc = runner(cmd, timeout) if stdin is None else runner(cmd, timeout, stdin)
+    except subprocess.TimeoutExpired:
+        return CommandResult(-1, "", "timeout")
+    return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
 
 
 class SshGuest(GuestChannel):
@@ -108,12 +119,7 @@ class SshGuest(GuestChannel):
 
     def run(self, command: str, timeout: int = 120, stdin: str | None = None) -> CommandResult:
         """Run a guest command; ``stdin`` (e.g. a sudo password) is piped, never logged."""
-        try:
-            proc = self.runner(self.argv(command), timeout) if stdin is None else \
-                self.runner(self.argv(command), timeout, stdin)
-        except subprocess.TimeoutExpired:
-            return CommandResult(-1, "", "timeout")
-        return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
+        return _run_cmd(self.runner, self.argv(command), timeout, stdin)
 
     def describe(self) -> dict:
         return {"kind": self.kind, "endpoint": f"{self.user}@{self.host}:{self.port}"}
@@ -143,25 +149,13 @@ class AdbGuest(GuestChannel):
 
     def connect(self, timeout: int = 15) -> CommandResult:
         cmd = [self.binary, "start-server"] if self.serial.startswith("emulator-") else [self.binary, "connect", self.serial]
-        try:
-            proc = self.runner(cmd, timeout)
-        except subprocess.TimeoutExpired:
-            return CommandResult(-1, "", "timeout")
-        return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
+        return _run_cmd(self.runner, cmd, timeout)
 
     def run(self, command: str, timeout: int = 120) -> CommandResult:
-        try:
-            proc = self.runner([self.binary, "-s", self.serial, "shell", command], timeout)
-        except subprocess.TimeoutExpired:
-            return CommandResult(-1, "", "timeout")
-        return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
+        return _run_cmd(self.runner, [self.binary, "-s", self.serial, "shell", command], timeout)
 
     def emu(self, *args: str, timeout: int = 60) -> CommandResult:
-        try:
-            proc = self.runner([self.binary, "-s", self.serial, "emu", *args], timeout)
-        except subprocess.TimeoutExpired:
-            return CommandResult(-1, "", "timeout")
-        return CommandResult(proc.returncode, proc.stdout or "", proc.stderr or "")
+        return _run_cmd(self.runner, [self.binary, "-s", self.serial, "emu", *args], timeout)
 
     def screencap(self, timeout: int = 30) -> bytes:
         proc = self.bytes_runner([self.binary, "-s", self.serial, "exec-out", "screencap", "-p"], timeout)
@@ -176,7 +170,7 @@ class AdbGuest(GuestChannel):
             if boot.returncode != 0 or boot.stdout.strip() != "1":
                 return False
             return super().ready()
-        except Exception:
+        except (OSError, ValueError, subprocess.SubprocessError, RuntimeError):
             return False
 
     def describe(self) -> dict:

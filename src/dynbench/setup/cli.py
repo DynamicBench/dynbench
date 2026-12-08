@@ -121,28 +121,25 @@ def add_sota(commands) -> None:
     aln.add_argument("--output", type=Path)
 
 
+def _emit_json(report: dict, output: Path | None = None) -> int:
+    text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
+    print(text, end="")
+    return 0
+
+
 def run_sota(args) -> int:
     from ..selection.screen import controls_status, load_rows, screen
     rows = load_rows(args.journal)
     if args.sota_command == "stats":
         from ..selection.stats import summarize_experiment
-        report = summarize_experiment(rows, cutoff=getattr(args, "cutoff", None))
-        text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(text, encoding="utf-8")
-        print(text, end="")
-        return 0
+        return _emit_json(summarize_experiment(rows, cutoff=getattr(args, "cutoff", None)), args.output)
     if args.sota_command == "compare":
         from ..selection.stats import compare_models
-        report = compare_models(rows, args.model_a, args.model_b,
-                                bootstrap_samples=args.bootstrap_samples, seed=args.seed)
-        text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(text, encoding="utf-8")
-        print(text, end="")
-        return 0
+        return _emit_json(compare_models(rows, args.model_a, args.model_b,
+                                         bootstrap_samples=args.bootstrap_samples, seed=args.seed), args.output)
     if args.sota_command == "pareto":
         from ..selection.pareto import build_archive_manifest, load_prices, plan_pareto_sota_fail
         prices = load_prices(args.prices) if getattr(args, "prices", None) else None
@@ -159,31 +156,19 @@ def run_sota(args) -> int:
             args.archive_out.parent.mkdir(parents=True, exist_ok=True)
             args.archive_out.write_text(json.dumps(archive, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             report["archive_manifest"] = str(args.archive_out)
-        text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(text, encoding="utf-8")
-        print(text, end="")
-        return 0
+        return _emit_json(report, args.output)
     if args.sota_command == "cascade":
         from ..selection.cascade import cascade_filter
-        report = cascade_filter(
+        return _emit_json(cascade_filter(
             rows,
             models=args.models,
             min_solved=args.min_solved,
             keep_unscored=not args.drop_unscored,
-        )
-        text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(text, encoding="utf-8")
-        print(text, end="")
-        return 0
+        ), args.output)
     if args.sota_command == "align-sample":
         from ..selection.cascade import compare_fail_alignment, fail_alignment_sample
         if getattr(args, "upstream_journal", None):
-            up_rows = load_rows(args.upstream_journal)
-            report = compare_fail_alignment(rows, up_rows, models=args.models)
+            report = compare_fail_alignment(rows, load_rows(args.upstream_journal), models=args.models)
         else:
             report = fail_alignment_sample(
                 rows,
@@ -192,12 +177,7 @@ def run_sota(args) -> int:
                 pass_per_benchmark=args.pass_limit,
                 seed=args.seed,
             )
-        text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(text, encoding="utf-8")
-        print(text, end="")
-        return 0
+        return _emit_json(report, args.output)
     from ..selection import frozen_panel as frozen
     if args.sota_command == "panel":
         manifest = frozen.freeze_panel(rows, args.panel, min_attempts=args.min_attempts, note=args.note)
@@ -224,12 +204,7 @@ def run_sota(args) -> int:
         report = verify_candidates(rows, screened, judge=judge_handle, max_judge_audits=args.max_judge_audits)
         if panel_info:
             report["frozen_panel"] = panel_info
-        text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-        if args.output:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(text, encoding="utf-8")
-        print(text, end="")
-        return 0
+        return _emit_json(report, args.output)
     if args.sota_command == "sync-state":
         from ..selection.dynamic_state import SotaDynamicState
         verify_report = json.loads(args.verify.read_text(encoding="utf-8")) if getattr(args, "verify", None) else None
@@ -247,8 +222,7 @@ def run_sota(args) -> int:
             result["hf_export"] = mgr.export_hf_dataset(
                 args.export_hf_dir, hf_org=args.hf_org, hf_repo=args.hf_repo
             )
-        print(json.dumps(result, indent=2, ensure_ascii=False))
-        return 0
+        return _emit_json(result)
     if args.sota_command in ("candidates", "collect"):
         from ..selection import bench_collection
         verify_report = json.loads(args.verify.read_text(encoding="utf-8")) if getattr(args, "verify", None) else None
@@ -264,19 +238,13 @@ def run_sota(args) -> int:
                                             families=families,
                                             target_size=args.target_size, max_family_share=args.max_family_share,
                                             frozen_panel=panel_info, verify_report=verify_report)
-        print(json.dumps(result, indent=2, ensure_ascii=False))
-        return 0
+        return _emit_json(result)
     from ..selection.screen import benchmark_facts
     report = screen(rows, panel=args.panel, min_attempts=args.min_attempts, controls=controls,
                     facts=benchmark_facts(data_root() / "configs" / "sources.json"))
     if panel_info:
         report["frozen_panel"] = panel_info
-    text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
-    print(text, end="")
-    return 0
+    return _emit_json(report, args.output)
 
 
 def add_env(commands) -> None:
@@ -335,19 +303,13 @@ def run_env(args) -> int:
             }
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
-        base_id = args.base or (
-            "vm-linux"
-            if args.target_os == "linux-desktop" and (getattr(args, "desktop_backend", None) or "").strip().lower() == "docker-kvm-linux"
-            else "desktop-linux"
-            if args.target_os == "linux-desktop"
-            else "vm-windows"
-            if args.target_os == "windows-desktop"
-            else "vm-macos"
-            if args.target_os == "macos-desktop"
-            else "android-emulator"
-            if args.target_os == "android-emulator"
-            else "python-3.12-slim"
-        )
+        _default_base = {
+            "linux-desktop": "vm-linux" if (getattr(args, "desktop_backend", None) or "").strip().lower() == "docker-kvm-linux" else "desktop-linux",
+            "windows-desktop": "vm-windows",
+            "macos-desktop": "vm-macos",
+            "android-emulator": "android-emulator",
+        }
+        base_id = args.base or _default_base.get(args.target_os, "python-3.12-slim")
         overlay = None
         if args.extra_apt or args.extra_pip:
             overlay = OverlaySpec(

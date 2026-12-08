@@ -19,8 +19,14 @@ game served over MCP: levels completed, actions used). ``state`` is ``{<server>:
 from __future__ import annotations
 
 import json
+import logging
 import re
 import subprocess
+import time
+
+from .tools import close_container_proc, json_pipe_readline, json_pipe_send
+
+_LOG = logging.getLogger(__name__)
 
 PROTOCOL_VERSION = "2025-06-18"
 NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -64,52 +70,18 @@ class McpServer:
             raise
 
     def _send(self, message: dict) -> None:
-        payload = json.dumps(message) + "\n"
-        try:
-            self.proc.stdin.write(payload.encode("utf-8"))
-        except TypeError:
-            self.proc.stdin.write(payload)
-        self.proc.stdin.flush()
+        json_pipe_send(self.proc, message)
 
     def _readline_until(self, deadline: float, method: str) -> str:
-        import os
-        import select
-        import time as _time
-        stdout = self.proc.stdout
-        if not hasattr(stdout, "fileno"):
-            raw = stdout.readline()
-            return raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else (raw or "")
-        try:
-            fd = stdout.fileno()
-        except (OSError, ValueError):
-            raw = stdout.readline()
-            return raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else (raw or "")
-        while True:
-            nl = self._buf.find(b"\n")
-            if nl != -1:
-                line = bytes(self._buf[:nl + 1])
-                del self._buf[:nl + 1]
-                return line.decode("utf-8", "replace")
-            rem = deadline - _time.monotonic()
-            if rem <= 0:
-                raise TimeoutError(f"MCP server {self.name} timed out on {method} after {self.timeout}s")
-            ready, _, _ = select.select([fd], [], [], rem)
-            if not ready:
-                raise TimeoutError(f"MCP server {self.name} timed out on {method} after {self.timeout}s")
-            chunk = os.read(fd, 65536)
-            if not chunk:
-                if self._buf:
-                    line = bytes(self._buf)
-                    self._buf.clear()
-                    return line.decode("utf-8", "replace")
-                return ""
-            self._buf.extend(chunk)
+        return json_pipe_readline(
+            self.proc, self._buf, deadline,
+            f"MCP server {self.name} timed out on {method} after {self.timeout}s",
+        )
 
     def rpc(self, method: str, params: dict) -> dict:
-        import time as _time
         self._id += 1
         self._send({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params})
-        deadline = _time.monotonic() + self.timeout
+        deadline = time.monotonic() + self.timeout
         while True:  # skip server notifications and log lines until our response arrives
             line = self._readline_until(deadline, method)
             if not line:
@@ -142,22 +114,7 @@ class McpServer:
             {"ok": False, "error": text}
 
     def close(self) -> None:
-        if self.proc is not None:
-            try:
-                if self.proc.stdin:
-                    self.proc.stdin.close()
-                self.proc.wait(timeout=10)
-            except (OSError, subprocess.TimeoutExpired):
-                self.proc.kill()
-                self.proc.wait(timeout=5)
-            finally:
-                for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
-                    if stream and not stream.closed:
-                        try:
-                            stream.close()
-                        except OSError:
-                            pass
-        subprocess.run([self.docker, "rm", "-f", self.container], capture_output=True, timeout=60)
+        close_container_proc(self.proc, self.docker, self.container)
 
 
 class McpHost:
@@ -193,5 +150,8 @@ class McpHost:
         return {"ok": False, "error": f"unknown op {op}"}
 
     def close(self) -> None:
-        for server in self.servers.values():
-            server.close()
+        for name, server in self.servers.items():
+            try:
+                server.close()
+            except Exception as exc:
+                _LOG.warning("MCP server %r close() failed: %s", name, exc)

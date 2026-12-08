@@ -61,14 +61,27 @@ class QMPClient:
             self._file = self._connector(self.socket_path)
         else:
             sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            sock.settimeout(self.timeout)
-            connect_unix(sock, self.socket_path)
-            self._file = sock.makefile("rw")
-        greeting = json.loads(self._file.readline())
-        if "QMP" not in greeting:
-            raise QMPError("not a QMP endpoint")
-        self.command("qmp_capabilities")
+            try:
+                sock.settimeout(self.timeout)
+                connect_unix(sock, self.socket_path)
+                self._file = sock.makefile("rw")
+            finally:
+                sock.close()
+        try:
+            greeting = json.loads(self._file.readline())
+            if "QMP" not in greeting:
+                raise QMPError("not a QMP endpoint")
+            self.command("qmp_capabilities")
+        except BaseException:
+            self.close()
+            raise
         return self
+
+    def __enter__(self) -> "QMPClient":
+        return self.connect()
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
 
     def close(self) -> None:
         if self._file is not None:

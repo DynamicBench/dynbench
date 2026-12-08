@@ -72,12 +72,16 @@ def _vercel_api(token: str, method: str, path: str, *, body: bytes | dict | None
             raw = resp.read().decode("utf-8", "replace")
             return json.loads(raw) if raw.strip() else {}
     except urllib.error.HTTPError as err:
-        raw_err = err.read().decode("utf-8", "replace")
+        try:
+            raw_err = err.read().decode("utf-8", "replace")
+            code = err.code
+        finally:
+            err.close()
         try:
             parsed_err = json.loads(raw_err)
-        except Exception:
+        except ValueError:
             parsed_err = None
-        raise _VercelHTTPError(err.code, f"Vercel API {method} {path} failed ({err.code}): {raw_err[:400]}", body=parsed_err) from None
+        raise _VercelHTTPError(code, f"Vercel API {method} {path} failed ({code}): {raw_err[:400]}", body=parsed_err) from None
 
 
 def _deploy_vercel_rest(token: str, dist: Path, project: str, *, team_id: str | None = None, prod: bool = True) -> dict:

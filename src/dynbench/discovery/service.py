@@ -263,6 +263,8 @@ def work(state_dir: Path, *, max_jobs: int = 10, adapters: Registry | None = Non
         adapters.register("mmlu_pro", PinnedMMLUProSourceAdapter())
     if "pinned-slice" not in adapters.names():
         adapters.register("pinned-slice", PinnedSliceAdapter())
+    if "composed-on-demand" not in adapters.names():
+        adapters.register("composed-on-demand", PinnedSliceAdapter())
     queue, store = WorkQueue(state_dir), AuditStore(state_dir)
     results, seen = [], set()
     try:

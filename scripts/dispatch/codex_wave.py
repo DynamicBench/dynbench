@@ -247,17 +247,16 @@ def write_scoped_wave_env(wd: Path) -> Path:
     allowed = load_env_file(ROOT / ".env", WORKER_ENV_VARS)
     env_file = wd / ".wave.env"
     content = "".join(f"{k}={v}\n" for k, v in sorted(allowed.items()))
-    fd = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd: int | None = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh = os.fdopen(fd, "w", encoding="utf-8")
+        fd = None  # ownership transferred to fh
+        with fh:
             fh.write(content)
-    except Exception:
-        try:
+    finally:
+        if fd is not None:
             os.close(fd)
-        except OSError:
-            pass
-        raise
     return env_file
 
 
@@ -357,10 +356,6 @@ def agent_version(agent: str = "codex") -> str:
     except FileNotFoundError:
         return "unknown"
     return res.stdout.strip().split()[-1] if res.returncode == 0 and res.stdout.strip() else "unknown"
-
-
-def codex_version() -> str:
-    return agent_version("codex")
 
 
 # ---------------------------------------------------------------- run
@@ -576,29 +571,33 @@ def run_one(wave: str, wid: str, base: str, env: dict, limit_s: float, max_conti
         with open(log, "a") as out:
             cur_st = read_status(wave, wid)
             agent_name = cur_st.get("agent") or DEFAULTS["agent"]
-            proc = subprocess.Popen(agent_cmd(agent_name, worktree, folder, thread, cur_st.get("model")), cwd=worktree, env=env,
-                                    stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, text=True,
-                                    start_new_session=True)
-            proc.stdin.write(prompt)
-            proc.stdin.close()
-            write_status(wave, wid, pid=proc.pid, thread=thread)
-            while proc.poll() is None:
-                time.sleep(15)
-                info = scan_log(log)
-                write_status(wave, wid, turns=info["turns"], tool_calls=info["tool_calls"], summary=info["summary"],
-                             errors=info["errors"], thread=info["thread"], commits=commits(st["branch"], base))
-                if time.time() - start > limit_s:
-                    try:
-                        os.killpg(proc.pid, signal.SIGTERM)
-                    except ProcessLookupError:
-                        pass
-                    time.sleep(10)
-                    if proc.poll() is None:
+            with subprocess.Popen(agent_cmd(agent_name, worktree, folder, thread, cur_st.get("model")), cwd=worktree, env=env,
+                                  stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, text=True,
+                                  start_new_session=True) as proc:
+                try:
+                    proc.stdin.write(prompt)
+                except BrokenPipeError:
+                    pass
+                finally:
+                    proc.stdin.close()
+                write_status(wave, wid, pid=proc.pid, thread=thread)
+                while proc.poll() is None:
+                    time.sleep(15)
+                    info = scan_log(log)
+                    write_status(wave, wid, turns=info["turns"], tool_calls=info["tool_calls"], summary=info["summary"],
+                                 errors=info["errors"], thread=info["thread"], commits=commits(st["branch"], base))
+                    if time.time() - start > limit_s:
                         try:
-                            os.killpg(proc.pid, signal.SIGKILL)
+                            os.killpg(proc.pid, signal.SIGTERM)
                         except ProcessLookupError:
                             pass
-        code = proc.returncode
+                        time.sleep(10)
+                        if proc.poll() is None:
+                            try:
+                                os.killpg(proc.pid, signal.SIGKILL)
+                            except ProcessLookupError:
+                                pass
+                code = proc.returncode
         info = scan_log(log)
         last = last_file.read_text() if last_file.exists() else info["summary"]
         if STATUS_RE.match(last or "") or time.time() - start > limit_s or continues >= max_continues:
