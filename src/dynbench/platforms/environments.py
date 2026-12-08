@@ -282,8 +282,8 @@ class QemuDockerVM(DesktopEnvironment):
             if self.clock() > deadline:
                 raise EnvironmentError_("QMP socket did not appear")
             self.sleep(2)
-        if self.runtime_user_is_root:
-            # QEMU runs as root inside the container; let the host harness user connect.
+        if self.runtime_user_is_root or not os.access(sock, os.R_OK | os.W_OK):
+            # QEMU inside the container may run as root or a different UID (e.g. uid 1000 in docker-osx).
             self.docker(["docker", "exec", self.container, "chmod", "0666", f"{CTL_DIR}/qmp.sock"])
         client = self.qmp_factory(str(sock))
         self._driver = QMPDriver(client, host_dir=str(self.run_dir / "ctl"), guest_dir=CTL_DIR, sleep=self.sleep)

@@ -1,0 +1,70 @@
+{
+  "benchmark_id": "macagentbench-upstream",
+  "location": "git+https://github.com/JetAstra/MacAgentBench",
+  "revision": "65632d1479bfb3aa1d2d3e292628f94d1743808f",
+  "license": "MIT",
+  "manifest": "benchmarks/macagentbench-upstream/manifest.json",
+  "manifest_sha256": "f214afd03d1274ebcdf22305aad1056f4d5e6564d26679d4960ce66d2ba327fc",
+  "desktop_config": "benchmarks/macagentbench-upstream/desktop.json",
+  "eval_bridge": "benchmarks/macagentbench-upstream/eval_bridge.py",
+  "vm_base_image": {
+    "location": "hf://JetLM/OpenClaw-macOS",
+    "revision": "0d2418fcb57ddc6eaa9e94cdadd2d6bcd985637d",
+    "license": "Apache-2.0",
+    "runtime_image": "sickcodes/docker-osx@sha256:3a3c82c79bc4e73531f819ccdfa4053b3084efd7c1f645678dbf8b4b3a24369c",
+    "setup_script": "scripts/desktop/setup_macos_kvm.sh"
+  },
+  "selection": {
+    "rule": "all 676 official JetAstra/MacAgentBench tasks across 28 category directories (25+ macOS desktop/CLI applications: 536 legacy binary evaluator tasks + 140 fine-grained multi-checkpoint multi_app tasks); all 676 target x86_64 macOS Sonoma on Docker-OSX (system_img='default', JetLM/OpenClaw-macOS) with zero Apple-Silicon-only, zero iCloud-gated, and zero missing-evaluator tasks",
+    "evaluation_modes": {
+      "legacy": 536,
+      "fine_grained": 140
+    },
+    "categories_count": 28,
+    "categories": {
+      "calendar": 12,
+      "clock": 12,
+      "finder": 8,
+      "keynote": 32,
+      "mac_system_settings": 8,
+      "multi_app": 140,
+      "new_apple_notes": 32,
+      "new_blogwatcher": 28,
+      "new_clawhub": 8,
+      "new_gifgrep": 16,
+      "new_github": 20,
+      "new_himalaya": 32,
+      "new_obsidian": 32,
+      "new_peekaboo": 28,
+      "new_reminders": 40,
+      "new_sherpa_onnx_tts": 8,
+      "new_songsee": 36,
+      "new_tmux": 24,
+      "new_video_frames": 12,
+      "new_weather": 16,
+      "new_whisper": 16,
+      "notes": 16,
+      "numbers": 20,
+      "pages": 28,
+      "reminders": 12,
+      "safari": 12,
+      "terminal": 16,
+      "vscode": 12
+    },
+    "rows": 676,
+    "dropped": 0,
+    "dropped_reasons": {
+      "apple_silicon_only": 0,
+      "icloud_gated": 0,
+      "missing_app_or_evaluator": 0
+    },
+    "network_note": "All 676 tasks are retained for full upstream parity; certify_tasks exercise 100% offline deterministic macOS apps (TextEdit/Aqua, Apple Reminders, tmux/Terminal, POSIX shell) under dynbench-egress zero-egress isolation. Categories that query live external endpoints (new_github, new_weather, new_gifgrep, new_blogwatcher, new_clawhub, safari, and web-lookup multi_app tasks) require explicit egress allowlisting during full-suite runs."
+  },
+  "grading_alignment": {
+    "protocol": "Official JetAstra/MacAgentBench SSH state-based deterministic evaluation (controllers.env.MacOSEnv.init_task + evaluate_task over evaluators/getter/* and evaluators/metrics/common.py, including fine-grained multi-checkpoint EvalResult) bridged via benchmarks/macagentbench-upstream/eval_bridge.py on DynBench desktop os=macos (MacOSVM + sickcodes/docker-osx + key-based SshGuest).",
+    "host_requirements": "Live MacAgentBench episode execution and controls require a Linux x86_64 host with Docker + /dev/kvm, read-only mac-base/mac-desktop layers built via scripts/desktop/setup_macos_kvm.sh, and MacAgentBenchAdapter in src/dynbench/platforms/adapters.py."
+  },
+  "built_by": "benchmarks/macagentbench-upstream/fetch.py",
+  "tasks_count": 676,
+  "tasks_sha256": "a637f1b24037a3768585555e4317c24aa1d9c3a42f5bce4038878021c93b4757"
+}

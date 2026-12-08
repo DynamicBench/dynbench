@@ -1,0 +1,54 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "macagentbench-upstream",
+    "task_kind": "desktop",
+    "provenance": "upstream",
+    "desktop_config": "benchmarks/macagentbench-upstream/desktop.json",
+    "adapter": "macagentbench",
+    "environment": "macos",
+    "source": "benchmarks/macagentbench-upstream/source.json",
+    "tasks": "data/benchmarks/macagentbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/macagentbench-upstream/fetch.py",
+      "sha256": "a637f1b24037a3768585555e4317c24aa1d9c3a42f5bce4038878021c93b4757"
+    },
+    "upstream_repo": "https://github.com/JetAstra/MacAgentBench",
+    "upstream_commit": "65632d1479bfb3aa1d2d3e292628f94d1743808f",
+    "host_needs": [
+      "docker",
+      "x86_64",
+      "kvm"
+    ],
+    "default_limit": 2,
+    "certify_tasks": [
+      "macagentbench:new_peekaboo/1_1",
+      "macagentbench:new_reminders/1_1",
+      "macagentbench:new_tmux/1_1",
+      "macagentbench:terminal/3_1"
+    ],
+    "tags": [
+      "upstream",
+      "desktop",
+      "macos",
+      "gui"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": [
+        "gui"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "macagentbench",
+    "location": "git+https://github.com/JetAstra/MacAgentBench",
+    "observer": "git-remote",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

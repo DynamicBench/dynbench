@@ -505,6 +505,108 @@ class AndroidWorldAdapter(OfficialEvaluatorAdapter):
                                                  "duration_s": data.get("duration_s")})
 
 
+class MacAgentBenchAdapter(OfficialEvaluatorAdapter):
+    """Official MacAgentBench adapter connecting an SSH-backed ``MacOSVM`` to ``eval_bridge.py``.
+
+    Runs upstream ``JetAstra/MacAgentBench`` ``MacOSEnv.init_task`` (setup) and
+    ``MacOSEnv.evaluate_task`` (deterministic getters + metrics, including fine-grained
+    multi-checkpoint scoring) over the hidden key-based verifier SSH channel.
+    """
+
+    benchmark = "macagentbench"
+    os_name = "macos"
+    flavor = "macagentbench"
+
+    def _ssh_params(self, env: DesktopEnvironment) -> tuple[str, int, str, str | None]:
+        guest = getattr(env, "guest", None)
+        if guest is not None and getattr(guest, "kind", None) == "ssh":
+            return (
+                str(guest.host),
+                int(guest.port),
+                str(guest.user),
+                str(guest.key_file) if getattr(guest, "key_file", None) else None,
+            )
+        host, port = env.guest_endpoint()
+        user = str(self.options.get("ssh_user", "pipiwu"))
+        raw_key = self.options.get("ssh_key")
+        key_file = expand_path(str(raw_key)) if raw_key else None
+        return host, int(port), user, key_file
+
+    def bridge_argv(self, task_path: Path, host: str, port: int, cache_dir: str, *,
+                    ssh_user: str = "pipiwu", ssh_key: str | None = None) -> list[str]:
+        args = [
+            *self.bridge_command,
+            self.bridge_script,
+            "--task", str(task_path),
+            "--host", host,
+            "--port", str(port),
+            "--user", ssh_user,
+        ]
+        if ssh_key:
+            args += ["--key-file", ssh_key]
+        if self.package_root:
+            args += ["--macagentbench-root", self.package_root]
+        return args
+
+    def _bridge(self, env: DesktopEnvironment, task: LoadedTask, phase: str, final_action: str | None = None,
+                timeout: int = 900) -> dict:
+        host, port, ssh_user, ssh_key = self._ssh_params(env)
+        args = self.bridge_argv(
+            (self.task_root / task.source_path).resolve(),
+            host,
+            port,
+            self.cache_dir,
+            ssh_user=ssh_user,
+            ssh_key=ssh_key,
+        )
+        args += ["--phase", phase]
+        if final_action:
+            args += ["--final-action", final_action]
+        child_env = {
+            k: v for k, v in os.environ.items()
+            if not k.endswith("_API_KEY") and k not in {"DYNBENCH_API_KEY"} and "proxy" not in k.lower()
+        }
+        started = time.time()
+        try:
+            proc = self.runner(args, child_env, timeout)
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "error": "bridge timeout", "duration_s": round(time.time() - started, 2)}
+        lines = [line for line in (proc.stdout or "").splitlines() if line.startswith("DYNBENCH_RESULT ")]
+        if proc.returncode != 0 or not lines:
+            return {
+                "ok": False,
+                "error": f"bridge exit {proc.returncode}",
+                "stderr_sha256": sha256_text(proc.stderr or ""),
+                "stderr_tail": (proc.stderr or "")[-600:],
+                "duration_s": round(time.time() - started, 2),
+            }
+        data = json.loads(lines[-1][len("DYNBENCH_RESULT "):])
+        if not data.get("ok"):
+            data["stderr_tail"] = (proc.stderr or "")[-600:]
+        data["duration_s"] = round(time.time() - started, 2)
+        return data
+
+    def grade(self, env: DesktopEnvironment, task: LoadedTask, final_action: str | None,
+              final_answer: str | None = None) -> GradeResult:
+        data = self._bridge(env, task, "evaluate", final_action)
+        impl = "macagentbench official evaluator (SSH getters+metrics via bridge)"
+        if not data.get("ok"):
+            return GradeResult(0.0, False, impl, {k: v for k, v in data.items() if k != "ok"}, data.get("error"))
+        score = float(data.get("score", 0.0))
+        passed = bool(data.get("passed", score >= 1.0))
+        detail: dict = {
+            "category": (task.raw.get("macagentbench") or {}).get("category"),
+            "duration_s": data.get("duration_s"),
+        }
+        if "n_checkpoints" in data:
+            detail["n_checkpoints"] = data["n_checkpoints"]
+            detail["n_checkpoints_passed"] = data.get("n_checkpoints_passed")
+        elif isinstance(task.raw.get("evaluator"), dict):
+            detail["funcs"] = task.raw["evaluator"].get("func")
+            detail["conj"] = task.raw["evaluator"].get("conj")
+        return GradeResult(score, passed, impl, detail)
+
+
 class PortedTaskAdapter(BenchmarkAdapter):
     """DynBench-ported task with explicit reset/check shell commands (verifier channel only).
 
@@ -545,7 +647,12 @@ class PortedTaskAdapter(BenchmarkAdapter):
                             "expected_sha256": sha256_text(check["expect_stdout"])})
 
 
-ADAPTER_CLASSES = {"waa": WAAAdapter, "osworld": OSWorldAdapter, "androidworld": AndroidWorldAdapter}
+ADAPTER_CLASSES = {
+    "waa": WAAAdapter,
+    "osworld": OSWorldAdapter,
+    "androidworld": AndroidWorldAdapter,
+    "macagentbench": MacAgentBenchAdapter,
+}
 
 
 def adapter_from_config(config: dict, name: str, repo_root: str = ".") -> BenchmarkAdapter:
