@@ -24,6 +24,7 @@ Zero-leak & anti-cheat isolation contract:
 from __future__ import annotations
 
 import json
+import logging
 import re
 import secrets
 import subprocess
@@ -36,7 +37,9 @@ from typing import Any, Iterable
 from ...execution.locality import canonical_locality_key
 from ..base import register, run_id, sha
 from ..images import ensure_built
-from .terminal import SYSTEM_PROMPT, TerminalTask
+from .terminal import TerminalTask
+
+logger = logging.getLogger(__name__)
 
 DIGEST_RE = re.compile(r".+@sha256:[0-9a-f]{64}")
 SITE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
@@ -464,8 +467,8 @@ class WebArenaTask(TerminalTask):
                         # exits promptly instead of waiting out its full boot_timeout.
                         try:
                             self._docker(ctx)("rm", "-f", "-v", agent_name, timeout=30, check=False)
-                        except Exception:
-                            pass
+                        except Exception as rm_exc:
+                            logger.debug("ignoring best-effort agent container removal %s: %s", agent_name, rm_exc)
         finally:
             pool.shutdown(wait=True)
         if first_error is not None:
@@ -533,8 +536,8 @@ class WebArenaTask(TerminalTask):
                 for fut in futs:
                     try:
                         fut.result()
-                    except Exception:
-                        pass
+                    except Exception as rm_exc:
+                        logger.debug("ignoring best-effort stack container removal on %s: %s", network_name, rm_exc)
         docker("network", "rm", network_name, timeout=30, check=False)
 
     def _extract_answer(self, ctx, agent_name: str) -> str:

@@ -36,7 +36,6 @@ import urllib.request
 from pathlib import Path
 
 from ...compose.assets import AssetError, _opener
-from ...core.io import file_digest
 from ..base import register, sha
 from ...environments.swe_native import build_proxy_args, build_proxy_env
 from ..images import context_digest

@@ -25,7 +25,7 @@ from ..execution.locality import (
 )
 from ..execution.pool import ContainerPool
 from . import capabilities
-from .base import ModelHandle, RunContext, get_kind, sha
+from .base import ModelHandle, RunContext, get_kind
 from .capabilities import needs
 
 REPORT_SCHEMA = "dynbench-run/v1"

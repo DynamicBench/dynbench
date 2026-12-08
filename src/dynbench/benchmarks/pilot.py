@@ -22,7 +22,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from ..adapters.benchmarks.container import ContainerTaskRecord
-from .base import RunContext, get_kind, revision, run_id, sha, stamp as _stamp
+from .base import RunContext, get_kind, run_id, sha, stamp as _stamp
 from .images import (DEFAULT_GRADER, IMAGE_CONTEXTS, build_images, context_digest,  # noqa: F401
                                 grader_spec, image_present as _image_present_impl, lock_path)
 from .kinds.code import grade_code  # noqa: F401

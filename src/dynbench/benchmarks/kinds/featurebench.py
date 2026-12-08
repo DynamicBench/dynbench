@@ -32,7 +32,7 @@ import subprocess
 import tempfile
 import time
 import uuid
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 from ..base import register, run_id, sha
 from .terminal import TerminalTask
