@@ -12,27 +12,34 @@ arguments and the guest command channel.
 """
 from __future__ import annotations
 
+import atexit
+import contextlib
 import json
+import logging
 import os
 import re
 import shutil
 import socket
 import subprocess
+import threading
 import time
+import uuid
+from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Callable, Iterator, Sequence
 
 from .actions import Action
 from .guest import AdbGuest, CommandResult, GuestChannel, HttpGuest, SshGuest
 from .layers import DiskChain, LayerSpec, layer_from_dict
 from .paths import expand_path
-from .qmp import QMPClient, QMPDriver, validate_snapshot_tag
+from .qmp import QMPClient, QMPDriver, QMPError, validate_snapshot_tag
 
 _DIGEST_IMAGE = re.compile(r"^[A-Za-z0-9._/:-]+@sha256:[0-9a-f]{64}$")
 _SAFE_RUN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 CTL_DIR = "/dynbench"
+logger = logging.getLogger(__name__)
 
 
 class EnvironmentError_(RuntimeError):
@@ -50,6 +57,26 @@ def free_loopback_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
+
+
+def _parse_qmp_snapshot_tags(info_output: str) -> set[str]:
+    """Parse snapshot tag names from QEMU HMP ``info snapshots`` output."""
+    tags: set[str] = set()
+    for raw_line in (info_output or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        lower = line.lower()
+        if lower.startswith("list of snapshots") or lower.startswith("there is no snapshot"):
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        if parts[0].upper() == "ID" and parts[1].upper() == "TAG":
+            continue
+        if parts[0] == "--" or parts[0].isdigit():
+            tags.add(parts[1])
+    return tags
 
 
 @dataclass(frozen=True)
@@ -288,15 +315,32 @@ class QemuDockerVM(DesktopEnvironment):
         client = self.qmp_factory(str(sock))
         self._driver = QMPDriver(client, host_dir=str(self.run_dir / "ctl"), guest_dir=CTL_DIR, sleep=self.sleep)
         self._guest = self.make_guest()
-        while not self._guest.ready():
-            self._assert_running()
-            if self.clock() > deadline:
-                raise EnvironmentError_("guest verifier channel not ready before boot timeout")
-            self.sleep(5)
-        channel_ready_s = round(self.clock() - t0, 1)
-        if not self.build_layer:
-            # A layer being built may not have a desktop session yet (that is what it adds).
-            self.wait_desktop(deadline)
+        snapshot_restore: dict | None = None
+        snapshot_saved: dict | None = None
+        fast_tag = None if self.build_layer else self._resolve_fast_restore_tag()
+        restored = False
+        if fast_tag is not None:
+            snapshot_restore = self._try_fast_restore(fast_tag, deadline)
+            restored = bool(snapshot_restore.get("restored"))
+        if restored:
+            channel_ready_s = round(self.clock() - t0, 1)
+        else:
+            while not self._guest.ready():
+                self._assert_running()
+                if self.clock() > deadline:
+                    raise EnvironmentError_("guest verifier channel not ready before boot timeout")
+                self.sleep(5)
+            channel_ready_s = round(self.clock() - t0, 1)
+            if not self.build_layer:
+                # A layer being built may not have a desktop session yet (that is what it adds).
+                self.wait_desktop(deadline)
+                save_tag = self._resolve_save_snapshot_tag()
+                if save_tag is not None:
+                    try:
+                        saved = self.save_ready_snapshot(save_tag)
+                        snapshot_saved = {**saved, "saved": True}
+                    except (QMPError, EnvironmentError_, OSError) as exc:
+                        snapshot_saved = {"tag": save_tag, "saved": False, "error": str(exc)[:240]}
         ready_s = round(self.clock() - t0, 1)
         self._evidence = {
             "environment": self.name, "os": self.os_name, "class": type(self).__name__,
@@ -312,6 +356,10 @@ class QemuDockerVM(DesktopEnvironment):
             "started_at": started.isoformat(), "boot_to_ready_s": ready_s,
             "verifier_channel_ready_s": channel_ready_s, "desktop_ready_check": self.desktop_ready_command,
         }
+        if snapshot_restore is not None:
+            self._evidence["snapshot_restore"] = snapshot_restore
+        if snapshot_saved is not None:
+            self._evidence["snapshot_saved"] = snapshot_saved
         return self._evidence
 
     def _assert_running(self) -> None:
@@ -347,29 +395,87 @@ class QemuDockerVM(DesktopEnvironment):
             raise EnvironmentError_("environment not started")
         self._driver.perform(action, shown)
 
+    def _resolve_fast_restore_tag(self) -> str | None:
+        raw = self.options.get("fast_restore_snapshot")
+        if not raw:
+            return None
+        if raw is True:
+            return validate_snapshot_tag(str(self.options.get("snapshot_tag") or "desktop-ready"))
+        return validate_snapshot_tag(str(raw).strip())
+
+    def _resolve_save_snapshot_tag(self) -> str | None:
+        raw = self.options.get("save_ready_snapshot")
+        if not raw:
+            return None
+        if raw is True:
+            return validate_snapshot_tag(str(self.options.get("snapshot_tag") or "desktop-ready"))
+        return validate_snapshot_tag(str(raw).strip())
+
+    def _try_fast_restore(self, tag: str, deadline: float) -> dict:
+        """Attempt QMP loadvm fast-restore of ``tag``; return fallback metadata if unavailable or corrupt."""
+        assert self._driver is not None
+        try:
+            if not self.has_snapshot(tag):
+                return {"tag": tag, "attempted": True, "restored": False,
+                        "fallback": "cold_boot", "reason": "snapshot_not_found"}
+            res = self.reset_to_snapshot(tag, verify_guest=True, verify_desktop=True)
+            if self.clock() > deadline:
+                raise EnvironmentError_("boot timeout exceeded after snapshot restore")
+            return {"tag": tag, "attempted": True, "restored": True,
+                    "elapsed_s": res["elapsed_s"], "fallback": None}
+        except (QMPError, EnvironmentError_, OSError, ValueError) as exc:
+            return {"tag": tag, "attempted": True, "restored": False,
+                    "fallback": "cold_boot", "reason": str(exc)[:240]}
+
+    def has_snapshot(self, tag: str = "desktop-ready") -> bool:
+        """Return True if internal QEMU snapshot ``tag`` is present on the running VM or top layer disk."""
+        safe = validate_snapshot_tag(tag)
+        if self._driver is not None:
+            return safe in _parse_qmp_snapshot_tags(self._driver.client.list_snapshots())
+        try:
+            top = self.chain.layers[self.top_layer]
+            snaps = self.chain.qemu_img.snapshots(top.disk)
+            return any(str(s.get("name") or "") == safe for s in snaps)
+        except (KeyError, OSError, subprocess.SubprocessError, ValueError):
+            return False
+
     def save_ready_snapshot(self, tag: str = "ready") -> dict:
         """Save a live QEMU RAM+disk snapshot at the logged-in desktop state for fast task resets."""
         if self._driver is None:
             raise EnvironmentError_("environment not started")
+        safe = validate_snapshot_tag(tag)
         t0 = self.clock()
-        output = self._driver.client.save_snapshot(tag)
-        return {"tag": tag, "elapsed_s": round(self.clock() - t0, 2), "output": output.strip()}
+        output = self._driver.client.save_snapshot(safe)
+        return {"tag": safe, "elapsed_s": round(self.clock() - t0, 2), "output": output.strip()}
 
-    def reset_to_snapshot(self, tag: str = "ready", *, verify_guest: bool = True) -> dict:
+    def ensure_ready_snapshot(self, tag: str = "desktop-ready") -> dict:
+        """Save ``tag`` if not already present on the active VM disk."""
+        safe = validate_snapshot_tag(tag)
+        if self.has_snapshot(safe):
+            return {"tag": safe, "created": False, "elapsed_s": 0.0, "output": ""}
+        saved = self.save_ready_snapshot(safe)
+        return {**saved, "created": True}
+
+    def reset_to_snapshot(self, tag: str = "ready", *, verify_guest: bool = True,
+                          verify_desktop: bool = False) -> dict:
         """Restore a saved live QEMU RAM+disk snapshot (2-5s reset instead of cold OS boot)."""
         if self._driver is None or self._guest is None:
             raise EnvironmentError_("environment not started")
+        safe = validate_snapshot_tag(tag)
         t0 = self.clock()
-        output = self._driver.client.load_snapshot(tag)
+        output = self._driver.client.load_snapshot(safe)
         self._driver.screen = (0, 0)
+        deadline = t0 + min(self.boot_timeout, 120)
         if verify_guest:
-            deadline = t0 + min(self.boot_timeout, 120)
             while not self._guest.ready():
                 self._assert_running()
                 if self.clock() > deadline:
-                    raise EnvironmentError_(f"guest verifier channel not ready after restoring snapshot {tag!r}")
+                    raise EnvironmentError_(f"guest verifier channel not ready after restoring snapshot {safe!r}")
                 self.sleep(1)
-        return {"tag": tag, "elapsed_s": round(self.clock() - t0, 2), "output": output.strip()}
+        if verify_desktop:
+            self.wait_desktop(deadline)
+        return {"tag": safe, "elapsed_s": round(self.clock() - t0, 2), "output": output.strip(),
+                "verified_guest": bool(verify_guest), "verified_desktop": bool(verify_desktop)}
 
     def guest_endpoint(self) -> tuple[str, int]:
         """Guest server address on the private Docker network (for official evaluators)."""
@@ -406,8 +512,8 @@ class QemuDockerVM(DesktopEnvironment):
         if self._driver is not None:
             try:
                 self._driver.client.close()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("ignoring error closing QMP client during stop: %s", exc)
             self._driver = None
         if self.container:
             proc = self.docker(["docker", "rm", "-f", self.container])
@@ -1019,3 +1125,304 @@ def environment_from_config(config: dict, env_name: str, *, top_layer: str | Non
                   options=spec.get("options", {}))
     kwargs.update(overrides)
     return cls(**kwargs)
+
+
+class WarmVMPool:
+    """Opt-in background pre-boot pool for desktop VMs with strict per-task CoW overlay isolation.
+
+    Pre-boots the next clean ``DesktopEnvironment`` (with its own fresh CoW overlay disk, run
+    directory, loopback ports, and container) on a background thread while the current episode runs.
+    Used VMs are ALWAYS torn down via ``vm.stop()`` on ``release()`` — never reused across tasks —
+    and ``close()`` guarantees zero leftover containers across ready, checked-out, and in-flight VMs.
+    """
+
+    def __init__(
+        self,
+        factory: Callable[[], DesktopEnvironment],
+        *,
+        max_warm: int = 1,
+        run_id_prefix: str = "warm",
+        auto_replenish: bool = True,
+        max_total_starts: int | None = None,
+        verify_health: bool = True,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        if type(max_warm) is not int or not (1 <= max_warm <= 4):
+            raise ValueError("max_warm must be an integer between 1 and 4")
+        if not _SAFE_RUN.fullmatch(run_id_prefix):
+            raise ValueError(f"unsafe run_id_prefix {run_id_prefix!r}")
+        if max_total_starts is not None and (type(max_total_starts) is not int or max_total_starts < 1):
+            raise ValueError("max_total_starts must be a positive integer or None")
+        self._factory = factory
+        self.max_warm = max_warm
+        self.run_id_prefix = run_id_prefix[:40]
+        self.auto_replenish = bool(auto_replenish)
+        self.max_total_starts = max_total_starts
+        self.verify_health = bool(verify_health)
+        self.clock = clock
+
+        self._lock = threading.Lock()
+        self._cond = threading.Condition(self._lock)
+        self._ready: deque[tuple[DesktopEnvironment, dict, str]] = deque()
+        self._checked_out: set[DesktopEnvironment] = set()
+        self._threads: list[threading.Thread] = []
+        self._inflight = 0
+        self._seq = 0
+        self._started = 0
+        self._hits = 0
+        self._misses = 0
+        self._failed_preboots = 0
+        self._evicted_unhealthy = 0
+        self._stopped_inflight = 0
+        self._last_error: BaseException | None = None
+        self._closed = False
+        atexit.register(self.close)
+
+    def _next_run_id_locked(self) -> str:
+        self._seq += 1
+        return f"{self.run_id_prefix}-{self._seq}-{uuid.uuid4().hex[:8]}"
+
+    def _can_start_more_locked(self) -> bool:
+        if self._closed:
+            return False
+        if self.max_total_starts is not None and self._started >= self.max_total_starts:
+            return False
+        return True
+
+    def _launch_preboot_locked(self) -> bool:
+        if not self._can_start_more_locked():
+            return False
+        if len(self._ready) + self._inflight >= self.max_warm:
+            return False
+        run_id = self._next_run_id_locked()
+        self._started += 1
+        self._inflight += 1
+        thread = threading.Thread(
+            target=self._preboot_worker,
+            args=(run_id,),
+            name=f"dynbench-warm-vm-{run_id}",
+            daemon=True,
+        )
+        self._threads = [t for t in self._threads if t.is_alive()]
+        self._threads.append(thread)
+        thread.start()
+        return True
+
+    def _safe_stop_vm(self, vm: DesktopEnvironment, context: str) -> bool:
+        try:
+            vm.stop()
+            return True
+        except Exception as exc:
+            logger.warning("WarmVMPool failed to stop VM (%s): %s", context, exc)
+            return False
+
+    def _preboot_worker(self, run_id: str) -> None:
+        vm: DesktopEnvironment | None = None
+        try:
+            vm = self._factory()
+            evidence = dict(vm.start(run_id))
+            evidence["warm_run_id"] = run_id
+        except Exception as exc:
+            if vm is not None:
+                self._safe_stop_vm(vm, f"preboot-error:{run_id}")
+            with self._cond:
+                self._inflight -= 1
+                self._failed_preboots += 1
+                self._last_error = exc
+                self._cond.notify_all()
+            return
+        except BaseException:
+            if vm is not None:
+                self._safe_stop_vm(vm, f"preboot-abort:{run_id}")
+            with self._cond:
+                self._inflight -= 1
+                self._cond.notify_all()
+            raise
+
+        discard = False
+        with self._cond:
+            self._inflight -= 1
+            if self._closed:
+                discard = True
+                self._stopped_inflight += 1
+            else:
+                self._ready.append((vm, evidence, run_id))
+            self._cond.notify_all()
+        if discard:
+            self._safe_stop_vm(vm, f"closed-inflight:{run_id}")
+
+    def _is_vm_healthy(self, vm: DesktopEnvironment) -> bool:
+        if not self.verify_health:
+            return True
+        try:
+            assert_running = getattr(vm, "_assert_running", None)
+            if callable(assert_running) and getattr(vm, "container", None):
+                assert_running()
+            guest = getattr(vm, "_guest", None)
+            if guest is not None and hasattr(guest, "ready"):
+                return bool(guest.ready())
+            return True
+        except Exception as exc:
+            logger.debug("WarmVMPool idle VM health check failed: %s", exc)
+            return False
+
+    def warmup(self, count: int | None = None) -> int:
+        """Start up to ``count`` (default ``max_warm``) background pre-boot VMs."""
+        target = self.max_warm if count is None else max(0, min(int(count), self.max_warm))
+        launched = 0
+        with self._cond:
+            while launched < target and (len(self._ready) + self._inflight) < target:
+                if not self._launch_preboot_locked():
+                    break
+                launched += 1
+        return launched
+
+    def _replenish_locked(self) -> None:
+        if not self.auto_replenish:
+            return
+        while (len(self._ready) + self._inflight) < self.max_warm:
+            if not self._launch_preboot_locked():
+                break
+
+    def acquire(self, *, timeout: float | None = None) -> tuple[DesktopEnvironment, dict]:
+        """Return a ready, untouched fresh-CoW VM and its start evidence."""
+        t0 = self.clock()
+        deadline = None if timeout is None else (t0 + timeout)
+        while True:
+            candidate: tuple[DesktopEnvironment, dict, str] | None = None
+            was_instant_hit = False
+            with self._cond:
+                if self._closed:
+                    raise EnvironmentError_("WarmVMPool is closed")
+                if self._ready:
+                    candidate = self._ready.popleft()
+                    was_instant_hit = True
+                else:
+                    if self._inflight == 0:
+                        if not self._launch_preboot_locked():
+                            raise EnvironmentError_("WarmVMPool exhausted max_total_starts budget")
+                    while not self._ready and self._inflight > 0 and not self._closed:
+                        if deadline is not None:
+                            rem = deadline - self.clock()
+                            if rem <= 0:
+                                raise EnvironmentError_("timed out waiting for warm VM pre-boot")
+                            self._cond.wait(timeout=rem)
+                        else:
+                            self._cond.wait(timeout=0.5)
+                    if self._closed:
+                        raise EnvironmentError_("WarmVMPool closed while waiting for warm VM")
+                    if self._ready:
+                        candidate = self._ready.popleft()
+                    else:
+                        err = self._last_error
+                        raise EnvironmentError_(f"warm VM pre-boot failed: {err}") from err
+
+            vm, evidence, run_id = candidate
+            if not self._is_vm_healthy(vm):
+                self._safe_stop_vm(vm, f"unhealthy:{run_id}")
+                with self._cond:
+                    self._evicted_unhealthy += 1
+                    self._replenish_locked()
+                continue
+
+            wait_s = round(self.clock() - t0, 3)
+            with self._cond:
+                if self._closed:
+                    # Closed right as we validated health: stop immediately and never leak.
+                    closed_race = True
+                else:
+                    closed_race = False
+                    self._checked_out.add(vm)
+                    if was_instant_hit:
+                        self._hits += 1
+                    else:
+                        self._misses += 1
+                    self._replenish_locked()
+            if closed_race:
+                self._safe_stop_vm(vm, f"closed-acquire:{run_id}")
+                raise EnvironmentError_("WarmVMPool closed during acquire")
+            evidence = {
+                **evidence,
+                "warm_pool_hit": was_instant_hit,
+                "warm_wait_s": wait_s,
+                "warm_run_id": run_id,
+            }
+            return vm, evidence
+
+    def release(self, vm: DesktopEnvironment) -> dict:
+        """Stop and destroy a used VM (guarantees fresh CoW overlay for the next task)."""
+        with self._cond:
+            self._checked_out.discard(vm)
+        return vm.stop()
+
+    @contextlib.contextmanager
+    def checkout(self, *, timeout: float | None = None) -> Iterator[tuple[DesktopEnvironment, dict]]:
+        """Context manager acquiring a fresh warm VM and unconditionally tearing it down on exit."""
+        vm, evidence = self.acquire(timeout=timeout)
+        try:
+            yield vm, evidence
+        finally:
+            self.release(vm)
+
+    def stats(self) -> dict[str, int | bool]:
+        with self._lock:
+            return {
+                "ready": len(self._ready),
+                "inflight": self._inflight,
+                "checked_out": len(self._checked_out),
+                "started": self._started,
+                "hits": self._hits,
+                "misses": self._misses,
+                "failed_preboots": self._failed_preboots,
+                "evicted_unhealthy": self._evicted_unhealthy,
+                "stopped_inflight": self._stopped_inflight,
+                "closed": self._closed,
+            }
+
+    def close(self, *, join_timeout: float = 30.0) -> dict[str, int]:
+        """Stop all ready, checked-out, and in-flight VMs so zero containers remain."""
+        with self._cond:
+            self._closed = True
+            ready_vms = [vm for vm, _, _ in self._ready]
+            self._ready.clear()
+            checked_out_vms = list(self._checked_out)
+            self._checked_out.clear()
+            threads = list(self._threads)
+            self._cond.notify_all()
+
+        stopped_ready = sum(1 for vm in ready_vms if self._safe_stop_vm(vm, "close-ready"))
+        stopped_checked_out = sum(1 for vm in checked_out_vms if self._safe_stop_vm(vm, "close-checked-out"))
+
+        deadline = time.monotonic() + max(0.5, join_timeout)
+        for thread in threads:
+            if thread.is_alive() and thread is not threading.current_thread():
+                rem = max(0.05, deadline - time.monotonic())
+                thread.join(timeout=rem)
+
+        # Drain anything that could have raced before closing.
+        with self._lock:
+            stragglers = [vm for vm, _, _ in self._ready]
+            self._ready.clear()
+            stopped_inflight = self._stopped_inflight
+            total_started = self._started
+            hits = self._hits
+            misses = self._misses
+        stopped_ready += sum(1 for vm in stragglers if self._safe_stop_vm(vm, "close-straggler"))
+
+        atexit.unregister(self.close)
+
+        return {
+            "stopped_ready": stopped_ready,
+            "stopped_checked_out": stopped_checked_out,
+            "stopped_inflight": stopped_inflight,
+            "total_started": total_started,
+            "hits": hits,
+            "misses": misses,
+        }
+
+    def __enter__(self) -> "WarmVMPool":
+        return self
+
+    def __exit__(self, *exc) -> bool:
+        self.close()
+        return False

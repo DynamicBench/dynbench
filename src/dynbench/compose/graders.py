@@ -418,3 +418,30 @@ def gold_text(reference: dict, grader_type: str) -> str:
             return json.dumps(ordered)
         return json.dumps(list(gold))
     return str(gold[0] if isinstance(gold, list) else gold)
+
+
+# ---------------------------------------------------------------- checker compile cache
+from .compile_cache import (  # noqa: E402
+    DEFAULT_AETHERCODE_FLAGS,
+    CachedChecker,
+    CheckerCompileCache,
+    CheckerCompileError,
+    checker_cache_key,
+    default_checker_cache_dir,
+    probe_compiler_version,
+)
+
+__all__ = [
+    "CachedChecker",
+    "CheckerCompileCache",
+    "CheckerCompileError",
+    "DEFAULT_AETHERCODE_FLAGS",
+    "EXTRACTORS",
+    "GRADERS",
+    "LANGUAGES",
+    "checker_cache_key",
+    "default_checker_cache_dir",
+    "extractor",
+    "gold_text",
+    "probe_compiler_version",
+]
