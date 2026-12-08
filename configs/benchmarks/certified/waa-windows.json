@@ -1,0 +1,85 @@
+{
+  "benchmark_id": "waa-windows",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/waa-windows.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "desktop"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 154,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+          "1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS",
+          "37e10fc4-b4c5-4b02-a65c-bfae8bc51d3f-wos",
+          "28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS",
+          "INF-0d95d28a-9587-433b-a805-1fbe5467d598-WOS"
+        ],
+        "controls": 10,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "git+https://github.com/microsoft/WindowsAgentArena",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "531085933ab0bf3945ba0d6e8b17f4a54e550417d06a8b61cdd9756bb3857f91",
+    "source": "542d7e3626ddb397463ee9b7bf2e8bab37fdabcb327bd6c4862dd5bf71af774c",
+    "tasks": "a4c41f7c407576a7c1d5ccf550e690b368810c50436aa9d3e005ed5d3b338a2d"
+  },
+  "run": {
+    "certified_at": "2026-12-08T12:59:39Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

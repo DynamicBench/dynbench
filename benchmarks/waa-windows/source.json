@@ -1,0 +1,69 @@
+{
+  "benchmark_id": "waa-windows",
+  "location": "git+https://github.com/microsoft/WindowsAgentArena",
+  "revision": "eb220c4dcf64babefc1bfc287edda91ab04132ed",
+  "license": "MIT",
+  "manifest": "benchmarks/waa-windows/manifest.json",
+  "manifest_sha256": "c647791d77655aa093e4f80664eb1073d4a7bc534a10e30d62b036ddd36d4172",
+  "desktop_config": "benchmarks/waa-windows/desktop.json",
+  "selection": {
+    "rule": "all 154 official Windows Agent Arena tasks from evaluation_examples_windows/test_all.json across all 12 Windows desktop domains (141 feasible + 13 infeasible tasks; 2 upstream copy-paste JSON id typos normalized to their canonical test_all.json task IDs to prevent duplicate IDs and cache collisions)",
+    "domains": {
+      "chrome": 17,
+      "clock": 4,
+      "file_explorer": 19,
+      "libreoffice_calc": 24,
+      "libreoffice_writer": 19,
+      "microsoft_paint": 3,
+      "msedge": 13,
+      "notepad": 2,
+      "settings": 5,
+      "vlc": 21,
+      "vs_code": 24,
+      "windows_calc": 3
+    },
+    "infeasible_count": 13,
+    "normalized_upstream_ids": [
+      {
+        "rel_path": "vlc/INF-0d95d28a-9587-433b-a805-1fbe5467d598-WOS.json",
+        "upstream_json_id": "INF-5ac2891a-eacd-4954-b339-98abba077adb-WOS",
+        "canonical_task_id": "INF-0d95d28a-9587-433b-a805-1fbe5467d598-WOS"
+      },
+      {
+        "rel_path": "clock/02F10F89-7171-4D37-8550-A00BA8930CDF-2-WOS.json",
+        "upstream_json_id": "02F10F89-7171-4D37-8550-A00BA8930CDF-WOS-2",
+        "canonical_task_id": "02F10F89-7171-4D37-8550-A00BA8930CDF-2-WOS"
+      },
+      {
+        "rel_path": "libreoffice_calc/0cecd4f3-74de-457b-ba94-29ad6b5dafb6-WOS.json",
+        "upstream_json_id": "0cecd4f3-74de-457b-ba94-29ad6b5dafb6-wos",
+        "canonical_task_id": "0cecd4f3-74de-457b-ba94-29ad6b5dafb6-WOS"
+      },
+      {
+        "rel_path": "libreoffice_writer/41c621f7-3544-49e1-af8d-dafd0f834f75-WOS.json",
+        "upstream_json_id": "41c621f7-3544-49e1-af8d-dafd0f834f75-wos",
+        "canonical_task_id": "41c621f7-3544-49e1-af8d-dafd0f834f75-WOS"
+      },
+      {
+        "rel_path": "vs_code/982d12a5-beab-424f-8d38-d2a48429e511-2-WOS.json",
+        "upstream_json_id": "982d12a5-beab-424f-8d38-d2a48429e511-WOS",
+        "canonical_task_id": "982d12a5-beab-424f-8d38-d2a48429e511-2-WOS"
+      },
+      {
+        "rel_path": "vs_code/INF-971cbb5b-3cbf-4ff7-9e24-b5c84fcebfa6-WOS.json",
+        "upstream_json_id": "INF-971cbb5b-3cbf-4ff7-9e24-b5c84fcebfa6-wos",
+        "canonical_task_id": "INF-971cbb5b-3cbf-4ff7-9e24-b5c84fcebfa6-WOS"
+      }
+    ],
+    "rows": 154,
+    "dropped": 0,
+    "dropped_count": 0
+  },
+  "grading_alignment": {
+    "protocol": "Official Microsoft WindowsAgentArena state-based grading (DesktopEnv.evaluate + SetupController.setup from pinned microsoft/WindowsAgentArena@eb220c4dcf64babefc1bfc287edda91ab04132ed via scripts/desktop/setup_waa_venv.sh, or optionally inside windowsarena/winarena@sha256:869afffe384f0e0356dbfcdf78486611e31d62e692544cbfd9a6c08606f07440) bridged via scripts/desktop/official_eval_bridge.py against DynBench WindowsVM (dockurr/windows KVM + win-base -> win-desktop + HttpGuest :5000 + QMP screenshot/input).",
+    "host_requirements": "Live WAA execution and controls require a Linux x86_64 KVM host (/dev/kvm, Docker, qemu-img) with win-base/win-desktop layers provisioned by scripts/desktop/setup_waa_kvm.sh."
+  },
+  "built_by": "benchmarks/waa-windows/fetch.py",
+  "tasks_count": 154,
+  "tasks_sha256": "a4c41f7c407576a7c1d5ccf550e690b368810c50436aa9d3e005ed5d3b338a2d"
+}

@@ -196,18 +196,24 @@ class OfficialEvaluatorAdapter(BenchmarkAdapter):
 
 
 class WAAAdapter(OfficialEvaluatorAdapter):
-    """WAA's evaluator runs in the pinned ``windowsarena/winarena`` image (its Python 3.9 + /client)."""
+    """WAA's official evaluator runs either in the pinned ``windowsarena/winarena`` image
+    (``client_image``) or in a lightweight host Python venv (``bridge_command``, mirroring
+    ``OSWorldAdapter``) against ``${DYNBENCH_NATIVE}/WindowsAgentArena/src/win-arena-container/client``."""
 
     benchmark = "windows-agent-arena"
     os_name = "windows"
     flavor = "waa"
 
-    def __init__(self, task_root: str, *, client_image: str, network: str = "dynbench-egress", **kwargs):
-        kwargs.setdefault("bridge_command", [])
+    def __init__(self, task_root: str, *, client_image: str | None = None,
+                 network: str = "dynbench-egress", **kwargs):
+        if client_image is not None:
+            kwargs.setdefault("bridge_command", [])
         super().__init__(task_root, **kwargs)
         self.client_image, self.network = client_image, network
 
     def bridge_argv(self, task_path: Path, host: str, port: int, cache_dir: str) -> list[str]:
+        if not self.client_image:
+            return super().bridge_argv(task_path, host, port, cache_dir)
         rel = task_path.relative_to(self.task_root.resolve())
         script_dir = os.path.dirname(self.bridge_script)
         return ["docker", "run", "--rm", "--network", self.network, "--entrypoint", "python",
@@ -218,7 +224,10 @@ class WAAAdapter(OfficialEvaluatorAdapter):
                 "--port", str(port), "--cache-dir", "/cache"]
 
     def describe(self) -> dict:
-        return {**super().describe(), "client_image": self.client_image}
+        base = super().describe()
+        if self.client_image:
+            base["client_image"] = self.client_image
+        return base
 
 
 class OSWorldAdapter(OfficialEvaluatorAdapter):
@@ -556,8 +565,11 @@ def adapter_from_config(config: dict, name: str, repo_root: str = ".") -> Benchm
         common = dict(package_root=spec["package_root"], cache_dir=spec["cache_dir"], options=spec.get("options"),
                       bridge_script=bridge_script)
         if kind == "waa":
-            adapter = WAAAdapter(root, client_image=config["runtimes"][spec["bridge_runtime"]]["image"],
-                                 network=spec.get("network", "dynbench-egress"), **common)
+            if spec.get("bridge_command") and not spec.get("bridge_runtime"):
+                adapter = WAAAdapter(root, bridge_command=spec["bridge_command"], **common)
+            else:
+                adapter = WAAAdapter(root, client_image=config["runtimes"][spec["bridge_runtime"]]["image"],
+                                     network=spec.get("network", "dynbench-egress"), **common)
         else:
             adapter = ADAPTER_CLASSES[kind](root, bridge_command=spec["bridge_command"], **common)
     adapter.required_layer = spec.get("required_layer")

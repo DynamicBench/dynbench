@@ -4,16 +4,46 @@
     "benchmark_id": "waa-windows",
     "task_kind": "desktop",
     "provenance": "upstream",
-    "desktop_config": "configs/platforms/desktop.json",
+    "desktop_config": "benchmarks/waa-windows/desktop.json",
     "adapter": "waa",
+    "environment": "windows",
+    "source": "benchmarks/waa-windows/source.json",
+    "tasks": "data/benchmarks/waa-windows/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/waa-windows/fetch.py",
+      "sha256": "a4c41f7c407576a7c1d5ccf550e690b368810c50436aa9d3e005ed5d3b338a2d"
+    },
     "upstream_repo": "https://github.com/microsoft/WindowsAgentArena",
     "upstream_commit": "eb220c4dcf64babefc1bfc287edda91ab04132ed",
-    "default_limit": 1,
-    "environment": "windows",
+    "host_needs": [
+      "docker",
+      "x86_64",
+      "kvm"
+    ],
+    "default_limit": 2,
+    "certify_tasks": [
+      "366de66e-cbae-4d72-b042-26390db2b145-WOS",
+      "1876fe7f-6fdc-5dd6-c9e0-237d4c8411f0-WOS",
+      "37e10fc4-b4c5-4b02-a65c-bfae8bc51d3f-wos",
+      "28b91a24-5d97-4c2a-891c-dccbd3820c62-WOS",
+      "INF-0d95d28a-9587-433b-a805-1fbe5467d598-WOS"
+    ],
     "tags": [
+      "upstream",
       "desktop",
-      "windows"
-    ]
+      "windows",
+      "gui"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "image"
+      ],
+      "actions": [
+        "gui"
+      ]
+    }
   },
   "upstream": {
     "family": "windows-agent-arena",
