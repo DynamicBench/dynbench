@@ -8319,23 +8319,6 @@
       "reported_by": []
     },
     {
-      "id": "macagentbench",
-      "name": "MacAgentBench",
-      "stage": "released",
-      "area": "gui",
-      "year": 2026,
-      "access": "public",
-      "kind": "desktop",
-      "priority": 1,
-      "upstream": "https://github.com/JetAstra/MacAgentBench",
-      "location": "git+https://github.com/JetAstra/MacAgentBench",
-      "note": "2026 年面向真实 macOS 桌面的大规模智能体评测基准（676 题，MIT），覆盖原生苹果生态应用与常驻自动化场景；作为 4-OS KVM 桌面矩阵的 macOS T0 席位，待在 Linux KVM 宿主机上通过 `docker-osx` 完成接入与认证。",
-      "tasks": 676,
-      "license": "MIT",
-      "tier": "T0",
-      "reported_by": []
-    },
-    {
       "id": "macbench",
       "name": "MaCBench",
       "stage": "released",
@@ -11229,7 +11212,7 @@
       "catalog": [
         "osworld-linux"
       ],
-      "note": "OSWorld-Verified 369 题（已接入 10 题），OSWorld 2.x 更难。桌面任务清单在共享 desktop.json 里，worker 不能只改自己的条目；先让条目自带任务清单，并让 certify 对桌面任务跑 controls（分发第 1–5 批，2026-11-20）。",
+      "note": "OSWorld-Verified 无 Google Drive 全量 360 题已在 `osworld-linux` 中完成独立清单化、8/8 对照与实测认证；本条目继续跟踪后续更难的 OSWorld 2.x 与需 OAuth 外部账号的子集扩展。",
       "tier": "T1",
       "license": "Apache-2.0"
     },

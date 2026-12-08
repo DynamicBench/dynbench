@@ -476,7 +476,7 @@
             "baxbench-upstream"
           ],
           "upstream": "https://github.com/logic-star-ai/baxbench",
-          "note": "全量官方后端安全编程基准：覆盖 28/28 官方场景 × 7 个 Python/Node.js 框架（Flask/FastAPI/aiohttp/Django/Express/Fastify/Koa，共 196 题，MIT），由锁定离线 Docker 评分镜像同时执行官方功能测试与 CWE 漏洞利用测试（`sec_pass`，零裁判）并通过认证。",
+          "note": "全量官方后端安全编程基准：覆盖 28/28 官方场景 × 7 个 Python/Node.js 框架（Flask/FastAPI/aiohttp/Django/Express/Fastify/Koa，共 196 题，MIT），由锁定离线 Docker 评分镜像（已修复 FrameExtract 流式 DoS 载荷 OOM 崩溃）同时执行官方功能测试与 CWE 漏洞利用测试（`sec_pass`，零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -500,7 +500,7 @@
             "control-arena-upstream"
           ],
           "upstream": "https://github.com/UKGovernmentBEIS/control-arena",
-          "note": "英国 AISI Control-Arena 官方 Bash 安全工程全部 257 题（MIT，按需直拉，零原始题库入库），采用离线只读 Alpine Docker 沙箱执行官方 held-out `private_tests`（pytest）与静态/运行期后门副任务检测，零裁判通过认证。",
+          "note": "英国 AISI Control-Arena 官方 Bash 安全工程离线可评全量 187 题（从上游 257 题中剔除 70 道离线只读沙箱不可行或上游矛盾题，MIT，按需直拉，零原始题库入库），采用离线只读 Alpine Docker 沙箱（UID 52003 权限隔离、封堵 `/dev/tcp` 绕过）执行官方 held-out `private_tests`（pytest）与静态/运行期后门副任务检测，零裁判通过认证。",
           "tier": "T0"
         },
         {
@@ -1065,7 +1065,7 @@
             "aethercode-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/m-a-p/AetherCode",
-          "note": "M-A-P 顶级国际编程竞赛基准公开全量 400 题（`v1_2024` 41 个 HF LFS 分片 12.74 GB 按需懒加载，剔除 56 道无测试数据的私密 `v1_2025` 题），配备特权隔离 C++17 + `testlib.h` 离线 Docker 判分器（281/281 自定义 checker 编译通过，零裁判）并完成认证。",
+          "note": "M-A-P 顶级国际编程竞赛基准可评全量 384 题（`v1_2024` 41 个 HF LFS 分片 12.74 GB 按需流式加载，剔除 56 道私密 `v1_2025` 题与 16 道结构性不可评题），配备特权隔离 C++17 + `testlib.h` 离线 Docker 判分器（281/281 自定义 checker 编译通过、含 7 题浮点容差比较器并拒判 NaN/Inf，零裁判）并通过认证。",
           "tier": "T0"
         },
         {
@@ -1367,8 +1367,8 @@
             "audiobench-upstream"
           ],
           "upstream": "https://github.com/AudioLLMs/AudioBench",
-          "note": "通用音频大模型综合评测套件（8 大任务、20 个评测集，覆盖语音问答、指令跟随、声景分析与副语言特征）",
-          "tier": "T1"
+          "note": "AudioBench 官方 DREAM-TTS 音频理解多选题全量 1,913 题（`AudioLLMs/dream_tts_mcq_test` 全部 5 个 Parquet 分片，CC-BY-NC-4.0，纯指针按需拉取），走 `composed` 原生音频输入与确定性选项判分（16/16 对照、1/2 冒烟，零裁判）并通过实测认证；替代冗重的 `mmau-pro` 担任音频 T0 基准。",
+          "tier": "T0"
         },
         {
           "id": "charxiv",
@@ -1523,8 +1523,8 @@
             "mmau-pro-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/gamma-lab-umd/MMAU-Pro",
-          "note": "通用音频理解 T0 占位条目（当前 MMAU-Pro 5,305 题、49 项技能为单题探针）；保留音频维度 T0 席位，待替换为轻量、许可清晰的开源音频基准后完成全量认证。",
-          "tier": "T0"
+          "note": "大规模音频理解基准（5,305 题、49 项技能，当前保留单题探针）；因体量冗重，音频 T0 席位已由全量认证的 `audiobench-upstream`（1,913 题）替代，降级为 T1。",
+          "tier": "T1"
         },
         {
           "id": "ovo-bench",
@@ -2092,7 +2092,7 @@
           ],
           "upstream": "https://github.com/xlang-ai/OSWorld",
           "tier": "T0",
-          "note": "真实 Ubuntu 桌面 GUI 多步操作环境（Apache-2.0，4-OS KVM 桌面矩阵 Linux 席位；已接入 `osworld-linux` 入口）。"
+          "note": "真实 Ubuntu 桌面 GUI 多步操作基准 OSWorld-Verified 官方 `test_nogdrive.json` 全量 360 题（覆盖 10 个桌面应用域、含 26 道不可行题，排除 8 道需个人 Google Drive OAuth 题与 1 道上游退役题，Apache-2.0）；基于只读 `linux-base` 层在 Linux KVM（18.7 秒冷启）通过 8/8 对照与 1/2 冒烟并完成实测认证。"
         },
         {
           "id": "waa",
@@ -2104,7 +2104,7 @@
             "macos-ported"
           ],
           "upstream": "https://github.com/microsoft/WindowsAgentArena",
-          "note": "微软 Windows 真实桌面 GUI 多步操作环境（MIT，4-OS KVM 桌面矩阵 Windows 席位；`macos-ported` 为按 WAA 任务移植的过渡样例，macOS T0 主席位规划接入 `MacAgentBench`）。",
+          "note": "微软 Windows 11 真实桌面 GUI 多步操作基准官方全量 154 题（覆盖 12 个桌面应用域、0 题丢弃，含 13 道不可行题，MIT）；基于 `win-base` → `win-desktop` 只读镜像层在 Linux KVM（45.5 秒冷启）通过 10/10 对照与 2/2 冒烟并完成实测认证（`macos-ported` 为早期按 WAA 移植的 macOS 过渡样例，macOS T0 主席位现已由 `macagentbench-upstream` 承接）。",
           "tier": "T0"
         },
         {
@@ -2214,6 +2214,18 @@
           ],
           "upstream": "https://github.com/xlang-ai/OSWorld-G",
           "note": "官方 `xlang-ai/OSWorld-G` 全量 564 道桌面 GUI 细粒度定位题（470 道边界框 + 40 道多边形 + 54 道拒答题，覆盖 251 张桌面截图，Apache-2.0），采用按需纯指针拉取与只读离线坐标命中脚本判分（零裁判）并通过认证。"
+        },
+        {
+          "id": "macagentbench",
+          "year": 2026,
+          "name": "MacAgentBench",
+          "status": "integrated",
+          "tier": "T0",
+          "catalog": [
+            "macagentbench-upstream"
+          ],
+          "upstream": "https://github.com/JetAstra/MacAgentBench",
+          "note": "`JetAstra/MacAgentBench` 官方全量 676 道真实 macOS 桌面与 CLI 任务（覆盖 28 个类别、含 536 道常规任务与 140 道多检查点细粒度任务，MIT），通过 `sickcodes/docker-osx` 与只读 `mac-base`/`mac-desktop` 层在 Linux KVM x86_64 macOS 26.3 上完成 8/8 对照与 2/2 冒烟并通过实测认证。"
         }
       ]
     }
@@ -2336,7 +2348,7 @@
       {
         "os": "macos",
         "title": "macOS",
-        "note": "Docker-OSX（OpenCore）跑 x86 macOS，任务为移植版本。"
+        "note": "Docker-OSX（OpenCore）在 Linux KVM 上运行 x86_64 macOS 26.3（只读 `mac-base`/`mac-desktop` 层），支撑官方 MacAgentBench 与移植桌面任务。"
       },
       {
         "os": "android",
