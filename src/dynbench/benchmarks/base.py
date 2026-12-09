@@ -252,6 +252,14 @@ class TaskKind:
 
 
 KINDS: dict[str, TaskKind] = {}
+_BUILTINS_LOADED = False
+
+
+def _ensure_builtins() -> None:
+    global _BUILTINS_LOADED
+    if not _BUILTINS_LOADED:
+        from . import kinds  # noqa: F401  (registers the built-in kinds)
+        _BUILTINS_LOADED = True
 
 
 def register(cls):
@@ -263,13 +271,12 @@ def register(cls):
 
 def get_kind(name: str) -> TaskKind:
     if name not in KINDS:
-        from . import kinds  # noqa: F401  (registers the built-in kinds)
+        _ensure_builtins()
     if name not in KINDS:
         raise ValueError(f"unknown task_kind {name!r}; known: {sorted(KINDS)}")
     return KINDS[name]
 
 
 def all_kinds() -> dict[str, TaskKind]:
-    if not KINDS:
-        from . import kinds  # noqa: F401
+    _ensure_builtins()
     return dict(KINDS)

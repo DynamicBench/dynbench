@@ -24,8 +24,8 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://dynamicbench.vercel.app/"
-Documentation = "https://dynamicbench.vercel.app/start/vision/"
+Homepage = "https://dynamicbench.github.io/dynbench/"
+Documentation = "https://dynamicbench.github.io/dynbench/start/vision/"
 Repository = "https://github.com/DynamicBench/dynbench"
 Issues = "https://github.com/DynamicBench/dynbench/issues"
 

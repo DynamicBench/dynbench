@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: DynBench Documentation & Architecture
-    url: https://dynamicbench.vercel.app/start/vision/
+    url: https://dynamicbench.github.io/dynbench/start/vision/
     about: Browse six-layer architecture specs, quickstart, and SOPs before filing an issue.
   - name: Live Benchmark Status Matrix
-    url: https://dynamicbench.vercel.app/benchmarks/
+    url: https://dynamicbench.github.io/dynbench/benchmarks/
     about: Check whether a benchmark is already tracked, runnable, certified, or blocked.

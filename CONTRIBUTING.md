@@ -21,7 +21,7 @@ Keep API keys strictly in `.env` (`chmod 600 .env`) or environment variables. **
 
 ## Onboarding a New Benchmark
 
-See [docs/arch/onboarding_sop.md](docs/arch/onboarding_sop.md) and [docs/arch/adding_benchmarks.md](docs/arch/adding_benchmarks.md) for the complete specification. In short:
+See [docs/arch/onboarding_sop.md](docs/arch/onboarding_sop.md) and [docs/arch/verification_sop.md](docs/arch/verification_sop.md) for the complete specification. In short:
 
 1. Check readiness in the queue: `dynbench bench queue`
 2. Add `configs/benchmarks/entries/<id>.json` and `benchmarks/<id>/` (pinned upstream source SHA; never commit raw benchmark datasets).

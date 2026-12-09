@@ -109,6 +109,22 @@ class CatalogViewTests(unittest.TestCase):
         for row in hits:
             self.assertEqual(row, catalog_view.describe(ROOT, by_id[row["benchmark_id"]]))
 
+    def test_all_kinds_loads_builtins_even_after_early_custom_register(self):
+        import os
+        import subprocess
+        import sys
+        code = (
+            "from dynbench.benchmarks import base\n"
+            "class _EarlyCustom(base.TaskKind):\n"
+            "    name = '_early_custom_test'\n"
+            "base.register(_EarlyCustom)\n"
+            "kinds = base.all_kinds()\n"
+            "assert '_early_custom_test' in kinds and 'composed' in kinds and 'desktop' in kinds, sorted(kinds)\n"
+        )
+        env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+        res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=30)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
 
 class SetupTests(unittest.TestCase):
     def test_non_interactive_setup_flags_missing_judge(self):
