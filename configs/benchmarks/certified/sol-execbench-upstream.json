@@ -71,12 +71,12 @@
     "tasks": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663"
   },
   "run": {
-    "certified_at": "2026-12-07T16:09:34Z",
+    "certified_at": "2026-12-09T12:03:25Z",
     "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [
-      "gemini-4-hydrogen"
+      "gemini-4-neon-longctx"
     ]
   },
   "schema": "dynbench-certify/v1",

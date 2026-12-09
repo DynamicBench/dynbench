@@ -345,12 +345,14 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
                 ev = pool.execute_stateless(base_spec, {**job, "memory_mb": mem}, task_id=task_id, timeout=timeout + 30)
         result = ev.get("result") or {}
         ok = ev.get("status") == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
+        detail = result.get("detail")
+        detail_reason = detail.get("reason") if isinstance(detail, dict) else None
         out = {"grader_status": ev.get("status") if ok else "grader_error",
                "grader_executed_in_docker": ev.get("exit_code") is not None,
                "grader_image": image_ref, "grader_image_id": None, "grader_network": "none",
                "grader_pool_reused": bool(ev.get("pool_reused")),
-               "grader_error": result.get("error") or (None if ok else (ev.get("stderr") or "")[-300:]),
-               "score": result.get("score"), "grader_detail": result.get("detail"),
+               "grader_error": result.get("error") or (None if ok else (detail_reason or (ev.get("stderr") or "")[-300:])),
+               "score": result.get("score"), "grader_detail": detail,
                "passed": result.get("passed") if ok else None}
         if ev.get("gpu_id") is not None:
             out["grader_gpu_id"] = ev["gpu_id"]
@@ -375,10 +377,12 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
             evidence = ctx.runner.run(spec, DockerTask(task_id, {**job, "memory_mb": mem}), run_id=rid, state_dir=ctx.state_dir)
     result = evidence.result or {}
     ok = evidence.status == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
+    detail = result.get("detail")
+    detail_reason = detail.get("reason") if isinstance(detail, dict) else None
     out = {"grader_status": evidence.status if ok else "grader_error", "grader_executed_in_docker": evidence.exit_code is not None,
            "grader_image": evidence.image, "grader_image_id": evidence.image_id, "grader_network": "none",
-           "grader_error": result.get("error") or (None if ok else (evidence.stderr or "")[-300:]),
-           "score": result.get("score"), "grader_detail": result.get("detail"),
+           "grader_error": result.get("error") or (None if ok else (detail_reason or (evidence.stderr or "")[-300:])),
+           "score": result.get("score"), "grader_detail": detail,
            "passed": result.get("passed") if ok else None}
     if getattr(evidence, "gpu_id", None) is not None:
         out["grader_gpu_id"] = evidence.gpu_id

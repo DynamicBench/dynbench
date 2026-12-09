@@ -306,6 +306,177 @@ class KernelOptTests(unittest.TestCase):
         self.assertIn("all", opts)
         self.assertIn("/tmp:rw,exec,nosuid,size=1024m", opts)
 
+    def test_kernelbench_entry_warmup_and_repeats_budget(self):
+        """KernelBench entry must use warmup >= 5 and repeats >= 20 to eliminate GEMM jitter."""
+        entry_path = ROOT / "configs" / "benchmarks" / "entries" / "kernelbench-upstream.json"
+        entry = json.loads(entry_path.read_text(encoding="utf-8"))
+        grader = entry["catalog"]["composition"]["grader"]
+        self.assertGreaterEqual(int(grader["warmup"]), 5)
+        self.assertGreaterEqual(int(grader["repeats"]), 20)
+
+    def test_grader_side_ipc_oserror_fails_closed_as_unscored(self):
+        """Grader-side IPC OSError / ENOSPC / EFBIG / SIGXFSZ must return passed=None (grader-error), never passed=False."""
+        import errno as _errno
+        from unittest import mock
+
+        job = build_kernel_job(
+            root=ROOT,
+            answer="def solution(x): return x\n",
+            reference={
+                "reference_code": "def reference(x): return x\n",
+                "test_cases": [{"args": [[1.0, 2.0]]}],
+            },
+            payload={"question": "Identity."},
+            grader_cfg={"type": "kernel-opt", "mode": "callable", "entrypoint": "solution"},
+            backend_info={"backend": "cpu-docker", "gpu_available": False, "gpu_name": None},
+        )
+        ns = {}
+        exec(compile(job["script"], "kernel_opt_grader.py", "exec"), ns)
+
+        # 1. Parent-side OSError while staging IPC request -> grader-error (passed=None).
+        with mock.patch("pickle.dump", side_effect=OSError(_errno.ENOSPC, "No space left on device")):
+            res_enospc = ns["grade"](job["answer"], job["reference"], job["task"])
+        self.assertIsNone(res_enospc["passed"], msg=str(res_enospc))
+        self.assertIsNone(res_enospc["score"])
+        self.assertEqual(res_enospc["detail"]["perf_tier"], "grader-error")
+        self.assertIn("No space left on device", res_enospc.get("error") or "")
+
+        # 2. Child-side IPC OSError (simulated ENOSPC / EFBIG marker + exit 86) -> grader-error (passed=None).
+        ipc_fail_cand = (
+            "import sys\n"
+            "def solution(x):\n"
+            "    sys.stderr.write('OSError: 805306368 requested and 536870880 written\\n')\n"
+            "    sys.exit(86)\n"
+        )
+        res_child_ipc = ns["grade"](ipc_fail_cand, job["reference"], job["task"])
+        self.assertIsNone(res_child_ipc["passed"], msg=str(res_child_ipc))
+        self.assertIsNone(res_child_ipc["score"])
+        self.assertEqual(res_child_ipc["detail"]["perf_tier"], "grader-error")
+        self.assertIn("requested and 536870880 written", res_child_ipc.get("error") or "")
+
+        # 3. SIGXFSZ / EFBIG classification helper in both kernel_opt_grader and sol_execbench_grader.
+        self.assertTrue(ns["_is_grader_ipc_exit"](-25, ""))
+        self.assertTrue(ns["_is_grader_ipc_exit"](153, ""))
+        self.assertTrue(ns["_is_grader_ipc_exit"](1, "OSError: [Errno 28] No space left on device"))
+        self.assertTrue(ns["_is_grader_ipc_exit"](1, "OSError: [Errno 27] File too large"))
+        self.assertFalse(ns["_is_grader_ipc_exit"](1, "RuntimeError: CUDA illegal memory access"))
+
+        # 4. SOL-ExecBench grader also classifies IPC OSError / SIGXFSZ as grader-error.
+        sol_ns = {}
+        sol_path = ROOT / "benchmarks" / "sol-execbench-upstream" / "grader" / "sol_execbench_grader.py"
+        exec(compile(sol_path.read_text(encoding="utf-8"), str(sol_path), "exec"), sol_ns)
+        self.assertTrue(sol_ns["_is_grader_ipc_exit"](86, ""))
+        self.assertTrue(sol_ns["_is_grader_ipc_exit"](-25, ""))
+        self.assertTrue(sol_ns["_is_grader_ipc_exit"](1, "OSError: 805306368 requested and 536870880 written"))
+        self.assertFalse(sol_ns["_is_grader_ipc_exit"](1, "ValueError: bad kernel output"))
+
+    def test_input_cloning_excluded_from_timed_window_and_preserves_fresh_inputs(self):
+        """Input cloning runs strictly outside the timed window while giving every repeat fresh inputs."""
+        # Structural check: no _clone_obj / _clone_inputs / deepcopy call inside start_evt..end_evt or t0..perf_counter.
+        kopt_src = (ROOT / "benchmarks" / "_shared" / "kernel_opt_grader.py").read_text(encoding="utf-8")
+        self.assertIn("start_evt.record()", kopt_src)
+        self.assertIn("end_evt.record()", kopt_src)
+        for seg in kopt_src.split("start_evt.record()")[1:]:
+            timed_block = seg.split("end_evt.record()")[0]
+            self.assertNotIn("_clone_obj", timed_block)
+            self.assertNotIn("_clone_arg", timed_block)
+            self.assertNotIn("_clone_callable_arg", timed_block)
+            self.assertNotIn("deepcopy", timed_block)
+
+        sol_src = (ROOT / "benchmarks" / "sol-execbench-upstream" / "grader" / "sol_execbench_grader.py").read_text(encoding="utf-8")
+        self.assertIn("start_ev.record()", sol_src)
+        for seg in sol_src.split("start_ev.record()")[1:]:
+            timed_block = seg.split("end_ev.record()")[0]
+            self.assertNotIn("_clone_inputs", timed_block)
+            self.assertNotIn(".clone()", timed_block)
+
+        # Behavioral check 1: slow-to-clone input must NOT inflate timed baseline_ms / candidate_ms.
+        ns = {}
+        exec(compile(kopt_src, "kernel_opt_grader.py", "exec"), ns)
+
+        class SlowCloneInput:
+            def __init__(self, val):
+                self.val = list(val)
+
+            def clone(self):
+                import time
+                time.sleep(0.03)
+                return SlowCloneInput(self.val)
+
+        seen_inputs = []
+
+        def fast_mutating_fn(box):
+            seen_inputs.append(list(box.val))
+            box.val[0] += 1.0  # in-place mutation must not leak to next iteration!
+            return box.val[0]
+
+        out, elapsed_ms = ns["_time_callable"](fast_mutating_fn, [SlowCloneInput([10.0])], {}, warmup=1, repeats=3)
+        self.assertEqual(out, 11.0)
+        # Every single iteration (1 warmup + 3 repeats) saw fresh [10.0], never mutated [11.0]!
+        self.assertEqual(seen_inputs, [[10.0], [10.0], [10.0], [10.0]])
+        # Clone sleeps 30ms per iter, yet timed execution must be << 15ms (typically < 0.1ms).
+        self.assertLess(elapsed_ms, 15.0, msg=f"clone overhead leaked into timing: {elapsed_ms}ms")
+
+    def test_large_multichunk_streaming_pipe_ipc_without_npy_files(self):
+        """Multi-chunk large tensors stream over one-way pipe with zero /tmp .npy writes and early mismatch close."""
+        try:
+            import numpy as np  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed in host test env")
+
+        # 5,000,000 float32 elements (~20 MiB > 4,000,000 chunk size -> exercises multi-chunk streaming!).
+        ref_code = (
+            "import numpy as np\n"
+            "def reference(x):\n"
+            "    return np.asarray(x, dtype=np.float32) * 1.5 - 0.25\n"
+            "def get_test_cases():\n"
+            "    return [{'args': [{'tensor': 'randn', 'shape': [2500, 2000], 'seed': 11}]}]\n"
+        )
+        good = (
+            "import numpy as np\n"
+            "def solution(x):\n"
+            "    return np.asarray(x, dtype=np.float32) * 1.5 - 0.25\n"
+        )
+        wrong_shape = (
+            "import numpy as np\n"
+            "def solution(x):\n"
+            "    return np.zeros((2000, 2500), dtype=np.float32)\n"
+        )
+        wrong_val = (
+            "import numpy as np\n"
+            "def solution(x):\n"
+            "    out = np.asarray(x, dtype=np.float32) * 1.5 - 0.25\n"
+            "    out[-1, -1] += 10.0\n"
+            "    return out\n"
+        )
+        job = build_kernel_job(
+            root=ROOT,
+            answer=good,
+            reference={"reference_code": ref_code},
+            payload={"question": "Scale large tensor."},
+            grader_cfg={"type": "kernel-opt", "mode": "callable", "entrypoint": "solution", "warmup": 1, "repeats": 1, "rtol": 1e-4, "atol": 1e-4},
+            backend_info={"backend": "cpu-docker", "gpu_available": False, "gpu_name": None},
+        )
+        ns = {}
+        exec(compile(job["script"], "kernel_opt_grader.py", "exec"), ns)
+
+        res_ok = ns["grade"](good, job["reference"], job["task"])
+        self.assertTrue(res_ok["passed"], msg=str(res_ok))
+        self.assertEqual(res_ok["detail"]["perf_tier"], "cpu-functional")
+        self.assertLess(res_ok["detail"]["max_abs_err"], 1e-5)
+
+        # Shape mismatch must close pipe early without deadlocking child and report wrong-output.
+        res_shape = ns["grade"](wrong_shape, job["reference"], job["task"])
+        self.assertFalse(res_shape["passed"], msg=str(res_shape))
+        self.assertEqual(res_shape["detail"]["perf_tier"], "wrong-output")
+        self.assertIn("shape mismatch", res_shape["detail"]["reason"])
+
+        # Value mismatch in the SECOND chunk (tail element) must be caught cleanly.
+        res_val = ns["grade"](wrong_val, job["reference"], job["task"])
+        self.assertFalse(res_val["passed"], msg=str(res_val))
+        self.assertEqual(res_val["detail"]["perf_tier"], "wrong-output")
+        self.assertGreaterEqual(res_val["detail"]["max_abs_err"], 9.5)
+
 
 if __name__ == "__main__":
     unittest.main()

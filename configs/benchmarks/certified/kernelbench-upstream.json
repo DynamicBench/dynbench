@@ -64,17 +64,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "50541561445c39f82cba50837988d956f03848ba83a58db748e3c651db857da1",
+    "entry": "151dbd0ac9f71d00b5a1c176618fbdac4f3c1251ec85aa96a0aaad695471dd6f",
     "source": "aae8f6949c116e3e8a9526aa64b07d1b6e52cb0c483b85da4df6848fda589288",
     "tasks": "7bdbb6c1807deee733f24e0cb772933ad1991b36fc20b0593a9442a17e2aed53"
   },
   "run": {
-    "certified_at": "2026-12-07T16:02:58Z",
+    "certified_at": "2026-12-09T12:03:53Z",
     "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [
-      "gemini-4-hydrogen"
+      "gemini-4-neon-longctx"
     ]
   },
   "schema": "dynbench-certify/v1",

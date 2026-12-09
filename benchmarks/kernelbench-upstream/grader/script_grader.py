@@ -34,7 +34,12 @@ def child(read_fd, write_fd):
         elif isinstance(value, (int, float)):
             out.update(score=float(value), passed=float(value) >= 1.0)
         elif isinstance(value, dict):
-            out.update(passed=value.get("passed"), score=value.get("score"), detail=value.get("detail"))
+            out.update(
+                passed=value.get("passed"),
+                score=value.get("score"),
+                detail=value.get("detail"),
+                error=value.get("error"),
+            )
         else:
             out["error"] = f"scorer returned {type(value).__name__}"
     except Exception as error:  # the scorer failed: unscored, never a pass
