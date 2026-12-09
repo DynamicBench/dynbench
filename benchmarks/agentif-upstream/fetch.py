@@ -11,12 +11,17 @@ materializes all 707 agentic instruction-following tasks into gitignored
 
 - ``payload.messages``: all prior system/user/assistant turns (``input[:-1]``)
 - ``payload.question``: the final user turn (``input[-1]["content"]``)
-- ``reference.constraints_checklist``: complete official per-task constraint checklist
-  (including ``desc``, ``dimension``, ``type``, ``is_meta``, ``other_info`` resources/conditions,
-  and official ``evaluation`` trigger conditions & verification criteria)
+- ``payload.conversation_context``: formatted, bounded transcript of ``payload.messages``
+  (system prompt + multi-turn user/assistant history) passed to the LLM judge
+- ``reference.constraints``: full structured official per-task constraint specs
+  (``{index, type, dimension, constraint_type, is_meta, desc, condition_desc, llm_condition,
+  llm_prompt, condition_code, code}``) with zero 450-char silent drops and full preservation
+  of both ``llm`` and ``code`` components for hybrid ``[llm, code]`` constraints
+- ``reference.llm_constraints_checklist``: non-pure-code constraints formatted for the LLM
+  judge (empty string on pure-code tasks so the LLM judge is skipped cleanly)
 - ``reference.controls``: positive/negative calibration controls derived dynamically from
   upstream ``output`` (never hardcoded in git) for rows whose normalized reference output
-  passes all pure-code checks.
+  passes all deterministic Python checks.
 """
 from __future__ import annotations
 
@@ -36,6 +41,11 @@ UPSTREAM_FILE = "eval.json"
 UPSTREAM_URL = f"https://huggingface.co/datasets/{HF_REPO}/resolve/{REVISION}/{UPSTREAM_FILE}"
 UPSTREAM_SHA256 = "bab4bb092a338bc27743075c4975c4d4114288319da993a6ba51bec690e47361"
 
+# Max characters for formatted prior conversation context passed to the LLM judge.
+# All 707 upstream AgentIF tasks have prior messages <= 53,897 chars, so 60,000 preserves
+# 100% of upstream tasks verbatim while cleanly bounding any oversized inputs.
+MAX_CONVERSATION_CONTEXT_CHARS = 60_000
+
 # Ordered longest/most-specific first so prefixes like "请" are not left dangling.
 _BOILERPLATE_PATTERNS = (
     r"\s*Please answer YES/NO directly and do not enter anything else\.?",
@@ -47,6 +57,8 @@ _BOILERPLATE_PATTERNS = (
     r"\s*(?:response|文本)\s*[:：]\s*\{response\}\s*(?:回答\s*[:：]\s*)?",
     r"\s*\{response\}\s*",
 )
+
+_TOOL_HEADER_KEYS = ("TOOL", "REQUIRED", "OPTIONAL", "ENUM", "FORMAT")
 
 
 def _sha256_file(path: Path) -> str:
@@ -117,6 +129,41 @@ def _clean_prompt(text: str) -> str:
     return s.rstrip("，, ")
 
 
+def format_conversation_context(
+    messages: list[dict],
+    *,
+    max_chars: int = MAX_CONVERSATION_CONTEXT_CHARS,
+) -> str:
+    """Format prior system/user/assistant messages for the LLM judge, cleanly bounded if huge."""
+    if not messages:
+        return "(None — single-turn task with no prior system prompt or conversation history.)"
+
+    blocks: list[str] = []
+    for msg in messages:
+        role = str(msg.get("role") or "unknown").strip().upper()
+        content = str(msg.get("content") or "").strip()
+        blocks.append(f"[{role}]\n{content}")
+    full = "\n\n".join(blocks)
+    if len(full) <= max_chars:
+        return full
+
+    # Preserve both the leading system prompt / instructions and the most recent prior turns.
+    probe_marker = f"\n\n[... truncated {len(full)} chars of conversation context ...]\n\n"
+    if max_chars <= len(probe_marker) + 32:
+        return full[:max_chars]
+    avail = max_chars - len(probe_marker)
+    head_len = (avail * 2) // 3
+    tail_len = avail - head_len
+    omitted = len(full) - head_len - tail_len
+    marker = f"\n\n[... truncated {omitted} chars of conversation context ...]\n\n"
+    # Rebalance tail slightly if actual marker is shorter than probe_marker.
+    extra = len(probe_marker) - len(marker)
+    tail_len += extra
+    omitted = len(full) - head_len - tail_len
+    marker = f"\n\n[... truncated {omitted} chars of conversation context ...]\n\n"
+    return full[:head_len].rstrip() + marker + full[len(full) - tail_len :].lstrip()
+
+
 def _format_function_signatures(af: list) -> str:
     sigs: list[str] = []
     for item in af[:30]:
@@ -137,10 +184,88 @@ def _format_function_signatures(af: list) -> str:
     return "; ".join(sigs) + suffix
 
 
-def _format_checklist(row: dict) -> str:
-    constraints = row.get("constraints") or []
+def _summarize_tool_code_header(code: str) -> str:
+    """Extract concise TOOL/REQUIRED/OPTIONAL/ENUM/FORMAT constants from large tool-call checkers."""
+    picked: list[str] = []
+    for line in code.splitlines():
+        stripped = line.strip()
+        for key in _TOOL_HEADER_KEYS:
+            if stripped.startswith(f"{key} =") or stripped.startswith(f"{key}="):
+                picked.append(stripped.split("#", 1)[0].strip())
+                break
+        if len(picked) >= len(_TOOL_HEADER_KEYS):
+            break
+    return "; ".join(picked)
 
-    # Hoist repeated task-wide allowed resource lists once at the top to keep the checklist compact.
+
+def extract_structured_constraints(row: dict) -> list[dict]:
+    """Extract full, structured per-constraint evaluation specs without dropping code or hybrid steps."""
+    structured: list[dict] = []
+    for idx, c in enumerate(row.get("constraints") or [], 1):
+        dim = str(c.get("dimension") or "unconditional")
+        raw_type = c.get("type")
+        ctype = ",".join(str(x) for x in raw_type) if isinstance(raw_type, list) else str(raw_type or "")
+        is_meta = bool(c.get("is_meta") or c.get("is_meat"))
+        desc = str(c.get("desc") or "").strip()
+
+        oi = c.get("other_info") if isinstance(c.get("other_info"), dict) else {}
+        cond_desc = str(oi.get("condition_desc") or "").strip()
+
+        raw_evals = c.get("evaluation") or []
+        evals = [
+            {"type": str(ev.get("type") or ""), "exec": (ev.get("exec") or "").strip()}
+            for ev in raw_evals
+            if isinstance(ev, dict) and (ev.get("exec") or "").strip()
+        ]
+        eval_types = [ev["type"] for ev in evals]
+
+        code_steps = [ev["exec"] for ev in evals if ev["type"] == "code"]
+        cond_code_steps = [ev["exec"] for ev in evals if ev["type"] == "code_conditional_check"]
+        llm_steps = [cleaned for ev in evals if ev["type"] == "llm" and (cleaned := _clean_prompt(ev["exec"]))]
+        llm_cond_steps = [
+            cleaned for ev in evals if ev["type"] == "llm_conditional_check" and (cleaned := _clean_prompt(ev["exec"]))
+        ]
+
+        if eval_types == ["code"]:
+            eval_mode = "code"
+        elif "code_conditional_check" in eval_types and "code" in eval_types:
+            eval_mode = "code_conditional"
+        elif "llm" in eval_types and "code" in eval_types:
+            eval_mode = "hybrid_llm_code"
+        elif "llm_conditional_check" in eval_types and "code" in eval_types:
+            eval_mode = "llm_conditional_code"
+        elif "llm_conditional_check" in eval_types:
+            eval_mode = "llm_conditional"
+        else:
+            eval_mode = "llm"
+
+        spec: dict = {
+            "index": idx,
+            "type": eval_mode,
+            "dimension": dim,
+            "constraint_type": ctype,
+            "is_meta": is_meta,
+            "desc": desc,
+        }
+        if cond_desc and cond_desc.lower() != desc.lower():
+            spec["condition_desc"] = cond_desc
+        if llm_cond_steps:
+            spec["llm_condition"] = "\n".join(llm_cond_steps)
+        if llm_steps:
+            spec["llm_prompt"] = "\n\n".join(llm_steps)
+            if len(llm_steps) > 1:
+                spec["llm_prompts"] = llm_steps
+        if cond_code_steps:
+            spec["condition_code"] = cond_code_steps[0]
+        if code_steps:
+            spec["code"] = code_steps[0]
+
+        structured.append(spec)
+    return structured
+
+
+def _format_shared_resources(row: dict) -> list[str]:
+    constraints = row.get("constraints") or []
     shared_functions: list[str] = []
     shared_signatures: list[str] = []
     shared_packages: list[str] = []
@@ -175,52 +300,61 @@ def _format_checklist(row: dict) -> str:
         header_lines.append("Allowed function signatures (*=required): " + " | ".join(shared_signatures))
     if shared_packages:
         header_lines.append("Allowed Python packages: " + " | ".join(shared_packages))
+    return header_lines
+
+
+def _format_llm_checklist(row: dict, structured_constraints: list[dict]) -> str:
+    """Format ONLY non-pure-code constraints for the LLM judge (empty string on pure-code tasks)."""
+    llm_items = [c for c in structured_constraints if c["type"] != "code"]
+    if not llm_items:
+        return ""
 
     blocks: list[str] = []
+    header_lines = _format_shared_resources(row)
     if header_lines:
         blocks.append("Task-level allowed resources:\n" + "\n".join(f"- {h}" for h in header_lines))
 
-    for idx, c in enumerate(constraints, 1):
-        dim = str(c.get("dimension") or "unconditional")
-        raw_type = c.get("type")
-        ctype = ",".join(str(x) for x in raw_type) if isinstance(raw_type, list) else str(raw_type or "")
-        is_meta = bool(c.get("is_meta") or c.get("is_meat"))
-        meta_tag = " | meta" if is_meta else ""
-        desc = str(c.get("desc") or "").strip()
-        lines = [f"{idx}. [{dim} | {ctype}{meta_tag}] {desc}"]
+    for c in llm_items:
+        meta_tag = " | meta" if c.get("is_meta") else ""
+        lines = [f"{c['index']}. [{c['dimension']} | {c['constraint_type']}{meta_tag} | {c['type']}] {c['desc']}"]
 
-        oi = c.get("other_info") if isinstance(c.get("other_info"), dict) else {}
-        if oi.get("condition_desc"):
-            cond_desc = str(oi["condition_desc"]).strip()
-            if cond_desc and cond_desc.lower() != desc.lower():
-                lines.append(f"   - Condition: {cond_desc[:350]}")
+        if c.get("condition_desc"):
+            lines.append(f"   - Condition: {c['condition_desc']}")
 
-        evals = c.get("evaluation") or []
-        eval_types = [e.get("type") for e in evals]
-        for ev in evals:
-            etype = ev.get("type")
-            raw_exec = (ev.get("exec") or "").strip()
-            if not raw_exec:
-                continue
-            if etype == "llm_conditional_check":
-                cleaned = _clean_prompt(raw_exec)
-                if cleaned:
-                    lines.append(f"   - Trigger condition (only enforce if YES; if NO, mark N/A): {cleaned[:350]}")
-            elif etype == "llm":
-                # When paired with a downstream code checker, the llm step is a structured extractor.
-                if "code" in eval_types:
-                    continue
-                cleaned = _clean_prompt(raw_exec)
-                if cleaned and cleaned.lower() != desc.lower():
-                    lines.append(f"   - Check criterion: {cleaned[:400]}")
-            elif etype == "code":
-                # Skip code steps that operate on an upstream LLM extractor's intermediate list output
-                # rather than the raw model response.
-                if "llm" in eval_types:
-                    continue
-                if len(raw_exec) <= 450:
-                    one_line = " ".join(ln.strip() for ln in raw_exec.splitlines() if ln.strip())
-                    lines.append(f"   - Formal check: `{one_line}`")
+        if c.get("llm_condition"):
+            lines.append(
+                f"   - Trigger condition (only enforce if YES; if NO, mark N/A): {c['llm_condition']}"
+            )
+
+        eval_mode = c["type"]
+        if eval_mode == "hybrid_llm_code":
+            if c.get("llm_prompt"):
+                lines.append(f"   - Step 1 (LLM extractor / semantic criterion): {c['llm_prompt']}")
+            if c.get("code"):
+                lines.append(
+                    "   - Step 2 (Formal Python check applied to the extracted content):\n"
+                    f"```python\n{c['code']}\n```"
+                )
+        elif eval_mode == "code_conditional":
+            summary = _summarize_tool_code_header(c.get("code") or "")
+            if summary:
+                lines.append(f"   - Tool-call spec (validated deterministically in Python if invoked): {summary}")
+            else:
+                lines.append("   - Formal tool-call validation runs deterministically in Python when invoked.")
+        elif eval_mode == "llm_conditional_code":
+            if c.get("code"):
+                lines.append(
+                    "   - Formal Python check (enforce if Trigger condition is YES):\n"
+                    f"```python\n{c['code']}\n```"
+                )
+        else:
+            prompts = c.get("llm_prompts")
+            if prompts and len(prompts) > 1:
+                for step_i, step_text in enumerate(prompts, 1):
+                    lines.append(f"   - Step {step_i} (Check criterion): {step_text}")
+            elif c.get("llm_prompt") and c["llm_prompt"].lower() != c["desc"].lower():
+                lines.append(f"   - Check criterion: {c['llm_prompt']}")
+
         blocks.append("\n".join(lines))
 
     return "\n\n".join(blocks)
@@ -236,18 +370,29 @@ def _normalize_upstream_output(text: str) -> str:
     return t
 
 
-def _passes_pure_code_checks(row: dict, candidate: str) -> bool:
-    for c in row.get("constraints") or []:
-        evals = c.get("evaluation") or []
-        if len(evals) == 1 and evals[0].get("type") == "code":
-            code = evals[0].get("exec") or ""
-            ns: dict = {}
+def _passes_deterministic_code_checks(structured_constraints: list[dict], candidate: str) -> bool:
+    """Mirror benchmarks/agentif-upstream/grader.py for filtering valid upstream control outputs."""
+    for c in structured_constraints:
+        ctype = c.get("type")
+        if ctype == "code":
+            ns: dict = {"__builtins__": __builtins__}
             try:
-                exec(code, ns, ns)
+                exec(c.get("code") or "", ns, ns)
                 fn = ns.get("check_following")
-                if callable(fn):
-                    res = fn(candidate)
-                    if res is False:
+                if callable(fn) and fn(candidate) is False:
+                    return False
+            except Exception:
+                return False
+        elif ctype == "code_conditional":
+            cond_ns: dict = {"__builtins__": __builtins__}
+            try:
+                exec(c.get("condition_code") or "", cond_ns, cond_ns)
+                cond_fn = cond_ns.get("check_following")
+                if callable(cond_fn) and cond_fn(candidate) is True:
+                    chk_ns: dict = {"__builtins__": __builtins__}
+                    exec(c.get("code") or "", chk_ns, chk_ns)
+                    chk_fn = chk_ns.get("check_following")
+                    if callable(chk_fn) and chk_fn(candidate) is False:
                         return False
             except Exception:
                 return False
@@ -275,21 +420,31 @@ def build_rows(eval_path: Path, *, limit: int | None = None) -> list[dict]:
             "agent_name": agent_name,
             "messages": prior_messages,
             "question": final_user,
+            "conversation_context": format_conversation_context(prior_messages),
         }
         if item.get("id") is not None:
             payload["upstream_id"] = item["id"]
 
-        constraints = item.get("constraints") or []
+        structured = extract_structured_constraints(item)
+        llm_checklist = _format_llm_checklist(item, structured)
+        code_check_count = sum(1 for c in structured if c["type"] in ("code", "code_conditional"))
+        llm_constraint_count = sum(1 for c in structured if c["type"] != "code")
+
         reference: dict = {
             "agent_name": agent_name,
-            "constraint_count": len(constraints),
-            "constraints_checklist": _format_checklist(item),
+            "constraint_count": len(structured),
+            "code_check_count": code_check_count,
+            "llm_constraint_count": llm_constraint_count,
+            "has_code_checks": code_check_count > 0,
+            "has_llm_constraints": bool(llm_checklist.strip()),
+            "constraints": structured,
+            "llm_constraints_checklist": llm_checklist,
         }
 
         out_obj = item.get("output")
         if isinstance(out_obj, dict) and isinstance(out_obj.get("content"), str) and out_obj["content"].strip():
             candidate = _normalize_upstream_output(out_obj["content"])
-            if _passes_pure_code_checks(item, candidate):
+            if _passes_deterministic_code_checks(structured, candidate):
                 reference["controls"] = [
                     {
                         "name": "upstream_reference_output",

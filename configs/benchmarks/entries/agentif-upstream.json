@@ -9,7 +9,7 @@
     "data_recipe": {
       "provider": "script",
       "script": "benchmarks/agentif-upstream/fetch.py",
-      "sha256": "27238ab1adc3c5c08bd6b14c896c3b951311d2ed3258c5620bb5e35f9788c8f5"
+      "sha256": "13e12bc9e767bfc7ec9333c2f66d940251ab4f1987b273608a957eb3f552c4ff"
     },
     "default_limit": 5,
     "composition": {
@@ -23,26 +23,42 @@
         "extract": "whole"
       },
       "grader": {
-        "type": "judge",
-        "max_tokens": 4096,
-        "template": {
-          "source": "file:benchmarks/agentif-upstream/judge_prompt.txt",
-          "sha256": "b946b1af7527c2577294c90d5b50b77d953c1be7506cd641fe049eb13dbedc6f"
-        },
-        "fields": {
-          "user_prompt": "payload.question",
-          "constraints_checklist": "reference.constraints_checklist"
-        },
-        "verdict": {
-          "format": "field",
-          "field": "Final Verdict",
-          "pass": [
-            "PASS"
-          ],
-          "fail": [
-            "FAIL"
-          ]
-        }
+        "type": "all",
+        "of": [
+          {
+            "type": "script",
+            "timeout": 30,
+            "skip_if_empty": "reference.has_code_checks",
+            "script": {
+              "source": "file:benchmarks/agentif-upstream/grader.py",
+              "sha256": "eff42f41601e2558ed178e4ed7d33d451af3805a524d552270bed85440c6b5a5"
+            }
+          },
+          {
+            "type": "judge",
+            "max_tokens": 4096,
+            "skip_if_empty": "reference.llm_constraints_checklist",
+            "template": {
+              "source": "file:benchmarks/agentif-upstream/judge_prompt.txt",
+              "sha256": "ca7f71dfdaf8e69154357925ae3da56f31bc3c6cae3d6a282903912c0cf1eb5b"
+            },
+            "fields": {
+              "conversation_context": "payload.conversation_context",
+              "user_prompt": "payload.question",
+              "constraints_checklist": "reference.llm_constraints_checklist"
+            },
+            "verdict": {
+              "format": "field",
+              "field": "Final Verdict",
+              "pass": [
+                "PASS"
+              ],
+              "fail": [
+                "FAIL"
+              ]
+            }
+          }
+        ]
       }
     },
     "tags": [
@@ -58,7 +74,7 @@
         "needs": [
           "text"
         ],
-        "note": "official AgentIF strict all-applicable-constraints (ISR) checklist judge"
+        "note": "official AgentIF strict ISR hybrid grader: deterministic Python code checks + LLM judge for semantic/conditional/hybrid constraints with full conversation context"
       }
     }
   },

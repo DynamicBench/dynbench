@@ -144,6 +144,11 @@ def call(ctx, prompt: str, task_id: str, max_tokens: int = 2048, *, images: list
 
 def judge(answer: str, reference: dict, payload: dict, options: dict, ctx, task_id: str, template: str,
           *, images: list[bytes] | None = None) -> dict:
+    skip_path = options.get("skip_if_empty")
+    if skip_path:
+        raw_skip = _lookup(skip_path, payload, reference, answer)
+        if not str(raw_skip).strip() or raw_skip in ("[]", "{}"):
+            return {"judge_status": "skipped_empty", "skipped": True, "passed": True}
     fields = {name: _lookup(path, payload, reference, answer)
               for name, path in options.get("fields", {"question": "payload.question", "target": "reference.answer"}).items()}
     prompt = template.format(**fields, predicted_answer=answer)

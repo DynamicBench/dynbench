@@ -9,7 +9,7 @@
   "asset_file": "eval.json",
   "asset_sha256": "bab4bb092a338bc27743075c4975c4d4114288319da993a6ba51bec690e47361",
   "selection": {
-    "rule": "all 707 upstream industrial agentic instructions from eval.json (zero rows dropped); native chat messages and complete per-task official constraint checklist materialized on demand into gitignored data/benchmarks/",
+    "rule": "all 707 upstream industrial agentic instructions from eval.json (zero rows dropped); native chat messages, full bounded conversation context for the judge, full unstripped structured code/llm/hybrid constraint specs, and deterministic Python code grading + LLM judge materialized on demand into gitignored data/benchmarks/",
     "upstream_tasks": 707,
     "rows": 707,
     "dropped": 0,
@@ -17,5 +17,5 @@
   },
   "built_by": "benchmarks/agentif-upstream/fetch.py",
   "tasks_count": 707,
-  "tasks_sha256": "27238ab1adc3c5c08bd6b14c896c3b951311d2ed3258c5620bb5e35f9788c8f5"
+  "tasks_sha256": "13e12bc9e767bfc7ec9333c2f66d940251ab4f1987b273608a957eb3f552c4ff"
 }

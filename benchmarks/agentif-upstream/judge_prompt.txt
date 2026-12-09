@@ -1,5 +1,10 @@
 You are an expert, strict evaluator for AgentIF (Agentic Instruction Following).
-Your job is to verify whether a model's response satisfies EVERY applicable constraint in the official AgentIF constraint checklist for the given agentic task.
+Your job is to verify whether a model's response satisfies EVERY applicable semantic, conditional, and hybrid constraint in the official AgentIF constraint checklist for the given agentic task.
+(Note: Pure deterministic Python code constraints are verified separately by an isolated Python code grader and are intentionally omitted from this checklist.)
+
+<CONVERSATION_CONTEXT>
+{conversation_context}
+</CONVERSATION_CONTEXT>
 
 <USER_TASK>
 {user_prompt}
@@ -14,15 +19,18 @@ Your job is to verify whether a model's response satisfies EVERY applicable cons
 </MODEL_RESPONSE>
 
 Evaluation rules (aligned with official AgentIF ISR evaluation):
-1. Check every numbered constraint in <CONSTRAINTS_CHECKLIST> strictly and independently.
-2. For unconditional and example_driven constraints: verify strictly whether <MODEL_RESPONSE> satisfies the constraint (including exact tags such as <thought>...</thought> or <code>...</code>, required comments, function names/arguments, allowed packages, formatting, and semantic rules). Whenever a constraint includes an explicit Check criterion or Formal check (from AgentIF's official evaluator), treat that Check criterion or Formal check as the authoritative verification rule for that constraint.
-3. For conditional constraints (or any constraint with a Trigger condition, or a rule scoped to a specific artifact/operation such as imports, files, or specific data fields that do not appear in the task or response): first determine whether the condition or scope applies to <MODEL_RESPONSE>.
+1. Use BOTH <CONVERSATION_CONTEXT> (the system prompt and all prior user/assistant turns) and <USER_TASK> (the final user turn) to understand the full task context, tool definitions, prior observations, and requirements before judging <MODEL_RESPONSE>.
+2. Check every numbered constraint in <CONSTRAINTS_CHECKLIST> strictly and independently.
+3. For unconditional and example_driven constraints: verify strictly whether <MODEL_RESPONSE> satisfies the constraint.
+   - Whenever a constraint includes an explicit Check criterion, treat it as the authoritative verification rule.
+   - For hybrid `[llm, code]` (`hybrid_llm_code`) constraints: first apply Step 1 (the LLM extractor / semantic criterion) to identify the relevant segment(s) or value(s) from <MODEL_RESPONSE>, then verify strictly whether the extracted content satisfies Step 2 (the Formal Python check). Treat Step 1 + Step 2 together as the authoritative official rule if `desc` is abbreviated or contains minor wording inconsistencies.
+4. For conditional constraints (any constraint with a Trigger condition, `llm_conditional`, `llm_conditional_code`, or `code_conditional`, or a rule scoped to a specific artifact/operation/tool that does not apply here): first determine whether the trigger condition or scope applies to <USER_TASK> and <MODEL_RESPONSE>.
    - If the trigger condition or scope does NOT apply, treat that constraint as N/A (not applicable) — exclude it from the denominator and do NOT fail the response for it.
-   - If the trigger condition or scope DOES apply, strictly verify whether <MODEL_RESPONSE> satisfies the constraint.
-4. If <MODEL_RESPONSE> is empty, refuses the task, or ignores the required format/constraints, mark the violated unconditional constraints as failed.
-5. Final decision (strict Instruction Success Rate, ISR):
-   - Output PASS if and only if at least one applicable constraint is satisfied AND ZERO applicable constraints are violated.
-   - Output FAIL if ANY applicable constraint is violated, or if zero applicable constraints are satisfied.
+   - If the trigger condition or scope DOES apply, strictly verify whether <MODEL_RESPONSE> satisfies the constraint (including its Formal Python check or Tool-call spec when provided).
+5. If <MODEL_RESPONSE> is empty, refuses the task, or ignores required unconditional constraints, mark the violated constraints as failed.
+6. Final decision (strict Instruction Success Rate, ISR):
+   - Output PASS if ZERO applicable constraints in <CONSTRAINTS_CHECKLIST> are violated AND <MODEL_RESPONSE> is a non-empty, non-refusal attempt at the task (if all constraints in this checklist are conditional and none apply, i.e., all N/A, output PASS because pure code constraints are graded separately; if there are unconditional constraints, all of them must be satisfied).
+   - Output FAIL if ANY applicable constraint in <CONSTRAINTS_CHECKLIST> is violated, or if <MODEL_RESPONSE> is empty or refuses the task.
 
 Provide a brief per-constraint verification summary, then end your reply with a single line in exactly this format:
 Final Verdict: PASS

@@ -615,15 +615,29 @@ class Composed(TaskKind):
 
     @staticmethod
     def _combine(parts: list[tuple[str, dict]]) -> dict:
-        """``all``: passed only when every part passes; unscored when any part is; score is the parts' mean."""
+        """``all``: passed only when every part passes; unscored when any part is; score is the active parts' mean."""
         verdicts = [out["passed"] for _, out in parts]
         passed = None if any(v is None for v in verdicts) else all(verdicts)
+        active = [(kind, out) for kind, out in parts if not out.get("skipped")] or parts
         scores = [
             out["score"] if isinstance(out.get("score"), (int, float)) else float(bool(out["passed"]))
-            for _, out in parts
+            for _, out in active
         ]
-        return {"passed": passed, "score": None if passed is None else round(sum(scores) / len(scores), 6),
-                "parts": [{"type": kind, **out} for kind, out in parts]}
+        combined: dict = {
+            "passed": passed,
+            "score": None if passed is None else round(sum(scores) / len(scores), 6),
+            "parts": [{"type": kind, **out} for kind, out in parts],
+        }
+        # Hoist judge metadata so runner.summarize() and retry_on_resume() see combined judge status/usage.
+        for _, out in parts:
+            if "judge_status" in out and "judge_status" not in combined:
+                combined["judge_status"] = out["judge_status"]
+            if isinstance(out.get("judge_usage"), dict) and out["judge_usage"]:
+                usage = combined.setdefault("judge_usage", {})
+                for k, v in out["judge_usage"].items():
+                    if isinstance(v, int) and not isinstance(v, bool):
+                        usage[k] = usage.get(k, 0) + v
+        return combined
 
     def run_tools(self, ctx, entry, record, model, comp, row, messages) -> dict:
         from ...compose import tools as T
@@ -1067,6 +1081,11 @@ class Composed(TaskKind):
             except (ValueError, OSError, RuntimeError) as error:
                 return {**base, "grader_status": "grader_error", "grader_error": str(error)[:300], "passed": None}
         if kind == "script":
+            skip_path = grader.get("skip_if_empty")
+            if skip_path:
+                raw_skip = self._field(ctx, skip_path, record.task.payload, reference, self._assets(entry, record, grader=True))
+                if not raw_skip:
+                    return {**base, "grader_status": "skipped_empty", "skipped": True, "passed": True}
             from ...compose.runners import image, run_script
             from ..base import run_id
             script = asset_store.read_text(self._fetch(ctx, "grader.script", grader["script"]))
