@@ -11,6 +11,7 @@ The docs site reads this file: "tested" coverage and verification level 2 (real 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys

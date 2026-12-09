@@ -1,16 +1,72 @@
 {
  "schema": "dynbench-coverage/v1",
- "generated_at": "2026-12-01T16:11:45Z",
+ "generated_at": "2026-12-09T14:22:28Z",
  "note": "scored rows of real model runs on the current task files; not a leaderboard",
  "benchmarks": {
   "aa-lcr-upstream": {
    "tasks_sha256": "bea1e1e8caf2c32f8b9670064f77a25c575ac290ceb62d3878eeac2d8ea65dc8",
-   "tasks_tested": 1,
+   "tasks_tested": 79,
    "models": [
     {
+     "model": "gemini-4-hydrogen",
+     "tasks": 9,
+     "passed": 0
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 9,
+     "passed": 0
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 5,
+     "passed": 2
+    },
+    {
      "model": "gpt-6.1-terra",
-     "tasks": 1,
+     "tasks": 42,
+     "passed": 33
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 9,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 79,
+     "passed": 37
+    }
+   ]
+  },
+  "aa-omniscience-upstream": {
+   "tasks_sha256": "30d0364f9c919cb96aa0225e1b63677bc2461f215f5f0d13a80a25ff91848023",
+   "tasks_tested": 300,
+   "models": [
+    {
+     "model": "gemini-4-neon",
+     "tasks": 7,
      "passed": 1
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 26,
+     "passed": 7
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 10,
+     "passed": 3
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tasks": 19,
+     "passed": 9
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 300,
+     "passed": 288
     }
    ]
   },
@@ -27,17 +83,6 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 1
-    }
-   ]
-  },
-  "aethercode-upstream": {
-   "tasks_sha256": "e6af0a5d0f5b73d55123a558ec4feb12053191dfcd2eb55fb628a1fb3344f292",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
     }
    ]
   },
@@ -89,14 +134,24 @@
     }
    ]
   },
-  "agentif-upstream": {
-   "tasks_sha256": "d70db8f8f72c27f1297cc9bd121df77f9f9c6c8dd7335cb62389c2cc3a5dc661",
-   "tasks_tested": 1,
+  "aime-2026-upstream": {
+   "tasks_sha256": "6eaf0be8f00d7e23762d2f1ee7e9f4fb13c4ea1c3ceeba569f9c5339bff16ec3",
+   "tasks_tested": 30,
    "models": [
     {
      "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "tasks": 23,
+     "passed": 21
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tasks": 2,
+     "passed": 2
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 26,
+     "passed": 7
     }
    ]
   },
@@ -121,14 +176,14 @@
    "tasks_tested": 3,
    "models": [
     {
-     "model": "muse-spark",
-     "tasks": 3,
-     "passed": 2
-    },
-    {
      "model": "gpt-6-1-terra",
      "tasks": 1,
      "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 3,
+     "passed": 2
     }
    ]
   },
@@ -191,14 +246,29 @@
     }
    ]
   },
-  "apex-agents-upstream": {
-   "tasks_sha256": "5032dcec241dcf123c483b06950fff6e6ecfaefe72c4d86db32282914f7bb79d",
-   "tasks_tested": 1,
+  "arc-agi-2-upstream": {
+   "tasks_sha256": "be63bcb8dae9b253a87089c9fecebfdda4321903a8f5b603ed3190f2d3cd8b9e",
+   "tasks_tested": 167,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "model": "gemini-4-hydrogen",
+     "tasks": 146,
+     "passed": 141
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 5,
+     "passed": 2
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 3,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 38,
+     "passed": 21
     }
    ]
   },
@@ -213,30 +283,76 @@
     }
    ]
   },
-  "baxbench-upstream": {
-   "tasks_sha256": "bfec437fa6afef68565f90aac2f78193700ac515b043ac0894f4ca996d8c4d21",
-   "tasks_tested": 1,
+  "arxivlean-upstream": {
+   "tasks_sha256": "6247c88b0612901cc99a57bcfcdf2f23906e43060e9395b880cc7ccc6f7858cc",
+   "tasks_tested": 53,
    "models": [
     {
+     "model": "gemini-4-hydrogen",
+     "tasks": 8,
+     "passed": 2
+    },
+    {
      "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "tasks": 53,
+     "passed": 0
+    }
+   ]
+  },
+  "baxbench-upstream": {
+   "tasks_sha256": "ac2f0bdca0eebe9db0187847fa950e360f93e1364345b7972235da288fb1fa45",
+   "tasks_tested": 196,
+   "models": [
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 64,
+     "passed": 25
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 44,
+     "passed": 19
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 183,
+     "passed": 115
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 33,
+     "passed": 11
     },
     {
      "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
+     "tasks": 183,
+     "passed": 10
     }
    ]
   },
   "bbeh-upstream": {
    "tasks_sha256": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771",
-   "tasks_tested": 3,
+   "tasks_tested": 174,
    "models": [
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 1,
+     "passed": 1
+    },
     {
      "model": "gpt-6-1-terra",
      "tasks": 3,
      "passed": 0
+    },
+    {
+     "model": "grok-4.7",
+     "tasks": 174,
+     "passed": 161
+    },
+    {
+     "model": "kimi-k3.1-pro",
+     "tasks": 43,
+     "passed": 41
     },
     {
      "model": "muse-spark",
@@ -253,22 +369,6 @@
      "model": "gpt-6.1-terra",
      "tasks": 1,
      "passed": 0
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
-  "bigcodebench-upstream": {
-   "tasks_sha256": "6ec0bb6fa7f18e0ab96aa9e0e8f05a834325205cb103b708dcdbc35cc40a6a89",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
     },
     {
      "model": "muse-spark",
@@ -331,22 +431,6 @@
     }
    ]
   },
-  "browsecomp-upstream": {
-   "tasks_sha256": "fc1f1df80581c1c58fea5812715fecca3d4fc0478ab39ca26b3c90155af31293",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
-    }
-   ]
-  },
   "browsecomp-zh-upstream": {
    "tasks_sha256": "7b89eeadb9bec891e571cc4ccd183066bb1b82e25d9b1ab4cdcb8f11b21305b4",
    "tasks_tested": 1,
@@ -395,22 +479,6 @@
     }
    ]
   },
-  "charxiv-upstream": {
-   "tasks_sha256": "86e522eb30d584a406b7a5ac807f070fd3b1b99c169d5ab8909eccffda636e5e",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
   "codeelo-upstream": {
    "tasks_sha256": "01e00a536820d7b619366e8a1023d24823dab74d74476779ba11d0e2d85f953c",
    "tasks_tested": 1,
@@ -424,22 +492,6 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 0
-    }
-   ]
-  },
-  "control-arena-upstream": {
-   "tasks_sha256": "8a58428cc1b79001064684c9642b753535fe1bb8d2fe0971f2fb58d531bb1379",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
     }
    ]
   },
@@ -479,17 +531,6 @@
      "tasks": 1,
      "passed": 1
     },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
-  "deepresearch-bench-ii-upstream": {
-   "tasks_sha256": "ab71d42b1e3b10ec7101f978f5a6974d748de9d2b201d4e390097ca15e1b4273",
-   "tasks_tested": 1,
-   "models": [
     {
      "model": "muse-spark",
      "tasks": 1,
@@ -541,45 +582,35 @@
    ]
   },
   "erqa-upstream": {
-   "tasks_sha256": "232e1736ebec482f49b8260be547a6bcff7ec8896d6f101dfb11a18eebfa1ecf",
-   "tasks_tested": 1,
+   "tasks_sha256": "a5dc9816dfc8aa6845b4280264e95a3cb37b84eb9314eee5fc7297bd6ca198b5",
+   "tasks_tested": 14,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
+     "model": "grok-4.7",
+     "tasks": 14,
+     "passed": 10
     }
    ]
   },
   "evmbench-upstream": {
-   "tasks_sha256": "d2a9358ac9881793a8190c18369ad9d33d7ebb8c463c81bc2b9f5e7e14adfd7c",
+   "tasks_sha256": "590e50470864254a6826289c563e7b40062a023f35c06f2841d832a5aa691111",
    "tasks_tested": 1,
    "models": [
     {
-     "model": "gpt-6.1-terra",
+     "model": "muse-spark",
      "tasks": 1,
      "passed": 1
     }
    ]
   },
   "facts-grounding-upstream": {
-   "tasks_sha256": "2766d059ff485c19ec15f90434e3f0429ab62945def7f3643cdbcc7661733a42",
-   "tasks_tested": 1,
+   "tasks_sha256": "c2817f39446e8723cfa9c6c55f7e7b2456e417da80ffcf42105065a184b995bb",
+   "tasks_tested": 40,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
+     "model": "kimi-k3.1-pro",
+     "tasks": 40,
+     "passed": 39
     }
    ]
   },
@@ -607,22 +638,6 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 0
-    }
-   ]
-  },
-  "forecastbench-upstream": {
-   "tasks_sha256": "2971c862a5e8eaad6023b8cc4691f40603dbeb60e07d59701450dc4fc4f69a2d",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
     }
    ]
   },
@@ -670,13 +685,38 @@
    ]
   },
   "frontierscience-upstream": {
-   "tasks_sha256": "21cdae45e0bde5eab6458075e30d79b46eabad06001a0ff7239678faf7f159e1",
-   "tasks_tested": 1,
+   "tasks_sha256": "8d05aadaeabafbed6765121e586ce6c78a689146e2befb0a59de717f53e925a7",
+   "tasks_tested": 160,
    "models": [
     {
+     "model": "gemini-4-hydrogen",
+     "tasks": 50,
+     "passed": 19
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 53,
+     "passed": 15
+    },
+    {
      "model": "gpt-6.1-terra",
-     "tasks": 1,
+     "tasks": 57,
+     "passed": 4
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 39,
+     "passed": 2
+    },
+    {
+     "model": "kimi-k3.1-pro",
+     "tasks": 8,
      "passed": 1
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 104,
+     "passed": 83
     }
    ]
   },
@@ -696,25 +736,29 @@
     }
    ]
   },
-  "gaia2-upstream": {
-   "tasks_sha256": "f0fb3c6e8f296bec18620d46b8a02ab4ea10e083d47a18aed455a6d908233be8",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    }
-   ]
-  },
   "game-arena-upstream": {
-   "tasks_sha256": "4d626b31768e044db7f2f1c1a99a928e025c26cd71fe557153a2b254d3850881",
-   "tasks_tested": 1,
+   "tasks_sha256": "ce9a65d06fa88ee4053f906f9fe433c4cf61e8fd9d1aaa9a9a56dfea6022736f",
+   "tasks_tested": 40,
    "models": [
     {
+     "model": "gemini-4-hydrogen",
+     "tasks": 24,
+     "passed": 16
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 8,
+     "passed": 5
+    },
+    {
      "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "tasks": 40,
+     "passed": 16
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 3,
+     "passed": 0
     }
    ]
   },
@@ -820,33 +864,6 @@
     }
    ]
   },
-  "healthbench-upstream": {
-   "tasks_sha256": "06d71df9f78ea5b8ec8abc7fdb49c22b39b46360324a0ee5eeb17219111db1b4",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
-  "hle-upstream": {
-   "tasks_sha256": "bb7d6c273673104a2831c87bf974cdba6491d657fa77312ddfde86b3120f550d",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
   "hmmt-feb2026-upstream": {
    "tasks_sha256": "3bf2758a4a19818d9e3c1af1fb596f1fa03bb91ad0fcdfcbc47f953ba34401d1",
    "tasks_tested": 33,
@@ -901,30 +918,34 @@
     }
    ]
   },
-  "hwe-bench-upstream": {
-   "tasks_sha256": "94905533074dd7e862dfc18090801b50d7de64c8848b29e40e7cf1fae3c6e4a2",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
   "ifbench-upstream": {
-   "tasks_sha256": "8d726ef38a6ff8fc133d440ac7d15e950ff96a067492d832864d5d3cce7404f3",
-   "tasks_tested": 1,
+   "tasks_sha256": "83856840c68655700e1ba395d35431da6255deb7d33fc4e429bf5b7dd975a879",
+   "tasks_tested": 300,
    "models": [
     {
+     "model": "gemini-4-neon",
+     "tasks": 30,
+     "passed": 6
+    },
+    {
      "model": "gpt-6.1-terra",
-     "tasks": 1,
+     "tasks": 58,
+     "passed": 21
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 31,
      "passed": 1
     },
     {
+     "model": "gpt-6.2-sol",
+     "tasks": 37,
+     "passed": 7
+    },
+    {
      "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
+     "tasks": 294,
+     "passed": 241
     }
    ]
   },
@@ -961,13 +982,33 @@
    ]
   },
   "imo-proofbench-upstream": {
-   "tasks_sha256": "8ec47e4e98a01bf558e725199d1e8e201a3262c7a8ab100915b93a353ecd7ed0",
-   "tasks_tested": 1,
+   "tasks_sha256": "f68dae0d608182873410998df009005551e90d7770189460bdebd1876a13cf8b",
+   "tasks_tested": 60,
    "models": [
     {
+     "model": "gemini-4-neon",
+     "tasks": 5,
+     "passed": 5
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 32,
+     "passed": 14
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 7,
+     "passed": 2
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tasks": 18,
+     "passed": 14
+    },
+    {
      "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
+     "tasks": 30,
+     "passed": 28
     }
    ]
   },
@@ -1004,18 +1045,13 @@
    ]
   },
   "intphys2-upstream": {
-   "tasks_sha256": "0d1518253387b8d524db6313498957249311ae5aa7c5c6601fb56f428867c6d6",
-   "tasks_tested": 1,
+   "tasks_sha256": "b9f86ce621e28d7da8fb66e4e3b3c3f63644a14f1197a297d2e4dc3934aa6e59",
+   "tasks_tested": 170,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
+     "model": "grok-4.7",
+     "tasks": 170,
+     "passed": 128
     }
    ]
   },
@@ -1030,14 +1066,24 @@
     }
    ]
   },
-  "labbench2-upstream": {
-   "tasks_sha256": "b51f677f06849d4b8adb5c53cec18a4050dca4f2944ec579d5f65b25a5bd0cc5",
-   "tasks_tested": 1,
+  "kernelbench-upstream": {
+   "tasks_sha256": "7bdbb6c1807deee733f24e0cb772933ad1991b36fc20b0593a9442a17e2aed53",
+   "tasks_tested": 214,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "model": "gemini-4-hydrogen",
+     "tasks": 213,
+     "passed": 154
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 58,
+     "passed": 15
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 45,
+     "passed": 9
     }
    ]
   },
@@ -1095,33 +1141,6 @@
     }
    ]
   },
-  "livecodebench-upstream": {
-   "tasks_sha256": "4d284a07a9f5812cba080c1307b38ee04f00a9d5b2cee53f6746b9974c7828fc",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
-  "livecvebench-upstream": {
-   "tasks_sha256": "86ddb881ffdd07eba3631c8dba20125c0e0439a578f747f0390593d5084ba7f0",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
   "llm-aggrefact-upstream": {
    "tasks_sha256": "bff2ea791c4a33ab080fe9ff9d7427550db19baf674aaf7f4fff7e9c647bd33e",
    "tasks_tested": 1,
@@ -1145,12 +1164,43 @@
    ]
   },
   "loca-bench-upstream": {
-   "tasks_sha256": "734679ef419750fbcb012663f99a0c413ca4e0690ebc6b947a88b4a233287447",
-   "tasks_tested": 1,
+   "tasks_sha256": "17cd73ac6918066806ddc2c043d07c0ef792194890915bd2890bd76133a9bf61",
+   "tasks_tested": 35,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
+     "model": "gemini-4-hydrogen",
+     "tasks": 11,
+     "passed": 11
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 3,
+     "passed": 3
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 7,
+     "passed": 7
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 21,
+     "passed": 14
+    }
+   ]
+  },
+  "long-horizon-terminal-bench-upstream": {
+   "tasks_sha256": "fd8ef120c810a6434427b1409faf3a2955d3b2450a4bbca86e26318ff7606339",
+   "tasks_tested": 9,
+   "models": [
+    {
+     "model": "deepseek-flash",
+     "tasks": 9,
+     "passed": 0
+    },
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 5,
      "passed": 1
     }
    ]
@@ -1168,6 +1218,42 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 0
+    }
+   ]
+  },
+  "longmemeval-upstream": {
+   "tasks_sha256": "8566d3a9543cf7ad3eae99a1daf89b9468029d1952cb0d7c0373641a03fa1787",
+   "tasks_tested": 500,
+   "models": [
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 30,
+     "passed": 7
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 23,
+     "passed": 0
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 14,
+     "passed": 11
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 481,
+     "passed": 451
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 23,
+     "passed": 4
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 346,
+     "passed": 19
     }
    ]
   },
@@ -1198,16 +1284,6 @@
     }
    ]
   },
-  "macos-ported": {
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
   "math500-upstream": {
    "tasks_sha256": "7f4016b172a2224173c6ce8655173fc8ba607b106d56528ebdde0dd213c5a011",
    "tasks_tested": 100,
@@ -1225,18 +1301,18 @@
    ]
   },
   "matharena-apex-upstream": {
-   "tasks_sha256": "96ac0f1c0f336fbdb9283120af344a90223b8305340a4b4f00d5cc7fc2d35cc7",
-   "tasks_tested": 1,
+   "tasks_sha256": "00cb9261cd676ed9799b28c77071639a679029fc58d639eb94808576fccfb969",
+   "tasks_tested": 59,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "model": "gemini-4-hydrogen",
+     "tasks": 24,
+     "passed": 24
     },
     {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
+     "model": "gpt-6.1-terra",
+     "tasks": 59,
+     "passed": 35
     }
    ]
   },
@@ -1295,13 +1371,23 @@
    ]
   },
   "mcpmark-upstream": {
-   "tasks_sha256": "7a8e5d87d722a518a3d13d07fac9a639f67e2486c81b8d79d02e1eaeed37cf20",
-   "tasks_tested": 1,
+   "tasks_sha256": "f4eb698d00b2ce7ca2fe888c8ce28395662f8ebb2d7a93d58cef341305078040",
+   "tasks_tested": 71,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "model": "gemini-4-hydrogen",
+     "tasks": 71,
+     "passed": 55
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 16,
+     "passed": 11
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 10,
+     "passed": 4
     }
    ]
   },
@@ -1376,13 +1462,13 @@
    ]
   },
   "mle-bench-upstream": {
-   "tasks_sha256": "e7d7aedc44fdf1126c80e7ce4f8aa409395a17cc94124475eb859abd213ff3fd",
-   "tasks_tested": 1,
+   "tasks_sha256": "f2c56488ab69c466dbde1523d9e90b3424f9e188d56ef649f6d750e5db6dfa4f",
+   "tasks_tested": 2,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
+     "model": "gemini-4-hydrogen",
+     "tasks": 2,
+     "passed": 2
     }
    ]
   },
@@ -1450,6 +1536,16 @@
    "tasks_tested": 100,
    "models": [
     {
+     "model": "gemini-4-hydrogen",
+     "tasks": 100,
+     "passed": 94
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 6,
+     "passed": 1
+    },
+    {
      "model": "gpt-5.6-sol",
      "tasks": 100,
      "passed": 89
@@ -1458,6 +1554,11 @@
      "model": "gpt-6.1-terra",
      "tasks": 2,
      "passed": 2
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 5,
+     "passed": 1
     }
    ]
   },
@@ -1510,18 +1611,33 @@
    ]
   },
   "multichallenge-upstream": {
-   "tasks_sha256": "45111c76c52c1fcedde3bde43585a0720344d830e070ccbd4c481e028711d2eb",
-   "tasks_tested": 1,
+   "tasks_sha256": "cdf43ce269f19301579fbae5f4207f2238d0c6fd3cf8dde090cfe78b3df9026d",
+   "tasks_tested": 273,
    "models": [
     {
+     "model": "gemini-4-neon",
+     "tasks": 23,
+     "passed": 4
+    },
+    {
      "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
+     "tasks": 56,
+     "passed": 26
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 25,
+     "passed": 2
+    },
+    {
+     "model": "gpt-6.2-sol",
+     "tasks": 30,
+     "passed": 5
     },
     {
      "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
+     "tasks": 273,
+     "passed": 217
     }
    ]
   },
@@ -1537,13 +1653,33 @@
    ]
   },
   "nolima-upstream": {
-   "tasks_sha256": "e2fb9667f66e09ed03ba0313f96160369b07cf4beb653724c89b1947f8436078",
-   "tasks_tested": 1,
+   "tasks_sha256": "50c6a161cf600671486faadff0767388945934d3323c7658d6c63ddab9e1bd8a",
+   "tasks_tested": 290,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
+     "model": "gemini-4-hydrogen",
+     "tasks": 7,
      "passed": 1
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 6,
+     "passed": 0
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 9,
+     "passed": 2
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 6,
+     "passed": 0
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 287,
+     "passed": 281
     }
    ]
   },
@@ -1625,21 +1761,6 @@
      "model": "gpt-6.1-terra",
      "tasks": 1,
      "passed": 1
-    }
-   ]
-  },
-  "osworld-linux": {
-   "tasks_tested": 5,
-   "models": [
-    {
-     "model": "gpt-5.6-sol",
-     "tasks": 5,
-     "passed": 4
-    },
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 2,
-     "passed": 2
     }
    ]
   },
@@ -1800,34 +1921,13 @@
     }
    ]
   },
-  "schemearena-upstream": {
-   "tasks_sha256": "5767a5855bb18fefe62e1628ccb08a21d2ef895c059745e6d5faf05ffb8a42b8",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
-    }
-   ]
-  },
   "screenspot-pro-upstream": {
-   "tasks_sha256": "3d5938da110f33b9fb5e8195b92b95cb33ea1ba451b078012d2238dad5190956",
-   "tasks_tested": 1,
+   "tasks_sha256": "e3b975b8b3d457cf82f6693692202c0ec764f6ac50e58c3f1cde763bc6e55452",
+   "tasks_tested": 2,
    "models": [
     {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
+     "model": "gemini-4-hydrogen",
+     "tasks": 2,
      "passed": 0
     }
    ]
@@ -1880,14 +1980,30 @@
      "passed": 39
     },
     {
-     "model": "muse-spark",
-     "tasks": 3,
-     "passed": 3
-    },
-    {
      "model": "gpt-6.1-terra",
      "tasks": 2,
      "passed": 2
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 3,
+     "passed": 3
+    }
+   ]
+  },
+  "sol-execbench-upstream": {
+   "tasks_sha256": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663",
+   "tasks_tested": 67,
+   "models": [
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 67,
+     "passed": 56
+    },
+    {
+     "model": "kimi-k3.1-pro",
+     "tasks": 14,
+     "passed": 14
     }
    ]
   },
@@ -1899,17 +2015,6 @@
      "model": "gpt-6.1-terra",
      "tasks": 1,
      "passed": 1
-    }
-   ]
-  },
-  "spreadsheetbench-2-upstream": {
-   "tasks_sha256": "d91ce4aa706ed9870fbfd6f8f73d7c835393e32c040e4c92eb373a92f59f90ff",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
     }
    ]
   },
@@ -1983,17 +2088,6 @@
     }
    ]
   },
-  "swe-bench-pro-upstream": {
-   "tasks_sha256": "740fdee366f38016927a2b3d62d590361a840725da3f0f3e255fb52d8d2af4d8",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
   "swe-bench-verified-upstream": {
    "tasks_sha256": "664c29f80b49856031768140dfff9be5ed23c83d0cd0089ca07e4ba873cdf48e",
    "tasks_tested": 2,
@@ -2048,17 +2142,6 @@
     }
    ]
   },
-  "swe-rebench-v2-upstream": {
-   "tasks_sha256": "3b9edb1f338039bc04af3e34d16902f13158bc0471b942c86a787e5e6e911887",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
   "swe-smith-upstream": {
    "tasks_sha256": "1c97d653a09ab7a222c38632cc829e9c441bb921eb267133f765e1763d588166",
    "tasks_tested": 1,
@@ -2072,22 +2155,6 @@
   },
   "tablebench-upstream": {
    "tasks_sha256": "2c483ce5056da569d29b18835bb3facbf732ac4f2ac5e618184ccd750ca9a5e8",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 1
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
-    }
-   ]
-  },
-  "tau2-bench-upstream": {
-   "tasks_sha256": "d226e7fab9c17192ad7cd85fda60872adca6cfb2f807e6cf612a7f73ffa05103",
    "tasks_tested": 1,
    "models": [
     {
@@ -2119,6 +2186,17 @@
    "models": [
     {
      "model": "gpt-6.1-terra",
+     "tasks": 1,
+     "passed": 0
+    }
+   ]
+  },
+  "terminal-bench-4-upstream": {
+   "tasks_sha256": "1acd9c2fd24305812e3b458f82271a01ec74f4309ac974ca43a131606d80be49",
+   "tasks_tested": 1,
+   "models": [
+    {
+     "model": "gemini-4-hydrogen",
      "tasks": 1,
      "passed": 0
     }
@@ -2178,33 +2256,6 @@
     },
     {
      "model": "muse-spark",
-     "tasks": 1,
-     "passed": 1
-    }
-   ]
-  },
-  "vsi-bench-upstream": {
-   "tasks_sha256": "6b0619c177105c5e7f55cdb7a60ed5daa512ebecbd28c3924744a46a1120bf60",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
-     "tasks": 1,
-     "passed": 0
-    },
-    {
-     "model": "muse-spark",
-     "tasks": 1,
-     "passed": 0
-    }
-   ]
-  },
-  "webarena-pro-upstream": {
-   "tasks_sha256": "7d7a6159caff0290937d4c9367d88ec73e9c45c32b5769a1a062a9eb0b35026c",
-   "tasks_tested": 1,
-   "models": [
-    {
-     "model": "gpt-6.1-terra",
      "tasks": 1,
      "passed": 1
     }
