@@ -384,6 +384,11 @@ def run_external_episode(
                         content_sha256=_sha(json.dumps(arguments, sort_keys=True, default=str)),
                         ok=bool(res.get("ok")), latency_s=lat,
                     ))
+                    if res.get("fatal"):
+                        status = "environment_error"
+                        steps.append(TraceStep(index=len(steps), role="environment", kind="error", ok=False,
+                                               meta={"error": str(res.get("error") or "tool host fatal error")[:260]}))
+                        break
                 reply = {"op": "tool_result", "name": name, "ok": bool(res.get("ok")),
                          "result": res.get("result"), "error": res.get("error")}
                 try:
@@ -416,7 +421,7 @@ def run_external_episode(
         try:
             if proc.stdin and not proc.stdin.closed:
                 proc.stdin.close()
-            if status in ("timeout", "harness_error") and proc.poll() is None:
+            if status in ("timeout", "harness_error", "environment_error") and proc.poll() is None:
                 proc.terminate()
                 proc.wait(timeout=1)
             else:
@@ -431,7 +436,7 @@ def run_external_episode(
                         stream.close()
                     except OSError:
                         pass
-    state = final_state_fn() if final_state_fn else {}
+    state = final_state_fn() if (final_state_fn and status != "environment_error") else {}
     return TraceEnvelope(
         benchmark_id=benchmark_id,
         task_id=task_id,

@@ -39,7 +39,7 @@
         "type": "tools",
         "environment": {
           "source": "file:benchmarks/devrev-enterprise-bench-upstream/env.py",
-          "sha256": "4af88e6551296deeaca4e61cbd10f656f3dcdb01bf57093f727e05d1d90446ca"
+          "sha256": "184c07fe186591c2c5a9bb2519769369cfca36b6408a51412b11f672f9b8e7b3"
         },
         "image": {
           "build": "benchmarks/devrev-enterprise-bench-upstream/env",
@@ -49,12 +49,12 @@
           "/assets/data.zip": "data_zip",
           "/assets/mcp-servers.zip": "mcp_servers_zip"
         },
-        "max_turns": 35,
+        "max_turns": 60,
         "timeout": 240,
-        "memory_mb": 4096,
+        "memory_mb": 12288,
         "cpus": 2.0,
         "pids_limit": 256,
-        "tmpfs_mb": 1536
+        "tmpfs_mb": 2048
       },
       "answer": {
         "extract": "whole"

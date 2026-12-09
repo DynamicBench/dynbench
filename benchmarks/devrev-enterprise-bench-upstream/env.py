@@ -94,27 +94,69 @@ def _readline_timeout(stream, timeout_s: float) -> str:
     return buf.decode("utf-8", "replace")
 
 
+class EnvironmentInfrastructureError(RuntimeError):
+    """Fatal backend MCP worker crash/timeout that must fail-closed as unscored."""
+
+    fatal = True
+
+
 class _WorkerHandle:
     def __init__(self, service: str, proc: subprocess.Popen):
         self.service = service
         self.proc = proc
 
+    def _reap_returncode(self) -> int | None:
+        rc = self.proc.poll()
+        if rc is None:
+            try:
+                rc = self.proc.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                rc = self.proc.poll()
+        return rc
+
+    def _stderr_tail(self) -> str:
+        if self.proc.stderr is None or self.proc.poll() is None:
+            return ""
+        try:
+            return self.proc.stderr.read().decode("utf-8", "replace")[-400:]
+        except Exception:
+            return ""
+
     def request(self, payload: dict[str, Any], timeout_s: float = WORKER_CALL_TIMEOUT_S) -> dict[str, Any]:
         if self.proc.poll() is not None:
-            err = ""
-            if self.proc.stderr is not None:
-                try:
-                    err = self.proc.stderr.read().decode("utf-8", "replace")[-400:]
-                except Exception:
-                    pass
-            raise RuntimeError(f"MCP worker {self.service!r} exited unexpectedly ({self.proc.returncode}): {err}")
+            err = self._stderr_tail()
+            raise EnvironmentInfrastructureError(
+                f"MCP worker {self.service!r} exited unexpectedly ({self.proc.returncode}): {err}"
+            )
         assert self.proc.stdin is not None and self.proc.stdout is not None
-        self.proc.stdin.write((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
-        self.proc.stdin.flush()
-        line = _readline_timeout(self.proc.stdout, timeout_s).strip()
+        try:
+            self.proc.stdin.write((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
+            self.proc.stdin.flush()
+        except OSError as exc:
+            rc = self._reap_returncode()
+            err = self._stderr_tail()
+            raise EnvironmentInfrastructureError(
+                f"MCP worker {self.service!r} pipe broken (returncode={rc}): {exc}; {err}"
+            ) from exc
+        try:
+            line = _readline_timeout(self.proc.stdout, timeout_s).strip()
+        except TimeoutError as exc:
+            self.close()
+            raise EnvironmentInfrastructureError(
+                f"MCP worker {self.service!r} timed out after {timeout_s:.1f}s"
+            ) from exc
         if not line:
-            raise RuntimeError(f"MCP worker {self.service!r} closed stdout without reply")
-        return json.loads(line)
+            rc = self._reap_returncode()
+            err = self._stderr_tail()
+            raise EnvironmentInfrastructureError(
+                f"MCP worker {self.service!r} exited unexpectedly ({rc}) without reply: {err}"
+            )
+        try:
+            return json.loads(line)
+        except ValueError as exc:
+            raise EnvironmentInfrastructureError(
+                f"MCP worker {self.service!r} returned invalid JSON: {line[:200]}"
+            ) from exc
 
     def close(self) -> None:
         try:

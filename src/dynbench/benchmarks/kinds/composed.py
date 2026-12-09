@@ -638,12 +638,17 @@ class Composed(TaskKind):
         finally:
             sandbox.close()
         is_model_err = result["status"] in ("model_error", "model_error_mid_episode")
-        row.update(status="model_error" if is_model_err else "agent_episode",
+        is_env_err = result["status"] == "environment_error"
+        row.update(status="model_error" if is_model_err else ("environment_error" if is_env_err else "agent_episode"),
                    episode_status=result["status"], finish_reason=result["finish_reason"], usage=result["usage"],
                    agent_steps=result["turns"], tool_calls_made=len([t for t in result["trace"] if "name" in t]),
                    trace=[{k: v for k, v in t.items() if k != "arguments"} for t in result["trace"]],
                    response_sha256=result["transcript_sha256"], output_truncated=result["status"] == "truncated",
                    latency_s=round(time.time() - started, 2))
+        if is_env_err:     # fatal tool-host / MCP worker crash: fail-closed unscored, retried on --resume
+            return {**row, "grader_status": "grader_error",
+                    "environment_error": str(result.get("environment_error") or "tool host error")[:300],
+                    "passed": None}
         if is_model_err:   # model/simulator error aborts episode: unscored, retried on --resume
             return {**row, "passed": None}
         return {**row, **self._grade_episode(ctx, entry, record, comp, result)}
@@ -798,12 +803,25 @@ class Composed(TaskKind):
         try:
             tools_spec = (sandbox.request({"op": "tools"}).get("tools") or []) if sandbox else []
             call_trace = []
+            fatal_env_error: list[str] = []
 
             def dispatch_tool(name: str, arguments: dict) -> dict:
                 if sandbox is None:
                     return {"ok": False, "error": "no tools available for this task"}
-                res = sandbox.request({"op": "call", "name": name, "arguments": arguments})
-                call_trace.append({"name": name, "arguments": arguments, "ok": bool(res.get("ok"))})
+                try:
+                    res = sandbox.request({"op": "call", "name": name, "arguments": arguments})
+                except (OSError, RuntimeError, TimeoutError) as exc:
+                    err = str(exc)[:500]
+                    fatal_env_error.append(err)
+                    call_trace.append({"name": name, "arguments": arguments, "ok": False, "fatal": True, "error": err})
+                    return {"ok": False, "fatal": True, "error": err}
+                entry_trace: dict = {"name": name, "arguments": arguments, "ok": bool(res.get("ok"))}
+                if res.get("fatal"):
+                    err = str(res.get("error") or "tool host fatal error")[:500]
+                    fatal_env_error.append(err)
+                    entry_trace["fatal"] = True
+                    entry_trace["error"] = err
+                call_trace.append(entry_trace)
                 return res
 
             fp = ProtocolFingerprint(
@@ -823,6 +841,20 @@ class Composed(TaskKind):
                     env["OPENAI_API_KEY"] = model.endpoint.key()
                 except Exception as exc:
                     logger.debug("omitting OPENAI_API_KEY for external harness (%s): %s", model.endpoint.config_id, exc)
+
+            def _final_state() -> dict:
+                if sandbox is None or fatal_env_error:
+                    return {}
+                try:
+                    state_reply = sandbox.request({"op": "state"})
+                    if state_reply.get("fatal"):
+                        fatal_env_error.append(str(state_reply.get("error") or "tool host fatal error")[:500])
+                        return {}
+                    return state_reply.get("state") or {}
+                except (OSError, RuntimeError, TimeoutError) as exc:
+                    fatal_env_error.append(str(exc)[:500])
+                    return {}
+
             envelope = run_external_episode(
                 harness,
                 benchmark_id=entry["benchmark_id"],
@@ -832,7 +864,7 @@ class Composed(TaskKind):
                 dispatch_tool=dispatch_tool,
                 protocol=fp,
                 env=env,
-                final_state_fn=(lambda: sandbox.request({"op": "state"}).get("state") or {}) if sandbox else None,
+                final_state_fn=_final_state if sandbox else None,
             )
         finally:
             if sandbox is not None:
@@ -851,6 +883,15 @@ class Composed(TaskKind):
             response_sha256=sha(envelope.final_text),
             latency_s=round(time.time() - started, 2),
         )
+        if fatal_env_error or envelope.status == "environment_error":
+            return {
+                **row,
+                "status": "environment_error",
+                "episode_status": "environment_error",
+                "grader_status": "grader_error",
+                "environment_error": (fatal_env_error[0] if fatal_env_error else "tool host error")[:300],
+                "passed": None,
+            }
         if envelope.status in ("harness_error", "timeout"):
             return {**row, "passed": None}
         if is_tools:

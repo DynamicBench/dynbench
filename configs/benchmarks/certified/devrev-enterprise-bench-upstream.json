@@ -32,9 +32,7 @@
           "devrev-enterprise-bench:sales-l1-a"
         ],
         "controls": 8,
-        "failed": [],
-        "tasks": 42,
-        "tasks_sampled": 2
+        "failed": []
       },
       "status": "pass"
     },
@@ -65,13 +63,13 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "2251e53e648e27ca8f9d155a5d7ac04f2e9f2e5e60b8197138c83df2e28346f0",
+    "entry": "3959c13ea2dd6d775af59835607405274dec87918c46630feff7f5ca6983e388",
     "source": "b77c74e3adf1c4c938834ec12f20e23edf033a4f95f91b9633f7cfb120c99a7b",
     "tasks": "a7a2731fc031d48a1c180d1df211a433bad8bf3793dc6f38c36f01454fca8f8d"
   },
   "run": {
-    "certified_at": "2026-12-07T14:46:47Z",
-    "controls_limit": 2,
+    "certified_at": "2026-12-09T07:39:25Z",
+    "controls_limit": null,
     "judge": "grok-4.7",
     "limit": 2,
     "models": [

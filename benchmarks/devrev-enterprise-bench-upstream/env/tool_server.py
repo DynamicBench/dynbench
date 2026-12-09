@@ -42,12 +42,16 @@ def main() -> None:
                     reply = {"ok": True, "result": result if isinstance(result, str) else json.dumps(result)}
                 except Exception as error:
                     reply = {"ok": False, "error": f"{type(error).__name__}: {str(error)[:500]}"}
+                    if getattr(error, "fatal", False):
+                        reply["fatal"] = True
             elif op == "state":
                 reply = {"state": env.state()}
             else:
                 reply = {"ok": False, "error": f"unknown op {op}"}
             out.write(json.dumps(reply, default=str) + "\n")
             out.flush()
+            if reply.get("fatal"):
+                break
     finally:
         close_fn = getattr(env, "close", None)
         if callable(close_fn):

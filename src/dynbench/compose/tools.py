@@ -34,6 +34,10 @@ DEFAULT_STOP = "###STOP###"
 _SAFE_MOUNT_PATH = re.compile(r"^/assets/[A-Za-z0-9._/+\- ()]+$")
 
 
+class ToolHostError(RuntimeError):
+    """Fatal tool-host / backend worker crash (e.g. MCP worker SIGKILL/OOM) requiring fail-closed abort."""
+
+
 def json_pipe_send(proc, message: dict) -> None:
     """Write one JSON-line message to an unbuffered (or text) subprocess stdin pipe."""
     payload = json.dumps(message) + "\n"
@@ -297,7 +301,7 @@ def episode(ctx, model, spec, sandbox: Sandbox, messages: list[dict], interactio
     tools = sandbox.request({"op": "tools"})["tools"]
     max_turns, stop = int(interaction.get("max_turns", 30)), interaction.get("user_simulator", {}).get("stop", DEFAULT_STOP)
     initial_messages = len(messages)
-    trace, usage, final, status, finish = [], {}, "", "max_turns", None
+    trace, usage, final, status, finish, env_error = [], {}, "", "max_turns", None, None
     for turn in range(max_turns):
         try:
             response = model.adapter.chat(messages, spec, tools)
@@ -317,11 +321,28 @@ def episode(ctx, model, spec, sandbox: Sandbox, messages: list[dict], interactio
                 if call["arguments"] is None:
                     result = {"ok": False, "error": "arguments are not a JSON object"}
                 else:
-                    result = sandbox.request({"op": "call", "name": call["name"], "arguments": call["arguments"]})
+                    try:
+                        result = sandbox.request({"op": "call", "name": call["name"], "arguments": call["arguments"]})
+                    except (OSError, RuntimeError, TimeoutError) as error:
+                        status = "environment_error"
+                        env_error = str(error)[:500]
+                        trace.append({"turn": turn, "name": call["name"], "arguments": call["arguments"],
+                                      "arguments_sha256": sha(call["raw_arguments"]), "ok": False,
+                                      "fatal": True, "error": env_error})
+                        break
+                    if result.get("fatal"):
+                        status = "environment_error"
+                        env_error = str(result.get("error") or "tool host fatal error")[:500]
+                        trace.append({"turn": turn, "name": call["name"], "arguments": call["arguments"],
+                                      "arguments_sha256": sha(call["raw_arguments"]), "ok": False,
+                                      "fatal": True, "error": env_error})
+                        break
                 trace.append({"turn": turn, "name": call["name"], "arguments": call["arguments"],
                               "arguments_sha256": sha(call["raw_arguments"]), "ok": result.get("ok", False)})
                 messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"],
                                  "content": result.get("result") if result.get("ok") else "ERROR: " + result.get("error", "")})
+            if status == "environment_error":
+                break
             continue
         messages.append({"role": "assistant", "content": response.text})
         final = response.text
@@ -341,13 +362,30 @@ def episode(ctx, model, spec, sandbox: Sandbox, messages: list[dict], interactio
             status = "user_stopped"
             break
         messages.append({"role": "user", "content": user.text})
-    state = sandbox.request({"op": "state"})["state"]
+    if status == "environment_error":
+        state = {}
+    else:
+        try:
+            state_reply = sandbox.request({"op": "state"})
+            if state_reply.get("fatal"):
+                status = "environment_error"
+                env_error = str(state_reply.get("error") or "tool host fatal error")[:500]
+                state = {}
+            else:
+                state = state_reply["state"]
+        except (OSError, RuntimeError, TimeoutError) as error:
+            status = "environment_error"
+            env_error = str(error)[:500]
+            state = {}
     include_state = bool(interaction.get("include_state_in_transcript"))
     transcript = format_transcript(messages[initial_messages:], state=state, include_state=include_state)
-    return {"trace": trace, "final_text": final, "transcript": transcript, "state": state, "status": status,
-            "finish_reason": finish, "usage": usage,
-            "turns": len([m for m in messages if m["role"] == "assistant"]),
-            "transcript_sha256": sha(json.dumps(messages, sort_keys=True, default=str))}
+    out = {"trace": trace, "final_text": final, "transcript": transcript, "state": state, "status": status,
+           "finish_reason": finish, "usage": usage,
+           "turns": len([m for m in messages if m["role"] == "assistant"]),
+           "transcript_sha256": sha(json.dumps(messages, sort_keys=True, default=str))}
+    if env_error is not None:
+        out["environment_error"] = env_error
+    return out
 
 
 def replay(sandbox: Sandbox, calls: list[dict], *, final_text: str | None = None,
@@ -357,6 +395,8 @@ def replay(sandbox: Sandbox, calls: list[dict], *, final_text: str | None = None
     replay_messages: list[dict] = []
     for i, call in enumerate(calls):
         result = sandbox.request({"op": "call", "name": call["name"], "arguments": call["arguments"]})
+        if result.get("fatal"):
+            raise ToolHostError(str(result.get("error") or "tool host fatal error"))
         trace.append({"name": call["name"], "arguments": call["arguments"], "ok": result.get("ok", False)})
         raw_args = json.dumps(call["arguments"], ensure_ascii=False, sort_keys=True, default=str)
         replay_messages.append({
@@ -375,7 +415,10 @@ def replay(sandbox: Sandbox, calls: list[dict], *, final_text: str | None = None
         resolved_final = final_text
     if resolved_final:
         replay_messages.append({"role": "assistant", "content": resolved_final})
-    state = sandbox.request({"op": "state"})["state"]
+    state_reply = sandbox.request({"op": "state"})
+    if state_reply.get("fatal"):
+        raise ToolHostError(str(state_reply.get("error") or "tool host fatal error"))
+    state = state_reply["state"]
     transcript = format_transcript(replay_messages, state=state, include_state=include_state)
     return {"trace": trace, "final_text": resolved_final, "transcript": transcript,
             "state": state, "status": "replayed"}
