@@ -15,6 +15,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from ..core.io import read_json
 from ..execution.docker import HarnessSpec
 
 IMAGE_CONTEXTS = {"pilot-harness": Path("benchmarks/pilot-harness"),
@@ -29,10 +30,6 @@ PROXY_VARIABLES = ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https
 DEFAULT_GRADER = "dynbench/python-code-grader@sha256:1385d366c3e25ea0a210d140feefb8a08fd4e26058a39aa954b17c1768ce0b81"
 # No published pin: resolve_image finds it through the local build lock.
 NUMPY_GRADER = "dynbench/python-code-grader-numpy:lock"
-
-
-def _json(path: Path):
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def context_digest(directory: Path, exclude: tuple[str, ...] = ()) -> str:
@@ -82,7 +79,7 @@ def build_images(root: Path, state_dir: Path, *, no_cache: bool = False, docker:
                            "built_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "no_cache": no_cache}
     with open(state_dir / ".images.lock.flock", "w") as guard:
         fcntl.flock(guard, fcntl.LOCK_EX)
-        lock = _json(path) if path.exists() else {}
+        lock = read_json(path) if path.exists() else {}
         lock.update(built_map)
         _write_lock_atomic(path, lock)
     return {"lock": str(path), "images": built_map}
@@ -118,7 +115,7 @@ def ensure_built(root: Path, state_dir: Path, name: str, context: Path, *, docke
     digest = context_digest(ctx_resolved)
     with open(state_dir / ".images.lock.flock", "w") as guard:
         fcntl.flock(guard, fcntl.LOCK_EX)
-        lock = _json(path) if path.exists() else {}
+        lock = read_json(path) if path.exists() else {}
         entry = lock.get(name)
         if entry and entry.get("context_sha256") == digest and image_present(entry["image"], docker):
             return entry["image"]
@@ -161,7 +158,7 @@ def resolve_image(image: str, root: Path, state_dir: Path) -> tuple[str, str]:
     name = image.split("@", 1)[0].rsplit("/", 1)[-1].split(":", 1)[0]
     path = lock_path(state_dir)
     if name in IMAGE_CONTEXTS and path.exists():
-        entry = _json(path).get(name)
+        entry = read_json(path).get(name)
         if entry and entry.get("context_sha256") == context_digest(root / IMAGE_CONTEXTS[name]):
             if image_present(entry["image"]):
                 return entry["image"], "local-build-lock"

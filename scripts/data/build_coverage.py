@@ -11,7 +11,6 @@ The docs site reads this file: "tested" coverage and verification level 2 (real 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -22,6 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
+
+from dynbench.core.io import file_digest  # noqa: E402
 OUT = ROOT / "results" / "coverage" / "summary.json"
 _GATEWAY_PREFIX = re.compile(
     r"^(?:vps-[a-z0-9]+-(?:web|cli|api)-|vps-[a-z0-9]+-|auto-(?=(?:gpt|claude|gemini|deepseek|o[134]|qwen|kimi|muse)\b)|gateway-|proxy-|openlux-)",
@@ -40,7 +41,7 @@ def public_model_id(raw: str) -> str:
 
 
 def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return file_digest(path)
 
 
 def _resolve_tasks(entry: dict) -> Path | None:
@@ -50,7 +51,7 @@ def _resolve_tasks(entry: dict) -> Path | None:
     try:
         from dynbench.core.data import resolve_tasks_path
         return resolve_tasks_path(ROOT, entry)
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         return ROOT / rel
 
 

@@ -262,12 +262,14 @@ def register(cls):
 
 
 def get_kind(name: str) -> TaskKind:
-    from . import kinds  # noqa: F401  (registers the built-in kinds)
+    if name not in KINDS:
+        from . import kinds  # noqa: F401  (registers the built-in kinds)
     if name not in KINDS:
         raise ValueError(f"unknown task_kind {name!r}; known: {sorted(KINDS)}")
     return KINDS[name]
 
 
 def all_kinds() -> dict[str, TaskKind]:
-    from . import kinds  # noqa: F401
+    if not KINDS:
+        from . import kinds  # noqa: F401
     return dict(KINDS)

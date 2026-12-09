@@ -46,10 +46,6 @@ def parse_verdict(text: str) -> str | None:
     return _WORDS.get(core.upper())
 
 
-def _numeric(text: str) -> bool:
-    return bool(re.fullmatch(r"[\s$€£~≈-]*[\d.,]+\s*[%\w.]{0,12}\s*", str(text)))
-
-
 def wrong_answer(record, records) -> str:
     """A plausible wrong answer of the same shape as the gold, so the judge sees an attempt, not an unrelated reply.
 

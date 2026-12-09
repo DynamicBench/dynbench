@@ -90,8 +90,8 @@ def resolve_tasks_path(root: Path, entry: dict | str, *, state_dir: Path | None 
         raise DataRecipeError(f"{entry.get('benchmark_id')}: no tasks path configured")
     rel = Path(raw)
     root_resolved = root.resolve()
-    data_resolved = default_data_dir(root, state_dir).resolve()
     if rel.is_absolute():
+        data_resolved = default_data_dir(root, state_dir).resolve()
         target = rel.resolve()
         allowed_roots = [root_resolved, data_resolved]
         if state_dir is not None:
@@ -101,6 +101,7 @@ def resolve_tasks_path(root: Path, entry: dict | str, *, state_dir: Path | None 
         raise DataRecipeError(f"{entry.get('benchmark_id')}: unsafe absolute tasks path outside repo/state dir: {raw!r}")
     parts = rel.parts
     if len(parts) >= 3 and parts[0] == "data" and parts[1] == "benchmarks":
+        data_resolved = default_data_dir(root, state_dir).resolve()
         target = data_resolved.joinpath(*parts[2:]).resolve()
         if not target.is_relative_to(data_resolved) or target == data_resolved:
             raise DataRecipeError(f"{entry.get('benchmark_id')}: unsafe tasks path escaping data dir: {raw!r}")

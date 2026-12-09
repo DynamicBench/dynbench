@@ -93,6 +93,22 @@ class CatalogViewTests(unittest.TestCase):
         self.assertTrue(by["swe-synth-upstream"]["runnable_here"])
         self.assertIn("emulated", " ".join(by["swe-synth-upstream"]["notes"]))
 
+    def test_desktop_needs_respects_entry_desktop_config(self):
+        rows = {r["benchmark_id"]: r for r in catalog_view.search(ROOT, "desktop")}
+        self.assertEqual(rows["macagentbench-upstream"]["host_needs"], ["docker", "kvm", "x86_64"])
+        self.assertEqual(rows["macos-ported"]["host_needs"], ["kvm-or-tart"])
+        self.assertEqual(rows["osworld-linux"]["host_needs"], ["docker"])
+        self.assertEqual(rows["waa-windows"]["host_needs"], ["docker", "kvm", "x86_64"])
+        self.assertEqual(rows["androidworld-upstream"]["host_needs"], ["docker", "kvm", "x86_64"])
+
+    def test_search_matches_describe_equivalence(self):
+        from dynbench.benchmarks.catalog import load_catalog
+        by_id = {e["benchmark_id"]: e for e in load_catalog(ROOT)["benchmarks"]}
+        hits = catalog_view.search(ROOT, "math")
+        self.assertTrue(hits)
+        for row in hits:
+            self.assertEqual(row, catalog_view.describe(ROOT, by_id[row["benchmark_id"]]))
+
 
 class SetupTests(unittest.TestCase):
     def test_non_interactive_setup_flags_missing_judge(self):
@@ -108,10 +124,6 @@ class SetupTests(unittest.TestCase):
         self.assertFalse(by["simpleqa-upstream"]["runnable_here"])
         self.assertIn("judge", " ".join(by["simpleqa-upstream"]["problems"]))
         self.assertTrue(by["omni-math-upstream"]["runnable_here"])
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class CacheTests(unittest.TestCase):
@@ -223,3 +235,7 @@ class RunCommandTests(unittest.TestCase):
         self.assertEqual(command[command.index("--role") + 1], "judge=gpt-5.6-sol")
         self.assertEqual(command[command.index("--harness") + 1], "h.json")
         self.assertIsNone(run_command({"models": []}, 2))
+
+
+if __name__ == "__main__":
+    unittest.main()

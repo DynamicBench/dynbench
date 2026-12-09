@@ -38,17 +38,21 @@ RECORDS_DIR = Path("configs/benchmarks/certified")
 
 
 def fingerprint(root: Path, benchmark_id: str, catalog_path: Path = DEFAULT_CATALOG, *,
-                state_dir: Path | None = None) -> dict:
+                state_dir: Path | None = None,
+                entries_folder: Path | None = None,
+                entry: dict | None = None) -> dict:
     """sha256 of the files a certify vouches for: entry file, tasks, source. A record is current while these match."""
     import re
     from ..core.data import get_recipe, resolve_tasks_path
     from ..core.io import file_digest
-    index_path = catalog_path if catalog_path.is_absolute() else root / catalog_path
-    folder = entries_dir(index_path, json.loads(index_path.read_text(encoding="utf-8")))
-    entry_file = folder / f"{benchmark_id}.json" if folder else None
+    if entries_folder is None:
+        index_path = catalog_path if catalog_path.is_absolute() else root / catalog_path
+        entries_folder = entries_dir(index_path, json.loads(index_path.read_text(encoding="utf-8")))
+    entry_file = entries_folder / f"{benchmark_id}.json" if entries_folder else None
     if not entry_file or not entry_file.is_file():
         return {}
-    entry = json.loads(entry_file.read_text(encoding="utf-8")).get("catalog", {})
+    if entry is None:
+        entry = json.loads(entry_file.read_text(encoding="utf-8")).get("catalog", {})
     prints = {"entry": file_digest(entry_file)}
     if entry.get("tasks"):
         tpath = resolve_tasks_path(root, entry, state_dir=state_dir)

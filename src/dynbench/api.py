@@ -33,6 +33,30 @@ from .selection.governance import (
 from .submissions.validation import LocalSubmissionVerifier, validate_submission
 from .publishing.releases import StaticPublisher, build_site, release
 
+__all__ = [
+    "AgentAdapter", "AgentInput", "AgentResult", "Asset", "Attempt", "BenchmarkAdapter",
+    "BenchmarkSource", "BenchmarkVersion", "BudgetAccount", "CollectionSnapshot",
+    "ComposableEnvSpec", "ContainerBaseSpec", "ContainerPool", "ContainerRuntime",
+    "ContextGrader", "DataProvider", "DataRecipe", "DependencyUnavailable", "DirectAgent",
+    "DirectTaskRunner", "EnvironmentAdapter", "EnvironmentSpec", "EnvironmentState",
+    "EvalRun", "EvolutionEvent", "EvaluationJob", "GenericInput", "GenericTask",
+    "GradeResult", "Grader", "GraderAdapter", "GraderSpec", "HarnessAdapter",
+    "HarnessBudget", "IncrementalScheduler", "IssueTransport", "JudgeModelGrader",
+    "LocalImageBuilder", "LocalSubmissionVerifier", "MCPToolProvider", "ManifestObserver",
+    "ModelAdapter", "ModelResponse", "ModelSnapshot", "OverlaySpec", "PanelSpec", "Price",
+    "Problem", "ProblemRevision", "Publisher", "Registry", "ReleaseTransport",
+    "RemoteTextEnvironment", "RoleBindings", "ScoreRecord", "SharedRateLimiter",
+    "SimilarityIndex", "SotaDynamicState", "SourceObserver", "StaticPublisher",
+    "Submission", "SubmissionVerifier", "TaskEnvironment", "TaskInput", "TaskRunner",
+    "TaskSpec", "TokenSimilarityIndex", "ToolRegistry", "ToolTransport", "WorkQueue",
+    "build_control", "build_fail_collection", "build_site", "canonical_task_key",
+    "capabilities", "check_control", "compare_runs", "confirm_evolution", "daily",
+    "evolution_view", "freeze", "load_collection", "plan_calls", "release",
+    "rescore_with_judges", "resolve_host_execution_plan", "review", "run_suite",
+    "source_registry", "upsert_leaderboard_release", "validate_submission", "version_diff",
+    "work",
+]
+
 
 def capabilities() -> dict:
     return {"schema_version": 1, "features": [

@@ -41,9 +41,10 @@ def default_data_dir(root: Path | None = None, state_dir: Path | None = None) ->
     in a checkout, or ``<state_dir>/data/benchmarks`` when installed as a package."""
     base_root = root if root is not None else data_root()
     is_checkout = (base_root / MARKER).exists()
-    default_local = ((base_root / ".local") if is_checkout else default_state_dir()).resolve()
-    if state_dir is not None and state_dir.resolve() != default_local:
-        return state_dir / "data" / "benchmarks"
+    if state_dir is not None:
+        default_local = ((base_root / ".local") if is_checkout else default_state_dir()).resolve()
+        if state_dir.resolve() != default_local:
+            return state_dir / "data" / "benchmarks"
     override = os.environ.get("DYNBENCH_DATA_DIR")
     if override:
         return Path(override).expanduser()

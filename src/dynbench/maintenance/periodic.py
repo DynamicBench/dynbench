@@ -24,7 +24,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from ..benchmarks.catalog import DEFAULT_CATALOG, load_catalog
+from ..benchmarks.catalog import DEFAULT_CATALOG, entries_dir, load_catalog
 from ..benchmarks.certify import RECORDS_DIR, fingerprint
 from ..core.contracts import BenchmarkVersion
 from ..core.io import file_digest
@@ -289,9 +289,10 @@ def audit_upstream_pins(
     only_certified: bool = False,
     catalog_path: Path = DEFAULT_CATALOG,
     sources_path: Path | None = None,
+    catalog: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Audit upstream tracking and pin coverage across catalog or certified benchmarks."""
-    catalog = load_catalog(root, catalog_path)
+    catalog = catalog if catalog is not None else load_catalog(root, catalog_path)
     entries = catalog["benchmarks"]
     if only_certified:
         cert_ids = {p.stem for p in (root / RECORDS_DIR).glob("*.json")}
@@ -388,12 +389,15 @@ def audit_certified_records(
     inventory_path: Path | None = None,
     state_dir: Path | None = None,
     now_utc: datetime | None = None,
+    catalog: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Detect stale certified fingerprints, failed records, age-expired records, and uncertified T0 entries."""
     if max_age_days < 1:
         raise ValueError("max_age_days must be >= 1")
     now_dt = now_utc or datetime.now(timezone.utc)
-    catalog = load_catalog(root, catalog_path)
+    catalog = catalog if catalog is not None else load_catalog(root, catalog_path)
+    index_path = catalog_path if catalog_path.is_absolute() else root / catalog_path
+    entries_folder = entries_dir(index_path, catalog)
     by_id = {e["benchmark_id"]: e for e in catalog["benchmarks"]}
 
     records_dir = root / RECORDS_DIR
@@ -424,7 +428,9 @@ def audit_certified_records(
             failed_records.append({"benchmark_id": bid, "failed": rec.get("failed") or [], "command": refresh_cmd})
 
         recorded_fp = rec.get("fingerprint") or {}
-        current_fp = fingerprint(root, bid, catalog_path, state_dir=state_dir)
+        current_fp = fingerprint(
+            root, bid, catalog_path, state_dir=state_dir, entries_folder=entries_folder, entry=entry
+        )
         if recorded_fp != current_fp:
             changed_keys = sorted(k for k in set(recorded_fp) | set(current_fp) if recorded_fp.get(k) != current_fp.get(k))
             stale_fingerprints.append({
@@ -589,8 +595,9 @@ def build_maintenance_plan(
     now_utc: datetime | None = None,
 ) -> dict[str, Any]:
     """Build a unified, zero-cost periodic maintenance plan with prioritized actionable tasks."""
+    catalog = load_catalog(root, catalog_path)
     pins_report = audit_upstream_pins(
-        root, only_certified=only_certified, catalog_path=catalog_path, sources_path=sources_path
+        root, only_certified=only_certified, catalog_path=catalog_path, sources_path=sources_path, catalog=catalog
     )
     cert_report = audit_certified_records(
         root,
@@ -599,6 +606,7 @@ def build_maintenance_plan(
         inventory_path=inventory_path,
         state_dir=state_dir,
         now_utc=now_utc,
+        catalog=catalog,
     )
     sota_report = audit_sota_state(
         state_dir, sota_state_dir=sota_state_dir, recheck_days=sota_recheck_days, now_utc=now_utc

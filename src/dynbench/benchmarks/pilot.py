@@ -23,12 +23,19 @@ from pathlib import Path
 
 from ..adapters.benchmarks.container import ContainerTaskRecord
 from .base import RunContext, get_kind, run_id, sha, stamp as _stamp
-from .images import (DEFAULT_GRADER, IMAGE_CONTEXTS, build_images, context_digest,  # noqa: F401
+from .images import (DEFAULT_GRADER, IMAGE_CONTEXTS, build_images, context_digest,
                                 grader_spec, image_present as _image_present_impl, lock_path)
-from .kinds.code import grade_code  # noqa: F401
-from .kinds.rule import extract_final  # noqa: F401
-from ..core.io import file_digest
+from .kinds.code import grade_code
+from .kinds.rule import extract_final
+from ..core.io import file_digest, read_json
 from ..execution.docker import DockerRunner, HarnessSpec
+
+__all__ = [
+    "CATALOG", "DEFAULT_GRADER", "IMAGE_CONTEXTS", "PILOT_KINDS", "PROMPTS",
+    "build_images", "doctor", "extract_final", "grade_code", "grader_spec",
+    "harness_spec", "load_catalog", "load_records", "resolve_image",
+    "run_external_harness", "run_fixture", "run_real", "validate",
+]
 
 CATALOG = Path("configs/examples/benchmarks.pilot.json")
 PILOT_KINDS = ("mcq", "math", "math-expr", "code")
@@ -36,13 +43,9 @@ PILOT_KINDS = ("mcq", "math", "math-expr", "code")
 PROMPTS = {name: (get_kind(name).prompt_template, get_kind(name).grader_id) for name in PILOT_KINDS}
 
 
-def _json(path: Path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def load_catalog(root: Path) -> dict:
     """The three-benchmark pilot catalog (v1). New benchmarks go in configs/benchmarks/catalog.json."""
-    catalog = _json(root / CATALOG)
+    catalog = read_json(root / CATALOG)
     entries = catalog.get("benchmarks", [])
     if len(entries) != 3 or len({e.get("benchmark_id") for e in entries}) != 3:
         raise ValueError("pilot catalog must contain three distinct benchmarks")
@@ -57,7 +60,7 @@ def load_records(root: Path, entry: dict, limit: int) -> tuple[ContainerTaskReco
 
 
 def harness_spec(path: Path) -> HarnessSpec:
-    return HarnessSpec.from_mapping(_json(path))
+    return HarnessSpec.from_mapping(read_json(path))
 
 
 def _image_present(image: str, docker: str = "docker") -> bool:
@@ -69,7 +72,7 @@ def resolve_image(image: str, root: Path, state_dir: Path) -> tuple[str, str]:
     name = image.split("@", 1)[0].rsplit("/", 1)[-1]
     path = lock_path(state_dir)
     if name in IMAGE_CONTEXTS and path.exists():
-        entry = _json(path).get(name)
+        entry = read_json(path).get(name)
         if entry and entry.get("context_sha256") == context_digest(root / IMAGE_CONTEXTS[name]):
             if _image_present(entry["image"]):
                 return entry["image"], "local-build-lock"

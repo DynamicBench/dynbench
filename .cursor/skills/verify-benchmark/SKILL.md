@@ -53,7 +53,7 @@ Verify manually:
 ## 3. Positive & Negative Controls (P0)
 
 ```bash
-dynbench bench controls --select <id> [--controls-limit N] [--config .local/models.toml --judge <judge_model>]
+dynbench bench controls --select <id> [--limit N] [--config .local/models.toml --judge <judge_model>]
 ```
 
 - **Positive controls**: gold answers / reference solutions / oracles pass (`expected_pass: true`,

@@ -34,6 +34,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
+from ..core.io import file_digest as _sha256_file
+
 from ..execution.gpu import gpu_docker_flags
 
 SCHEMA = "dynbench-checker-cache/v1"
@@ -80,17 +82,6 @@ class CachedChecker:
 
 def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def _sha256_file(path: Path, chunk: int = 1 << 20) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        while True:
-            block = handle.read(chunk)
-            if not block:
-                break
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _fsync_file(path: Path) -> None:
@@ -300,9 +291,6 @@ class CheckerCompileCache:
         with self._meta_lock:
             self._image_ref_cache[docker_image] = resolved
         return resolved
-
-    def _docker_image_id(self, docker_image: str) -> str:
-        return self._resolve_image(docker_image)[1]
 
     def _load_verified(self, key: str) -> tuple[CachedChecker | None, bool]:
         """Return ``(entry, corrupt_detected)`` for an existing cache entry."""
@@ -713,9 +701,6 @@ class TritonDriverCache:
         with self._meta_lock:
             self._image_ref_cache[docker_image] = resolved
         return resolved
-
-    def _docker_image_id(self, docker_image: str) -> str:
-        return self._resolve_image(docker_image)[1]
 
     @staticmethod
     def _collect_allowlisted_files(root_dir: Path) -> dict[str, Path]:

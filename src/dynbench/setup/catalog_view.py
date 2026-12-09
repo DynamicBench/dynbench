@@ -24,16 +24,24 @@ X86_ONLY_KINDS = {"swe-patch"}
 DESKTOP_CONFIG = Path("configs/platforms/desktop.json")
 
 
-def _desktop_needs(root: Path, entry: dict) -> list[str]:
-    """Host needs of a desktop entry from its environment's backends (configs/platforms/desktop.json).
+def _desktop_needs(root: Path, entry: dict, *, _cache: dict[Path, dict] | None = None) -> list[str]:
+    """Host needs of a desktop entry from its environment's backends (entry's desktop_config or configs/platforms/desktop.json).
 
     ``vm`` needs KVM on x86_64; ``container`` needs only Docker, on any architecture; ``tart`` needs macOS on
     Apple silicon. An environment that offers a container backend is therefore runnable wherever Docker is.
     Mirrors platforms.environments.choose_backend, which picks the backend at run time.
     """
     import json
+    cfg_rel = entry.get("desktop_config") or DESKTOP_CONFIG
+    cfg_path = root / cfg_rel
     try:
-        spec = json.loads((root / DESKTOP_CONFIG).read_text(encoding="utf-8"))["environments"][entry["environment"]]
+        if _cache is not None and cfg_path in _cache:
+            data = _cache[cfg_path]
+        else:
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+            if _cache is not None:
+                _cache[cfg_path] = data
+        spec = data["environments"][entry["environment"]]
     except (OSError, KeyError, ValueError):
         return list(HOST_NEEDS["desktop-vm"])
     backends = spec.get("backends", ["vm"])
@@ -61,14 +69,15 @@ def _task_count(root: Path, entry: dict) -> int | None:
         return sum(1 for line in stream if line.strip())
 
 
-def describe(root: Path, entry: dict) -> dict:
+def _describe_row(root: Path, entry: dict, *, include_tasks: bool = True,
+                  _desktop_cache: dict[Path, dict] | None = None) -> dict:
     kind = get_kind(entry["task_kind"])
     needs = capabilities.needs(kind, entry)
     declared = capabilities.roles(kind, entry)
     roles = list(declared)
     host = list(HOST_NEEDS.get(kind.environment, []))
     if kind.environment == "desktop-vm" and entry.get("environment"):
-        host = _desktop_needs(root, entry)
+        host = _desktop_needs(root, entry, _cache=_desktop_cache)
     if entry["task_kind"] in X86_ONLY_KINDS:
         host.append("x86_64")
     if entry["task_kind"] == "composed":
@@ -82,22 +91,30 @@ def describe(root: Path, entry: dict) -> dict:
         host.extend(entry["host_needs"])
     return {"benchmark_id": entry["benchmark_id"], "task_kind": entry["task_kind"],
             "provenance": entry.get("provenance"), "tags": entry.get("tags", []),
-            "tasks": _task_count(root, entry), "default_limit": entry.get("default_limit"),
+            "tasks": _task_count(root, entry) if include_tasks else None,
+            "default_limit": entry.get("default_limit"),
             "grader": kind.grader_id, "environment": kind.environment, "harness": needs["harness"],
             "model_needs": needs["model"], "actions": needs["actions"], "roles": roles,
             "role_details": {k: v for k, v in declared.items() if v},
             "host_needs": sorted(set(host))}
 
 
+def describe(root: Path, entry: dict) -> dict:
+    return _describe_row(root, entry, include_tasks=True)
+
+
 def search(root: Path = Path("."), query: str = "", *, catalog: Path = DEFAULT_CATALOG) -> list[dict]:
     """Benchmarks whose id, kind, tags or grader contain every word of ``query`` (case-insensitive)."""
     words = query.lower().split()
     rows = []
+    desktop_cache: dict[Path, dict] = {}
     for entry in load_catalog(root, catalog)["benchmarks"]:
-        row = describe(root, entry)
+        row = _describe_row(root, entry, include_tasks=not words, _desktop_cache=desktop_cache)
         haystack = " ".join([row["benchmark_id"], row["task_kind"], row["grader"], row["environment"],
                              str(row["provenance"]), *row["tags"], *row["model_needs"]]).lower()
         if all(w in haystack for w in words):
+            if words:
+                row["tasks"] = _task_count(root, entry)
             rows.append(row)
     return rows
 

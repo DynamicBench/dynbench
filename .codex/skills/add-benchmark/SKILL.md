@@ -6,8 +6,7 @@ description: Onboard one benchmark into DynBench (intake, composed, hand-built k
 # Add a benchmark
 
 You are a worker onboarding **one** benchmark on **one** branch. Read `docs/arch/onboarding_sop.md`
-first, then `docs/arch/adding_benchmarks.md`, `docs/arch/composable_tasks.md`, and
-`docs/arch/intake.md`. This skill is the checklist around those SOPs. Done means
+first, then `docs/arch/composable_tasks.md` and `docs/arch/verification_sop.md`. This skill is the checklist around those SOPs. Done means
 `dynbench bench certify` passes with a committed certify record and
 `scripts/ci/certify_changed.py` passes — not your opinion.
 

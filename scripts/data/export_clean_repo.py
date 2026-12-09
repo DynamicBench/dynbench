@@ -11,7 +11,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import shutil
 import sys
@@ -23,14 +22,7 @@ if str(ROOT / "src") not in sys.path:
 
 from dynbench.benchmarks.board import license_bucket  # noqa: E402
 from dynbench.core.data import classify_license_policy  # noqa: E402
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+from dynbench.core.io import file_digest  # noqa: E402
 
 
 def analyze(root: Path) -> dict:
@@ -66,7 +58,7 @@ def analyze(root: Path) -> dict:
             "policy": policy,
             "tasks": tasks_rel,
             "tasks_bytes": size,
-            "tasks_sha256": _sha256(tasks_file) if tasks_file else None,
+            "tasks_sha256": file_digest(tasks_file) if tasks_file else None,
         }
         if not tasks_file:
             if isinstance(cat.get("data_recipe"), dict) or isinstance(src.get("data_recipe"), dict):

@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
+from ..core.io import file_digest as _sha256_file
 from ..core.layer_contracts import ContainerBaseSpec
 from ..core.resources import data_root
 
@@ -661,14 +662,6 @@ class ComposableEnvSpec:
 
 
 # ---- Local BuildKit Image Builder ---------------------------------------------------------------------------
-
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
 
 def _hash_copy_source(src: str, resolved: Path, ctx_resolved: Path, context_dir: Path) -> str:
     if resolved.is_file():
