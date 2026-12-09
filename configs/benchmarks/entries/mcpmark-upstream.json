@@ -30,7 +30,7 @@
         "type": "tools",
         "environment": {
           "source": "file:benchmarks/mcpmark-upstream/env.py",
-          "sha256": "dc25a7e4f185d6621f30379c03a70b98985f5cfcc09ffc79b97db396b8504152"
+          "sha256": "7d2c7af5fe1b131b86f6c8f267117cc9ee588db338761abeb4f87ce325c923d6"
         },
         "image": {
           "build": "benchmarks/mcpmark-upstream/env",
@@ -41,7 +41,7 @@
           "dir": "/assets"
         },
         "grade_deliverables": true,
-        "max_turns": 40,
+        "max_turns": 200,
         "timeout": 180,
         "memory_mb": 2048,
         "cpus": 2.0,

@@ -24,6 +24,7 @@ import json
 import os
 import select
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -178,6 +179,25 @@ class _StdioMcpClient:
                     pass
 
 
+def _zip_member_mtime(info: zipfile.ZipInfo) -> float:
+    """Return Unix mtime from ZIP 0x5455 (UT) extra field if present, else DOS date_time as UTC."""
+    extra = info.extra
+    pos = 0
+    end = len(extra)
+    while pos + 4 <= end:
+        header_id, data_size = struct.unpack_from("<HH", extra, pos)
+        data_start = pos + 4
+        data_end = data_start + data_size
+        if data_end > end:
+            break
+        if header_id == 0x5455 and data_size >= 5:
+            flags = extra[data_start]
+            if flags & 0x01:
+                return float(struct.unpack_from("<I", extra, data_start + 1)[0])
+        pos = data_end
+    return float(calendar.timegm(info.date_time + (0, 0, 0)))
+
+
 def _extract_workspace_zip(zip_path: Path, dest_dir: Path) -> None:
     if dest_dir.exists():
         shutil.rmtree(dest_dir)
@@ -208,7 +228,7 @@ def _extract_workspace_zip(zip_path: Path, dest_dir: Path) -> None:
             root_resolved = dest_dir.resolve()
             if target != root_resolved and not target.is_relative_to(root_resolved):
                 continue
-            ts = float(calendar.timegm(info.date_time + (0, 0, 0)))
+            ts = _zip_member_mtime(info)
             if info.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
                 dir_times.append((target, ts))
