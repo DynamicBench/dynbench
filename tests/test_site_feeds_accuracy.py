@@ -156,6 +156,7 @@ class SiteFeedsAccuracyTests(unittest.TestCase):
         for path in vercel_targets:
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("dynamicbench.vercel.app", text, f"stale vercel URL in {path.relative_to(ROOT)}")
+            self.assertNotIn("/DynBench", text, f"stale uppercase /DynBench base in {path.relative_to(ROOT)}")
 
         three_os_targets = [
             ROOT / "src/dynbench/benchmarks/feeds.py",

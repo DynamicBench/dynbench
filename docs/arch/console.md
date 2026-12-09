@@ -7,7 +7,7 @@
 ## 1. 启动方式
 
 ```bash
-dynbench console                                  # 默认启动于 http://localhost:4330/DynBench/console/
+dynbench console                                  # 默认启动于 http://localhost:4330/dynbench/console/
 dynbench console --state-dir .local --port 4330   # 指定本地状态目录与监听端口
 dynbench console --no-build                       # 跳过站点重建，直接托管已有的 site/dist
 ```
