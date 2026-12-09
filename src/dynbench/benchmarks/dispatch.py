@@ -69,7 +69,7 @@ def prechecks(item: dict) -> list[dict]:
     ]
 
 
-def brief(item: dict, base: str = "dev") -> dict:
+def brief(item: dict, base: str = "main") -> dict:
     """The inputs of the add-benchmark skill for one ready item, with a starting budget by kind."""
     kind = item.get("kind")
     judge = kind in JUDGE_KINDS
@@ -103,7 +103,7 @@ def brief(item: dict, base: str = "dev") -> dict:
 TIER_RANK = {"T0": 0, "T1": 1, "T2": 2, "T3": 3, "S0": 4}
 
 
-def build(tracker: dict, base: str = "dev") -> dict:
+def build(tracker: dict, base: str = "main") -> dict:
     """The whole queue: ready briefs ordered by tier (T0->T3) then priority, shared kinds, and the rest."""
     def _sort_key(i: dict):
         t = i.get("tier") or {1: "T1", 2: "T2", 3: "T3"}.get(i.get("priority"), "T2")

@@ -730,8 +730,8 @@ def apply_tracker(update: dict, log: list) -> bool:
 
 
 def merge(branch: str, log: list) -> bool:
-    if sh(["git", "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip() != "dev":
-        log.append("merge skipped: main checkout is not on dev")
+    if sh(["git", "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip() != "main":
+        log.append("merge skipped: main checkout is not on main")
         return False
     res = sh(["git", "merge", "--no-ff", "--no-edit", branch])
     if res.returncode:
@@ -830,7 +830,7 @@ def harvest(args) -> None:
                 sh(["git", "commit", "-qm", f"Research: {st['benchmark']} (wave {args.wave}, {st['agent']} on {st['model']})"], cwd=wt)
             action = "merge research note + tracker"
             if args.apply:
-                needs_merge = bool(commits(st["branch"], base) or commits(st["branch"], "dev"))
+                needs_merge = bool(commits(st["branch"], base) or commits(st["branch"], "main"))
                 merged_ok = merge(st["branch"], log) if needs_merge else True
                 applied_ok = merged_ok
                 if merged_ok and hb and hb.get("tracker"):
@@ -914,7 +914,7 @@ def main() -> None:
     sub = p.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("prepare")
     a.add_argument("--wave", required=True)
-    a.add_argument("--base", default="dev")
+    a.add_argument("--base", default="main")
     a.add_argument("--select", nargs="*", default=[])
     a.add_argument("--tier", choices=["T0", "T1", "T2", "T3", "S0"], help="auto-select ready benchmarks from this tier")
     a.add_argument("--limit", type=int, help="cap auto-selected benchmarks when --tier is set")

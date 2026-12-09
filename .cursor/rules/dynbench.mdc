@@ -24,4 +24,4 @@ Single source of truth lives under `skills/<name>/SKILL.md` and is synced to `.c
 - Unit tests: `python -m pytest -q`
 - Schema & capability contracts: `python scripts/ci/check_contracts.py`
 - Skill mirror parity check: `python scripts/harness/sync_agent_skills.py --check`
-- Benchmark merge gate: `python scripts/ci/certify_changed.py --base dev`
+- Benchmark merge gate: `python scripts/ci/certify_changed.py --base main`

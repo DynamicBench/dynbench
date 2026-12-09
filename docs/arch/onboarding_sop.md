@@ -7,7 +7,7 @@
 ## 1. 环境准备与路径选择
 
 ```bash
-git switch -c onboard/<benchmark-id> origin/dev
+git switch -c onboard/<benchmark-id> origin/main
 python -m pip install -e '.[data]'
 ```
 
@@ -161,7 +161,7 @@ dynbench bench certify <id> \
 ```bash
 python -m pytest -q
 python scripts/ci/check_contracts.py
-python scripts/ci/certify_changed.py --base origin/dev
+python scripts/ci/certify_changed.py --base origin/main
 dynbench maintain audit --only-certified --fail-on-issues
 ```
 

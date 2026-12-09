@@ -80,7 +80,7 @@ def render_cursor_rule(skills: list[tuple[str, Path]]) -> str:
         "- Unit tests: `python -m pytest -q`\n"
         "- Schema & capability contracts: `python scripts/ci/check_contracts.py`\n"
         "- Skill mirror parity check: `python scripts/harness/sync_agent_skills.py --check`\n"
-        "- Benchmark merge gate: `python scripts/ci/certify_changed.py --base dev`\n"
+        "- Benchmark merge gate: `python scripts/ci/certify_changed.py --base main`\n"
     )
 
 

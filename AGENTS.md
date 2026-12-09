@@ -77,7 +77,7 @@ always pass the environment variable name.
 - **Onboarding benchmarks:** Use `dynbench bench queue` to inspect ready work and follow the
   `add-benchmark` skill (`skills/add-benchmark/SKILL.md`) and `docs/arch/onboarding_sop.md`.
   Each benchmark lives in `configs/benchmarks/entries/<id>.json` and `benchmarks/<id>/` and must
-  pass `dynbench bench certify <id>` and `python scripts/ci/certify_changed.py --base dev`.
+  pass `dynbench bench certify <id>` and `python scripts/ci/certify_changed.py --base main`.
   Do not edit `configs/benchmarks/catalog.json`, `configs/sources.json`, or unrelated entries.
 - **Documentation & i18n:** Site text is Chinese-first. When adding or updating Chinese strings in
   `configs/inventory.json` or `configs/benchmarks/tracker.json`, add matching English entries in

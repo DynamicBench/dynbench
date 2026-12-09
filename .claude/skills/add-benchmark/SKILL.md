@@ -23,7 +23,7 @@ exists). If a precheck genuinely blocks onboarding, stop and report it.
 | --- | --- |
 | benchmark location | `hf://datasets/<org>/<repo>`, `git+https://github.com/<org>/<repo>` |
 | final id | `<name>-upstream` (`<name>-upstream` for upstream data) |
-| base branch | `dev` |
+| base branch | `main` |
 | model config + cheap model | `.local/models.toml`, `<cheap_model>` |
 | judge model (judge kinds only) | `<judge_model>` |
 | budget | e.g. 10 intake agent calls, 20 judge calls, 4 smoke requests (2 rows + 1 retry) |
