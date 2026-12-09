@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import subprocess
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -142,21 +143,34 @@ def test_errata_and_acceleration_ledgers_schema_and_commits() -> None:
         "verification_evidence",
         "pointer_only",
     }
+    shallow_res = subprocess.run(
+        ["git", "rev-parse", "--is-shallow-repository"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    has_full_history = shallow_res.returncode == 0 and shallow_res.stdout.strip() == "false"
+
+    def _assert_commit_sha(sha: str) -> None:
+        assert isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{7,40}", sha), sha
+        if has_full_history:
+            res = subprocess.run(
+                ["git", "cat-file", "-t", sha],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert res.returncode == 0 and res.stdout.strip() == "commit", sha
+
     covered_errata_benchmarks = set()
     for rec in errata["records"]:
         assert required_errata_keys.issubset(rec.keys())
         assert rec["pointer_only"] is True
         assert isinstance(rec["benchmark_ids"], list) and rec["benchmark_ids"]
         covered_errata_benchmarks.update(rec["benchmark_ids"])
-        # Every recorded SHA must resolve to a real git commit in this repository.
-        res = subprocess.run(
-            ["git", "cat-file", "-t", rec["fix_commit_sha"]],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert res.returncode == 0 and res.stdout.strip() == "commit", rec["fix_commit_sha"]
+        _assert_commit_sha(rec["fix_commit_sha"])
 
     assert {
         "devrev-enterprise-bench-upstream",
@@ -195,14 +209,7 @@ def test_errata_and_acceleration_ledgers_schema_and_commits() -> None:
         assert rec["zero_leak_verified"] is True
         assert isinstance(rec["commit_shas"], list) and rec["commit_shas"]
         for sha in rec["commit_shas"]:
-            res = subprocess.run(
-                ["git", "cat-file", "-t", sha],
-                cwd=REPO_ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            assert res.returncode == 0 and res.stdout.strip() == "commit", sha
+            _assert_commit_sha(sha)
     assert scan_text_for_leaks(accel_path.read_text(encoding="utf-8"), root=REPO_ROOT) == []
 
 
