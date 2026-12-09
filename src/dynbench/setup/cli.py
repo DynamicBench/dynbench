@@ -506,7 +506,7 @@ def run_console(args) -> int:
         print(f"console: warning: binding {args.host} exposes the unauthenticated read-only API to the network", file=sys.stderr)
 
     def ready(server):
-        print(json.dumps({"console": f"http://{args.host}:{server.server_address[1]}/DynBench/console/",
+        print(json.dumps({"console": f"http://{args.host}:{server.server_address[1]}/dynbench/console/",
                           "api": f"http://{args.host}:{server.server_address[1]}/api/overview",
                           "state_dir": str(console.state), "site_built": (site / "dist").is_dir()}), flush=True)
     serve(console, args.host, args.port, ready=ready)

@@ -36,7 +36,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from ..benchmarks import board, feeds
 
-BASE = "/DynBench/"
+BASE = "/dynbench/"
 RUNNING_WINDOW = 120  # a journal or log written in the last two minutes counts as a live run
 STALE_WORKER = 600  # a running worker whose status has not changed for ten minutes is flagged
 WORKER_STATES = ("queued", "running", "certifying", "done", "failed", "blocked")
@@ -1078,7 +1078,7 @@ def make_handler(console: Console, dist: Path):
                     return self._send(200, body, "application/json; charset=utf-8", headers)
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 return self._send(code, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})
-            if url.path in ("/", "", BASE.rstrip("/")):
+            if url.path in ("/", "", BASE.rstrip("/"), "/DynBench", "/DynBench/") or url.path.startswith("/DynBench/"):
                 return self._send(302, b"", "text/plain", {"Location": BASE + "console/"})
             if not dist.is_dir():
                 return self._send(200, FALLBACK.encode(), "text/html; charset=utf-8")

@@ -435,7 +435,11 @@ class ServerTests(unittest.TestCase):
                     self.assertEqual(len(json.load(reply)["stages"]), 2)
                 with urllib.request.urlopen(url + "/") as reply:  # redirected to the console page
                     self.assertEqual(reply.read(), b"<p>console</p>")
-                for path, code in (("/DynBench/../secret.txt", 404), ("/DynBench/%2e%2e/secret.txt", 403),
+                    self.assertTrue(reply.url.endswith("/dynbench/console/"))
+                with urllib.request.urlopen(url + "/DynBench/console/") as reply:  # legacy uppercase base redirects
+                    self.assertEqual(reply.read(), b"<p>console</p>")
+                    self.assertTrue(reply.url.endswith("/dynbench/console/"))
+                for path, code in (("/dynbench/../secret.txt", 404), ("/dynbench/%2e%2e/secret.txt", 403),
                                    ("/api/nope", 404)):
                     with self.assertRaises(urllib.error.HTTPError) as caught:
                         urllib.request.urlopen(url + path)
