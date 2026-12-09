@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +16,10 @@ from dynbench.compose.kernels import build_kernel_job, detect_kernel_backend
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _docker_ready() -> bool:
+    return bool(shutil.which("docker")) and subprocess.run(["docker", "info"], capture_output=True).returncode == 0
+
+
 class KernelOptTests(unittest.TestCase):
     def test_detect_backend_validates_requested(self):
         info = detect_kernel_backend("auto")
@@ -23,6 +29,7 @@ class KernelOptTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             detect_kernel_backend("tpu-fake")
 
+    @unittest.skipUnless(_docker_ready(), "needs Docker")
     def test_callable_kernel_opt_docker_controls_and_speedup(self):
         """Run real Docker container grading for a NumPy operator optimization task."""
         ref_code = (
