@@ -11,6 +11,7 @@ from ..core.config import doctor, load_config, load_role_models
 from ..core.contracts import BenchmarkVersion, EnvironmentSpec, identifier
 from ..core.io import digest, now, read_json, write_json
 from ..core.models import TaskSpec
+from ..core.resources import data_root
 from ..core.store import AuditStore
 from ..execution import DockerRunner, DockerTask, HarnessSpec
 from ..maintenance.budget import load_prices
@@ -155,6 +156,13 @@ def add_commands(commands):
     release.add_argument("--hf-uri", help="optional pinned hf://datasets/... URI for the published snapshot")
     package = publish.add_parser("package")
     package.add_argument("--output", type=Path, default=Path("dist/DynBench-github-source.zip"))
+    export_hf = publish.add_parser("export-hf", help="Stage 4-table pointer-only Hugging Face Data Plane bundle (never auto-uploads)")
+    export_hf.add_argument("--output", type=Path, required=True, help="local output directory for staged HF Parquet/JSONL tables")
+    export_hf.add_argument("--sota-state-dir", type=Path, help="optional sharded SOTA-Fail dynamic state directory")
+    export_hf.add_argument("--include-candidates", action="store_true", help="include unreviewed status=='candidate' rows for local maintainer preview only (marks preview_only=true)")
+    export_hf.add_argument("--hf-org", default="DynamicBench", help="Hugging Face organization name for README/manifest metadata")
+    export_hf.add_argument("--hf-repo", default="dynbench", help="Hugging Face dataset repository name for README/manifest metadata")
+    export_hf.add_argument("--root", type=Path, help="optional DynBench repository root (defaults to cwd or packaged data_root)")
 
 
 def execute(args) -> dict:
@@ -299,6 +307,21 @@ def execute(args) -> dict:
                     hf_dataset_uri=getattr(args, "hf_uri", None),
                 )
             return res
+        if args.action == "export-hf":
+            if args.root is not None:
+                repo_root = args.root
+            elif (Path.cwd() / "configs" / "benchmarks" / "catalog.json").is_file():
+                repo_root = Path.cwd()
+            else:
+                repo_root = data_root()
+            return api.export_hf_bundle(
+                repo_root,
+                args.output,
+                sota_state_dir=args.sota_state_dir,
+                include_candidates=args.include_candidates,
+                hf_org=args.hf_org,
+                hf_repo=args.hf_repo,
+            )
         return package_source(Path.cwd(), args.output)
     raise ValueError("Unknown operational command")
 

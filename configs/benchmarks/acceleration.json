@@ -1,0 +1,158 @@
+{
+  "schema": "dynbench-acceleration/v1",
+  "description": "Curated, strictly pointer-only ledger of verified RBA Profiling-First and Nanolize performance optimizations with equivalence and zero-leak proof.",
+  "pointer_only": true,
+  "records": [
+    {
+      "id": "accel-20261208-gpu-allocator-container-pool",
+      "title": "GPUAllocator + ContainerPool Scrubbing & Decoupled LLM/Grading Pipeline",
+      "component": "src/dynbench/execution/gpu.py, src/dynbench/execution/pool.py, src/dynbench/benchmarks/runner.py",
+      "benchmark_ids": [
+        "kernelbench-upstream",
+        "sol-execbench-upstream",
+        "phibench-upstream"
+      ],
+      "optimization_category": "execution_pipeline",
+      "commit_shas": [
+        "a56170777856ca0318d817a35b9fecdfe8e6ed1f"
+      ],
+      "verified_at": "2026-12-08T15:02:33Z",
+      "baseline_summary": "Cold container creation per task with serialized LLM inference and CUDA grading, single-GPU contention, and uncached nvcc load_inline builds.",
+      "optimization_summary": "Added multi-GPU exclusive GPUAllocator slot scheduling, warm ContainerPool reuse with per-job workspace scrubbing, decoupled --grade-jobs hardware grading pool, and safe CUDA compile tuning.",
+      "measured_speedup": "kernelbench 6.13x end-to-end; nvcc load_inline compile 3.96x",
+      "metrics": {
+        "kernelbench_speedup_x": 6.13,
+        "nvcc_load_inline_speedup_x": 3.96
+      },
+      "equivalence_proof": "Bit-for-bit identical max_abs_err across reference and candidate CUDA kernels; per-job workspace scrub verified in tests/test_gpu_pipeline.py with zero cross-task state bleed.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261208-kvm-warm-vm-pool",
+      "title": "WarmVMPool QMP Live Snapshot Restore for Desktop KVM",
+      "component": "src/dynbench/platforms/environments.py, src/dynbench/benchmarks/kinds/desktop.py",
+      "benchmark_ids": [
+        "osworld-linux",
+        "waa-windows",
+        "macagentbench-upstream"
+      ],
+      "optimization_category": "desktop_virtualization",
+      "commit_shas": [
+        "8231b7b0d32c3a6616a0c8b25d9f66af940aec98",
+        "bb22d89c0a28ed0e930bdb3f276c6cb68e646492"
+      ],
+      "verified_at": "2026-12-08T15:28:25Z",
+      "baseline_summary": "Cold QEMU/KVM OS boot per desktop episode (~27.3s boot wait on osworld-linux).",
+      "optimization_summary": "Implemented QMP snapshot fast-restore and WarmVMPool backed by fresh disposable qcow2 CoW overlays with multi-KVM safety isolation (DYNBENCH_KVM_WARM_POOL=1).",
+      "measured_speedup": "osworld-linux boot wait 42.1x (27.3s -> 0.649s); full model-free controls -52.2%",
+      "metrics": {
+        "boot_wait_speedup_x": 42.1,
+        "boot_wait_before_s": 27.3,
+        "boot_wait_after_s": 0.649,
+        "controls_wall_delta_pct": -52.2
+      },
+      "equivalence_proof": "Every task receives a fresh CoW overlay cloned from the immutable read-only golden base; zero-leak isolation and identical desktop grader verdicts verified in tests/test_kvm_snapshot_warmpool.py and tests/test_platforms.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261208-checker-compile-cache-ro",
+      "title": "Read-Only CheckerCompileCache (:ro) for Competitive Programming Graders",
+      "component": "src/dynbench/compose/compile_cache.py, src/dynbench/compose/graders.py",
+      "benchmark_ids": [
+        "aethercode-upstream"
+      ],
+      "optimization_category": "grader_compilation",
+      "commit_shas": [
+        "8231b7b0d32c3a6616a0c8b25d9f66af940aec98",
+        "bb22d89c0a28ed0e930bdb3f276c6cb68e646492",
+        "255b9462266fbcf1a52c349b650718200cf04d3b"
+      ],
+      "verified_at": "2026-12-08T15:39:41Z",
+      "baseline_summary": "Recompiled C++ testlib.h custom checker binaries from scratch inside every grading container invocation.",
+      "optimization_summary": "Added content-addressed CheckerCompileCache that compiles static checker binaries once per content digest and bind-mounts the binary read-only (:ro) into isolated grading containers.",
+      "measured_speedup": "aethercode checker compile 8286x; end-to-end grading 3.79x",
+      "metrics": {
+        "compile_speedup_x": 8286.0,
+        "e2e_speedup_x": 3.79
+      },
+      "equivalence_proof": "Content-addressed by source + compiler flags digest; bind-mounted strictly read-only (:ro) so untrusted submissions cannot mutate cached checkers. Verified in tests/test_compile_cache.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261208-webarena-parallel-lifecycle",
+      "title": "WebArenaKind Locality Scheduling & Parallel Multi-Site Startup/Teardown",
+      "component": "src/dynbench/execution/locality.py, src/dynbench/benchmarks/kinds/webarena.py",
+      "benchmark_ids": [
+        "webarena-pro-upstream"
+      ],
+      "optimization_category": "multi_container_orchestration",
+      "commit_shas": [
+        "8231b7b0d32c3a6616a0c8b25d9f66af940aec98",
+        "bb22d89c0a28ed0e930bdb3f276c6cb68e646492"
+      ],
+      "verified_at": "2026-12-08T15:28:25Z",
+      "baseline_summary": "Sequential per-site container bring-up and teardown across multi-site WebArena tasks without image/site locality batching.",
+      "optimization_summary": "Added locality-aware task grouping and concurrent multi-site container startup and teardown in WebArenaKind with deterministic health checks and full container cleanup.",
+      "measured_speedup": "2.13s 3-site parallel startup; 0.49s parallel teardown",
+      "metrics": {
+        "three_site_startup_s": 2.13,
+        "three_site_teardown_s": 0.49
+      },
+      "equivalence_proof": "Identical site readiness checks, per-episode state isolation, and verified zero leftover containers in tests/test_webarena_pro.py and tests/test_locality.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261208-triton-driver-cache-ro",
+      "title": "Static Read-Only TritonDriverCache (:ro) with Per-Job Scrubbing",
+      "component": "src/dynbench/compose/compile_cache.py, src/dynbench/compose/runners.py, src/dynbench/execution/pool.py",
+      "benchmark_ids": [
+        "sol-execbench-upstream",
+        "kernelbench-upstream"
+      ],
+      "optimization_category": "gpu_compilation_cache",
+      "commit_shas": [
+        "255b9462266fbcf1a52c349b650718200cf04d3b"
+      ],
+      "verified_at": "2026-12-08T15:39:41Z",
+      "baseline_summary": "Repeated Triton CUDA driver / utility compilation and PTX toolchain probing inside every fresh kernel grading job.",
+      "optimization_summary": "Seeded immutable driver-level Triton utility artifacts into a read-only (:ro) cache mount while wiping writable per-job Triton kernel compilation directories between tasks.",
+      "measured_speedup": "sol-execbench -37.6% wall time; kernelbench -22.3% wall time",
+      "metrics": {
+        "sol_execbench_wall_delta_pct": -37.6,
+        "kernelbench_wall_delta_pct": -22.3
+      },
+      "equivalence_proof": "Writable task-level Triton cache is wiped after every job; static driver cache is mounted :ro. Verified zero cross-task kernel bleed and identical correctness/speedup scores in tests/test_compile_cache.py and tests/test_gpu_pipeline.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261209-nanolize-hot-paths",
+      "title": "Profiling-First Hot-Path Speedups & Nanolize Cleanup",
+      "component": "src/dynbench/maintenance/periodic.py, src/dynbench/benchmarks/certify.py, src/dynbench/setup/catalog_view.py, src/dynbench/benchmarks/base.py",
+      "benchmark_ids": [
+        "*"
+      ],
+      "optimization_category": "control_plane_hot_paths",
+      "commit_shas": [
+        "1c60ca80eb7e4d55f87f5fc4486e8d6122845e75"
+      ],
+      "verified_at": "2026-12-09T13:40:26Z",
+      "baseline_summary": "Redundant catalog/entry reloads, uncached desktop.json reads, and eager task line-counting on non-matching rows in maintain audit, runner.validate, and catalog_view.search.",
+      "optimization_summary": "Passed preloaded catalog dicts through maintenance audits, cached desktop config reads, deferred task line counts until query match in catalog_view.search, and simplified redundant helpers.",
+      "measured_speedup": "maintain audit 2.61x; runner.validate 2.26x; catalog_view.search 4.18x",
+      "metrics": {
+        "maintain_audit_speedup_x": 2.61,
+        "runner_validate_speedup_x": 2.26,
+        "catalog_view_search_speedup_x": 4.18,
+        "certified_fingerprints_identical": "68/68"
+      },
+      "equivalence_proof": "68/68 certified benchmark fingerprints bit-for-bit identical before and after refactor; verified by dynbench maintain audit --only-certified --fail-on-issues and full pytest suite.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    }
+  ]
+}

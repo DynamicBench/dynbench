@@ -1,0 +1,92 @@
+{
+  "schema": "dynbench-errata/v1",
+  "description": "Curated, strictly pointer-only ledger of verified benchmark, grader, and environment defects identified and fixed during DynBench 0%-FN audits.",
+  "pointer_only": true,
+  "records": [
+    {
+      "id": "errata-20261208-devrev-oom-mcp-fail-closed",
+      "benchmark_ids": [
+        "devrev-enterprise-bench-upstream"
+      ],
+      "defect_category": "environment_infra",
+      "severity": "critical",
+      "fix_commit_sha": "fcbae683404f3fd3e3248dabd189083d7fffc295",
+      "fixed_at": "2026-12-09T07:42:05Z",
+      "root_cause": "Container memory cap of 4 GB caused Node/MCP tool workers to be SIGKILLed under multi-service workloads, while tool-loop exceptions from crashed MCP workers were caught and returned as model-visible tool errors instead of fail-closing the episode, silently turning infrastructure crashes into passed=False false negatives; max_turns=35 also truncated long enterprise trajectories.",
+      "resolution": "Raised container memory limit to 12 GB and max_turns to 60 in configs/benchmarks/entries/devrev-enterprise-bench-upstream.json, introduced fatal EnvironmentInfrastructureError in benchmarks/devrev-enterprise-bench-upstream/env.py, and updated compose/tools.py, execution/harness_v2.py, and benchmarks/kinds/composed.py to abort and record crashed MCP workers fail-closed as unscored (passed=None).",
+      "verification_evidence": "Unit tests in tests/test_devrev_enterprise_bench.py verify fatal MCP crash propagation to passed=None (unscored), non-fatal tool errors remain recoverable, and devrev-enterprise-bench-upstream re-certified cleanly with updated fingerprint.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261209-intphys2-temporal-aliasing",
+      "benchmark_ids": [
+        "intphys2-upstream"
+      ],
+      "defect_category": "modality_sampling",
+      "severity": "high",
+      "fix_commit_sha": "1af7bf5fa11418490aed3ac284c629157c5ddc4f",
+      "fixed_at": "2026-12-09T08:16:22Z",
+      "root_cause": "Hard-capped 1.0 fps video sampling (num_frames=16) introduced Nyquist temporal aliasing on ~10.65s IntPhys 2 clips, causing transient ~0.5s physical violation events (drops, occlusions, jumps) to fall between sampled frames and produce systematic false negatives.",
+      "resolution": "Removed the 1.0 fps cap in configs/benchmarks/entries/intphys2-upstream.json and switched to uniform sampling of 32 frames (~3.0 fps across 10.65s clips at native 512x512) with matching source.json metadata.",
+      "verification_evidence": "Unit tests in tests/test_intphys2_upstream.py verify 32-frame uniform extraction without 1 fps cap and intphys2-upstream re-certified cleanly with updated fingerprint.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261209-mcpmark-zip-ut-mtime-turns",
+      "benchmark_ids": [
+        "mcpmark-upstream"
+      ],
+      "defect_category": "environment_determinism",
+      "severity": "high",
+      "fix_commit_sha": "d3373ee743fb0fb7ef37d8ae8d82ea380f5cdc13",
+      "fixed_at": "2026-12-09T09:28:59Z",
+      "root_cause": "ZIP workspace extraction ignored Info-ZIP 0x5455 (UT) extended UTC timestamps and fell back to local-time DOS mtimes, introducing a +8h CST-to-UTC timestamp shift that broke time-sensitive filesystem/MCP verification checks; additionally max_turns=40 prematurely cut off multi-step MCP trajectories.",
+      "resolution": "Implemented Info-ZIP 0x5455 (UT) extended extra-field mtime parsing in benchmarks/mcpmark-upstream/env.py so extracted files preserve exact UTC mtimes, and raised max_turns from 40 to 200 in configs/benchmarks/entries/mcpmark-upstream.json.",
+      "verification_evidence": "Unit tests in tests/test_mcpmark_upstream.py verify 0x5455 UT timestamp restoration across timezones and max_turns=200 configuration; mcpmark-upstream re-certified cleanly.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261209-agentif-context-code-hybrid-grader",
+      "benchmark_ids": [
+        "agentif-upstream"
+      ],
+      "defect_category": "grader_fidelity",
+      "severity": "critical",
+      "fix_commit_sha": "a3101fb40e0d061beada3a97a28720abd90346cf",
+      "fixed_at": "2026-12-09T10:52:32Z",
+      "root_cause": "Four compounded grading defects caused false negatives: multi-turn payload.messages conversation context was omitted from prompts, Python code constraints over 450 characters were dropped during fetch, remaining Python constraints were simulated by an LLM judge instead of executed deterministically, and hybrid [llm, code] constraints were silently dropped.",
+      "resolution": "Updated benchmarks/agentif-upstream/fetch.py to preserve full conversation_context, all Python code checks without length truncation, and hybrid [llm, code] constraints; added isolated deterministic benchmarks/agentif-upstream/grader.py with skip_if_empty support in src/dynbench/compose/judges.py and composed.py.",
+      "verification_evidence": "Unit tests in tests/test_agentif_upstream.py (551 lines) verify full conversation context forwarding, deterministic Python code execution, hybrid [llm, code] evaluation, skip_if_empty short-circuiting, and agentif-upstream re-certified cleanly.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261209-kernel-opt-pipe-ipc-timing",
+      "benchmark_ids": [
+        "kernelbench-upstream",
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "grader_ipc_and_timing",
+      "severity": "critical",
+      "fix_commit_sha": "24fcce6457bab9f5412b28e0d99c6627246f8fd1",
+      "fixed_at": "2026-12-09T12:06:11Z",
+      "root_cause": "Large GPU reference tensors serialized to /tmp/*.npy exceeded the 2 GiB GRADER_FSIZE RLIMIT_FSIZE cap and raised OSError that was mistakenly graded as passed=False; input tensor _clone_obj calls were executed inside the CUDA event timing window; and KernelBench warmup=1/repeats=3 produced 4.7-6.5% measurement jitter.",
+      "resolution": "Replaced temp-file tensor exchange with one-way os.pipe() streaming IPC in benchmarks/_shared/kernel_opt_grader.py and sol_execbench_grader.py, fail-closed IPC OSError as grader-error (unscored / passed=None), moved _clone_obj outside CUDA timing windows, and raised KernelBench defaults to warmup=5 and repeats=20.",
+      "verification_evidence": "Unit tests in tests/test_kernel_opt.py verify streaming pipe IPC beyond 2 GiB without /tmp spill, fail-closed grader-error on IPC OSError, clone-free CUDA timing, and live GPU validation reduced timing jitter from 4.7-6.5% down to 0.02-0.29%; both benchmarks re-certified cleanly.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261209-macagentbench-desktop-config-needs",
+      "benchmark_ids": [
+        "macagentbench-upstream"
+      ],
+      "defect_category": "host_dispatch_metadata",
+      "severity": "medium",
+      "fix_commit_sha": "1c60ca80eb7e4d55f87f5fc4486e8d6122845e75",
+      "fixed_at": "2026-12-09T13:40:26Z",
+      "root_cause": "catalog_view._desktop_needs() always read configs/platforms/desktop.json and ignored per-entry desktop_config paths (such as benchmarks/macagentbench-upstream/desktop.json), causing macagentbench-upstream to fall back to generic desktop-vm host_needs instead of its declared macOS backend requirements.",
+      "resolution": "Updated _desktop_needs() in src/dynbench/setup/catalog_view.py to resolve entry.get('desktop_config') before falling back to configs/platforms/desktop.json, with per-search JSON caching.",
+      "verification_evidence": "Regression tests in tests/test_setup.py confirm desktop_config backend resolution for macagentbench-upstream and exact host_needs parity with platforms.environments.choose_backend.",
+      "pointer_only": true
+    }
+  ]
+}

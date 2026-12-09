@@ -26,6 +26,7 @@
 | **模型发现与隔离** | 自动探测 `/models` 的文本/视觉/工具能力；配置仅写 `key_env` 变量名 | `dynbench models scan` · `setup --non-interactive` |
 | **统一运行与热插拔** | 并发限速、断点续跑、本地缓存零费用复放、外部 Agent 热插拔 | `bench validate` · `bench controls` · `bench run --harness` |
 | **SOTA-Fail 与统计** | 帕累托剪枝、阶梯筛题、冻结面板、`pass@k`/`pass^k`、McNemar/Bootstrap 检验 | `sota pareto` · `cascade` · `panel` · `screen` · `stats` |
+| **单向 HF 数据面导出** | 4 张指针级 Parquet/JSONL 公开表（基准状态 · 0%-FN 缺陷勘误 · 等价加速台账 · SOTA-Fail 动态状态）与内置防泄漏门禁 | `dynbench publish export-hf` |
 | **本地控制台与 MCP** | 本地实时 WebUI 看板；标准 stdio / HTTP MCP Server 供外部 Agent 调度 | `dynbench console` · `dynbench serve` |
 
 ---
@@ -80,9 +81,12 @@ dynbench bench run --select terminal-bench-2-0-upstream --config .local/models.t
 ```bash
 dynbench sota panel --journal .local/run.jsonl --panel <m1> <m2> --min-attempts 3 --output .local/panel.json
 dynbench sota screen --journal .local/run.jsonl --frozen-panel .local/panel.json
+
+# 维护者单向暂存 4 表 Hugging Face 公开数据面（严格指针级、默认剔除未审 candidate、永不自动上传）
+dynbench publish export-hf --output .local/hf-bundle --sota-state-dir .local/sota-state
 ```
 
-> 公开榜单仅发布经维护者复核（`dynbench review`）的 **SOTA-Fail** 与 **Evolving** 快照；**Control** 仅作内部漂移校准。
+> 公开榜单与 Hugging Face 4 表数据面（`benchmarks_status`、`errata_and_fixes`、`accel_equivalence`、`sota_fail` / `sota_events`）仅发布经维护者复核（`dynbench review`）的指针级元数据与 **SOTA-Fail** / **Evolving** 快照；**Control** 仅作内部漂移校准。
 
 ---
 

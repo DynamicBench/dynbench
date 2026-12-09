@@ -38,8 +38,13 @@ repository. Every command below is non-interactive and outputs structured JSON.
    - `dynbench sota screen --journal ... --frozen-panel .local/panel.json` screens unanimous failures
      with 95% Wilson intervals; `sota verify` audits false negatives.
    - `dynbench sota sync-state --journal ... --frozen-panel .local/panel.json [--export-hf-dir DIR]`
-     updates the sharded dynamic state machine and optionally stages Hugging Face Parquet tables.
-   - Never approve `dynbench review` or publish releases on your own; those require a human maintainer.
+     updates the sharded dynamic state machine and optionally stages SOTA-Fail Parquet tables.
+   - `dynbench publish export-hf --output .local/hf-bundle [--sota-state-dir DIR] [--hf-org DynamicBench --hf-repo dynbench]`
+     stages the full 4-table pointer-only Hugging Face Data Plane bundle (`benchmarks_status`,
+     `errata_and_fixes`, `accel_equivalence`, `sota_fail` / `sota_events`) with built-in leak checks
+     and `include_candidates=False` by default (never uploads automatically).
+   - Never approve `dynbench review`, publish releases, or upload staged Hugging Face bundles on your
+     own; those require a human maintainer.
 
 ## MCP server
 

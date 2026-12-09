@@ -31,6 +31,7 @@ from .selection.governance import (
     compare_runs, confirm_evolution, evolution_view, freeze, load_collection, review,
 )
 from .submissions.validation import LocalSubmissionVerifier, validate_submission
+from .publishing.hf_export import export_hf_bundle
 from .publishing.releases import StaticPublisher, build_site, release
 
 __all__ = [
@@ -51,7 +52,7 @@ __all__ = [
     "TaskSpec", "TokenSimilarityIndex", "ToolRegistry", "ToolTransport", "WorkQueue",
     "build_control", "build_fail_collection", "build_site", "canonical_task_key",
     "capabilities", "check_control", "compare_runs", "confirm_evolution", "daily",
-    "evolution_view", "freeze", "load_collection", "plan_calls", "release",
+    "evolution_view", "export_hf_bundle", "freeze", "load_collection", "plan_calls", "release",
     "rescore_with_judges", "resolve_host_execution_plan", "review", "run_suite",
     "source_registry", "upsert_leaderboard_release", "validate_submission", "version_diff",
     "work",
@@ -82,8 +83,8 @@ def capabilities() -> dict:
          "scope": "typed image/audio/document asset injection and multimodal model adapters; audio/video scoring depends on model capability"},
         {"name": "submissions", "status": "implemented", "cli": "submission validate; review --kind submission", "python": "SubmissionVerifier",
          "scope": "local structural/hash/coverage checks; untrusted results remain self-reported and trigger no model calls"},
-        {"name": "publishing", "status": "implemented", "cli": "publish site/release/package", "python": "Publisher",
-         "scope": "local static site, reviewed immutable collection files and source ZIP; remote hosting requires repository setup"},
+        {"name": "publishing", "status": "implemented", "cli": "publish site/release/package/export-hf", "python": "Publisher, export_hf_bundle",
+         "scope": "local static site, reviewed immutable collection files, source ZIP, and 4-table pointer-only Hugging Face data plane bundle; remote upload remains maintainer-triggered"},
         {"name": "schemas", "status": "implemented", "cli": "schema list/export/validate", "python": "dynbench.core.schema"},
         {"name": "docker", "status": "implemented", "cli": "env pull; bench prepare/controls/run", "python": "DockerRunner, LayeredImageSpec",
          "scope": "isolated container graders, sidecar services, agent sandboxes, and non-intrusive base-image layer injection"},

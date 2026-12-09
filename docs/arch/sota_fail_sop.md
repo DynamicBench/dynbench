@@ -144,18 +144,31 @@ dynbench sota candidates --journal .local/sota_s4_panel.jsonl \
 | `retired` | 上游撤回、合并去重或被新版本取代的退役题 |
 
 ### 3.2 控制面与数据面存储结构
-- **GitHub 控制面（分片 JSONL）**：按 `benchmark_id` 分片存放于 `<sota-state-dir>/tasks/<benchmark_id>.jsonl`，辅以只追加的事件日志 `events.jsonl` 与汇总文件 `summary.json`。按基准分片可消除多维护者并发合入冲突，并保持 PR Diff 清晰可审。
-- **Hugging Face 数据面（`DynamicBench/sota-fail`）**：通过 `--export-hf-dir` 自动导出标准化 Parquet 数据表（`tasks_state.parquet`、`events.parquet`）、`manifest.json` 与数据集卡片，供社区直接用 DuckDB / Pandas / HF Datasets 查询与复现。
+- **GitHub 控制面（单一事实来源）**：
+  - 基准状态、认证记录、0%-FN 缺陷修复台账（`configs/benchmarks/errata.json`）与等价加速台账（`configs/benchmarks/acceleration.json`）统一维护在 GitHub 仓库中；
+  - SOTA-Fail 动态状态机按 `benchmark_id` 分片存放于 `<sota-state-dir>/tasks/<benchmark_id>.jsonl`，辅以只追加的事件日志 `events.jsonl` 与汇总文件 `summary.json`。按基准分片可消除多维护者并发合入冲突，并保持 PR Diff 清晰可审。
+- **Hugging Face 单向公开数据面（4 表 Parquet，维护者显式触发）**：
+  - 通过 `dynbench publish export-hf` 从 GitHub 单向导出 4 张标准化指针表（Parquet + JSONL 镜像、`README.md` YAML `configs:` 卡片与 `manifest.json` SHA-256 摘要），严禁反向在 HF 侧直接修改数据：
+    1. `data/benchmarks_status/`（`benchmarks_status`）：全量追踪、已接入与已认证基准状态表；
+    2. `data/errata_and_fixes/`（`errata_and_fixes`）：经 0%-FN 审计核实并修复的基准/评分器/环境缺陷台账；
+    3. `data/accel_equivalence/`（`accel_equivalence`）：经 Profiling-First 与等价性证明验证的加速优化台账；
+    4. `data/sota_fail/`（`sota_fail` / `sota_events`）：`tasks_state.parquet` 与 `events.parquet` 动态状态与事件表。
+  - **严格安全默认值**：`dynbench publish export-hf` 默认排除未审批的 `status == "candidate"` 候选行（仅当显式传入 `--include-candidates` 生成本地预审包时才包含，并在 `manifest.json` 强制写入 `"preview_only": true`），并在写盘前执行内置隐私/密钥/私网路径防泄漏扫描；导出命令仅落盘至本地暂存目录（`"uploaded": false`），正式上传 HF 必须由人类维护者手工确认后执行。
 
 ```bash
+# 1. 同步分片动态状态机
 dynbench sota sync-state \
   --journal .local/sota_s4_panel.jsonl \
   --frozen-panel .local/frozen_panel.json \
   --verify .local/sota_s5_verify.json \
   --confirm-passes 2 \
+  --sota-state-dir .local/sota-state
+
+# 2. 维护者单向暂存 4 表 Hugging Face 公开数据包（默认剔除未审 candidate，不自动上传）
+dynbench publish export-hf \
+  --output .local/hf-bundle \
   --sota-state-dir .local/sota-state \
-  --export-hf-dir .local/hf-sota-fail \
-  --hf-org DynamicBench --hf-repo sota-fail
+  --hf-org DynamicBench --hf-repo dynbench
 ```
 
 ### 3.3 Evolving 毕业机制与定期同步节律
