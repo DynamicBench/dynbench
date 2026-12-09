@@ -2,12 +2,12 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](pyproject.toml)
-[![Live Site](https://img.shields.io/badge/WebUI%20%26%20Docs-dynamicbench.vercel.app-a9444c.svg)](https://dynamicbench.vercel.app/)
+[![Live Site](https://img.shields.io/badge/WebUI%20%26%20Docs-dynamicbench.github.io%2Fdynbench-a9444c.svg)](https://dynamicbench.github.io/dynbench/)
 [![HF Datasets](https://img.shields.io/badge/HuggingFace-DynamicBench%2Fsota--fail-FFD21E.svg)](https://huggingface.co/datasets/DynamicBench/sota-fail)
 
 开源的动态前沿评测框架与 **SOTA-Fail / Evolving** 持续追踪体系：通过**六层可插拔注入架构**（数据 · 模型 · Harness · 容器底座 · 任务环境 · 评分器）将多样化基准统一纳入同一流水线，按需拉取数据与底座镜像而不污染仓库，面向人类开发者与 AI Coding Agent 共用同一套结构化 JSON 接口。
 
-[公开站点与实时看板](https://dynamicbench.vercel.app/) · [分层文档与流程图](https://dynamicbench.vercel.app/start/vision/) · [快速开始](QUICKSTART.md) · [贡献指南](CONTRIBUTING.md) · [Agent 手册](AGENTS.md) · [安全策略](SECURITY.md)
+[公开站点与实时看板](https://dynamicbench.github.io/dynbench/) · [分层文档与流程图](https://dynamicbench.github.io/dynbench/start/vision/) · [快速开始](QUICKSTART.md) · [贡献指南](CONTRIBUTING.md) · [Agent 手册](AGENTS.md) · [安全策略](SECURITY.md)
 
 ---
 
@@ -21,7 +21,7 @@
 
 | 维度 | 核心能力 | 常用命令 |
 | --- | --- | --- |
-| **基准检索与队列** | 追踪 **1,160** 个前沿基准（13 大领域，T0–T3 分级；已接入 174 个家族 / 179 条配置，实时状态见[接入矩阵](https://dynamicbench.vercel.app/benchmarks/)） | `dynbench bench search` · `bench queue` · `bench kinds` |
+| **基准检索与队列** | 追踪 **1,160** 个前沿基准（13 大领域，T0–T3 / S0 分级；已接入 167 个家族 / 170 条配置，其中 68 条完成端到端认证，实时状态见[接入矩阵](https://dynamicbench.github.io/dynbench/benchmarks/)） | `dynbench bench search` · `bench queue` · `bench kinds` |
 | **按需数据与构建** | 仅下载选定基准的哈希锁定切片与所需容器构建层 | `dynbench data status` · `data pull` · `env pull` |
 | **模型发现与隔离** | 自动探测 `/models` 的文本/视觉/工具能力；配置仅写 `key_env` 变量名 | `dynbench models scan` · `setup --non-interactive` |
 | **统一运行与热插拔** | 并发限速、断点续跑、本地缓存零费用复放、外部 Agent 热插拔 | `bench validate` · `bench controls` · `bench run --harness` |
@@ -94,7 +94,7 @@ python -m unittest discover -s tests -q
 python scripts/ci/check_contracts.py
 
 # 本地构建与预览文档站 / WebUI（Node 22+）
-cd site && npm ci && SITE_BASE=/ npm run build
+cd site && npm ci && SITE_URL=https://dynamicbench.github.io SITE_BASE=/dynbench npm run build
 python3 ../scripts/site/site_sync.py --leak-check dist
 ```
 

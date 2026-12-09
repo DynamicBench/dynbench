@@ -55,6 +55,6 @@ python3 scripts/site/site_sync.py --leak-check site/public/data
 
 ```bash
 python3 scripts/site/site_sync.py
-(cd site && SITE_URL=https://dynamicbench.vercel.app SITE_BASE=/ npm run build)
+(cd site && SITE_URL=https://dynamicbench.github.io SITE_BASE=/dynbench npm run build)
 python3 scripts/site/site_sync.py --leak-check site/dist
 ```

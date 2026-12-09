@@ -1,6 +1,6 @@
 # DynBench 文档目录
 
-所有公开技术文档均按使用阶段与架构职责精简整理，并自动同步至 [DynBench 在线文档站](https://dynamicbench.vercel.app/start/vision/)。
+所有公开技术文档均按使用阶段与架构职责精简整理，并自动同步至 [DynBench 在线文档站](https://dynamicbench.github.io/dynbench/start/vision/)。
 
 ## 一 · 入门上手
 
@@ -26,7 +26,7 @@
 ## 四 · 平台与贡献
 
 - [基准接入 SOP](arch/onboarding_sop.md)：新增基准（自动 Intake / 声明式组合 / 自定义题型 / 上游重锁）的标准流程与合并门禁
-- [统一桌面平台](platform/desktop_platform.md)：Linux / Windows / macOS 三层只读镜像与临时 Overlay 虚拟化平台
+- [统一桌面平台](platform/desktop_platform.md)：Linux / Windows / macOS / Android 三层只读镜像与临时 Overlay 虚拟化平台
 - [受限网络与隔离构建](platform/network.md)：离线评测隔离、镜像构建代理配置与常见故障排查
 - [AGENTS.md](../AGENTS.md)：面向 AI Coding Agent 的非交互 JSON CLI、MCP 服务与安全操作边界
 - [贡献指南](../CONTRIBUTING.md) · [安全策略](../SECURITY.md)

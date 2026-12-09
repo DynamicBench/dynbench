@@ -213,18 +213,18 @@ def run(cmd: list[str], *, cwd: Path | None = None, env: dict | None = None, che
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Build, leak-check, and publish sanitized site/dist to Vercel, Netlify, Cloudflare, or GitHub Pages")
-    ap.add_argument("--provider", choices=["vercel", "netlify", "cloudflare", "github"], default="vercel",
-                    help="Target static hosting provider (default: vercel)")
-    ap.add_argument("--target-repo", help="GitHub repo in OWNER/NAME form (required when --provider github)")
+    ap = argparse.ArgumentParser(description="Build, leak-check, and publish sanitized site/dist to GitHub Pages (default) or static hosting")
+    ap.add_argument("--provider", choices=["github", "vercel", "netlify", "cloudflare"], default="github",
+                    help="Target static hosting provider (default: github)")
+    ap.add_argument("--target-repo", default="DynamicBench/dynbench", help="GitHub repo in OWNER/NAME form (used when --provider github)")
     ap.add_argument("--project", default="dynbench-site", help="Project/site name for Vercel/Netlify/Cloudflare")
-    ap.add_argument("--site-url", default="https://dynamicbench.vercel.app", help="Public origin URL")
-    ap.add_argument("--base", default=None, help="URL base path (default: / for Vercel/Netlify/CF; /<repo> for GitHub Project Pages)")
+    ap.add_argument("--site-url", default="https://dynamicbench.github.io", help="Public origin URL")
+    ap.add_argument("--base", default=None, help="URL base path (default: /<repo> for GitHub Project Pages; / for root hosting)")
     ap.add_argument("--branch", default="gh-pages", help="Target Pages branch when --provider github")
     ap.add_argument("--create-public", action="store_true", help="Create the target public GitHub repo if it does not exist")
     ap.add_argument("--prod", action="store_true", help="Deploy to production (Vercel/Netlify)")
     ap.add_argument("--team-id", help="Optional Vercel teamId (auto-detected from VERCEL_TOKEN user profile if omitted)")
-    ap.add_argument("--restore-local", action="store_true", help="Rebuild local /DynBench dist after root-path deploy")
+    ap.add_argument("--restore-local", action="store_true", help="Rebuild local /dynbench dist after root-path deploy")
     ap.add_argument("--dry-run", action="store_true", help="Build and leak-check only; do not publish")
     args = ap.parse_args(argv)
     if args.base is None:
@@ -252,11 +252,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     def _maybe_restore_local() -> int:
-        if args.restore_local and args.base != "/DynBench":
-            print("[4/4] Restoring local /DynBench static build for console ...")
-            rebuilt = run(["npm", "run", "build"], cwd=SITE, env={**os.environ, "SITE_BASE": "/DynBench"}, check=False)
+        if args.restore_local and args.base != "/dynbench":
+            print("[4/4] Restoring local /dynbench static build ...")
+            rebuilt = run(["npm", "run", "build"], cwd=SITE, env={**os.environ, "SITE_URL": "https://dynamicbench.github.io", "SITE_BASE": "/dynbench"}, check=False)
             if rebuilt.returncode != 0:
-                sys.stderr.write("Local /DynBench rebuild failed:\n" + rebuilt.stdout + "\n" + rebuilt.stderr)
+                sys.stderr.write("Local /dynbench rebuild failed:\n" + rebuilt.stdout + "\n" + rebuilt.stderr)
                 return rebuilt.returncode
         return 0
 

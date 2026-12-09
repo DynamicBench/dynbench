@@ -2444,13 +2444,13 @@
         "所有题型输出同一组结果字段，只存哈希，不存原文和密钥",
         "裁判模板按 SHA-256 固定，裁判模型用 `--judge` 或 judge role 绑定，换裁判不改题型代码",
         "模型接入层基于 magpie 构建：按 commit 固定引入，订阅、API key 和本地模型统一成 OpenAI / Anthropic / Gemini 兼容接口，作为与 direct、ModelRouter 并列的网关",
-        "经 magpie 的评测请求只指定单个 `provider/model`、不用路由组，失败直接报错不回退；每次请求记下实际服务的模型和用量"
+        "经 magpie 的评测请求只指定单个 `provider/model`、不用路由组，失败直接报错不回退；每次请求记下实际服务的模型和用量",
+        "原生图文、音频与视频抽帧多模态输入管线（`inputs.{images,audio,video}`）"
       ],
       "todo": [
         "现有小切片扩到能出正式分数的规模",
-        "按清单接入剩下的 {planned} 个 benchmark",
+        "持续推进已接入目录向全量 certify 与官方对齐演进",
         "跨 benchmark 对齐：同协议分组汇总，加置信区间",
-        "原生音频、视频输入",
         "agent 结果进入标准评测面板和题集"
       ]
     },
@@ -2473,14 +2473,14 @@
         "镜像按 digest 固定，每台主机一份 images.lock.json",
         "{backbones} 个桌面 backbone：只读 base layer、adapter layer、每次运行的临时 overlay，结束后全部回收",
         "journal 断点续跑，中断后不重复付费",
-        "每次运行由宿主签发临时网关 key（限定模型与预算），容器只拿到网关地址和这把 key，真实凭证留在宿主"
+        "每次运行由宿主签发临时网关 key（限定模型与预算），容器只拿到网关地址和这把 key，真实凭证留在宿主",
+        "GPU 算子隔离编译与加速比测速运行层（`kernel-opt`）"
       ],
       "todo": [
         "每次运行都把 harness 正确注入并初始化到任务容器：镜像按 digest 固定，版本与配置哈希写进结果行，健康检查通过后才开始计时",
         "正式 Dockerfile 与镜像构建，桌面镜像可复现",
         "更小的基础镜像与预构建缓存",
         "代码、浏览器等专用 runner，硬超时与隔离",
-        "GPU 运行层",
         "实际价格与账单对账，裁判和工具逐步计费",
         "Windows、macOS 上 Docker Desktop 的真实 runner 验收"
       ]
@@ -2536,14 +2536,14 @@
         "`schema` 导出 JSON Schema，`check_contracts.py` 在 CI 里核对",
         "能力词表导出为 configs/capabilities.json，文档站和接入清单从仓库数据生成",
         "结果提交的 Issue 模板与 submission 校验工作流",
-        "`add-benchmark` skill：子代理只凭 skill、输入和预算接入一个 benchmark，以付费 certify 和合并门槛为准"
+        "`add-benchmark` skill：子代理只凭 skill、输入和预算接入一个 benchmark，以付费 certify 和合并门槛为准",
+        "`dynbench serve` MCP 服务（stdio / HTTP），暴露 `search_benchmarks`、`scan_models`、`check_setup`、`start_run`、`run_status` 与 `screen`"
       ],
       "todo": [
-        "提供 DynBench 的 MCP 服务：agent 通过它查接入清单、跑离线校验、提交结果",
         "上游出新版本时自动开草稿 PR：追踪、提取、校验一条线走完",
         "接通 Issue 元数据与证据资产获取，提交在 Issue 上得到自动反馈",
         "配置 CODEOWNERS 与分支保护",
-        "确定代码许可证，配置 PyPI / OCI 发行身份和正式发布流程"
+        "配置 PyPI / OCI 发行身份和正式自动发布流程（代码已采用 Apache-2.0 许可）"
       ]
     }
   ],

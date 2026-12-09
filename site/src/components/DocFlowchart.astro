@@ -658,7 +658,7 @@ const aid = `df-arch-${lang}`;
 	)}
 
 	{variant === 'desktop' && (
-		<svg viewBox="0 0 920 202" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '跨平台底座镜像覆盖层与三平台桌面适配架构' : 'Cross-Platform Layered Base Image & Three-OS Desktop Architecture'}>
+		<svg viewBox="0 0 920 202" class="db-flow-svg" role="img" aria-label={lang === 'zh' ? '跨平台底座镜像覆盖层与四平台桌面适配架构' : 'Cross-Platform Layered Base Image & Four-OS Desktop Architecture'}>
 			<defs>
 				<marker id="df-arrow-dt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--db-flow-edge)" />
@@ -667,7 +667,7 @@ const aid = `df-arch-${lang}`;
 					<path d="M 1 1 L 9 5 L 1 9 z" fill="var(--sl-color-accent)" />
 				</marker>
 			</defs>
-			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '三平台桌面底座与非侵入构建层 · 自动宿主探测与等价门禁' : 'LAYERED DESKTOP BACKBONES & HOST ADAPTATION · LINUX · MACOS · WINDOWS'}</text>
+			<text x="16" y="22" class="df-sec-label">{lang === 'zh' ? '四平台桌面与移动端底座 · 容器化/KVM 隔离与等价门禁' : 'LAYERED DESKTOP & MOBILE BACKBONES · LINUX · WINDOWS · MACOS · ANDROID'}</text>
 			{[
 				{ x: 16, w: 196, stepZh: '容器底座', stepEn: 'BASE LAYER', zh: '官方锁定底座', en: 'Pinned Base Image', subZh: '哈希锁定的系统 / 虚拟机底座', subEn: 'digest-pinned OS / VM', slug: 'platform/network/' },
 				{ x: 244, w: 204, stepZh: '任务叠加层', stepEn: 'OVERLAY', zh: 'DynBench 构建覆盖层', en: 'DynBench Overlay Layer', subZh: '分层镜像规范 · 原子锁定', subEn: 'LayeredImageSpec · atomic lock', slug: 'platform/desktop/', accent: true },
@@ -732,8 +732,8 @@ const aid = `df-arch-${lang}`;
 											: 'Non-intrusive on-demand data pull and declarative composable task pipeline.'
 										: variant === 'desktop'
 											? lang === 'zh'
-												? '图 · 官方底座镜像 + DynBench 构建覆盖层与三平台桌面宿主适配机制。'
-												: 'Pinned base image + DynBench overlay and three-OS desktop host adaptation.'
+												? '图 · 官方底座镜像 + DynBench 构建覆盖层与四平台（Linux · Windows · macOS · Android）宿主适配机制。'
+												: 'Pinned base image + DynBench overlay and four-OS (Linux, Windows, macOS, Android) host adaptation.'
 											: lang === 'zh'
 												? '图 · 外部 Harness 包热插拔协议与控制面 / 执行面安全隔离机制。'
 												: 'External harness hot-swap protocol with strict control and execution plane isolation.'}

@@ -45,15 +45,19 @@ base layer（每个操作系统一份，只读且 SHA-256 锁定）
 
 ```text
 DesktopEnvironment                      统一生命周期接口：start / observe / act / guest / stop / evidence
-  └─ QemuDockerVM                       Overlay 管理、QMP 通道、网络隔离、证据采集与自动回收
-       ├─ LinuxVM     (osworld-docker)  guest = HttpGuest(:5000)
-       ├─ WindowsVM   (dockur/windows)  guest = HttpGuest(:5000)
-       └─ MacOSVM     (docker-osx)      guest = SshGuest(:10022)
+  ├─ QemuDockerVM                       Overlay 管理、QMP 通道、网络隔离、证据采集与自动回收
+  │    ├─ LinuxVM     (osworld-docker)  guest = HttpGuest(:5000)
+  │    ├─ WindowsVM   (dockur/windows)  guest = HttpGuest(:5000)
+  │    └─ MacOSVM     (docker-osx)      guest = SshGuest(:10022)
+  ├─ ContainerDesktop                   Linux 轻量容器桌面档位（Xvfb + 隔离容器）
+  └─ AndroidEnvironment                 Android AVD/KVM 与 Redroid 容器，隐藏 ADB verifier 通道
 
 BenchmarkAdapter                        load / setup / grade / reset
-  ├─ OfficialEvaluatorAdapter           在独立 sidecar 中调用上游官方 getters 与 metrics
+  ├─ OfficialEvaluatorAdapter           在独立 sidecar / verifier 中调用上游官方 getters 与 metrics
   │    ├─ OSWorldAdapter                调用 OSWorld 官方评估环境
-  │    └─ WAAAdapter                    调用锁定镜像内的 WAA 官方评估器
+  │    ├─ WAAAdapter                    调用锁定镜像内的 WAA 官方评估器
+  │    ├─ MacAgentBenchAdapter          调用 MacAgentBench 官方评估器
+  │    └─ AndroidWorldAdapter           调用 AndroidWorld 官方评估器
   └─ PortedTaskAdapter                  基于受控 setup/check 命令的跨平台移植任务
 ```
 

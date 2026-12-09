@@ -551,7 +551,7 @@ export function resolveDataBase(baseUrl: string): string {
 		const meta = document.querySelector('meta[name="dynbench-data-base"]')?.getAttribute('content');
 		if (meta && meta.trim()) return ensureSlash(meta.trim());
 	}
-	return `${ensureSlash(baseUrl || '/DynBench/')}data/`;
+	return `${ensureSlash(baseUrl || '/dynbench/')}data/`;
 }
 
 // Per-URL ETag cache for live mode 304 revalidation.

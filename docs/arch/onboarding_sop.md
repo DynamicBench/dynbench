@@ -178,4 +178,4 @@ dynbench bench queue --only kinds                # 按解锁基准数量排序�
 
 - **单基准并行隔离**：每个编码智能体领取一个 `ready` 基准及独立分支，调用内置 `add-benchmark` 技能（单一真相源位于 `skills/add-benchmark/SKILL.md`，已同步至 Claude Code / Codex / Antigravity / Cursor）。
 - **共享文件由维护者统一合入**：并行工作代理不直接编辑 `tracker.json`、`inventory.json` 或 `configs/i18n/en.json`，而是在交回报告中提供建议条目，由维护者在合入时统一更新并验证站点同步。
-- **验收晋升**：完成 `bench certify`（L1）后，随着覆盖率运行（`scripts/data/build_coverage.py`，L2）、独立评审代理抽查（L3）及维护者人工复核（L4，写入 `configs/benchmarks/reviews/<id>.json`），基准状态会在站点的交互式[接入矩阵](https://dynamicbench.vercel.app/benchmarks/)中自动更新。完整三阶段验收标准见 [三阶段验收 SOP](verification_sop.md)。
+- **验收晋升**：完成 `bench certify`（L1）后，随着覆盖率运行（`scripts/data/build_coverage.py`，L2）、独立评审代理抽查（L3）及维护者人工复核（L4，写入 `configs/benchmarks/reviews/<id>.json`），基准状态会在站点的交互式[接入矩阵](https://dynamicbench.github.io/dynbench/benchmarks/)中自动更新。完整三阶段验收标准见 [三阶段验收 SOP](verification_sop.md)。

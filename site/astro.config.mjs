@@ -58,8 +58,8 @@ const page = (label, slug) => ({ label, slug, ...en(label) });
 /** @param {string} label @param {any[]} items @param {boolean} [collapsed] */
 const group = (label, items, collapsed = false) => ({ label, items, collapsed, ...en(label) });
 
-const siteUrl = (process.env.SITE_URL || 'https://dynamicbench.vercel.app').replace(/\/+$/, '');
-const rawBase = (process.env.SITE_BASE ?? '/DynBench').trim();
+const siteUrl = (process.env.SITE_URL || 'https://dynamicbench.github.io').replace(/\/+$/, '');
+const rawBase = (process.env.SITE_BASE ?? '/dynbench').trim();
 const siteBase = rawBase === '' || rawBase === '/' ? '/' : '/' + rawBase.replace(/^\/+|\/+$/g, '');
 
 export default defineConfig({

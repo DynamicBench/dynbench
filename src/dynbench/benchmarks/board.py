@@ -126,9 +126,18 @@ def catalog_rows(root: Path, load: Loader, entries: list[dict], desktop: dict) -
         else:
             row["tasks"] = count_lines(root, entry["tasks"])
             if not row["tasks"]:
-                sel_rows = (source.get("selection") or {}).get("rows") or source.get("rows")
-                if isinstance(sel_rows, int) and sel_rows > 0:
-                    row["tasks"] = sel_rows
+                sel = source.get("selection") or {}
+                for candidate in (
+                    source.get("tasks_count"),
+                    source.get("total_tasks"),
+                    sel.get("rows"),
+                    sel.get("tasks_count"),
+                    source.get("rows"),
+                    source.get("rows_kept"),
+                ):
+                    if isinstance(candidate, int) and candidate > 0:
+                        row["tasks"] = candidate
+                        break
         assets = source.get("assets", {})
         tracked = entry.get("_upstream") or {}
         row["license"] = source.get("license") or assets.get("license") or tracked.get("license")

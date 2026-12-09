@@ -41,7 +41,7 @@ SITE = ROOT / "site"
 DOCS_OUT = SITE / "src" / "content" / "docs"
 DATA_OUT = SITE / "src" / "data"
 PUBLIC_DATA_OUT = SITE / "public" / "data"
-_raw_base = os.environ.get("SITE_BASE", "/DynBench").strip()
+_raw_base = os.environ.get("SITE_BASE", "/dynbench").strip()
 BASE = "/" if _raw_base in ("", "/") else "/" + _raw_base.strip("/") + "/"
 # One place for the repository URL: the site config reads the same field.
 REPO = json.loads((ROOT / "configs" / "inventory.json").read_text(encoding="utf-8"))["repo"]
@@ -61,7 +61,7 @@ DOCS = {
     "docs/arch/verification_sop.md": ("arch/verification-sop", "三阶段验收 SOP", "接入后离线校验、无模型对照、独立交叉评审与锚点模型对齐验收流程。"),
     "docs/arch/sota_fail_sop.md": ("arch/sota-fail-sop", "SOTA-Fail 与 Evolving 构建 SOP", "帕累托前沿标定、阶梯筛题漏斗、冻结多 SOTA 面板、分片动态状态机与社区分级验证。"),
     "AGENTS.md": ("contribute/agents-guide", "Agent 自动化操作手册", "面向 AI Agent 的非交互 JSON CLI、MCP 服务与安全操作边界。"),
-    "docs/platform/desktop_platform.md": ("platform/desktop", "统一桌面平台", "一套三层只读镜像与临时 Overlay 虚拟化平台承载 Linux、Windows、macOS 桌面任务。"),
+    "docs/platform/desktop_platform.md": ("platform/desktop", "统一桌面平台", "一套三层只读镜像与临时 Overlay 虚拟化平台承载 Linux、Windows、macOS、Android 桌面与移动端任务。"),
     "docs/platform/network.md": ("platform/network", "受限网络与隔离构建", "容器无网评测、数据/构建网络通道隔离与受限网络故障排查。"),
     "CHANGELOG.md": ("roadmap/changelog", "更新日志", "公开版本的核心功能演进与接口变更记录。"),
     "results/history/report.md": ("results/history", None, "MMLU-Pro 公开逐题输出的重新判分与历史共同失败候选。"),

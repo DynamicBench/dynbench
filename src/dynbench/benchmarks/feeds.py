@@ -110,7 +110,28 @@ RECIPE_SLOT_LABELS: dict[str, dict[str, str]] = {
     },
 }
 
-SHOWCASE_RECIPE_IDS = ("supergpqa", "webarena-pro", "kernelbench")
+SHOWCASE_RECIPE_IDS = ("supergpqa", "kernelbench", "gaia2", "webarena-pro", "osworld")
+
+DOCKER_TASK_KINDS = (
+    "terminal",
+    "swe-patch",
+    "harbor",
+    "featurebench",
+    "livecve",
+    "phibench",
+    "repo-patch",
+    "webarena",
+)
+
+WORKSPACE_TASK_KINDS = (
+    "swe-patch",
+    "harbor",
+    "terminal",
+    "featurebench",
+    "livecve",
+    "phibench",
+    "repo-patch",
+)
 
 
 def _blocker_obj(category: str, detail_zh: str, detail_en: str, lang: str) -> dict[str, str]:
@@ -220,7 +241,7 @@ def _build_run_cmd(entry_ids: list[str], raw_entries: list[dict]) -> str | None:
     primary_id = entry_ids[0]
     needs_judge = any(bool(e.get("roles") and "judge" in e["roles"]) or e.get("task_kind") == "judge-qa" for e in raw_entries)
     needs_harness = any(
-        e.get("task_kind") in ("swe-patch", "harbor", "terminal")
+        e.get("task_kind") in DOCKER_TASK_KINDS
         or (((e.get("composition") or {}).get("interaction") or {}).get("type") == "agent")
         for e in raw_entries
     )
@@ -589,16 +610,16 @@ def _demo_leaderboard_collections(lang: str, repo_url: str = "https://github.com
     ]
     # Schematic scalable 10-entry model x harness ranking preview (strictly isolated under demo)
     scalable_ranking = [
-        {"rank": 1, "model": "demo-model-alpha", "harness": "claude-code", "org": lab_a, "passed": 742, "tasks": 1000, "rate": 0.742, "ci95": _wilson_ci95(742, 1000), "benchmarks_count": 156, "total_benchmarks": 162},
-        {"rank": 2, "model": "demo-model-beta", "harness": "codex", "org": lab_b, "passed": 718, "tasks": 1000, "rate": 0.718, "ci95": _wilson_ci95(718, 1000), "benchmarks_count": 154, "total_benchmarks": 162},
-        {"rank": 3, "model": "demo-model-alpha", "harness": "native", "org": lab_a, "passed": 689, "tasks": 1000, "rate": 0.689, "ci95": _wilson_ci95(689, 1000), "benchmarks_count": 156, "total_benchmarks": 162},
-        {"rank": 4, "model": "demo-model-gamma", "harness": "claude-code", "org": lab_c, "passed": 664, "tasks": 1000, "rate": 0.664, "ci95": _wilson_ci95(664, 1000), "benchmarks_count": 148, "total_benchmarks": 162},
-        {"rank": 5, "model": "demo-model-delta", "harness": "codex", "org": lab_d, "passed": 635, "tasks": 1000, "rate": 0.635, "ci95": _wilson_ci95(635, 1000), "benchmarks_count": 142, "total_benchmarks": 162},
-        {"rank": 6, "model": "demo-model-beta", "harness": "native", "org": lab_b, "passed": 612, "tasks": 1000, "rate": 0.612, "ci95": _wilson_ci95(612, 1000), "benchmarks_count": 150, "total_benchmarks": 162},
-        {"rank": 7, "model": "demo-model-open", "harness": "mini-agent", "org": lab_comm, "passed": 584, "tasks": 1000, "rate": 0.584, "ci95": _wilson_ci95(584, 1000), "benchmarks_count": 138, "total_benchmarks": 162},
-        {"rank": 8, "model": "demo-model-gamma", "harness": "byo", "org": lab_c, "passed": 556, "tasks": 1000, "rate": 0.556, "ci95": _wilson_ci95(556, 1000), "benchmarks_count": 134, "total_benchmarks": 162},
-        {"rank": 9, "model": "demo-model-delta", "harness": "native", "org": lab_d, "passed": 521, "tasks": 1000, "rate": 0.521, "ci95": _wilson_ci95(521, 1000), "benchmarks_count": 129, "total_benchmarks": 162},
-        {"rank": 10, "model": "demo-model-open", "harness": "native", "org": lab_comm, "passed": 488, "tasks": 1000, "rate": 0.488, "ci95": _wilson_ci95(488, 1000), "benchmarks_count": 124, "total_benchmarks": 162},
+        {"rank": 1, "model": "demo-model-alpha", "harness": "claude-code", "org": lab_a, "passed": 742, "tasks": 1000, "rate": 0.742, "ci95": _wilson_ci95(742, 1000), "benchmarks_count": 156, "total_benchmarks": 167},
+        {"rank": 2, "model": "demo-model-beta", "harness": "codex", "org": lab_b, "passed": 718, "tasks": 1000, "rate": 0.718, "ci95": _wilson_ci95(718, 1000), "benchmarks_count": 154, "total_benchmarks": 167},
+        {"rank": 3, "model": "demo-model-alpha", "harness": "native", "org": lab_a, "passed": 689, "tasks": 1000, "rate": 0.689, "ci95": _wilson_ci95(689, 1000), "benchmarks_count": 156, "total_benchmarks": 167},
+        {"rank": 4, "model": "demo-model-gamma", "harness": "claude-code", "org": lab_c, "passed": 664, "tasks": 1000, "rate": 0.664, "ci95": _wilson_ci95(664, 1000), "benchmarks_count": 148, "total_benchmarks": 167},
+        {"rank": 5, "model": "demo-model-delta", "harness": "codex", "org": lab_d, "passed": 635, "tasks": 1000, "rate": 0.635, "ci95": _wilson_ci95(635, 1000), "benchmarks_count": 142, "total_benchmarks": 167},
+        {"rank": 6, "model": "demo-model-beta", "harness": "native", "org": lab_b, "passed": 612, "tasks": 1000, "rate": 0.612, "ci95": _wilson_ci95(612, 1000), "benchmarks_count": 150, "total_benchmarks": 167},
+        {"rank": 7, "model": "demo-model-open", "harness": "mini-agent", "org": lab_comm, "passed": 584, "tasks": 1000, "rate": 0.584, "ci95": _wilson_ci95(584, 1000), "benchmarks_count": 138, "total_benchmarks": 167},
+        {"rank": 8, "model": "demo-model-gamma", "harness": "byo", "org": lab_c, "passed": 556, "tasks": 1000, "rate": 0.556, "ci95": _wilson_ci95(556, 1000), "benchmarks_count": 134, "total_benchmarks": 167},
+        {"rank": 9, "model": "demo-model-delta", "harness": "native", "org": lab_d, "passed": 521, "tasks": 1000, "rate": 0.521, "ci95": _wilson_ci95(521, 1000), "benchmarks_count": 129, "total_benchmarks": 167},
+        {"rank": 10, "model": "demo-model-open", "harness": "native", "org": lab_comm, "passed": 488, "tasks": 1000, "rate": 0.488, "ci95": _wilson_ci95(488, 1000), "benchmarks_count": 124, "total_benchmarks": 167},
     ]
     return {
         "is_demo": True,
@@ -1018,15 +1039,107 @@ def build_hooks_catalog(
     lang: str = "zh",
     *,
     inv_groups: list[dict] | None = None,
+    root: Path | None = None,
 ) -> list[dict]:
     """Live catalog-driven summary of DynBench's generic extension hooks & injection interfaces.
 
-    Every adapter count and benchmark list is derived directly from the loaded catalog entries
-    and ``configs/capabilities.json`` (zero hardcoded benchmark rosters).
+    Every adapter count and benchmark list is derived directly from the loaded catalog entries,
+    their pinned ``source.json`` / ``data_recipe`` metadata, and ``configs/capabilities.json``
+    (zero hardcoded benchmark rosters).
     """
     entries = entries or []
     capabilities = capabilities or {}
     zh = lang != "en"
+    base_root = root if root is not None else REPO_ROOT
+    source_cache: dict[str, dict] = {}
+
+    def _source_meta(e: dict) -> dict:
+        src_rel = e.get("source")
+        if not src_rel or not isinstance(src_rel, str):
+            return {}
+        if src_rel not in source_cache:
+            path = base_root / src_rel
+            try:
+                source_cache[src_rel] = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+            except (OSError, ValueError):
+                source_cache[src_rel] = {}
+        return source_cache[src_rel]
+
+    def _entry_source_uris(e: dict) -> list[str]:
+        """Collect all declared upstream data URIs from assets, source.json, data_recipe, and kind blocks."""
+        uris: list[str] = []
+
+        def _add(val: Any) -> None:
+            if isinstance(val, str):
+                s = val.strip()
+                if s:
+                    uris.append(s)
+
+        for spec in _assets(e).values():
+            if isinstance(spec, dict):
+                _add(spec.get("source"))
+                _add(spec.get("url"))
+
+        dr = e.get("data_recipe")
+        if isinstance(dr, dict):
+            _add(dr.get("uri"))
+            _add(dr.get("source"))
+            _add(dr.get("url"))
+
+        _add(e.get("upstream_repo"))
+        for k in ("harbor", "livecve", "phibench"):
+            blk = e.get(k)
+            if isinstance(blk, dict):
+                _add(blk.get("dataset"))
+                _add(blk.get("repo"))
+        up = e.get("_upstream")
+        if isinstance(up, dict):
+            _add(up.get("location"))
+            _add(up.get("upstream"))
+
+        src = _source_meta(e)
+        for k in ("location", "dataset", "repo", "repository", "url", "eval_repo"):
+            _add(src.get(k))
+        src_assets = src.get("assets")
+        if isinstance(src_assets, dict):
+            for k in ("source", "url", "kaggle_url"):
+                _add(src_assets.get(k))
+            for v in src_assets.values():
+                if isinstance(v, dict):
+                    _add(v.get("source"))
+                    _add(v.get("url"))
+        elif isinstance(src_assets, list):
+            for v in src_assets:
+                if isinstance(v, dict):
+                    _add(v.get("source"))
+                    _add(v.get("url"))
+        comps = src.get("competitions")
+        if isinstance(comps, dict):
+            for v in comps.values():
+                if isinstance(v, dict):
+                    _add(v.get("kaggle_url"))
+                    _add(v.get("url"))
+        return uris
+
+    def _is_hf_uri(u: str) -> bool:
+        ul = u.lower()
+        return ul.startswith("hf://") or "huggingface.co/datasets/" in ul
+
+    def _is_kaggle_uri(u: str) -> bool:
+        ul = u.lower()
+        return ul.startswith("kaggle://") or "kaggle.com/" in ul
+
+    def _is_git_uri(u: str) -> bool:
+        ul = u.lower()
+        if ul.startswith("git+"):
+            return True
+        if ul.startswith("https://github.com/") and "/releases/download/" not in ul and "/raw/" not in ul and not ul.endswith((".zip", ".tar.gz", ".tgz", ".jsonl", ".json", ".csv")):
+            return True
+        return False
+
+    def _is_https_file_uri(u: str) -> bool:
+        ul = u.lower()
+        return ul.startswith("https://") and not _is_hf_uri(u) and not _is_git_uri(u) and not _is_kaggle_uri(u)
 
     entry_to_family: dict[str, str] = {}
     for group in inv_groups or []:
@@ -1111,7 +1224,10 @@ def build_hooks_catalog(
             "hf://datasets/<repo>@<sha>/<path> + sha256",
             "仅在仓库存哈希与拉取配方，按需下载至 data/benchmarks/_assets/（支持 Parquet row_groups 稀疏读取）。",
             "Zero raw datasets in git; pulls commit- and SHA-256-pinned Parquet/CSV/JSON/media on demand.",
-            _collect(lambda e: _has_asset(e, lambda s: str(s.get("source", "")).startswith("hf://"))),
+            _collect(
+                lambda e: _has_asset(e, lambda s: _is_hf_uri(str(s.get("source", ""))))
+                or any(_is_hf_uri(u) for u in _entry_source_uris(e))
+            ),
         ),
         _item(
             "git-sparse",
@@ -1120,7 +1236,10 @@ def build_hooks_catalog(
             "git+https://<repo>@<commit>#<path>",
             "通过 --filter=blob:none 只拉目标文件，自动拦截 Git LFS 指针并校验 SHA-256。",
             "Uses --filter=blob:none partial fetch with Git LFS pointer rejection and SHA-256 pins.",
-            _collect(lambda e: _has_asset(e, lambda s: str(s.get("source", "")).startswith("git+"))),
+            _collect(
+                lambda e: _has_asset(e, lambda s: _is_git_uri(str(s.get("source", ""))))
+                or any(_is_git_uri(u) for u in _entry_source_uris(e))
+            ),
         ),
         _item(
             "https-pinned",
@@ -1136,6 +1255,7 @@ def build_hooks_catalog(
                     and not s.get("zip_member")
                     and not s.get("tar_member"),
                 )
+                or any(_is_https_file_uri(u) for u in _entry_source_uris(e))
             ),
         ),
         _item(
@@ -1154,7 +1274,10 @@ def build_hooks_catalog(
             "kaggle://competitions/<slug>/<file>",
             "自动读取本地 ~/.kaggle/kaggle.json 或 .env 凭证，跨域名重定向自动剥离 Authorization。",
             "Authenticates via local env or ~/.kaggle/kaggle.json; strips Authorization on cross-host GCS redirects.",
-            _collect(lambda e: _has_asset(e, lambda s: str(s.get("source", "")).startswith("kaggle://"))),
+            _collect(
+                lambda e: _has_asset(e, lambda s: _is_kaggle_uri(str(s.get("source", ""))))
+                or any(_is_kaggle_uri(u) for u in _entry_source_uris(e))
+            ),
         ),
         _item(
             "xor-canary",
@@ -1170,13 +1293,14 @@ def build_hooks_catalog(
             "多模态输入管线（图 / 音频 / 视频抽帧）",
             "Image / Audio / Video Frame Inputs",
             "inputs.{images,audio,video} (ffmpeg)",
-            "原生图像、音频字节流及 ffmpeg 8 帧视频抽帧，统一拼装到多模态模型消息格式。",
-            "Passes native images, audio clips, and 8-frame ffmpeg video extracts across model protocols.",
+            "原生图像、桌面截图、音频字节流及 ffmpeg 视频抽帧，统一拼装到多模态模型消息格式。",
+            "Passes native images, desktop screenshots, audio clips, and ffmpeg video extracts across model protocols.",
             _collect(
-                lambda e: e.get("task_kind") == "mcq-image"
+                lambda e: e.get("task_kind") in ("mcq-image", "desktop")
                 or bool((_comp(e).get("inputs") or {}).get("images"))
                 or bool((_comp(e).get("inputs") or {}).get("audio"))
                 or bool((_comp(e).get("inputs") or {}).get("video"))
+                or bool(set((e.get("requires") or {}).get("model") or []) & {"image", "audio", "video"})
             ),
         ),
     ]
@@ -1188,10 +1312,10 @@ def build_hooks_catalog(
             "单轮 / 多轮对话循环",
             "Single & Multi-Turn API Loop",
             "interaction.type: single | chat | multi-turn",
-            "覆盖标准单轮 QA、结构化对话及多轮上下文交互，零容器开销。",
-            "Direct model API interaction for single-turn, chat, and scripted multi-turn protocols.",
+            "覆盖标准单轮 QA、代码生成、结构化对话及多轮上下文交互，零容器交互开销。",
+            "Direct model API interaction for single-turn, codegen, chat, and scripted multi-turn protocols.",
             _collect(
-                lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "judge-qa", "mcq-image")
+                lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "judge-qa", "mcq-image", "code", "code-numpy", "livebench-reasoning")
                 or (e.get("task_kind") == "composed" and (_comp(e).get("interaction") or {}).get("type", "single") in ("single", "chat", "multi-turn"))
             ),
         ),
@@ -1208,11 +1332,11 @@ def build_hooks_catalog(
             "agent-container-loop",
             "容器内自主 Agent 循环（Shell / Sidecar）",
             "Container Shell & Sidecar Agent Loop",
-            "interaction.type: agent / harbor / terminal / swe",
-            "在隔离容器内运行终端/SWE/Harbor/Sidecar 任务循环，支持容器内多步命令执行。",
-            "Runs multi-step shell episodes inside isolated task containers (agent, harbor, terminal, swe-patch).",
+            "interaction.type: agent / harbor / terminal / swe / webarena",
+            "在隔离容器内运行终端 / SWE / Harbor / Repo-Patch / Sidecar 任务循环，支持容器内多步自主执行。",
+            "Runs multi-step shell and browser episodes inside isolated task containers (agent, harbor, terminal, swe, webarena).",
             _collect(
-                lambda e: e.get("task_kind") in ("terminal", "swe-patch", "harbor")
+                lambda e: e.get("task_kind") in DOCKER_TASK_KINDS
                 or (e.get("task_kind") == "composed" and (_comp(e).get("interaction") or {}).get("type") == "agent")
             ),
         ),
@@ -1223,16 +1347,16 @@ def build_hooks_catalog(
             "--harness bundle.json (mini-agent / codex / claude-code / byo)",
             "通过 CLI 参数向任务容器或工具循环注入任意第三方 Agent（默认网关临时 Key、健康检查后计时）。",
             "Injects arbitrary third-party agents (mini-agent, Codex, Claude Code, BYO) with scoped gateway credentials.",
-            _collect(lambda e: e.get("task_kind") in ("terminal", "swe-patch", "harbor", "composed")),
-            extra_note="bundle: examples/harnesses/{mini-agent,codex} · examples/byo-agent",
+            _collect(lambda e: e.get("task_kind") in DOCKER_TASK_KINDS or e.get("task_kind") == "composed"),
+            extra_note="bundle: examples/harnesses/{mini-agent,codex,claude-code} · examples/byo-agent",
         ),
         _item(
             "desktop-loop",
             "桌面 GUI 截图-动作闭环",
             "Desktop GUI Screenshot-Action Loop",
             "task_kind: desktop (screenshot-action/v3)",
-            "统一三平台截图观测与键鼠动作闭环，驱动 Linux OSWorld / macOS / Windows 桌面评测。",
-            "Unified screenshot-to-GUI-action loop across Linux OSWorld, macOS, and Windows WAA.",
+            "统一四平台截图观测与键鼠/触控动作闭环，驱动 Linux OSWorld / Windows WAA / macOS / Android 桌面评测。",
+            "Unified screenshot-to-GUI-action loop across Linux OSWorld, Windows WAA, macOS, and AndroidWorld.",
             _collect(lambda e: e.get("task_kind") == "desktop"),
         ),
     ]
@@ -1259,9 +1383,10 @@ def build_hooks_catalog(
             "在按 digest 固定的官方底座上非侵入叠加必要系统组件（如 ffmpeg、git、语言工具链），跨题只读复用。",
             "Non-intrusively layers required system packages (such as ffmpeg, git, toolchains) onto digest-pinned base images, shared read-only across tasks.",
             _collect(
-                lambda e: e.get("task_kind") in ("terminal", "swe-patch", "harbor")
+                lambda e: e.get("task_kind") in DOCKER_TASK_KINDS
                 or bool((_comp(e).get("interaction") or {}).get("environment"))
                 or bool((_comp(e).get("interaction") or {}).get("services"))
+                or bool((_comp(e).get("interaction") or {}).get("image"))
             ),
         ),
         _item(
@@ -1275,11 +1400,11 @@ def build_hooks_catalog(
         ),
         _item(
             "desktop-os-base",
-            "三平台只读 OS 底座（Linux / macOS / Windows）",
-            "Read-Only Desktop OS Bases",
-            "linux-base · win-base · mac-base (read-only)",
-            "只读操作系统基础镜像（OSWorld Ubuntu / tiny11 / macOS Tart）与跨架构适配策略，跨题共享、绝不直接写入。",
-            "Read-only OS base images (OSWorld Ubuntu, tiny11, macOS Tart) shared across tasks with cross-arch host adaptation.",
+            "四平台只读 OS 底座（Linux · Windows · macOS · Android）",
+            "Four-Platform Read-Only Desktop OS Bases",
+            "linux-base · win-base · mac-base · android-base (read-only)",
+            "容器化/KVM 只读操作系统基础镜像（Linux OSWorld / Windows 11 / macOS / Android AVD·Redroid），跨题共享、绝不直接写入。",
+            "Read-only containerized/KVM OS base images (Linux OSWorld, Windows 11, macOS, Android AVD/Redroid) shared across tasks.",
             _collect(lambda e: e.get("task_kind") == "desktop"),
         ),
     ]
@@ -1288,12 +1413,22 @@ def build_hooks_catalog(
     env_adapters = [
         _item(
             "workspace-state-env",
-            "单题代码库与工作区文件注入（SWE / Harbor）",
+            "单题代码库与工作区文件注入（SWE / Harbor / Repo-Patch）",
             "Per-Task Repo & Workspace Injection",
-            "swe-patch commit · harbor task dir · per-task files",
+            "swe-patch · repo-patch · harbor · featurebench · livecve · phibench",
             "按题检出目标代码库 commit 或挂载单题文件与配置，执行期允许 Agent 读写修改，结束后即毁。",
             "Injects per-task repository commits, fixtures, and working directories inside the container base, discarded after each episode.",
-            _collect(lambda e: e.get("task_kind") in ("swe-patch", "harbor", "terminal")),
+            _collect(
+                lambda e: e.get("task_kind") in WORKSPACE_TASK_KINDS
+                or (
+                    e.get("task_kind") == "composed"
+                    and (_comp(e).get("interaction") or {}).get("type") == "agent"
+                    and (
+                        bool((_comp(e).get("interaction") or {}).get("files"))
+                        or bool((_comp(e).get("interaction") or {}).get("workdir"))
+                    )
+                )
+            ),
         ),
         _item(
             "docker-tool-env",
@@ -1308,18 +1443,21 @@ def build_hooks_catalog(
             "sidecar-services",
             "隔离内网 Sidecar 业务服务注入",
             "Isolated Sidecar App Services",
-            "interaction.services + --internal Docker network",
-            "按题在隔离内网拉起 Web/DB 业务服务与初始状态（如订票/电商站），并通过服务端 API 校验任务终态。",
+            "webarena / interaction.services + --internal Docker network",
+            "按题在隔离内网拉起 Web/DB 业务服务与初始状态（如 WebArena-Pro 20 套容器化应用），并通过服务端 API 校验任务终态。",
             "Spawns per-task stateful Web/DB sidecar services on an --internal Docker network and grades final server state.",
-            _collect(lambda e: bool((_comp(e).get("interaction") or {}).get("services"))),
+            _collect(
+                lambda e: e.get("task_kind") == "webarena"
+                or bool((_comp(e).get("interaction") or {}).get("services"))
+            ),
         ),
         _item(
             "desktop-task-overlay",
             "桌面单题临时 Overlay 状态注入",
             "Per-Task Desktop Ephemeral Overlay",
             "ephemeral overlay · per-task files & app state",
-            "在只读 OS 底座之上按题叠加可写 Overlay，注入该题文档、应用与桌面初始状态，每轮结束自动回收。",
-            "Mounts a throw-away writable overlay on the OS base with per-task files and GUI state, torn down after each episode.",
+            "在容器化/KVM 只读 OS 底座之上按题叠加可写 Overlay，注入该题文档、应用与桌面初始状态，每轮独立实验结束自动回收。",
+            "Mounts a throw-away writable overlay atop the containerized/KVM OS base with per-task files and GUI state, torn down after each episode.",
             _collect(lambda e: e.get("task_kind") == "desktop"),
         ),
     ]
@@ -1334,19 +1472,19 @@ def build_hooks_catalog(
             "零 API 成本、可完全复现；含 math-verify 符号等价、GUI 点/框定位及工具终态断言。",
             "Zero-cost reproducible grading including symbolic math equivalence, GUI bbox grounding, and env-state assertions.",
             _collect(
-                lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "mcq-image")
+                lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "mcq-image", "livebench-reasoning")
                 or bool(_grader_types(e) & {"exact", "choice", "number", "expr", "bbox", "set-f1", "similarity", "env-state", "grid", "abstain"})
             ),
         ),
         _item(
             "container-exec-graders",
-            "容器代码 / 单元测试 / ML 指标评分器",
-            "Container Code, Unittest & ML Scorers",
-            "program | script | kernel-opt (isolated subprocess + sentinel)",
-            "内置可复用 python_module_unittest_grader、sql_grader、ifeval_grader 及 ML RMSLE/Spearman 隔离评分。",
-            "Reusable containerized graders (unittest sentinel, SQL multiset, IFEval, ML RMSLE/Spearman, kernel-opt).",
+            "容器代码 / 单测 / 终态验证评分器",
+            "Container Code, Unittest & End-State Verifiers",
+            "program | script | kernel-opt | webarena | desktop verifier",
+            "内置可复用隔离单测、SQL、ML 指标、GPU 算子测速，以及 WebArena/桌面容器独立终态验证器。",
+            "Reusable isolated graders for unittests, SQL, ML metrics, GPU kernels, plus WebArena and desktop end-state verifiers.",
             _collect(
-                lambda e: e.get("task_kind") in ("code", "code-numpy", "terminal", "swe-patch", "harbor")
+                lambda e: e.get("task_kind") in ("code", "code-numpy", "desktop", *DOCKER_TASK_KINDS)
                 or bool(_grader_types(e) & {"program", "script", "kernel-opt"})
             ),
         ),
@@ -1497,10 +1635,12 @@ def build_overview(
     board_sum = build_board_summary(status, lifecycle, inv.get("benchmarks") or [], funnel, plan_stages, lang)
     ops_cfg = _load_ops_config(None, lang)
     tasks_total = sum(int(r.get("tasks") or 0) for r in status)
+    certified_tasks_total = sum(int(r.get("tasks") or 0) for r in status if r.get("state") == "certified")
     inv_counts = dict(inv.get("counts") or {})
     inv_counts.setdefault("catalog_entries", len(status))
     inv_counts["certified"] = board_sum["certified"]
     inv_counts["tasks_total"] = tasks_total
+    inv_counts["certified_tasks_total"] = certified_tasks_total
     inv_counts["tracked"] = board_sum["tracked"]
 
     if activity is None:
@@ -1671,29 +1811,29 @@ def build_overview(
     # Representative real benchmark recipe per adapter so clicking ANY adapter in the Signature Rail switches the full rail live!
     PREFERRED_REP = {
         "hf-pinned": "gaia2",
-        "git-sparse": "debug-gym",
-        "https-pinned": "webarena-pro",
+        "git-sparse": "webarena-pro",
+        "https-pinned": "simpleqa",
         "range-archive": "bioml-bench",
         "kaggle-ondemand": "mle-bench",
         "xor-canary": "browsecomp",
         "multimodal-io": "chartqa",
         "model-protocols": "supergpqa",
         "gateway-no-fallback": "supergpqa",
-        "accel-pareto": "aime2025",
+        "accel-pareto": "omni-math",
         "direct-api": "supergpqa",
         "tools-loop": "gaia2",
         "agent-container-loop": "webarena-pro",
         "external-harness-inject": "gaia2",
         "desktop-loop": "osworld",
         "script-grader": "bigcodebench",
-        "layered-runtime-base": "terminal-bench-2-0",
+        "layered-runtime-base": "swe-bench-pro",
         "kernel-opt-container": "kernelbench",
         "desktop-os-base": "osworld",
-        "workspace-state-env": "swe-bench-verified",
+        "workspace-state-env": "swe-bench-pro",
         "docker-tool-env": "gaia2",
         "sidecar-services": "webarena-pro",
         "desktop-task-overlay": "osworld",
-        "rule-graders": "aime2025",
+        "rule-graders": "omni-math",
         "container-exec-graders": "bigcodebench",
         "llm-judge-inject": "wildbench",
         "mllm-vision-judge": "charxiv",
@@ -1721,10 +1861,19 @@ def build_overview(
     for layer in hooks_list:
         for ad in layer.get("adapters") or []:
             aid = ad["id"]
+            benches = ad.get("benchmarks") or []
+            benches_set = set(benches)
             cand = PREFERRED_REP.get(aid)
-            if not cand or cand not in index_by_id:
-                benches = ad.get("benchmarks") or []
-                cand = next((b for b in benches if b in index_by_id), None)
+            if (
+                not cand
+                or cand not in benches_set
+                or cand not in index_by_id
+                or index_by_id[cand].get("stage") != "onboarded"
+            ):
+                cand = next(
+                    (b for b in benches if b in index_by_id and index_by_id[b].get("stage") == "onboarded"),
+                    None,
+                )
             if cand:
                 rec = _recipe_for(cand)
                 if rec:
@@ -1760,7 +1909,7 @@ def build_overview(
         "releases": releases,
         "internalSuites": internal_suites,
         "controls": {"ok": plugin_totals.get("controls_ok", 0), "total": plugin_totals.get("controls", 0)},
-        "desktop": {"platforms": len(desktop.get("platforms") or {})},
+        "desktop": {"platforms": inv_counts.get("backbones") or len(desktop.get("platforms") or {})},
         "sotaFail": {
             "target": official.get("target_size", 0),
             "actual": official.get("actual_size", 0),

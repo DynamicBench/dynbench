@@ -16,10 +16,10 @@ interface HotSwapPreset {
 
 const HOTSWAP_PRESETS: Record<string, HotSwapPreset[]> = {
 	harness: [
-		{ key: 'claude-code', adapterId: 'external-harness-inject', labelZh: 'Claude Code', labelEn: 'Claude Code', contract: '--harness bundles/claude-code/bundle.json', badge: 'Agent' },
-		{ key: 'codex', adapterId: 'external-harness-inject', labelZh: 'Codex', labelEn: 'Codex', contract: '--harness bundles/codex/bundle.json', badge: 'Agent' },
-		{ key: 'cursor', adapterId: 'external-harness-inject', labelZh: 'Cursor', labelEn: 'Cursor', contract: '--harness bundles/cursor/bundle.json', badge: 'Agent' },
-		{ key: 'antigravity', adapterId: 'external-harness-inject', labelZh: 'Antigravity', labelEn: 'Antigravity', contract: '--harness bundles/antigravity/bundle.json', badge: 'Agent' },
+		{ key: 'claude-code', adapterId: 'external-harness-inject', labelZh: 'Claude Code', labelEn: 'Claude Code', contract: '--harness examples/harnesses/claude-code/harness.example.json', badge: 'Agent' },
+		{ key: 'codex', adapterId: 'external-harness-inject', labelZh: 'Codex', labelEn: 'Codex', contract: '--harness examples/harnesses/codex/harness.example.json', badge: 'Agent' },
+		{ key: 'cursor', adapterId: 'external-harness-inject', labelZh: 'Cursor', labelEn: 'Cursor', contract: '--harness examples/harnesses/cursor/harness.example.json', badge: 'Agent' },
+		{ key: 'antigravity', adapterId: 'external-harness-inject', labelZh: 'Antigravity', labelEn: 'Antigravity', contract: '--harness examples/harnesses/antigravity/harness.example.json', badge: 'Agent' },
 	],
 	container: [
 		{ key: 'container-pool', adapterId: 'layered-runtime-base', labelZh: 'ContainerPool', labelEn: 'ContainerPool', contract: 'ContainerPool · LayeredImageSpec', badge: 'Pool' },
@@ -72,12 +72,20 @@ const ARCHETYPES: ArchetypePreset[] = [
 		activateExternalHarness: true,
 	},
 	{
-		id: 'env',
-		zh: '内网服务与桌面任务环境',
-		en: 'Sidecar & Desktop Task Env',
+		id: 'sidecar',
+		zh: '隔离内网服务环境',
+		en: 'Isolated Sidecar Apps',
 		recipeId: 'webarena-pro',
-		descZh: '在只读底座之上按题注入隔离内网 Sidecar 服务或桌面临时 Overlay，运行后按终态断言校验',
-		descEn: 'Inject per-task isolated sidecar apps or ephemeral desktop overlays atop read-only bases and verify end state',
+		descZh: '全六层激活：在断网容器底座上按题启动隔离 --internal 内网 Sidecar 业务容器，单轮独立实验后由独立容器验证器核验终态',
+		descEn: 'All 6 layers active: spawns per-task isolated --internal sidecar web apps atop pinned container bases and verifies end state in a fresh verifier container',
+	},
+	{
+		id: 'desktop',
+		zh: '容器化桌面独立环境',
+		en: 'Containerized Desktop Env',
+		recipeId: 'osworld',
+		descZh: '全六层激活：在四平台容器化/KVM 只读 OS 底座（Linux · Windows · macOS · Android）上按题挂载临时可写 Overlay，每次实验完全隔离、用后即毁',
+		descEn: 'All 6 layers active: mounts per-task ephemeral writable overlays atop read-only containerized/KVM OS bases (Linux, Windows, macOS, Android) for isolated, repeatable experiments',
 	},
 ];
 
@@ -112,7 +120,7 @@ const LAYER_ANATOMY: Record<string, LayerAnatomy> = {
 		howSummaryZh: '仓库仅保留轻量的 source.json 配方与哈希，不存原始题库。运行 env pull 或 bench run 时自动按需下载到隔离缓存目录，并将 payload 与参考答案严格拆离。',
 		howSummaryEn: 'The repo commits only lightweight source.json recipes and hashes. env pull or bench run fetches slices into an isolated cache and separates payload from reference.',
 		codeTitle: 'benchmarks/<id>/source.json · 声明式源配方',
-		codeSnippet: `{\n  "uri": "hf://datasets/org/bench@<commit_sha>",\n  "pull": "on_demand",\n  "cache_dir": "data/benchmarks/<id>",\n  "verify": { "sha256": "<pinned_digest>" }\n}`,
+		codeSnippet: `{\n  "location": "hf://datasets/org/bench",\n  "revision": "<pinned_40char_commit_sha>",\n  "data_recipe": "benchmarks/<id>/fetch.py",\n  "tasks_sha256": "<pinned_digest>"\n}`,
 		docHref: 'arch/on-demand-data/',
 		docLabelZh: '按需数据下载与缓存规范',
 		docLabelEn: 'On-Demand Data Spec',
@@ -151,8 +159,8 @@ const LAYER_ANATOMY: Record<string, LayerAnatomy> = {
 		howTitleEn: 'How External Harness Injection Isolates Control & Execution',
 		howSummaryZh: '通过声明式 bundle.json 将外部 Agent 只读挂载进任务容器，API 密钥留宿主机代理转发，Agent 仅负责产生终态或补丁，评分器在容器外独立验收。',
 		howSummaryEn: 'bundle.json mounts external agents read-only into the task container while keys stay on the host proxy. The agent only produces state or patches, and grading runs outside.',
-		codeTitle: 'examples/harnesses/<agent>/bundle.json',
-		codeSnippet: `{\n  "name": "claude-code",\n  "mount": "/opt/harness:ro",\n  "entrypoint": ["claude", "--print", "--prompt-file", "/task/prompt.md"],\n  "proxy_env": ["OPENAI_BASE_URL", "ANTHROPIC_BASE_URL"]\n}`,
+		codeTitle: 'examples/harnesses/<agent>/harness.example.json',
+		codeSnippet: `{\n  "schema": "dynbench-injected-harness/v1",\n  "name": "claude-code",\n  "image": "dynbench-harness-claude-code@sha256:...",\n  "api_protocol": "anthropic"\n}`,
 		docHref: 'arch/harnesses/',
 		docLabelZh: 'Harness 与外部 Agent 注入协议',
 		docLabelEn: 'Harness Protocol Spec',
@@ -164,7 +172,7 @@ const LAYER_ANATOMY: Record<string, LayerAnatomy> = {
 			{ name: 'LayeredImageSpec 底座叠层', descZh: '官方底座镜像叠加必要系统组件，如 ffmpeg · git · 工具链，跨题只读复用', descEn: 'Layers required system packages like ffmpeg, git, and toolchains onto digest-pinned base images', highlight: true },
 			{ name: '断网脚本与科学计算底座', descZh: '默认 --network none 只读根文件系统，锁定 Python · NumPy · SQL 运行时', descEn: 'Offline --network none read-only rootfs with pinned Python, NumPy, and SQL runtimes' },
 			{ name: 'Kernel-Opt GPU 底座', descZh: '透传 GPU 执行 CUDA · Triton 编译与测速，无卡主机诚实记未出分', descEn: 'GPU-enabled CUDA and Triton runtime with honest null reporting on CPU hosts' },
-			{ name: '三平台只读 OS 底座', descZh: 'OSWorld Ubuntu · tiny11 · macOS Tart 只读基础镜像与跨架构适配', descEn: 'Read-only Linux, Windows, and macOS base OS images with cross-arch host plans' },
+			{ name: '四平台只读 OS 底座', descZh: 'Linux OSWorld · Windows 11 · macOS · Android 容器化/KVM 只读基础镜像与跨架构适配', descEn: 'Read-only containerized/KVM Linux, Windows, macOS, and Android base OS images with cross-arch host plans' },
 		],
 		howTitleZh: '容器底座与任务环境的职责边界',
 		howTitleEn: 'How Read-Only Container Bases Separate from Task State',
@@ -314,7 +322,7 @@ const CLEAN_CONTRACT: Record<string, string> = {
 	'script-grader': 'script · --network none',
 	'layered-runtime-base': 'LayeredImageSpec · apt/pip',
 	'kernel-opt-container': 'kernel-opt · --gpus all',
-	'desktop-os-base': 'linux · win · mac read-only',
+	'desktop-os-base': 'linux · win · mac · android ro',
 	'workspace-state-env': 'swe commit · harbor task dir',
 	'docker-tool-env': 'file:benchmarks/<id>/env.py',
 	'sidecar-services': 'services + --internal net',
@@ -420,8 +428,8 @@ export function SignatureRail({
 		return fromAdapter || showcases[0];
 	};
 
-	const [activeArchetypeId, setActiveArchetypeId] = useState<string>('env');
-	const defaultRecipe = recipeForArchetype(ARCHETYPES[3]) || showcases[0];
+	const [activeArchetypeId, setActiveArchetypeId] = useState<string>('desktop');
+	const defaultRecipe = recipeForArchetype(ARCHETYPES[4]) || recipeForArchetype(ARCHETYPES[3]) || showcases[0];
 	const [activeRecipe, setActiveRecipe] = useState<ShowcaseRecipe | undefined>(defaultRecipe);
 	const [expandedLayerId, setExpandedLayerId] = useState<string | null>(null);
 	const [selectedAdapter, setSelectedAdapter] = useState<SelectedAdapterState | null>(null);
@@ -503,7 +511,7 @@ export function SignatureRail({
 							presetKey: 'claude-code',
 							displayZh: 'Claude Code',
 							displayEn: 'Claude Code',
-							contractOverride: '--harness bundles/claude-code/bundle.json',
+							contractOverride: '--harness examples/harnesses/claude-code/harness.example.json',
 						}
 					: null,
 			);
