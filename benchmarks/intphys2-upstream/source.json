@@ -11,7 +11,7 @@
   "tasks_count": 1012,
   "scenes_count": 253,
   "tasks_sha256": "b9f86ce621e28d7da8fb66e4e3b3c3f63644a14f1197a297d2e4dc3934aa6e59",
-  "selection_rule": "Full official IntPhys 2 Main evaluation split (1,012 videos across 253 quadruplet scenes x 4 videos: 506 Possible -> 'yes', 506 Impossible -> 'no'; solidity 292, permanence 240, immutability 240, continuity 240; 416 Fixed camera + 596 Moving camera). Individual MP4s are fetched lazily per task via SHA-256-pinned HF pointers and sampled at official 1 fps (native 512x512).",
+  "selection_rule": "Full official IntPhys 2 Main evaluation split (1,012 videos across 253 quadruplet scenes x 4 videos: 506 Possible -> 'yes', 506 Impossible -> 'no'; solidity 292, permanence 240, immutability 240, continuity 240; 416 Fixed camera + 596 Moving camera). Individual MP4s are fetched lazily per task via SHA-256-pinned HF pointers and uniformly sampled at 32 frames (~3.0 fps across 10.65s clips, native 512x512) so ~0.5s physical drops and jumps are resolved across multiple frames without 1 fps Nyquist aliasing.",
   "excluded_splits": {
     "Debug": {
       "videos": 60,

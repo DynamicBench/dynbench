@@ -54,7 +54,7 @@
       "check": "smoke",
       "detail": {
         "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
-        "passed": 0,
+        "passed": 1,
         "rows": 2,
         "truncated": [],
         "unscored": []
@@ -64,12 +64,12 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "84ab7f5b17b227de2fda6a501f462f2eada972ef34fb073c83e93b75abed5ecf",
-    "source": "4ffafa1e4c48dcd36e73781a30065c0a3de0b17d102fc1132fa392987bbd339c",
+    "entry": "1c89e4a20c99042c411e1b400f843cc30350f5de17eb7e7098046554bb262051",
+    "source": "13366db06c4773e163f89a8ee545988e46e56ce58a935b0f963d8507a965760b",
     "tasks": "b9f86ce621e28d7da8fb66e4e3b3c3f63644a14f1197a297d2e4dc3934aa6e59"
   },
   "run": {
-    "certified_at": "2026-12-03T16:43:42Z",
+    "certified_at": "2026-12-09T08:13:32Z",
     "controls_limit": null,
     "judge": null,
     "limit": 2,

@@ -23,8 +23,7 @@
         "video": [
           {
             "asset": "payload.video_asset",
-            "fps": 1.0,
-            "num_frames": 16,
+            "num_frames": 32,
             "max_dim": 512
           }
         ]
