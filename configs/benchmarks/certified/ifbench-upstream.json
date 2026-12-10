@@ -40,9 +40,7 @@
           "ifbench-284"
         ],
         "controls": 30,
-        "failed": [],
-        "tasks": 300,
-        "tasks_sampled": 10
+        "failed": []
       },
       "status": "pass"
     },
@@ -73,17 +71,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "fe540eb6a4b1cdf6074d96e072ed0bb33f6d985d9b76322c50be5a515b3fae21",
-    "source": "d3b46639c81434cf6449cc38304a54e6a1eda7cd79040f9049ad2289f1443c59",
+    "entry": "f66474fa460a2c3b70f53043f7531c1f9af4d5e731f389314cd52bb35fdb8b50",
+    "source": "e18a4410271754119a8ec27d9483d8a146d608f5e0acf0c2070b6c747eae63c1",
     "tasks": "83856840c68655700e1ba395d35431da6255deb7d33fc4e429bf5b7dd975a879"
   },
   "run": {
-    "certified_at": "2026-12-02T18:28:31Z",
-    "controls_limit": 10,
+    "certified_at": "2026-12-10T14:34:06Z",
+    "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [
-      "muse-spark"
+      "gemini-4-neon-longctx"
     ]
   },
   "schema": "dynbench-certify/v1",

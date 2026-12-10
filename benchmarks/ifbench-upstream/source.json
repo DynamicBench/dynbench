@@ -14,10 +14,10 @@
   "built_by": "benchmarks/ifbench-upstream/fetch.py",
   "grader": {
     "script": "benchmarks/ifbench-upstream/grader.py",
-    "script_sha256": "5819d7f28270cc0a1de7084facad72191a29e4085082b9016ba059a207a3bd48",
+    "script_sha256": "5bc7936156f36f81c241b92b0ca9b160a339903ffcec30f0c7d439db171f16f7",
     "image_context": "benchmarks/ifbench-upstream/grader",
     "upstream_verifier_commit": "488918665d53f867fa908a293769ec6e71e74aec",
-    "metric": "prompt_level_strict (with prompt_level_loose and instruction-level metrics recorded in detail)"
+    "metric": "prompt_level_loose (official IFBench metric; prompt_level_strict and instruction-level metrics recorded in detail)"
   },
   "tasks_count": 300,
   "tasks_sha256": "83856840c68655700e1ba395d35431da6255deb7d33fc4e429bf5b7dd975a879"

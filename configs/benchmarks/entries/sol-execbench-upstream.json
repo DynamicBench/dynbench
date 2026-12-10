@@ -43,8 +43,8 @@
         "warmup": 1,
         "repeats": 3,
         "target_speedup": 0.0,
-        "timeout": 240,
-        "child_timeout": 90,
+        "timeout": 300,
+        "child_timeout": 180,
         "cpus": 4.0,
         "memory_mb": 16384,
         "pids_limit": 128

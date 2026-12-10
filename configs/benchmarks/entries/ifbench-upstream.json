@@ -41,7 +41,7 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/ifbench-upstream/grader.py",
-          "sha256": "5819d7f28270cc0a1de7084facad72191a29e4085082b9016ba059a207a3bd48"
+          "sha256": "5bc7936156f36f81c241b92b0ca9b160a339903ffcec30f0c7d439db171f16f7"
         },
         "image": {
           "build": "benchmarks/ifbench-upstream/grader"

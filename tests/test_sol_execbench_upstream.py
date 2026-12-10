@@ -129,3 +129,56 @@ def test_input_and_output_order_survives_sorted_json_keys():
         assert roundtripped["input_order"] == defn["input_order"]
         assert roundtripped["output_order"] == defn["output_order"]
 
+
+def test_required_match_ratio_key_and_deterministic_precision_flags():
+    import types
+
+    g = _load_mod("sol_grader_test_precision", GRADER_PATH)
+
+    # Verify deterministic precision helper disables all 4 reduced-precision/TF32 flags.
+    matmul = types.SimpleNamespace(
+        allow_bf16_reduced_precision_reduction=True,
+        allow_fp16_reduced_precision_reduction=True,
+        allow_tf32=True,
+    )
+    cudnn = types.SimpleNamespace(allow_tf32=True)
+    fake_torch = types.SimpleNamespace(
+        backends=types.SimpleNamespace(cuda=types.SimpleNamespace(matmul=matmul), cudnn=cudnn)
+    )
+    g._configure_deterministic_precision(fake_torch)
+    assert matmul.allow_bf16_reduced_precision_reduction is False
+    assert matmul.allow_fp16_reduced_precision_reduction is False
+    assert matmul.allow_tf32 is False
+    assert cudnn.allow_tf32 is False
+    assert "G._configure_deterministic_precision(torch)" in g._CHILD_RUNNER
+
+    # Verify entry & Dockerfile pins (child_timeout=180, PyTorch 2.8.0 + Triton 3.9.0 + CUDA 12.8).
+    entry = json.loads(ENTRY_PATH.read_text(encoding="utf-8"))
+    grader_cfg = entry["catalog"]["composition"]["grader"]
+    assert grader_cfg["child_timeout"] == 180
+    assert grader_cfg["timeout"] >= 300
+    reqs = (BENCH_DIR / "grader" / "requirements.txt").read_text(encoding="utf-8")
+    dockerfile = (BENCH_DIR / "grader" / "Dockerfile").read_text(encoding="utf-8")
+    assert "torch==2.8.0" in reqs
+    assert "triton==3.9.0" in dockerfile
+    assert "cuda-nvcc-12-8" in dockerfile
+    assert "assert tv >= (3, 9)" in dockerfile
+
+    # Verify check_sol_correctness honors upstream required_match_ratio (0.98 on L2) when torch is available.
+    try:
+        import torch
+    except ImportError:
+        return
+    ref = torch.ones(1000, dtype=torch.float32)
+    sol = ref.clone()
+    sol[:15] = 2.0  # 98.5% match ratio (passes 0.98, fails default 0.99)
+    ok_98, _, _ = g.check_sol_correctness(sol, ref, {"max_atol": 1e-3, "max_rtol": 1e-3, "required_match_ratio": 0.98})
+    ok_99, _, _ = g.check_sol_correctness(sol, ref, {"max_atol": 1e-3, "max_rtol": 1e-3})
+    ok_legacy, _, _ = g.check_sol_correctness(
+        sol, ref, {"max_atol": 1e-3, "max_rtol": 1e-3, "required_matched_ratio": 0.98}
+    )
+    assert ok_98 is True
+    assert ok_99 is False
+    assert ok_legacy is True
+
+

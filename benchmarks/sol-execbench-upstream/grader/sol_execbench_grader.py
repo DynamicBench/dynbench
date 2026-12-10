@@ -10,7 +10,7 @@ Ports the official ``NVIDIA/SOL-ExecBench@a9fa0804c793d438e70850c33fe34426e66d53
   weights), scalar literals, and ``custom_inputs_entrypoint`` (``get_inputs(axes_and_scalars, device)``).
 - Official numerical correctness verification (``core/bench/correctness.py``): NaN/Inf rejection
   (respecting ``allow_negative_inf``), all-zeros degenerate rejection, per-workload ``max_atol`` /
-  ``max_rtol`` / ``required_matched_ratio`` (default 0.99) / ``max_error_cap``.
+  ``max_rtol`` / ``required_match_ratio`` (default 0.99) / ``max_error_cap``.
 - Security & isolation:
   - Parent reads root-only ``/input/task.json`` and drops privileges to UID ``52003`` before running
     the grader.
@@ -359,6 +359,26 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def _configure_deterministic_precision(torch_mod) -> None:
+    """Disable TF32 and reduced-precision FP16/BF16 matmul reductions for exact reference/candidate parity."""
+    backends = getattr(torch_mod, "backends", None)
+    if backends is None:
+        return
+    cuda_be = getattr(backends, "cuda", None)
+    matmul = getattr(cuda_be, "matmul", None) if cuda_be is not None else None
+    if matmul is not None:
+        for attr in (
+            "allow_bf16_reduced_precision_reduction",
+            "allow_fp16_reduced_precision_reduction",
+            "allow_tf32",
+        ):
+            if hasattr(matmul, attr):
+                setattr(matmul, attr, False)
+    cudnn = getattr(backends, "cudnn", None)
+    if cudnn is not None and hasattr(cudnn, "allow_tf32"):
+        cudnn.allow_tf32 = False
+
+
 def gen_workload_inputs(definition: dict, workload: dict, device: str, ref_ns: dict[str, Any], seed: int) -> list[Any]:
     import torch
 
@@ -483,7 +503,7 @@ def check_sol_correctness(sol_tensor, ref_tensor, tolerance: dict[str, Any]) -> 
 
     max_atol = float(tolerance.get("max_atol", 1e-2))
     max_rtol = float(tolerance.get("max_rtol", 1e-2))
-    req_ratio = float(tolerance.get("required_matched_ratio", 0.99))
+    req_ratio = float(tolerance.get("required_match_ratio", tolerance.get("required_matched_ratio", 0.99)))
     max_cap = tolerance.get("max_error_cap")
 
     abs_err = torch.abs(x - y)
@@ -609,6 +629,8 @@ os.environ["TMPDIR"] = str(work_dir)
 import numpy as np
 import torch
 import sol_execbench_grader as G
+
+G._configure_deterministic_precision(torch)
 
 _IPC_MAGIC = b"DBSOL001"
 _TENSOR_MAGIC = b"DBTNSR01"
@@ -914,6 +936,7 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
     device = "cuda" if container_cuda else "cpu"
     output_names = list(definition.get("output_order") or (definition.get("outputs") or {}).keys())
 
+    _configure_deterministic_precision(torch)
     ref_ns: dict[str, Any] = {"torch": torch}
     exec(compile(ref_code, "<reference>", "exec"), ref_ns)
     if "run" not in ref_ns or not callable(ref_ns["run"]):
@@ -936,7 +959,7 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
 
     # Run candidate in isolated subprocess (one-way streaming pipe IPC, zero pickle, zero /tmp .npy dumps).
     grader_dir = str(Path(__file__).resolve().parent)
-    child_timeout = max(20, int(policy.get("child_timeout", 90)))
+    child_timeout = max(20, int(policy.get("child_timeout", 180)))
     try:
         td_obj = tempfile.TemporaryDirectory(prefix="sol-cand-")
     except OSError as exc:

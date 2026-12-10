@@ -6,11 +6,14 @@ read-only rootfs, uid 52003) against the SHA-256-verified Apache-2.0 upstream
 
 Evaluates all 58 out-of-distribution IFBench instruction constraints (plus all 25
 classic IFEval constraints registered in ``ifbench.instructions_registry.INSTRUCTION_DICT``).
-Computes both strict and loose prompt-level / instruction-level verdicts following
-upstream ``evaluation_lib.py``, using strict prompt-level accuracy
-(``passed = all(strict_results)``) so every constraint — including ``format:sub-bullets``
-where loose ``*``-stripping is vacuously true — remains strictly verifiable, while
-recording ``prompt_loose`` and ``instruction_loose`` alongside ``strict`` in ``detail``.
+Computes both loose and strict prompt-level / instruction-level verdicts following
+upstream ``evaluation_lib.py``, reporting official loose prompt-level accuracy
+(``passed = all(loose_results)``) so valid outputs wrapped in markdown fences or
+leading/trailing framing lines are not falsely rejected, while recording
+``prompt_strict`` and ``instruction_strict`` alongside ``loose`` in ``detail``.
+For ``format:sub-bullets``, loose evaluation strips leading/trailing framing lines
+without stripping ``*`` characters so upstream ``SubBulletPointsChecker`` cannot
+vacuously pass arbitrary text.
 """
 from __future__ import annotations
 
@@ -18,13 +21,26 @@ from typing import Any
 
 from ifbench import instructions_registry
 
+_PRESERVE_ASTERISK_INSTRUCTIONS = frozenset({"format:sub-bullets"})
 
-def _loose_variants(response: str) -> list[str]:
-    """Exact 8 response variants from upstream ``evaluation_lib.test_instruction_following_loose``."""
+
+def _loose_variants(response: str, *, strip_asterisks: bool = True) -> list[str]:
+    """Exact 8 response variants from upstream ``evaluation_lib.test_instruction_following_loose``.
+
+    When ``strip_asterisks`` is False (used for ``format:sub-bullets``), preserves ``*``
+    characters while still stripping leading/trailing framing lines (e.g. markdown fences).
+    """
     lines = response.split("\n")
     remove_first = "\n".join(lines[1:]).strip()
     remove_last = "\n".join(lines[:-1]).strip()
     remove_both = "\n".join(lines[1:-1]).strip()
+    if not strip_asterisks:
+        return [
+            response,
+            remove_first,
+            remove_last,
+            remove_both,
+        ]
     revised = response.replace("*", "")
     revised_remove_first = remove_first.replace("*", "")
     revised_remove_last = remove_last.replace("*", "")
@@ -69,7 +85,8 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
         )
 
     prompt = str(task.get("question") or task.get("prompt") or "")
-    variants = _loose_variants(response)
+    loose_all = _loose_variants(response, strip_asterisks=True)
+    loose_keep_stars = _loose_variants(response, strip_asterisks=False)
 
     strict_results: list[bool] = []
     loose_results: list[bool] = []
@@ -81,7 +98,8 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
         if strict_ok:
             loose_ok = True
         else:
-            loose_ok = any(bool(v.strip() and inst.check_following(v)) for v in variants[1:])
+            candidates = loose_keep_stars if iid in _PRESERVE_ASTERISK_INSTRUCTIONS else loose_all
+            loose_ok = any(bool(v.strip() and inst.check_following(v)) for v in candidates[1:])
         strict_results.append(strict_ok)
         loose_results.append(loose_ok)
         checks.append({"instruction_id": iid, "strict": strict_ok, "loose": loose_ok})
@@ -92,14 +110,14 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
     inst_loose = round(sum(loose_results) / len(loose_results), 4)
 
     return {
-        "passed": prompt_strict,
-        "score": inst_strict,
+        "passed": prompt_loose,
+        "score": inst_loose,
         "detail": {
-            "metric": "prompt_level_strict",
-            "prompt_strict": prompt_strict,
+            "metric": "prompt_level_loose",
             "prompt_loose": prompt_loose,
-            "instruction_strict": inst_strict,
+            "prompt_strict": prompt_strict,
             "instruction_loose": inst_loose,
+            "instruction_strict": inst_strict,
             "checks": checks,
         },
     }
