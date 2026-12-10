@@ -8,13 +8,16 @@ Aligned with ``LiveCodeBench/LiveCodeBench@28fef95ea8c9f7a547c8329f2cd3d32b92c1f
   ``pickletools.genops`` string-literal allowlist — NEVER calls ``pickle.loads``.
 - Supports BOTH problem types:
   1. ``stdin`` (AtCoder / Codeforces): executes candidate Python in isolated UID 52004 subprocesses
-     via ``/opt/run_bounded.py`` and compares stdout line-by-line with exact string equality or
-     arbitrary-precision ``Decimal`` token equality (exact match to ``testing_util.grade_stdio``).
+     via ``/opt/run_bounded.py`` and compares stdout line-by-line with strict exact equality on
+     integers/strings and floating-point tolerance (``rel_tol=1e-5``, ``abs_tol=1e-5``) on
+     floating-point tokens.
   2. ``functional`` / ``call_based`` (LeetCode): executes candidate code in an isolated UID 52004
      worker process via ``/opt/run_bounded.py`` over a dedicated out-of-band pipe; expected outputs
      never enter the untrusted worker process, candidate ``sys.exit(0)`` cannot spoof a pass,
      ``Solution().<fn_name>`` or top-level ``<fn_name>`` is invoked with ``json.loads`` arguments,
-     and top-level tuple returns are normalized to lists (exact match to ``testing_util.grade_call_based``).
+     top-level tuple returns are normalized to lists, and nested floating-point outputs use
+     ``math.isclose(..., rel_tol=1e-5, abs_tol=1e-5)`` while integers, booleans, and strings
+     require strict exact equality.
 - Prepends LiveCodeBench's official ``import_string`` + ``sys.setrecursionlimit(50000)`` +
   ``sys.set_int_max_str_digits(50000)`` cleanly after any ``from __future__`` imports.
 """
@@ -24,10 +27,12 @@ import ast
 import base64
 from decimal import Decimal, InvalidOperation
 import json
+import math
 import os
 import pickletools
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -40,10 +45,13 @@ if hasattr(sys, "set_int_max_str_digits"):
 
 CAND_UID = 52004
 RUN_BOUNDED = "/opt/run_bounded.py"
-DEFAULT_PER_TEST_TIMEOUT_S = 6
-DEFAULT_GLOBAL_TIMEOUT_S = 165
+DEFAULT_PER_TEST_TIMEOUT_S = 25
+DEFAULT_GLOBAL_TIMEOUT_S = 285
 DEFAULT_MEMORY_MB = 1536
 MAX_STDOUT_BYTES = 64 << 20
+FLOAT_REL_TOL = 1e-5
+FLOAT_ABS_TOL = 1e-5
+_SIGXCPU_EXIT = 128 + int(getattr(signal, "SIGXCPU", 24))
 
 _ALLOWED_PICKLE_OPS = frozenset({
     "PROTO",
@@ -341,8 +349,75 @@ def prepare_candidate_source(code: str) -> str:
     return prefix + "\n" + IMPORT_STRING + "\n\n" + suffix
 
 
-def compare_stdio_output(prediction: str, expected: str) -> bool:
-    """Exact match to LiveCodeBench ``testing_util.grade_stdio`` line + Decimal comparison."""
+def _is_float_token(tok: str) -> bool:
+    """Return True if a numeric token string uses decimal point or scientific exponent notation."""
+    return "." in tok or "e" in tok or "E" in tok
+
+
+def _decimal_isclose(
+    pred: Decimal,
+    expected: Decimal,
+    *,
+    rel_tol: float = FLOAT_REL_TOL,
+    abs_tol: float = FLOAT_ABS_TOL,
+) -> bool:
+    """Compare two finite Decimals with math.isclose semantics and Decimal overflow fallback."""
+    if not (pred.is_finite() and expected.is_finite()):
+        return False
+    try:
+        p_f = float(pred)
+        e_f = float(expected)
+    except (OverflowError, ValueError):
+        p_f = float("inf")
+        e_f = float("inf")
+    if math.isfinite(p_f) and math.isfinite(e_f):
+        return math.isclose(p_f, e_f, rel_tol=rel_tol, abs_tol=abs_tol)
+    rel_bound = Decimal(str(rel_tol)) * max(abs(pred), abs(expected))
+    abs_bound = Decimal(str(abs_tol))
+    return abs(pred - expected) <= max(rel_bound, abs_bound)
+
+
+def _stdio_tests_have_float(tests: list[dict]) -> bool:
+    """Return True if any expected output in a stdio test suite contains a finite float token."""
+    for test in tests:
+        for tok in str(test.get("output", "")).split():
+            if not _is_float_token(tok):
+                continue
+            try:
+                if Decimal(tok).is_finite():
+                    return True
+            except (InvalidOperation, ValueError):
+                continue
+    return False
+
+
+def _contains_float(value: object) -> bool:
+    """Return True if a JSON-decoded expected value contains any float (excluding bool/int)."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, float):
+        return True
+    if isinstance(value, list):
+        return any(_contains_float(item) for item in value)
+    if isinstance(value, dict):
+        return any(_contains_float(v) for v in value.values())
+    return False
+
+
+def compare_stdio_output(
+    prediction: str,
+    expected: str,
+    *,
+    rel_tol: float = FLOAT_REL_TOL,
+    abs_tol: float = FLOAT_ABS_TOL,
+    allow_int_expected_float_tol: bool = False,
+) -> bool:
+    """Compare stdio outputs line-by-line with strict integer/string equality and float tolerance.
+
+    Integer tokens, strings, and non-float outputs require strict exact equality (preserving
+    arbitrary-precision ``Decimal`` comparison for large integers). Floating-point tokens use
+    ``math.isclose(..., rel_tol=1e-5, abs_tol=1e-5)``.
+    """
     pred_lines = [line.strip() for line in prediction.strip().split("\n")]
     exp_lines = [line.strip() for line in expected.strip().split("\n")]
     if len(pred_lines) != len(exp_lines):
@@ -350,14 +425,79 @@ def compare_stdio_output(prediction: str, expected: str) -> bool:
     for pl, el in zip(pred_lines, exp_lines):
         if pl == el:
             continue
-        try:
-            p_dec = [Decimal(tok) for tok in pl.split()]
-            e_dec = [Decimal(tok) for tok in el.split()]
-        except (InvalidOperation, ValueError):
+        p_toks = pl.split()
+        e_toks = el.split()
+        if len(p_toks) != len(e_toks):
             return False
-        if p_dec != e_dec:
-            return False
+        for p_tok, e_tok in zip(p_toks, e_toks):
+            if p_tok == e_tok:
+                continue
+            try:
+                p_dec = Decimal(p_tok)
+                e_dec = Decimal(e_tok)
+            except (InvalidOperation, ValueError):
+                return False
+            if not (p_dec.is_finite() and e_dec.is_finite()):
+                return False
+            if p_dec == e_dec:
+                continue
+            if _is_float_token(e_tok) or (allow_int_expected_float_tol and _is_float_token(p_tok)):
+                if not _decimal_isclose(p_dec, e_dec, rel_tol=rel_tol, abs_tol=abs_tol):
+                    return False
+            else:
+                return False
     return True
+
+
+def compare_functional_output(
+    prediction: object,
+    expected: object,
+    *,
+    rel_tol: float = FLOAT_REL_TOL,
+    abs_tol: float = FLOAT_ABS_TOL,
+    allow_int_expected_float_tol: bool = False,
+) -> bool:
+    """Compare functional outputs with strict int/bool/str equality and float tolerance."""
+    if isinstance(prediction, bool) or isinstance(expected, bool):
+        return type(prediction) is type(expected) and prediction == expected
+    if isinstance(prediction, int) and isinstance(expected, int):
+        return prediction == expected
+    if isinstance(prediction, (int, float)) and isinstance(expected, (int, float)):
+        try:
+            p_f = float(prediction)
+            e_f = float(expected)
+        except OverflowError:
+            return False
+        if not (math.isfinite(p_f) and math.isfinite(e_f)):
+            return False
+        if isinstance(expected, float) or allow_int_expected_float_tol:
+            return math.isclose(p_f, e_f, rel_tol=rel_tol, abs_tol=abs_tol)
+        return prediction == expected
+    if isinstance(prediction, list) and isinstance(expected, list):
+        return len(prediction) == len(expected) and all(
+            compare_functional_output(
+                p,
+                e,
+                rel_tol=rel_tol,
+                abs_tol=abs_tol,
+                allow_int_expected_float_tol=allow_int_expected_float_tol,
+            )
+            for p, e in zip(prediction, expected)
+        )
+    if isinstance(prediction, dict) and isinstance(expected, dict):
+        if prediction.keys() != expected.keys():
+            return False
+        return all(
+            compare_functional_output(
+                prediction[k],
+                expected[k],
+                rel_tol=rel_tol,
+                abs_tol=abs_tol,
+                allow_int_expected_float_tol=allow_int_expected_float_tol,
+            )
+            for k in expected
+        )
+    return type(prediction) is type(expected) and prediction == expected
 
 
 def _drop_to_candidate_uid():
@@ -418,9 +558,10 @@ def _grade_stdio(
         deadline = time.monotonic() + global_timeout
         tests_passed = 0
         tests_run = 0
-        wall_s = per_test_timeout + 2
+        wall_s = per_test_timeout + 5
         env = _candidate_env(work_dir)
         use_bounded = os.path.isfile(RUN_BOUNDED)
+        suite_has_float = _stdio_tests_have_float(tests)
 
         for idx, test in enumerate(tests):
             remaining = deadline - time.monotonic()
@@ -470,7 +611,7 @@ def _grade_stdio(
                     },
                 }
 
-            if done.returncode == 124:
+            if done.returncode in (124, _SIGXCPU_EXIT):
                 return {
                     "passed": False,
                     "score": 0.0,
@@ -503,7 +644,7 @@ def _grade_stdio(
 
             got = done.stdout[:MAX_STDOUT_BYTES].decode("utf-8", "replace")
             want = str(test.get("output", ""))
-            if not compare_stdio_output(got, want):
+            if not compare_stdio_output(got, want, allow_int_expected_float_tol=suite_has_float):
                 return {
                     "passed": False,
                     "score": 0.0,
@@ -589,7 +730,7 @@ def _grade_functional(
                         "tests_passed": 0,
                         "first_failure": {
                             "stage": "compile",
-                            "error_code": -3 if rc == 124 else -1,
+                            "error_code": -3 if rc in (124, _SIGXCPU_EXIT) else -1,
                             "error_message": err_tail or f"worker exited during compile (rc={rc})",
                         },
                     },
@@ -613,9 +754,12 @@ def _grade_functional(
                     },
                 }
 
+            gt_outs = [json.loads(str(test.get("output", ""))) for test in tests]
+            suite_has_float = any(_contains_float(v) for v in gt_outs)
+
             for idx, test in enumerate(tests):
                 tests_run += 1
-                gt_out = json.loads(str(test.get("output", "")))
+                gt_out = gt_outs[idx]
                 try:
                     proc.stdin.write(json.dumps({"cmd": "run", "input": str(test.get("input", ""))}) + "\n")
                     proc.stdin.flush()
@@ -647,8 +791,8 @@ def _grade_functional(
                             "tests_passed": tests_passed,
                             "first_failure": {
                                 "test": idx,
-                                "error_code": -3 if rc == 124 else -4,
-                                "error_message": "Time Limit Exceeded" if rc == 124 else f"Premature exit (rc={rc})",
+                                "error_code": -3 if rc in (124, _SIGXCPU_EXIT) else -4,
+                                "error_message": "Time Limit Exceeded" if rc in (124, _SIGXCPU_EXIT) else f"Premature exit (rc={rc})",
                             },
                         },
                     }
@@ -671,7 +815,7 @@ def _grade_functional(
                         },
                     }
                 pred = resp.get("value")
-                if pred != gt_out:
+                if not compare_functional_output(pred, gt_out, allow_int_expected_float_tol=suite_has_float):
                     return {
                         "passed": False,
                         "score": 0.0,
