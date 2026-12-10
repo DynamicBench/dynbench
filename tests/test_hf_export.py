@@ -170,7 +170,10 @@ def test_errata_and_acceleration_ledgers_schema_and_commits() -> None:
         assert rec["pointer_only"] is True
         assert isinstance(rec["benchmark_ids"], list) and rec["benchmark_ids"]
         covered_errata_benchmarks.update(rec["benchmark_ids"])
-        _assert_commit_sha(rec["fix_commit_sha"])
+        if rec.get("defect_category") == "upstream_dataset_defect":
+            assert rec["fix_commit_sha"] == "upstream-unfixed"
+        else:
+            _assert_commit_sha(rec["fix_commit_sha"])
 
     assert {
         "devrev-enterprise-bench-upstream",
@@ -180,6 +183,12 @@ def test_errata_and_acceleration_ledgers_schema_and_commits() -> None:
         "kernelbench-upstream",
         "sol-execbench-upstream",
         "macagentbench-upstream",
+        "ifbench-upstream",
+        "erqa-upstream",
+        "aethercode-upstream",
+        "baxbench-upstream",
+        "frontierscience-upstream",
+        "multichallenge-upstream",
     }.issubset(covered_errata_benchmarks)
     assert scan_text_for_leaks(errata_path.read_text(encoding="utf-8"), root=REPO_ROOT) == []
 

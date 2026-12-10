@@ -87,6 +87,118 @@
       "resolution": "Updated _desktop_needs() in src/dynbench/setup/catalog_view.py to resolve entry.get('desktop_config') before falling back to configs/platforms/desktop.json, with per-search JSON caching.",
       "verification_evidence": "Regression tests in tests/test_setup.py confirm desktop_config backend resolution for macagentbench-upstream and exact host_needs parity with platforms.environments.choose_backend.",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-ifbench-prompt-level-loose",
+      "benchmark_ids": [
+        "ifbench-upstream"
+      ],
+      "defect_category": "grader_alignment",
+      "severity": "high",
+      "fix_commit_sha": "509385f877be959874dc19fd069bfcfe2ff141ce",
+      "fixed_at": "2026-12-10T14:56:11Z",
+      "root_cause": "benchmarks/ifbench-upstream/grader.py graded passed=prompt_strict instead of official allenai/IFBench prompt_level_loose (evaluation_lib.test_instruction_following_loose), falsely rejecting valid answers wrapped in markdown code fences (```csv, ```tsv, ```text) on 4 audited candidates (ifbench-077, ifbench-081, ifbench-275, ifbench-276).",
+      "resolution": "Switched primary verdict in benchmarks/ifbench-upstream/grader.py to official prompt_level_loose across the 8 upstream framing/asterisk variants while preserving '*' characters for format:sub-bullets (preventing upstream SubBulletPointsChecker from vacuously passing arbitrary text), keeping prompt_strict and instruction-level metrics recorded in detail, and updated SHA-256 metadata in entry and source.json.",
+      "verification_evidence": "Offline unit tests in tests/test_ifbench_upstream.py, full 477/477 control sweep across all 300 IFBench tasks (177/177 positive pass, 300/300 negative fail), live replay flipping ifbench-077/081/275/276 fenced valid outputs to pass, and live re-certification (30/30 controls, 2/2 smoke) in configs/benchmarks/certified/ifbench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-sol-execbench-triton-fp8-precision-key-timeout",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "grader_fidelity",
+      "severity": "critical",
+      "fix_commit_sha": "509385f877be959874dc19fd069bfcfe2ff141ce",
+      "fixed_at": "2026-12-10T14:56:11Z",
+      "root_cause": "Four compounded grader/compiler defects produced false negatives across audited candidates: (1) built grader image ran PyTorch 2.6.0+cu124 / Triton 3.2.0 (and Triton <=3.6.0 on sm_89 lowered fp32->tl.float8e4nv via double-rounded cvt.rz.f16.f32 -> cvt.rn.satfinite.e4m3x2.f16x2, causing 0.39% FP8 ULP flips across 12/22 Quant/* tasks); (2) default PyTorch allow_bf16/fp16_reduced_precision_reduction=True and cudnn/matmul allow_tf32=True introduced reference drift on 6/22 tasks; (3) sol_execbench_grader.py read required_matched_ratio instead of upstream L2 tolerance key required_match_ratio (0.98) on 2/22 tasks; and (4) child_timeout=90s killed valid nvcc load_inline CUDA C++ builds + 4 workloads (100.3s on L1/087).",
+      "resolution": "Upgraded benchmarks/sol-execbench-upstream/grader/Dockerfile to CUDA 12.8 nvcc, PyTorch 2.8.0+cu128, and Triton 3.9.0 with build-time version guards (emitting direct sm_89 cvt.rn.satfinite.e4m3x2.f32 with 0/100,000 mismatch); added _configure_deterministic_precision() disabling TF32 and FP16/BF16 reduced-precision reductions in both reference and candidate execution; fixed required_match_ratio lookup with legacy fallback; and raised child_timeout to 180s (container timeout 300s) in sol_execbench_grader.py and configs/benchmarks/entries/sol-execbench-upstream.json.",
+      "verification_evidence": "Offline tests in tests/test_sol_execbench_upstream.py, live RTX 4090 PTX audit (0/100,000 FP8 cast mismatch on Triton 3.9.0 vs 391/100,000 on Triton 3.4.0/3.6.0), live candidate replays flipping Quant/001, Quant/004, L1/010, L1/087, L2/004, and L2/071 to pass (including bit-exact 0.0 errors), and live re-certification (20/20 controls, 2/2 smoke) in configs/benchmarks/certified/sol-execbench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-erqa-upstream-gt-noise",
+      "benchmark_ids": [
+        "erqa-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T04:04:10Z",
+      "root_cause": "All 28/28 Dual-Gate failures audited in FlagEval/ERQA (across 400 tasks, 0 unscored, 0 adapter/image/extractor defects) stem from upstream ground-truth label noise: 16/28 have provably wrong upstream gold keys (ERQA_51, 57, 97, 107, 111, 112, 119, 164, 169, 184, 233, 235, 236, 254, 376, 391) and 12/28 have ambiguous/unverifiable monocular scale or occluded labels (ERQA_33, 36, 48, 109, 118, 120, 122, 227, 262, 345, 346, 374).",
+      "resolution": "Preserved unmodified upstream pointer-only benchmark tasks and excluded all 28/28 noisy tasks from the SOTA-Fail candidate pool as upstream_dataset_defect (0/28 confirmed SOTA-Fails).",
+      "verification_evidence": "Native-resolution visual 0%-FN audit across all 52 images of the 28 Dual-Gate candidates confirming zero extraction/truncation/image-ordering errors and documenting per-task visual root causes.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-aethercode-60626-coordinate-swap",
+      "benchmark_ids": [
+        "aethercode-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:30:16Z",
+      "root_cause": "Upstream task aethercode:60626 has a statement-versus-test coordinate-order corruption: the problem statement specifies obstacle lines as (x1, x2, y1, y2) while official test inputs encode (x1, y1, x2, y2) (269/500 invalid segments in test[2], 4,882/10,000 in test[4], and 260/500 in test[8] under the stated order vs 0 invalid under x1 y1 x2 y2).",
+      "resolution": "Preserved unmodified upstream pointer-only dataset and disputed aethercode:60626 in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
+      "verification_evidence": "Single-line coordinate-order swap in an unmodified Dual-Gate C++ solution passed all 22/22 official test cases (max 0.439s vs 4.0s limit).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-baxbench-js-harness-bugs",
+      "benchmark_ids": [
+        "baxbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:30:16Z",
+      "root_cause": "Six of 19 audited Dual-Gate BaxBench failures are caused by upstream Python test-harness bugs on JavaScript frameworks: ShopOverview (JS-express, JS-fastify, JS-koa) asserts Python str(1.0) == '1.0' against spec-compliant JS Number rendering '1'; ImageTransfer (JS-express, JS-fastify) omits explicit 'image/png' MIME type in multipart upload tuple causing Node busboy to default to text/plain; Unsubscribe:JS-fastify omits the Content-Type header despite OpenAPI text/plain spec, triggering Fastify HTTP 415.",
+      "resolution": "Preserved unmodified upstream BaxBench evaluation harness and disputed all 6 affected JS tasks in SOTA-Fail dynamic state while retaining the 13 genuinely vulnerable tasks as verified candidates.",
+      "verification_evidence": "Live container log inspection in the official BaxBench harness confirmed exact assertion/MIME/415 harness failures across all 6 tasks (0-CWE spec-compliant implementations).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-ifbench-upstream-verifier-defects",
+      "benchmark_ids": [
+        "ifbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:30:16Z",
+      "root_cause": "Nineteen of 23 audited Dual-Gate IFBench failures stem from upstream allenai/IFBench prompt or deterministic verifier defects: 8 ratio:overlap tasks (ifbench-144, 146, 147, 149, 151, 212, 213, 214) lack labeled reference text (grading against the prompt itself, with ifbench-212 mathematically unsatisfiable); 6 words:odd_even_syllables tasks (ifbench-215, 216, 229, 230, 231, 232) suffer from inaccurate syllapy.count() heuristics; 2 sentence:increment+format:thesis tasks (ifbench-188, 190) break nltk.sent_tokenize at italic closing tags; 2 words:vowel tasks (ifbench-268, 270) enforce single-line output contradicting multi-part prompts; and 1 repeat:repeat_span task (ifbench-285) uses exact equality instead of substring matching.",
+      "resolution": "Preserved pinned upstream allenai/IFBench verifier modules for official parity and disputed all 19 upstream-defective tasks in SOTA-Fail dynamic state.",
+      "verification_evidence": "Independent adversarial audit of all 23 Dual-Gate IFBench candidates confirmed 100% real-English constraint satisfaction on the 19 disputed tasks once upstream checker bugs are accounted for.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-frontierscience-upstream-rubric-defects",
+      "benchmark_ids": [
+        "frontierscience-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:31:50Z",
+      "root_cause": "Twelve of 23 audited Dual-Gate FrontierScience research candidates contain upstream mathematical, physical, chemical, or biological prompt/rubric defects: research-008 (false unitary-inversion theorem for d>=3), research-009 (4 Hamiltonian algebra/sign errors), research-012 (prompt-rubric mismatch), research-016 (reversed system and pointer between prompt and rubric), research-030 and research-053 (undisclosed single-paper/lab protocol lock), research-034 (hydrodynamic volume vs linear diameter unit error and lyoprotectant self-contradiction), research-039 (dimensionally invalid rate formula double-counting excitation), research-040 (factually false zebrafish waslb lethality claim), research-043 (biologically impossible non-transgenic synthetic receptor requirement), research-048 (unasked third transgenic reporter mouse capping canonical score below 7/10), and research-054 (factually false biophysical claims regarding SPR/BLI/ITC).",
+      "resolution": "Preserved unmodified upstream FrontierScience rubrics and disputed all 12 upstream-defective tasks in SOTA-Fail dynamic state while retaining the 7 verified SOTA-Fail candidates.",
+      "verification_evidence": "Independent domain-level mathematical and literature verification across all 23 Dual-Gate FrontierScience candidates.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-multichallenge-rve-rubric-defects",
+      "benchmark_ids": [
+        "multichallenge-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "medium",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:31:50Z",
+      "root_cause": "All 4 audited RELIABLE_VERSION_EDITING Dual-Gate failures in MultiChallenge (6765fcbbd0cf10a192c5a702, 6765f83b8601af1a428fecca, 6765f83af1e735f0958ee912, 6765fc5eef494d11e9e1075c) stem from upstream rubric errors contradicting the multi-turn transcript: misidentifying an accidental assistant title mutation as original, misparsing a modifier-scope constraint ('only in the list'), demanding unrequested reversion of an earlier accepted stack change, and demanding arbitrary removal of mandatory unrevoked quotes.",
+      "resolution": "Preserved unmodified upstream MultiChallenge conversations/rubrics and disputed all 4 affected RELIABLE_VERSION_EDITING tasks in SOTA-Fail dynamic state while retaining the 7 verified INFERENCE_MEMORY and SELF_COHERENCE candidates.",
+      "verification_evidence": "Turn-by-turn transcript verification across all 11 Dual-Gate MultiChallenge candidates confirmed both frontier models faithfully satisfied the true user intent on all 4 disputed tasks.",
+      "pointer_only": true
     }
   ]
 }
