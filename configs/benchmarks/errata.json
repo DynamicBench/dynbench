@@ -199,6 +199,34 @@
       "resolution": "Preserved unmodified upstream MultiChallenge conversations/rubrics and disputed all 4 affected RELIABLE_VERSION_EDITING tasks in SOTA-Fail dynamic state while retaining the 7 verified INFERENCE_MEMORY and SELF_COHERENCE candidates.",
       "verification_evidence": "Turn-by-turn transcript verification across all 11 Dual-Gate MultiChallenge candidates confirmed both frontier models faithfully satisfied the true user intent on all 4 disputed tasks.",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-livecodebench-float-tol-cpu-limit",
+      "benchmark_ids": [
+        "livecodebench-upstream"
+      ],
+      "defect_category": "grader_fidelity",
+      "severity": "critical",
+      "fix_commit_sha": "c7f6b0275e00b98cfd4f2d772cad2e04f8d48b19",
+      "fixed_at": "2026-12-10T18:07:20Z",
+      "root_cause": "Two DynBench grader defects caused 14/42 Dual-Gate false negatives in livecodebench-upstream: (1) compare_stdio_output and _grade_functional used exact Decimal / Python equality with zero floating-point tolerance, falsely rejecting 12/12 float-tolerance tasks (3613, 3763, abc314_e, abc315_f, abc319_c, abc324_f, abc327_e, abc350_e, abc374_d, abc375_b, abc385_f, abc392_d) whose candidate solutions passed 100% of test cases within problem-specified tolerances (1e-9 to 1e-5); and (2) the 6s per-test CPython RLIMIT_CPU cap (SIGXCPU exit 152) killed mathematically exact O(2^20*20) bitmask DP and large-grid Python solutions on 2 AtCoder hard tasks (abc338_f at 14.19s and arc190_c at 7.21s).",
+      "resolution": "Added math.isclose(rel_tol=1e-5, abs_tol=1e-5) floating-point comparison in benchmarks/livecodebench-upstream/grader.py for float tokens in compare_stdio_output and nested float outputs in compare_functional_output while preserving 100% strict exact equality on integers, booleans, strings, and non-float outputs; raised DEFAULT_PER_TEST_TIMEOUT_S from 6s to 25s (DEFAULT_GLOBAL_TIMEOUT_S=285s, container timeout=300s) and mapped SIGXCPU exit 152 cleanly to Time Limit Exceeded (-3); updated SHA-256 pins in entry and source.json.",
+      "verification_evidence": "Offline unit tests in tests/test_livecodebench_upstream.py (11/11 passed), live isolated Docker replay across all 14 affected tasks flipping 14/14 Dual-Gate failures from False to True on G2 (and 11/14 on G1), and live re-certification (19/19 controls, 2/2 smoke) recorded in configs/benchmarks/certified/livecodebench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-livecodebench-upstream-dataset-defects",
+      "benchmark_ids": [
+        "livecodebench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T18:07:20Z",
+      "root_cause": "Twenty-eight of 42 audited Dual-Gate LiveCodeBench v6 failures stem from upstream livecodebench/code_generation_lite dataset defects: (1) 17 AtCoder constructive multi-answer problems requiring special judges are graded by static string match (abc311_c, abc315_e, abc333_e, abc343_a, abc343_e, abc350_c with dummy expected output, abc362_c, abc363_f, abc373_g, abc396_e, arc181_c, arc183_d, arc185_c, arc188_c, arc190_a, arc191_c, arc195_c); (2) 9 tasks have corrupted or wrong-GT private tests — 7 with constraint-violating synthetic private inputs (3018, 3308, 3344, 3442, 3575, abc392_f, abc397_d) and 2 with mathematically wrong expected outputs (arc189_a test[30] parity-invariant violation and arc192_b test[20] minimax theorem contradiction); and (3) 2 interactive AtCoder problems (abc337_e, abc355_e) are executed without an interactor, causing immediate EOF crashes.",
+      "resolution": "Preserved unmodified upstream pointer-only LiveCodeBench v6 shard pins for official parity and disputed all 28 upstream-defective tasks in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER (0/42 confirmed SOTA-Fails across 1,055 tasks).",
+      "verification_evidence": "Strict 4-point adversarial 0%-FN audit across all 42 Dual-Gate candidates in livecodebench-upstream confirming 14 grader false negatives and 28 upstream dataset defects (special-judge constructive outputs, constraint-violating synthetic tests, mathematically disproven ground truths, and missing interactors).",
+      "pointer_only": true
     }
   ]
 }

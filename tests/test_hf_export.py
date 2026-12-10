@@ -189,6 +189,7 @@ def test_errata_and_acceleration_ledgers_schema_and_commits() -> None:
         "baxbench-upstream",
         "frontierscience-upstream",
         "multichallenge-upstream",
+        "livecodebench-upstream",
     }.issubset(covered_errata_benchmarks)
     assert scan_text_for_leaks(errata_path.read_text(encoding="utf-8"), root=REPO_ROOT) == []
 
