@@ -14,10 +14,23 @@ from ...core.config import ModelEndpoint
 from ...core.models import ModelResponse, TaskInput, TaskSpec
 
 
-def content_for(protocol: str, content):
+def content_for(protocol: str, content, *, audio_data_uri: bool = False):
     """Chat-completions content (a string, or text, ``image_url``, and ``input_audio`` parts) in another protocol's shape."""
-    if isinstance(content, str) or protocol == "openai_compatible":
+    if isinstance(content, str):
         return content
+    if protocol == "openai_compatible":
+        if not audio_data_uri or not isinstance(content, (list, tuple)):
+            return content
+        parts = []
+        for part in content:
+            if part.get("type") == "input_audio":
+                audio = part["input_audio"]
+                data = audio["data"]
+                if not data.startswith(("data:", "https://", "http://")):
+                    subtype = "mpeg" if audio["format"] == "mp3" else audio["format"]
+                    part = {**part, "input_audio": {**audio, "data": f"data:audio/{subtype};base64,{data}"}}
+            parts.append(part)
+        return parts
     out = []
     for part in content:
         kind = part.get("type")
@@ -64,7 +77,7 @@ def wire_tools(protocol: str, tools: list[dict]) -> list[dict]:
     return [{"name": t["name"], "description": t.get("description", ""), "input_schema": t["parameters"]} for t in tools]
 
 
-def wire_messages(protocol: str, messages: list[dict]) -> list:
+def wire_messages(protocol: str, messages: list[dict], *, audio_data_uri: bool = False) -> list:
     """The conversation in a protocol's shape. Besides system / user / assistant text turns, an assistant turn may
     carry ``tool_calls`` ([{"id", "name", "arguments"}]) and a ``tool`` turn answers one call
     ({"role": "tool", "tool_call_id", "name", "content"})."""
@@ -102,7 +115,7 @@ def wire_messages(protocol: str, messages: list[dict]) -> list:
                 out.append({"role": "assistant", "content": blocks})
             continue
         out.append({**{k: v for k, v in m.items() if k in ("role", "content")},
-                    "content": content_for(protocol, m["content"])})
+                    "content": content_for(protocol, m["content"], audio_data_uri=audio_data_uri)})
     return out
 
 
@@ -382,7 +395,7 @@ class APIModelAdapter:
             raise ModelError("configuration_error")
         system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
         try:
-            messages = wire_messages(endpoint.protocol, messages)
+            messages = wire_messages(endpoint.protocol, messages, audio_data_uri=endpoint.audio_data_uri)
         except ValueError:
             raise ModelError("configuration_error") from None
         if not endpoint.send_system_prompt:

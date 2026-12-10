@@ -686,6 +686,21 @@ class CapabilityTests(unittest.TestCase):
 
 
 class ChatBodyTests(unittest.TestCase):
+    def test_audio_encoding_is_an_endpoint_option(self):
+        original = {"type": "input_audio", "input_audio": {"format": "wav", "data": "YWJj"}}
+        uri = "data:audio/wav;base64,YWJj"
+        prefixed = {"type": "input_audio", "input_audio": {"format": "wav", "data": uri}}
+        messages = [{"role": "user", "content": [{"type": "text", "text": "Listen."}, original, prefixed]}]
+        for enabled, expected in ((True, uri), (False, "YWJj")):
+            with self.subTest(enabled=enabled):
+                sent = self._body("openai_compatible", messages, audio_data_uri=enabled)
+                content = sent["body"]["messages"][0]["content"]
+                self.assertEqual(content[1]["input_audio"]["data"], expected)
+                self.assertEqual(content[2], prefixed)
+        self.assertEqual(original["input_audio"]["data"], "YWJj")
+        with self.assertRaises(ValueError):
+            ModelEndpoint("bad", "m", "anthropic_messages", audio_data_uri=True)
+
     def _body(self, protocol, messages, **extra):
         endpoint = ModelEndpoint("x", "m", protocol, url="https://example.invalid", key_env="DYNBENCH_TEST_KEY", **extra)
         captured = {}

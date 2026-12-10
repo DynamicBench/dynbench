@@ -23,6 +23,8 @@ DynBench 将前沿模型与智能体评测解耦为**六个正交、可插拔的
 
 续跑按 `(model_config_id, benchmark_id, task_id, attempt, source_revision, resume_fingerprint)` 匹配记录。指纹覆盖任务文件、运行协议、模型与角色配置、harness、输出预算和 `--keep-answers` 设置。更改评分器实现后，按接入 SOP 归档旧 journal 和缓存，使用新路径与新 cache salt 重跑。
 
+DashScope 的音频 Chat Completions 端点可在模型 TOML 中设置 `audio_data_uri = true`。适配器会把本地音频编码为带 MIME 类型的 data URI。默认的 OpenAI 兼容端点沿用裸 Base64。该选项计入模型配置指纹。
+
 ## 2. 无状态热容器池（`ContainerPool`）
 
 针对 `script-grader`、`python-code-grader` 及 `LayeredImageSpec` 衍生的无状态离线判分任务，`src/dynbench/execution/pool.py` 中的 `ContainerPool` 实现了 `ContainerRuntime` 协议，在消除逐题 `docker run` 冷启动开销的同时保持严格的逐题隔离：

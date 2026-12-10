@@ -77,8 +77,12 @@ class ModelEndpoint:
     # Use SSE streaming (stream=true) for openai_compatible chat completions to keep long reasoning
     # requests alive across reverse proxies / CDNs with idle read timeouts.
     stream: bool = False
+    # Some Chat Completions endpoints accept local audio as a data URI.
+    audio_data_uri: bool = False
 
     def __post_init__(self):
+        if type(self.audio_data_uri) is not bool or (self.audio_data_uri and self.protocol != "openai_compatible"):
+            raise ValueError("audio_data_uri requires a boolean and an OpenAI-compatible chat endpoint when enabled")
         if not isinstance(self.capabilities, (tuple, list)) or not self.capabilities or any(
             value not in MODEL_CAPABILITIES for value in self.capabilities
         ):
@@ -124,6 +128,8 @@ class ModelEndpoint:
             result["prompt_cache"] = False
         if not self.send_system_prompt:
             result["send_system_prompt"] = False
+        if self.audio_data_uri:
+            result["audio_data_uri"] = True
         if self.container_image:
             # The host port changes every run; the pinned image is what identifies the endpoint.
             result.update(url=None, container_image=self.container_image, container_args=list(self.container_args))
