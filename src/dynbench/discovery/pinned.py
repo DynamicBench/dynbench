@@ -106,18 +106,17 @@ def pins(root: Path, entry: dict) -> dict:
     }
 
 
-def _content_hash(root: Path, entry: dict, pinned: dict, version: BenchmarkVersion) -> str:
+def _content_hash(root: Path, entry: dict, version: BenchmarkVersion) -> str:
     tasks = entry.get("tasks")
     if tasks:
-        from ..core.data import get_recipe, resolve_tasks_path
+        from ..benchmarks.board import pinned_tasks_sha256
+        from ..core.data import resolve_tasks_path
         tpath = resolve_tasks_path(root, entry)
         if tpath.is_file():
             return file_digest(tpath)
-        recipe = get_recipe(root, entry)
-        if isinstance(recipe, dict) and _is_pin_hash(recipe.get("sha256")):
-            return recipe["sha256"]
-        if _is_pin_hash(pinned.get("tasks_sha256")):
-            return pinned["tasks_sha256"]
+        sha = pinned_tasks_sha256(root, entry)
+        if sha:
+            return sha
     return version.version_id
 
 
@@ -177,4 +176,4 @@ class PinnedSliceAdapter:
         tasks = entry.get("tasks")
         return {"slice": tasks or entry.get("desktop_config"), "pinned_revision": pinned["revision"],
                 "observed_revision": version.revision,
-                "content_hash": _content_hash(self.root, entry, pinned, version)}
+                "content_hash": _content_hash(self.root, entry, version)}

@@ -5,6 +5,7 @@ import json
 import subprocess
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 from dynbench.adapters.benchmarks.container import ContainerTaskRecord
 from dynbench.benchmarks import pilot
@@ -32,6 +33,17 @@ class FakeRunner:
 
 
 class CodeEvalTests(unittest.TestCase):
+    def test_environment_timeout_is_unscored(self):
+        from dynbench.benchmarks.kinds.code import grade_code
+        record = ContainerTaskRecord(DockerTask("t", {"prompt": "add"}, "demo", "v1"), {"tests": []})
+        runner = Mock()
+        runner.run.return_value.status = "environment_timeout_error"
+        runner.run.return_value.result = None
+        runner.run.return_value.exit_code = None
+        result = grade_code(runner, "example/g@sha256:" + "b" * 64, record, "pass", "test", ROOT)
+        self.assertIsNone(result["passed"])
+        self.assertEqual(result["grader_status"], "environment_timeout_error")
+
     def test_extract_code_rejects_ambiguous_blocks(self):
         self.assertIn("return 1", extract_code("```python\nreturn 1\n```"))
         with self.assertRaises(ValueError):

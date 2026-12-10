@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DataRecipe",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "type": "string"
+    },
+    "uri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "license_policy": {
+      "type": "string",
+      "enum": [
+        "copyleft",
+        "gated",
+        "permissive",
+        "pointer_only"
+      ]
+    },
+    "sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "split": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "minimum": 1
+    },
+    "script": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mapping": {
+      "type": "object"
+    },
+    "asset": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "format": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "provider"
+  ],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "type": "object",
+      "required": [
+        "script"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "script"
+          ]
+        },
+        "script": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "asset"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "asset"
+          ]
+        },
+        "asset": {
+          "type": "object",
+          "required": [
+            "source",
+            "sha256"
+          ],
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "uri",
+        "sha256"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "hf-dataset"
+          ]
+        },
+        "uri": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "uri": {
+              "pattern": "^hf://datasets/[^/@\\s]+/[^/@\\s]+@[\\w.-]+/\\S+$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "revision"
+          ],
+          "properties": {
+            "uri": {
+              "pattern": "^hf://datasets/[^/@\\s]+/[^/@\\s]+/\\S+$"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[\\w.-]+$"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -30,7 +30,9 @@ from pathlib import Path
 
 from ..compose import assets as asset_store
 from .io import file_digest
+from .layer_contracts import DataRecipe
 from .resources import asset_cache_dir, default_data_dir
+from .schema import validate_entity
 
 
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}\Z")
@@ -67,18 +69,28 @@ def benchmark_data_dir(root: Path, state_dir: Path, benchmark_id: str) -> Path:
 
 def get_recipe(root: Path, entry: dict) -> dict | None:
     """Return the benchmark's ``data_recipe`` block from the catalog entry or its ``source.json``."""
-    if isinstance(entry.get("data_recipe"), dict):
-        return entry["data_recipe"]
-    if entry.get("source"):
+    recipe = entry.get("data_recipe")
+    if recipe is None and entry.get("source"):
         src_path = root / entry["source"]
         if src_path.is_file():
             try:
                 src = json.loads(src_path.read_text(encoding="utf-8"))
-                if isinstance(src.get("data_recipe"), dict):
-                    return src["data_recipe"]
-            except (OSError, ValueError):
-                return None
-    return None
+            except (OSError, ValueError) as exc:
+                raise DataRecipeError(f"{entry.get('benchmark_id')}: unreadable or malformed source.json {entry['source']!r}") from exc
+            if not isinstance(src, dict):
+                raise DataRecipeError(f"{entry.get('benchmark_id')}: malformed source.json: expected JSON object")
+            recipe = src.get("data_recipe")
+    if recipe is None:
+        return None
+    if not isinstance(recipe, dict):
+        raise DataRecipeError(f"{entry.get('benchmark_id')}: data_recipe must be an object")
+    # Older configs infer the provider from the script or asset block.
+    recipe = {"provider": "script" if recipe.get("script") else "asset", **recipe}
+    try:
+        validate_entity("DataRecipe", recipe)
+    except ValueError as exc:
+        raise DataRecipeError(f"{entry.get('benchmark_id')}: {exc}") from exc
+    return recipe
 
 
 def resolve_tasks_path(root: Path, entry: dict | str, *, state_dir: Path | None = None) -> Path:
@@ -183,25 +195,7 @@ def _materialize_from_mapping(root: Path, state_dir: Path, entry: dict, recipe: 
 def _materialize_hf_dataset(root: Path, state_dir: Path, entry: dict, recipe: dict, target_tasks: Path,
                             limit: int | None) -> dict:
     """Pull a pinned JSONL/tabular slice directly from a HuggingFace dataset repo into ``data/benchmarks/<id>/``."""
-    uri = recipe.get("uri")
-    sha = recipe.get("sha256")
-    rev = recipe.get("revision")
-    if not isinstance(uri, str) or not uri.startswith("hf://datasets/"):
-        raise DataRecipeError(f"{entry['benchmark_id']}: hf-dataset recipe requires uri starting with 'hf://datasets/'")
-    if "@" not in uri and isinstance(rev, str) and rev:
-        # Insert @<revision> after hf://datasets/<owner>/<repo>
-        parts = uri[len("hf://datasets/"):].split("/", 2)
-        if len(parts) == 3:
-            uri = f"hf://datasets/{parts[0]}/{parts[1]}@{rev}/{parts[2]}"
-    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
-        raise DataRecipeError(f"{entry['benchmark_id']}: hf-dataset recipe requires a 64-char lowercase hex sha256")
-    spec: dict = {"source": uri, "sha256": sha}
-    if recipe.get("format"):
-        spec["format"] = recipe["format"]
-    try:
-        asset_store.check_spec(f"{entry['benchmark_id']}.hf-slice", spec)
-    except Exception as exc:
-        raise DataRecipeError(f"{entry['benchmark_id']}: invalid hf-dataset spec: {exc}") from exc
+    spec = DataRecipe(**recipe).hf_file_spec()
     local_file = asset_store.fetch(root, state_dir, f"{entry['benchmark_id']}.hf-slice", spec)
     if recipe.get("mapping"):
         return _materialize_rows(entry, recipe, local_file, spec, target_tasks, limit)
@@ -308,11 +302,6 @@ def pull_benchmark(root: Path, state_dir: Path, entry: dict, *, force: bool = Fa
     bid = entry["benchmark_id"]
     limit = _validate_limit(limit, bid)
     recipe = get_recipe(root, entry)
-    if recipe is not None:
-        if "sha256" in recipe and recipe.get("sha256") is not None:
-            _validate_optional_sha256(recipe.get("sha256"), f"{bid}: data_recipe.sha256")
-        if recipe.get("limit") is not None:
-            _validate_limit(recipe.get("limit"), f"{bid}: data_recipe.limit")
     tasks_path = resolve_tasks_path(root, entry, state_dir=state_dir) if entry.get("tasks") else None
     result: dict = {
         "benchmark_id": bid,
@@ -321,7 +310,7 @@ def pull_benchmark(root: Path, state_dir: Path, entry: dict, *, force: bool = Fa
         "materialized": False,
     }
     if recipe and (force or (tasks_path is not None and not tasks_path.is_file())):
-        provider = recipe.get("provider", "script" if recipe.get("script") else "asset")
+        provider = recipe["provider"]
         target_dir = benchmark_data_dir(root, state_dir, bid)
         target_dir.mkdir(parents=True, exist_ok=True)
         if provider == "script":

@@ -42,8 +42,8 @@ def fingerprint(root: Path, benchmark_id: str, catalog_path: Path = DEFAULT_CATA
                 entries_folder: Path | None = None,
                 entry: dict | None = None) -> dict:
     """sha256 of the files a certify vouches for: entry file, tasks, source. A record is current while these match."""
-    import re
-    from ..core.data import get_recipe, resolve_tasks_path
+    from .board import pinned_tasks_sha256
+    from ..core.data import resolve_tasks_path
     from ..core.io import file_digest
     if entries_folder is None:
         index_path = catalog_path if catalog_path.is_absolute() else root / catalog_path
@@ -59,9 +59,8 @@ def fingerprint(root: Path, benchmark_id: str, catalog_path: Path = DEFAULT_CATA
         if tpath.is_file():
             prints["tasks"] = file_digest(tpath)
         else:
-            recipe = get_recipe(root, entry)
-            sha = recipe.get("sha256") if isinstance(recipe, dict) else None
-            if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha):
+            sha = pinned_tasks_sha256(root, entry)
+            if sha:
                 prints["tasks"] = sha
     if entry.get("source") and (root / entry["source"]).is_file():
         prints["source"] = file_digest(root / entry["source"])
@@ -69,9 +68,10 @@ def fingerprint(root: Path, benchmark_id: str, catalog_path: Path = DEFAULT_CATA
 
 
 def certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Path = DEFAULT_CATALOG,
-            endpoints=None, limit: int = 2, controls_limit: int | None = None, controls: bool = True) -> dict:
+            endpoints=None, limit: int = 2, controls_limit: int | None = None, controls: bool = True,
+            allow_unmaterialized: bool = False) -> dict:
     report = _certify(root, ctx, benchmark_id, catalog_path=catalog_path, endpoints=endpoints, limit=limit,
-                      controls_limit=controls_limit, controls=controls)
+                      controls_limit=controls_limit, controls=controls, allow_unmaterialized=allow_unmaterialized)
     from datetime import datetime, timezone
     report["fingerprint"] = fingerprint(root, benchmark_id, catalog_path, state_dir=ctx.state_dir)
     report["run"] = {"certified_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -81,7 +81,7 @@ def certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pat
 
 
 def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Path, endpoints, limit: int,
-             controls_limit: int | None, controls: bool) -> dict:
+             controls_limit: int | None, controls: bool, allow_unmaterialized: bool) -> dict:
     from ..core.io import file_digest
     from ..discovery.service import source_rows
     from ..selection.screen import license_class
@@ -107,11 +107,14 @@ def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pa
     # Controls and smoke use the representative tasks the entry names (cheap to build, covering its shapes) when it
     # names some; otherwise the first tasks of the file.
     sampled_entry = {**entry, "only_tasks": entry["certify_tasks"]} if entry.get("certify_tasks") else entry
-    from ..core.data import ensure_tasks, resolve_tasks_path
+    from ..core.data import ensure_tasks, get_recipe, resolve_tasks_path
     tasks_path = None
+    pending_recipe = None
     if entry.get("tasks"):
         tasks_path = resolve_tasks_path(root, entry, state_dir=ctx.state_dir)
-        if not tasks_path.is_file():
+        if allow_unmaterialized and not endpoints and not tasks_path.is_file():
+            pending_recipe = get_recipe(root, entry)
+        elif not tasks_path.is_file():
             try:
                 tasks_path = ensure_tasks(root, ctx.state_dir, entry)
             except Exception as exc:
@@ -121,7 +124,7 @@ def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pa
                                    if line.strip()))) if tasks_path and tasks_path.is_file() else None
 
     problems, source = [], {}
-    if entry.get("tasks") and not (tasks_path and tasks_path.is_file()):
+    if entry.get("tasks") and not pending_recipe and not (tasks_path and tasks_path.is_file()):
         problems.append(f"tasks file missing: {entry['tasks']}")
     if entry.get("source"):
         try:
@@ -137,13 +140,25 @@ def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pa
         if source.get("tasks_sha256") and tasks_path and tasks_path.is_file() \
                 and source["tasks_sha256"] != file_digest(tasks_path):
             problems.append("tasks file changed since source.json recorded its hash")
-    checks.append(_check("files", not problems, problems or "ok"))
+    if pending_recipe:
+        from .board import pinned_tasks_sha256
+        if pending_recipe["provider"] == "script":
+            script = (root / pending_recipe["script"]).resolve()
+            if not script.is_relative_to(root.resolve()) or not script.is_file():
+                problems.append("pinned fetch script missing from checkout")
+        task_pin = source.get("tasks_sha256")
+        recipe_pin = pending_recipe.get("sha256") if pending_recipe["provider"] == "script" else None
+        if not pinned_tasks_sha256(root, entry) or (task_pin and recipe_pin and task_pin != recipe_pin):
+            problems.append("unmaterialized task slice has no matching sha256 pin")
+    checks.append(_check("files", not problems, problems or ("recipe and pins checked" if pending_recipe else "ok")))
 
     desktop_missing_root = (
         kind.environment == "desktop-vm"
         and not kind.requirements(root, entry).get("task_root_present")
     )
-    if desktop_missing_root:
+    if pending_recipe:
+        checks.append(_check("validate", None, "pinned on-demand data not materialized on this host"))
+    elif desktop_missing_root:
         checks.append(_check("validate", None, "desktop: external task_root (${DYNBENCH_NATIVE}) not present on this host"))
     else:
         try:
@@ -183,7 +198,9 @@ def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pa
         or "judge" in (entry.get("roles") or {})
         or _uses_judge((entry.get("composition") or {}).get("grader"))
     )
-    if needs_judge and ctx.judge is None:
+    if pending_recipe:
+        checks.append(_check("controls", None, "pinned on-demand data not materialized on this host"))
+    elif needs_judge and ctx.judge is None:
         checks.append(_check("controls", None, "judge-graded: pass --config and --judge to calibrate the judge"))
     elif desktop_missing_root:
         checks.append(_check("controls", None, "desktop: external task_root (${DYNBENCH_NATIVE}) not present on this host"))
@@ -281,7 +298,10 @@ def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pa
                               "note": "a smoke run checks the protocol end to end; its pass rate is not a score"}))
     else:
         checks.append(_check("smoke", None, "pass --config and --models for a real run of --limit tasks"))
-    return _verdict(benchmark_id, checks)
+    report = _verdict(benchmark_id, checks)
+    if pending_recipe:
+        report["needs_data_pull"] = True
+    return report
 
 
 def desktop_backend(root: Path, entry: dict) -> str | None:

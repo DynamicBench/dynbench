@@ -59,6 +59,11 @@ def validate_entry(root: Path, entry: dict) -> None:
         if bad:
             raise ValueError(f"{entry['benchmark_id']}: unknown host_needs {bad}")
     kind = get_kind(entry.get("task_kind", ""))
+    from ..core.data import DataRecipeError, get_recipe
+    try:
+        get_recipe(root, entry)
+    except DataRecipeError as exc:
+        raise ValueError(str(exc)) from exc
     kind.check_entry(root, entry)
     capabilities.check_entry(kind, entry)
 

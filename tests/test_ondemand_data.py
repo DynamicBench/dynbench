@@ -14,6 +14,35 @@ from dynbench.core.resources import asset_cache_dir, default_data_dir
 
 
 class OnDemandDataTests(unittest.TestCase):
+    def test_hf_file_pin_is_checked_before_fetch(self):
+        from dynbench.core.layer_contracts import DataRecipe
+        from dynbench.core.schema import validate_entity
+        recipe = {"provider": "hf-dataset", "uri": "hf://datasets/org/repo@rev1/path/a@b.jsonl",
+                  "revision": "rev1", "sha256": "a" * 64}
+        self.assertEqual(DataRecipe(**recipe).hf_file_spec()["source"], recipe["uri"])
+        split = {**recipe, "uri": "hf://datasets/org/repo/path/a@b.jsonl"}
+        self.assertEqual(DataRecipe(**split).hf_file_spec()["source"], recipe["uri"])
+        for invalid in ({**recipe, "revision": "rev2"}, {**recipe, "uri": "hf://datasets/org/repo"},
+                        {**recipe, "sha256": None}):
+            with self.subTest(recipe=invalid), self.assertRaises(ValueError):
+                validate_entity("DataRecipe", invalid)
+            with self.assertRaises(ondemand_data.DataRecipeError):
+                ondemand_data.get_recipe(Path("."), {"data_recipe": invalid})
+
+    def test_source_and_entry_recipes_share_the_runtime_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            entry = {"benchmark_id": "demo", "source": "source.json"}
+            source = root / "source.json"
+            source.write_text(json.dumps({"data_recipe": {"script": "fetch.py"}}))
+            self.assertEqual(ondemand_data.get_recipe(root, entry), {"provider": "script", "script": "fetch.py"})
+            for invalid in ({"provider": "script"}, {"script": "fetch.py", "license_policy": "invalid"},
+                            {"provider": "asset", "asset": {}}, "invalid"):
+                source.write_text(json.dumps({"data_recipe": invalid}))
+                for candidate in (entry, {**entry, "data_recipe": invalid}):
+                    with self.subTest(recipe=invalid), self.assertRaises(ondemand_data.DataRecipeError):
+                        ondemand_data.get_recipe(root, candidate)
+
     def test_declarative_asset_recipe_materializes_and_cleans(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -142,6 +171,15 @@ class OnDemandDataTests(unittest.TestCase):
             "sha256": "reference.question_sha256",
         }
         self.assertFalse(kind._contains_reference(safe))
+
+    def test_unpulled_hf_file_hash_does_not_identify_mapped_tasks(self):
+        from dynbench.benchmarks.board import pinned_tasks_sha256
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            entry = {"source": "source.json", "data_recipe": {"provider": "hf-dataset", "sha256": "a" * 64}}
+            self.assertIsNone(pinned_tasks_sha256(root, entry))
+            (root / "source.json").write_text(json.dumps({"tasks_sha256": "b" * 64}))
+            self.assertEqual(pinned_tasks_sha256(root, entry), "b" * 64)
 
     def test_unpulled_data_recipe_fingerprints_match_and_stay_certified(self):
         from dynbench.benchmarks import board

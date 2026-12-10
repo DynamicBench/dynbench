@@ -28,7 +28,7 @@ def add_commands(commands):
     sch = commands.add_parser("schema").add_subparsers(dest="action", required=True)
     sch.add_parser("list")
     exp = sch.add_parser("export")
-    exp.add_argument("--output-dir", type=Path, required=True)
+    exp.add_argument("--output-dir", type=Path, default=Path("schemas"), help="schema directory (default: schemas)")
     val = sch.add_parser("validate")
     val.add_argument("--entity", required=True)
     val.add_argument("--input", type=Path, required=True)

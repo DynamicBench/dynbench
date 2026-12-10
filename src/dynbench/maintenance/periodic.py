@@ -31,7 +31,6 @@ from ..core.io import file_digest
 from ..core.store import AuditStore
 from ..discovery.pinned import pins as legacy_pins
 from ..discovery.service import WorkQueue, health as observer_health, source_registry
-from ..selection.dynamic_state import SotaDynamicState
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -510,6 +509,7 @@ def audit_sota_state(
         raise ValueError("recheck_days must be >= 1")
     now_dt = now_utc or datetime.now(timezone.utc)
     root_dir = sota_state_dir or (state_dir / "sota-state")
+    from ..selection.dynamic_state import SotaDynamicState
     mgr = SotaDynamicState(root_dir)
     tasks = mgr.load_tasks()
     events = mgr.load_events()

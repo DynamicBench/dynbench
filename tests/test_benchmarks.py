@@ -520,6 +520,76 @@ class SWETests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_resume_checks_protocol_and_data_in_mixed_journal(self):
+        catalog = load_catalog(ROOT)
+        base = select(catalog, ["mmlu_pro-upstream"])[0]
+        model = handle(["FINAL: F"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ModelHandle, "from_endpoint", return_value=model):
+            root = Path(tmp)
+            tasks = root / "tasks.jsonl"
+            first_task = (ROOT / base["tasks"]).read_text().splitlines()[0]
+            tasks.write_text(first_task + "\n")
+            entry = {**base, "tasks": tasks.name, "source": str(ROOT / base["source"])}
+            journal = root / "journal.jsonl"
+            ctx = RunContext(root, root, max_output_tokens=128)
+
+            def run():
+                report = runner.run(ctx, catalog, [entry], [model.endpoint], limit=1, journal=journal,
+                                    resume_from=journal, log=lambda _: None)
+                return report["models"][0]["results"][0]
+
+            original = run()
+            legacy = dict(original)
+            del legacy["resume_fingerprint"]
+            journal.write_text(json.dumps(legacy) + "\n")
+            self.assertFalse(run().get("resumed"))
+            ctx.max_output_tokens = 512
+            self.assertEqual(run()["max_output_tokens"], 512)
+            ctx.max_output_tokens = 128
+            self.assertTrue(run()["resumed"])
+            tasks.write_text(first_task + "\n\n")
+            self.assertFalse(run().get("resumed"))
+            ctx.options["keep_answers"] = True
+            self.assertIn("answer_extracted", run())
+            ctx.options["keep_answers"] = False
+            self.assertNotIn("answer_extracted", run())
+            self.assertEqual(len(model.adapter.calls), 5)
+
+    def test_inconsistent_grader_verdict_is_journaled_as_unscored(self):
+        from dynbench.core.layer_contracts import GradeResult
+        catalog = load_catalog(ROOT)
+        entries = select(catalog, ["mmlu_pro-upstream"])
+        model = handle(["FINAL: F"])
+        kind = get_kind("mcq")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ModelHandle, "from_endpoint", return_value=model), \
+                mock.patch.object(kind, "grade", side_effect=[
+                    {"grading": {"grader_status": "grader_error"}, "passed": False},
+                    GradeResult(passed=True, grader_id="demo"),
+                ]):
+            journal = Path(tmp) / "run.jsonl"
+            report = runner.run(RunContext(ROOT, Path(tmp)), catalog, entries, [model.endpoint], limit=2,
+                                journal=journal, log=lambda _: None)
+            self.assertEqual(report["models"][0]["unscored"], 1)
+            row, typed = map(json.loads, journal.read_text().splitlines())
+            self.assertIsNone(row["passed"])
+            self.assertEqual(row["status"], "protocol_error")
+            self.assertTrue(typed["passed"])
+            self.assertEqual(typed["grader_id"], "demo")
+
+    def test_invalid_typed_grade_preserves_model_response_in_journal(self):
+        from dynbench.core.layer_contracts import GradeResult
+        catalog = load_catalog(ROOT)
+        entries = select(catalog, ["mmlu_pro-upstream"])
+        model = handle(["FINAL: F"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ModelHandle, "from_endpoint", return_value=model), \
+                mock.patch.object(get_kind("mcq"), "grade", side_effect=lambda *a, **kw: GradeResult(None)):
+            journal = Path(tmp) / "run.jsonl"
+            runner.run(RunContext(ROOT, Path(tmp)), catalog, entries, [model.endpoint], limit=1,
+                       journal=journal, log=lambda _: None)
+            row = json.loads(journal.read_text())
+            self.assertEqual((row["passed"], row["status"]), (None, "protocol_error"))
+            self.assertIn("response_sha256", row)
+
     def test_journal_and_resume(self):
         catalog = load_catalog(ROOT)
         entries = select(catalog, ["mmlu_pro-upstream"])

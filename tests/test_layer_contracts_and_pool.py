@@ -27,6 +27,26 @@ from dynbench.submissions.validation import LocalSubmissionVerifier
 
 
 class LayerContractsTests(unittest.TestCase):
+    def test_exported_grade_schema_enforces_the_same_verdict_as_python(self):
+        from dynbench.core.schema import schema, validate
+        spec = schema("GradeResult")
+        for status in ("completed", "grader_error", "runtime_unavailable", "unknown", None):
+            for passed in (True, False, None, 0):
+                row = {"passed": passed}
+                if status is not None:
+                    row["grader_status"] = status
+                with self.subTest(row=row):
+                    try:
+                        GradeResult(**row)
+                    except ValueError:
+                        with self.assertRaises(ValueError):
+                            validate(row, spec)
+                    else:
+                        validate(row, spec)
+        for row in ({}, {"passed": True, "unexpected": 1}):
+            with self.assertRaises(ValueError):
+                validate(row, spec)
+
     def test_grade_result_enforces_unscored_invariant(self) -> None:
         ok = GradeResult(passed=True, grader_status="completed", grader_id="rule/v1", score=1.0)
         self.assertTrue(ok.passed)
@@ -36,6 +56,13 @@ class LayerContractsTests(unittest.TestCase):
             GradeResult(passed=False, grader_status="grader_error")
         with self.assertRaises(ValueError):
             GradeResult(passed=None, grader_status="completed")
+        with self.assertRaises(ValueError):
+            GradeResult.validate_run_row({"status": "model_response", "grader_status": "environment_timeout_error",
+                                      "passed": False})
+        GradeResult.validate_run_row({"grader_status": "patch_apply_failed", "passed": False})
+        GradeResult.validate_run_row({"status": "environment_error", "passed": None})
+        with self.assertRaises(ValueError):
+            GradeResult.validate_run_row({"passed": True, "grading": {"passed": False}})
 
     def test_data_recipe_and_budget_validation(self) -> None:
         r = DataRecipe(provider="hf-dataset", uri="hf://datasets/DynamicBench/sota-fail", revision="abc123")

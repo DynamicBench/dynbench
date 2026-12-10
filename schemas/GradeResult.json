@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GradeResult",
+  "type": "object",
+  "properties": {
+    "passed": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "grader_status": {
+      "type": "string"
+    },
+    "grader_id": {
+      "type": "string"
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "metrics": {
+      "type": "object"
+    },
+    "evidence": {
+      "type": "object"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "passed"
+  ],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "passed": {
+          "type": "boolean"
+        },
+        "grader_status": {
+          "enum": [
+            "completed"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "grader_status"
+      ],
+      "properties": {
+        "passed": {
+          "type": "null"
+        },
+        "grader_status": {
+          "enum": [
+            "abstained",
+            "environment_timeout_error",
+            "grader_error",
+            "harness_error",
+            "protocol_error",
+            "runtime_unavailable",
+            "syntax-only-no-gpu"
+          ]
+        }
+      }
+    }
+  ]
+}

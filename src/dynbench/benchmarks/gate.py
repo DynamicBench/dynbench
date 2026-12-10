@@ -26,6 +26,21 @@ from .certify import RECORDS_DIR, certify, fingerprint
 
 ENTRIES = "configs/benchmarks/entries/"
 KINDS = "src/dynbench/benchmarks/kinds/"
+# Composed tasks can override graders per task, so check every composed entry.
+SHARED_GRADER_KINDS = {
+    "src/dynbench/compose/graders.py": {"composed"},
+    "src/dynbench/compose/judges.py": {"composed"},
+    "src/dynbench/compose/runners.py": {"composed"},
+    "src/dynbench/compose/kernels.py": {"composed"},
+    KINDS + "latex.py": {"composed"},
+    KINDS + "rule.py": {"composed", "mcq-image"},
+    KINDS + "judge.py": {"composed"},
+    "src/dynbench/execution/code_eval.py": {"code", "code-numpy"},
+}
+GRADER_IMAGE_KINDS = {
+    "benchmarks/python-code-grader": {"code", "code-numpy"},
+    "benchmarks/script-grader": {"composed"},
+}
 NO_CONTROLS_IN_CI = {"docker-task", "docker-grader", "desktop-vm"}
 # Kinds whose controls require external prepared caches (e.g. pinned images under <state>/images/)
 # unavailable on a clean CI runner; the committed certify record vouches for them.
@@ -59,16 +74,17 @@ def affected(paths: list[str], entries: list[dict], kind_modules: dict[str, str]
 
     for path in paths:
         name = Path(path).stem
+        image_kinds = GRADER_IMAGE_KINDS.get(str(Path(path).parent), set())
         if path.startswith(ENTRIES) and path.endswith(".json") and name in known:
             add(name, path, True)
         elif path.startswith(str(RECORDS_DIR) + "/") and path.endswith(".json") and name in known:
             add(name, path, True)
-        elif path.startswith(KINDS) and path.endswith(".py"):
-            for kind, module in kind_modules.items():
-                if module == Path(path).name:
-                    for entry in entries:
-                        if entry.get("task_kind") == kind:
-                            add(entry["benchmark_id"], path, False)
+        elif path in SHARED_GRADER_KINDS or image_kinds or (path.startswith(KINDS) and path.endswith(".py")):
+            kinds = image_kinds.union(SHARED_GRADER_KINDS.get(path, ()))
+            kinds.update(kind for kind, module in kind_modules.items() if path == KINDS + module)
+            for entry in entries:
+                if entry.get("task_kind") in kinds:
+                    add(entry["benchmark_id"], path, False)
         else:
             for folder, ids in by_folder.items():
                 if path.startswith(folder):
@@ -158,13 +174,15 @@ def run(root: Path, state_dir: Path, base: str | None = None, ids: list[str] | N
             and not (task_kind == "composed" and _composed_needs_external_controls(entry, root))
         )
         report = certify(root, RunContext(root, state_dir), bid, catalog_path=catalog_path,
-                         controls=run_controls)
+                         controls=run_controls, allow_unmaterialized=not why["record_required"])
         problems = [f"offline certify failed: {report['failed']}"] if report["status"] == "fail" else []
-        if why["record_required"]:
+        record_required = why["record_required"] or report.get("needs_data_pull", False)
+        if record_required:
             path = root / RECORDS_DIR / f"{bid}.json"
             record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-            problems += record_problems(record, bid, fingerprint(root, bid, catalog_path), environment)
-        rows.append({"benchmark_id": bid, "ok": not problems, "problems": problems, **why,
-                     "offline": {"status": report["status"], "failed": report["failed"], "skipped": report["skipped"]}})
+            problems += record_problems(record, bid, fingerprint(root, bid, catalog_path, state_dir=state_dir), environment)
+        rows.append({"benchmark_id": bid, "ok": not problems, "problems": problems, **why, "record_required": record_required,
+                     "offline": {"status": report["status"], "failed": report["failed"], "skipped": report["skipped"],
+                                 "needs_data_pull": report.get("needs_data_pull", False)}})
     return {"schema": "dynbench-gate/v1", "base": None if ids else (base or "origin/main"),
             "ok": all(r["ok"] for r in rows), "benchmarks": rows}

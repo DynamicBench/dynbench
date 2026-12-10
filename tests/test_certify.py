@@ -3,6 +3,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from dynbench.benchmarks.base import RunContext
 from dynbench.benchmarks.certify import RECORDS_DIR, certify, fingerprint
@@ -93,6 +94,15 @@ def passing(record: dict) -> dict:
 
 
 class AffectedTests(unittest.TestCase):
+    def test_shared_grader_rechecks_composed_entries_and_preserves_record_requirements(self):
+        entries = [*ENTRIES, {"benchmark_id": "composed-a", "task_kind": "composed"},
+                   {"benchmark_id": "composed-b", "task_kind": "composed"}]
+        path = "src/dynbench/compose/graders.py"
+        rows = affected([path, "configs/benchmarks/entries/composed-a.json"], entries, MODULES)
+        self.assertEqual(set(rows), {"composed-a", "composed-b"})
+        self.assertTrue(rows["composed-a"]["record_required"])
+        self.assertEqual(rows["composed-b"], {"reasons": [path], "record_required": False})
+
     def test_entry_task_folder_and_record_changes_need_a_record(self):
         rows = affected(["configs/benchmarks/entries/a-upstream.json", "benchmarks/b/tasks.jsonl",
                          "configs/benchmarks/certified/c-upstream.json", "docs/x.md"], ENTRIES, MODULES)
@@ -120,6 +130,30 @@ class RecordTests(unittest.TestCase):
 
     def offline(self):
         return certify(self.root, RunContext(self.root, self.dir / "state"), "mmlu_pro-upstream")
+
+    def test_shared_change_checks_pins_and_record_for_unmaterialized_tasks(self):
+        bid = "mmlu_pro-upstream"
+        entry_path = self.root / f"configs/benchmarks/entries/{bid}.json"
+        body = json.loads(entry_path.read_text())
+        entry = body["catalog"]
+        task_sha = self.offline()["fingerprint"]["tasks"]
+        entry["data_recipe"] = {"script": "fetch.py", "sha256": task_sha}
+        (self.root / "fetch.py").write_text("raise AssertionError('unexpected pull')")
+        entry_path.write_text(json.dumps(body))
+        record = passing(self.offline())
+        (self.root / entry["tasks"]).unlink()
+        record_path = self.root / RECORDS_DIR / f"{bid}.json"
+        record_path.parent.mkdir(parents=True)
+        with patch("dynbench.benchmarks.gate.changed_paths", return_value=["src/dynbench/benchmarks/kinds/rule.py"]), \
+                patch("dynbench.core.data.ensure_tasks", side_effect=AssertionError("unexpected pull")):
+            self.assertFalse(run(self.root, self.dir / "state")["ok"])
+            record_path.write_text(json.dumps(record))
+            report = run(self.root, self.dir / "state")
+            self.assertTrue(report["ok"], report)
+            self.assertTrue(report["benchmarks"][0]["offline"]["needs_data_pull"])
+            self.assertIn("controls", report["benchmarks"][0]["offline"]["skipped"])
+            (self.root / "fetch.py").unlink()
+            self.assertFalse(run(self.root, self.dir / "state")["ok"])
 
     def test_certify_reports_a_fingerprint_and_how_it_ran(self):
         report = self.offline()
