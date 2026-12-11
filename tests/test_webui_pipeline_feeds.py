@@ -695,6 +695,7 @@ def test_g1_schema_skeleton_canary_injection_zero_leak(tmp_path: Path) -> None:
     assert by_path["payload.question"]["type"] == "string"
     assert by_path["payload.question"]["len_bucket"] in ("1–64", "64–256")
     assert by_path["payload._assets.doc<n>.source"]["pointer"] == "hf"
+    assert by_path["payload._assets.doc<n>.sha256"]["type"] == "string"
     assert by_path["reference"] == {"path": "reference", "type": "string", "redacted": True}
 
     # End-to-end detail v2 with the canary tasks.jsonl on disk: zero canary strings in the entire detail JSON.
@@ -788,3 +789,192 @@ def test_g8_leak_check_catches_canary_and_forbidden_payload_keys(tmp_path: Path)
     (key_dir / "data" / "benchmarks").mkdir(parents=True)
     (key_dir / "data" / "benchmarks" / "bad.json").write_text(json.dumps({"id": "bad", "question": "leaked"}), encoding="utf-8")
     assert site_sync.leak_check(key_dir) == 1
+
+
+# --- P5: dynbench sota publish-site, task index sharding, Console /api/benchmarks/<id>/tasks -------------------
+
+def test_publish_site_snapshot_cli_and_api(tmp_path: Path, capsys) -> None:
+    from dynbench.cli.main import main as cli_main
+    from dynbench.selection import frozen_panel as fp_mod
+    from dynbench.selection.dynamic_state import SotaDynamicState
+
+    state_dir = tmp_path / "sota-state"
+    mgr = SotaDynamicState(state_dir)
+    # Seed state with candidate, active, graduated (with gateway prefix), disputed, retired
+    tasks_dir = state_dir / "tasks"
+    tasks_dir.mkdir(parents=True, exist_ok=True)
+    seed_rows = [
+        {
+            "canonical_key": "fam-upstream/t-cand", "benchmark_id": "fam-upstream", "task_id": "t-cand",
+            "revision_hash": "1" * 64, "lineage": ["1" * 64], "status": "candidate",
+            "entered_at": "2026-11-01T00:00:00Z", "updated_at": "2026-11-01T00:00:00Z",
+            "review_ref": None, "graduation_event_id": None, "model_outcomes": {},
+        },
+        {
+            "canonical_key": "fam-upstream/t-open", "benchmark_id": "fam-upstream", "task_id": "t-open",
+            "revision_hash": "2" * 64, "lineage": ["2" * 64], "status": "active",
+            "entered_at": "2026-11-01T00:00:00Z", "updated_at": "2026-11-02T00:00:00Z",
+            "review_ref": "ev-rev-1", "graduation_event_id": None, "model_outcomes": {},
+        },
+        {
+            "canonical_key": "fam-upstream/t-grad", "benchmark_id": "fam-upstream", "task_id": "t-grad",
+            "revision_hash": "3" * 64, "lineage": ["3" * 64], "status": "graduated",
+            "entered_at": "2026-11-01T00:00:00Z", "updated_at": "2026-11-15T00:00:00Z",
+            "review_ref": "ev-rev-2", "graduation_event_id": "ev-grad-1", "model_outcomes": {},
+        },
+    ]
+    (tasks_dir / "fam-upstream.jsonl").write_text("\n".join(json.dumps(r) for r in seed_rows) + "\n", encoding="utf-8")
+    seed_events = [
+        {"event_id": "ev-rev-1", "event": "review", "canonical_key": "fam-upstream/t-open",
+         "to_status": "active", "timestamp": "2026-11-02T00:00:00Z"},
+        {"event_id": "ev-rev-2", "event": "review", "canonical_key": "fam-upstream/t-grad",
+         "to_status": "active", "timestamp": "2026-11-03T00:00:00Z"},
+        {"event_id": "ev-grad-1", "event": "graduate", "canonical_key": "fam-upstream/t-grad",
+         "to_status": "graduated", "timestamp": "2026-11-15T00:00:00Z", "confirm_passes": 2,
+         "solvers": [{"model_config_id": "vps-edge-cli-gpt-6.2-sol", "passing_attempts": 2}]},
+    ]
+    (state_dir / "events.jsonl").write_text("\n".join(json.dumps(e) for e in seed_events) + "\n", encoding="utf-8")
+    before_state = (tasks_dir / "fam-upstream.jsonl").read_text(encoding="utf-8")
+
+    # Frozen panel, screen, verify, and HF bundle manifest fixtures
+    panel_doc = fp_mod.freeze_panel(
+        [
+            {"model_config_id": "m1", "model_config_fingerprint": "fp1", "max_output_tokens": 4096,
+             "benchmark_id": "fam-upstream", "protocol_fingerprint_sha256": "p1", "composition_sha256": "c1",
+             "judge_model_config_fingerprint": None},
+            {"model_config_id": "m2", "model_config_fingerprint": "fp2", "max_output_tokens": 4096,
+             "benchmark_id": "fam-upstream", "protocol_fingerprint_sha256": "p1", "composition_sha256": "c1",
+             "judge_model_config_fingerprint": None},
+        ],
+        ["m1", "m2"],
+        min_attempts=2,
+    )
+    panel_path = tmp_path / "panel.json"
+    panel_path.write_text(json.dumps(panel_doc), encoding="utf-8")
+
+    screen_path = tmp_path / "screen.json"
+    screen_path.write_text(json.dumps({
+        "schema": "dynbench-sota-screen/v1",
+        "panel": ["m1", "m2"],
+        "min_attempts": 2,
+        "scorecards": [
+            {"benchmark_id": "fam-upstream", "tasks": 100, "rows": 200, "scored": 190,
+             "passed": 80, "unscored": 10, "candidates": 12, "incomplete_panel": 5},
+        ],
+    }), encoding="utf-8")
+
+    verify_path = tmp_path / "verify.json"
+    verify_path.write_text(json.dumps({
+        "schema": "dynbench-sota-verify/v1",
+        "verified_candidates": [{"benchmark_id": "fam-upstream", "task_id": "t-open"}],
+        "flagged_for_audit": [
+            {"benchmark_id": "fam-upstream", "task_id": "t-flag", "reason": "regex extraction mismatch"},
+        ],
+    }), encoding="utf-8")
+
+    hf_manifest = tmp_path / "hf-manifest.json"
+    hf_manifest.write_text(json.dumps({"schema": "dynbench-hf-bundle/v1", "generated_at": "2026-12-16T00:00:00Z"}),
+                           encoding="utf-8")
+
+    out_dir = tmp_path / "repo" / "results" / "sota"
+    rc = cli_main([
+        "sota", "publish-site",
+        "--sota-state-dir", str(state_dir),
+        "--frozen-panel", str(panel_path),
+        "--screen", str(screen_path),
+        "--verify", str(verify_path),
+        "--hf-bundle-manifest", str(hf_manifest),
+        "--output", str(out_dir),
+        "--root", str(ROOT),
+    ])
+    assert rc == 0
+    cli_out = json.loads(capsys.readouterr().out)
+    assert cli_out["paid_model_calls"] == 0
+    assert cli_out["committed"] is False
+    assert cli_out["human_review_required"] is True
+    assert cli_out["published_tasks"] == 2
+    assert cli_out["excluded_candidates"] == 1
+    # State dir untouched (read-only)
+    assert (tasks_dir / "fam-upstream.jsonl").read_text(encoding="utf-8") == before_state
+
+    # Round-trip through feeds.load_public_sota (G4, G6)
+    snap = feeds.load_public_sota(tmp_path / "repo")
+    assert snap["published"] is True
+    assert snap["excluded_candidates"] == 0  # already filtered by publish-site
+    snap_text = json.dumps(snap)
+    assert "t-cand" not in snap_text
+    assert "vps-" not in snap_text
+    rows = {r["task_id"]: r for r in snap["tasks"]["fam-upstream"]}
+    assert set(rows) == {"t-open", "t-grad"}
+    assert rows["t-open"]["activated_at"] == "2026-11-02T00:00:00Z"
+    assert rows["t-grad"]["first_solver"] == "gpt-6.2-sol"
+    assert rows["t-grad"]["confirm_passes"] == 2
+    bm = snap["benchmarks"]["fam-upstream"]
+    assert bm["screening"]["panel_screened"] == 95 and bm["screening"]["common_fail"] == 12
+    assert bm["audit"]["verified"] == 1 and bm["audit"]["excluded_by_class"]["extraction"] == 1
+    assert bm["archive"]["archived_at"] == "2026-12-16T00:00:00Z"
+    assert snap["source"]["panel_size"] == 2 and snap["source"]["hf_bundle"]["exported_at"] == "2026-12-16T00:00:00Z"
+
+
+def test_build_benchmark_task_index_single_and_multishard(tmp_path: Path) -> None:
+    empty = feeds.load_public_sota(tmp_path / "missing")
+    assert feeds.build_benchmark_task_index("fam", ["fam-upstream"], empty, generated_at=NOW) is None
+
+    start = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    rows = [
+        _sota_row(f"t-{i}", "active" if i % 2 == 0 else "graduated", start + timedelta(days=i),
+                  start + timedelta(days=i + 5) if i % 2 == 1 else None, first_solver="vps-abc-gpt-6")
+        for i in range(5)
+    ]
+    rows.append(_sota_row("CANDIDATE_NEVER_PUBLIC", "candidate", start))
+    _write_sota(tmp_path, rows)
+    sota = feeds.load_public_sota(tmp_path)
+
+    shards = feeds.build_benchmark_task_index("fam", ["fam-upstream"], sota, generated_at=NOW, shard_size=2)
+    assert shards is not None and len(shards) == 3
+    assert [len(s["rows"]) for s in shards] == [2, 2, 1]
+    assert all(s["schema"] == feeds.TASK_INDEX_SCHEMA and s["total"] == 5 for s in shards)
+    assert [s["shard"] for s in shards] == [
+        {"index": 0, "count": 3}, {"index": 1, "count": 3}, {"index": 2, "count": 3}
+    ]
+    all_text = json.dumps(shards)
+    assert "CANDIDATE_NEVER_PUBLIC" not in all_text and "vps-" not in all_text
+    assert ledgers.find_payload_keys(shards) == []
+
+
+def test_console_benchmark_tasks_endpoint(tmp_path: Path) -> None:
+    from dynbench.service.console import Console
+
+    # Copy minimal configs or run Console against ROOT with monkeypatched public_sota
+    console = Console(ROOT, tmp_path / "state")
+    start = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    _write_sota(tmp_path, [_sota_row("k-1", "active", start, benchmark_id="kernelbench-upstream",
+                                     canonical_key="kernelbench-upstream/k-1")])
+    snap = feeds.load_public_sota(tmp_path)
+    console.public_sota = lambda: snap  # type: ignore[method-assign]
+
+    code, payload = console.route("/api/benchmarks/kernelbench/tasks", {})
+    assert code == 200
+    assert payload["schema"] == feeds.TASK_INDEX_SCHEMA
+    assert payload["id"] == "kernelbench" and payload["total"] == 1
+    assert payload["rows"][0]["task_id"] == "k-1"
+
+    code404, _ = console.route("/api/benchmarks/kernelbench/tasks", {"shard": ["5"]})
+    assert code404 == 404
+
+    code_m, manifest = console.route("/api/manifest", {})
+    assert code_m == 200
+    assert "kernelbench" in manifest["tasks_index"]
+
+    # Non-integrated tracker items that reuse an integrated catalog id must not expose duplicate task shards.
+    orig_details = console._benchmark_details()
+    tracker_detail = {
+        **orig_details["kernelbench"],
+        "id": "tracker-reusing-kb",
+        "stage": "released",
+        "evolution": {"published": True, "km": None, "tasks_inline": None, "tasks_file": None},
+    }
+    console._benchmark_details = lambda: {**orig_details, "tracker-reusing-kb": tracker_detail}  # type: ignore[method-assign]
+    code_trk, _ = console.route("/api/benchmarks/tracker-reusing-kb/tasks", {})
+    assert code_trk == 404
+    assert "tracker-reusing-kb" not in console.manifest()["tasks_index"]

@@ -1986,6 +1986,7 @@ PUBLIC_SOTA_TASK_KEYS = frozenset({
 })
 PUBLIC_SOTA_SOURCE_KEYS = ("state_schema", "panel_fingerprint", "panel_size", "min_attempts", "hf_bundle")
 SOTA_INLINE_LIMIT = 60
+SOTA_TASK_SHARD_SIZE = 2000
 
 # Detail pages are routed as /benchmarks/<family_id>/; these names collide with /api/benchmarks/index and friends.
 ROUTE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
@@ -3373,15 +3374,58 @@ def _ledger_block(
     }
 
 
-def _evolution_block(entry_ids: list[str], sota: dict | None, *, now: str) -> dict:
+def _evolution_block(family_id: str, entry_ids: list[str], sota: dict | None, *, now: str) -> dict:
     rows = [r for cid in entry_ids for r in ((sota or {}).get("tasks") or {}).get(cid) or []]
     inline = [_sota_task_row(r, now=now) for r in rows] if 0 < len(rows) <= SOTA_INLINE_LIMIT else None
     return {
         "published": bool((sota or {}).get("published")),
         "km": km_survival(rows, now=now) if rows else None,
         "tasks_inline": inline,
-        "tasks_file": None,  # <id>.tasks.json shards arrive with the publish-site pipeline (P5)
+        "tasks_file": f"{family_id}.tasks.json" if rows else None,
     }
+
+
+def build_benchmark_task_index(
+    family_id: str,
+    catalog_ids: list[str],
+    sota: dict | None,
+    *,
+    generated_at: str,
+    shard_size: int = SOTA_TASK_SHARD_SIZE,
+) -> list[dict] | None:
+    """Sharded pointer-only SOTA task index for one family (``<id>.tasks.json``, ``<id>.tasks.<n>.json``).
+
+    Returns ``None`` when the public SOTA snapshot has no non-candidate tasks for this family.
+    """
+    if shard_size < 1:
+        raise ValueError("shard_size must be >= 1")
+    sota = sota or {}
+    if not sota.get("published"):
+        return None
+    raw_rows = [
+        r
+        for cid in catalog_ids
+        for r in (sota.get("tasks") or {}).get(cid) or []
+        if r.get("status") in PUBLIC_SOTA_STATES
+    ]
+    if not raw_rows:
+        return None
+    rows = [_sota_task_row(r, now=generated_at) for r in raw_rows]
+    rows.sort(key=lambda r: (str(r.get("activated_at") or ""), str(r.get("task_id") or "")))
+    total = len(rows)
+    count = (total + shard_size - 1) // shard_size
+    shards: list[dict] = []
+    for idx in range(count):
+        chunk = rows[idx * shard_size : (idx + 1) * shard_size]
+        shards.append({
+            "schema": TASK_INDEX_SCHEMA,
+            "id": family_id,
+            "generated_at": generated_at,
+            "total": total,
+            "shard": {"index": idx, "count": count},
+            "rows": chunk,
+        })
+    return shards
 
 
 def validate_route_ids(items: Iterable[dict]) -> list[str]:
@@ -3813,6 +3857,7 @@ def build_benchmark_details(
 
     def v2_fields(
         *,
+        family_id: str,
         integrated: bool,
         ids: list[str],
         tier: str,
@@ -3875,7 +3920,7 @@ def build_benchmark_details(
             "lifecycle": {"stages": stages, "furthest": lifecycle_furthest(stages), "mask": lifecycle_mask(stages)},
             "cli": _build_cli(ids, raw_own) if integrated else None,
             "screening": _screening_block(own_status if integrated else [], own_ids, sota),
-            "evolution": _evolution_block(counted, sota, now=now),
+            "evolution": _evolution_block(family_id, counted, sota, now=now),
             "ledger": _ledger_block(own_ids, accel, errata, repo, payload_index=family_payload_index or None),
             "protocol": protocols,
             "provenance": provenance,
@@ -3966,6 +4011,7 @@ def build_benchmark_details(
                 "workers": worker_refs(bid, *(b_zh.get("catalog") or [])),
             }
             details[bid].update(v2_fields(
+                family_id=bid,
                 integrated=True,
                 ids=[e["id"] for e in own],
                 tier=_tier_of(b_zh, "T1"),
@@ -4020,6 +4066,7 @@ def build_benchmark_details(
         }
         lic = i_zh.get("license")
         details[bid].update(v2_fields(
+            family_id=bid,
             integrated=False,
             ids=[e["id"] for e in own],
             tier=_tier_of(i_zh, "T2"),
@@ -4152,9 +4199,10 @@ def build_manifest(
     counts: dict,
     files: dict[str, dict],
     benchmarks_version: str,
+    tasks_index: list[str] | None = None,
 ) -> dict:
     """Compact site data manifest (< 2 KB) for cache-busting and discovery."""
-    return {
+    out: dict[str, Any] = {
         "schema": MANIFEST_SCHEMA,
         "generated_at": generated_at,
         "mode": mode,
@@ -4164,4 +4212,6 @@ def build_manifest(
         "files": files,
         "benchmarks_dir": "benchmarks",
         "benchmarks_version": benchmarks_version,
+        "tasks_index": sorted(set(tasks_index or [])),
     }
+    return out

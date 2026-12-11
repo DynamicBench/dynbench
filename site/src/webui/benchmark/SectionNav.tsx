@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 
-export const DETAIL_SECTIONS = ['lifecycle', 'recipe', 'reproduce', 'screening', 'ledger', 'protocol', 'entries'] as const;
+export const DETAIL_SECTIONS = ['lifecycle', 'recipe', 'reproduce', 'screening', 'evolution', 'ledger', 'protocol', 'entries'] as const;
 export type DetailSection = (typeof DETAIL_SECTIONS)[number];
 
 /** Sticky in-page anchor navigation; IntersectionObserver highlights the section in view. */
@@ -12,11 +12,10 @@ export function SectionNav({ lang, ready = true, sections = DETAIL_SECTIONS }: {
 	useEffect(() => {
 		if (typeof IntersectionObserver === 'undefined') return;
 		const hash = window.location.hash.slice(1);
-		if (hash && (sections as readonly string[]).includes(hash)) {
-			setCurrent(hash);
-			// Sections fill in after hydration, so re-align a deep link like #entries once they exist.
-			if (ready) document.getElementById(hash)?.scrollIntoView();
-		}
+		const wantsHash = Boolean(hash && (sections as readonly string[]).includes(hash));
+		if (wantsHash) setCurrent(hash);
+		let scrolledToHash = false;
+
 		const visible = new Map<string, number>();
 		const observer = new IntersectionObserver(
 			(entries) => {
@@ -29,11 +28,39 @@ export function SectionNav({ lang, ready = true, sections = DETAIL_SECTIONS }: {
 			},
 			{ rootMargin: '-72px 0px -55% 0px', threshold: 0 },
 		);
-		for (const id of sections) {
-			const el = document.getElementById(id);
-			if (el) observer.observe(el);
+
+		const observed = new Set<string>();
+		const scan = () => {
+			for (const id of sections) {
+				if (observed.has(id)) continue;
+				const el = document.getElementById(id);
+				if (!el) continue;
+				observed.add(id);
+				observer.observe(el);
+				if (wantsHash && ready && !scrolledToHash && id === hash) {
+					scrolledToHash = true;
+					el.scrollIntoView();
+				}
+			}
+			return observed.size >= sections.length;
+		};
+
+		let mut: MutationObserver | null = null;
+		if (!scan() && typeof MutationObserver !== 'undefined') {
+			const root = document.querySelector('.bd-page') ?? document.body;
+			mut = new MutationObserver(() => {
+				if (scan() && mut) {
+					mut.disconnect();
+					mut = null;
+				}
+			});
+			mut.observe(root, { childList: true, subtree: true });
 		}
-		return () => observer.disconnect();
+
+		return () => {
+			mut?.disconnect();
+			observer.disconnect();
+		};
 	}, [sections, ready]);
 
 	return (

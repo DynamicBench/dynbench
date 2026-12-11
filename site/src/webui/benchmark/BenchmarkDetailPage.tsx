@@ -15,6 +15,7 @@ import { SectionNav } from './SectionNav';
 import './detail.css';
 
 const ScreeningPanel = lazy(() => import('./ScreeningPanel').then((m) => ({ default: m.ScreeningPanel })));
+const EvolutionPanel = lazy(() => import('./EvolutionPanel').then((m) => ({ default: m.EvolutionPanel })));
 const LedgerPanel = lazy(() => import('./LedgerPanel').then((m) => ({ default: m.LedgerPanel })));
 const ProtocolInspector = lazy(() => import('./ProtocolInspector').then((m) => ({ default: m.ProtocolInspector })));
 
@@ -58,6 +59,14 @@ export function BenchmarkDetailPage({
 					<CliBlock cli={cli} lang={lang} loading={loading} />
 					<Suspense fallback={<p className="empty">{b.loading}</p>}>
 						<ScreeningPanel screening={v2?.screening ?? null} sotaPublished={sotaPublished} lang={lang} loading={loading} />
+						<EvolutionPanel
+							boot={boot}
+							id={id}
+							evolution={v2?.evolution ?? null}
+							sotaPublished={sotaPublished}
+							lang={lang}
+							loading={loading}
+						/>
 						<LedgerPanel
 							errata={v2?.ledger?.errata ?? []}
 							acceleration={v2?.ledger?.acceleration ?? []}

@@ -1090,12 +1090,31 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
     bdir.mkdir(parents=True, exist_ok=True)
     detail_hasher = hashlib.sha256()
     written_names: set[str] = set()
+    tasks_index_ids: list[str] = []
     for bid in sorted(details):
         fname = f"{bid}.json"
         written_names.add(fname)
         _assert_pointer_only(details[bid], label=f"benchmarks/{fname}")
         meta = _write_json_checked(bdir / fname, details[bid], f"benchmarks/{fname}")
         detail_hasher.update(f"{bid}:{meta['sha256']}\n".encode("utf-8"))
+        shards = (
+            feeds.build_benchmark_task_index(
+                bid,
+                details[bid].get("entry_ids") or [],
+                sota,
+                generated_at=generated_at,
+            )
+            if (details[bid].get("evolution") or {}).get("tasks_file")
+            else None
+        )
+        if shards:
+            tasks_index_ids.append(bid)
+            for idx, shard_doc in enumerate(shards):
+                tname = f"{bid}.tasks.json" if idx == 0 else f"{bid}.tasks.{idx}.json"
+                written_names.add(tname)
+                _assert_pointer_only(shard_doc, label=f"benchmarks/{tname}")
+                tmeta = _write_json_checked(bdir / tname, shard_doc, f"benchmarks/{tname}")
+                detail_hasher.update(f"{tname}:{tmeta['sha256']}\n".encode("utf-8"))
     for stale_file in bdir.glob("*.json"):
         if stale_file.name not in written_names:
             stale_file.unlink()
@@ -1120,6 +1139,7 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
         },
         files=files,
         benchmarks_version=benchmarks_version,
+        tasks_index=tasks_index_ids,
     )
     _write_json_checked(out_dir / "manifest.json", manifest, "manifest.json")
     return {"manifest": manifest, "detail_count": len(details), "files": files}

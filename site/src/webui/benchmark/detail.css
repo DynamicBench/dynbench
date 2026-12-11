@@ -646,6 +646,247 @@
 	margin-top: 0.8rem;
 }
 
+/* ---------- Evolution panel (evo-*) ---------- */
+.evo-unpublished {
+	padding: 1rem 1.15rem;
+	border-radius: 14px;
+	background: var(--ui-bg);
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	font-size: 0.84rem;
+	color: var(--db-ink);
+}
+
+.evo-unpublished strong {
+	color: var(--db-ink-strong);
+	font-size: 0.9rem;
+}
+
+.evo-unpublished p {
+	margin: 0;
+	line-height: 1.6;
+	color: var(--db-muted);
+	max-width: 72ch;
+}
+
+.evo-sop-link {
+	align-self: flex-start;
+	font-size: 0.8rem;
+	font-weight: 640;
+	color: var(--db-primary);
+	text-decoration: none;
+}
+
+.evo-sop-link:hover {
+	text-decoration: underline;
+}
+
+.evo-body {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.evo-block {
+	padding: 0.95rem 1.1rem;
+	border-radius: 14px;
+	background: var(--ui-bg);
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+}
+
+.evo-block h3 {
+	margin: 0;
+	font-size: 0.86rem;
+	font-weight: 720;
+	color: var(--db-ink-strong);
+}
+
+.evo-block-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.4rem 1rem;
+}
+
+.evo-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.9rem;
+	font-size: 0.76rem;
+	color: var(--db-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.evo-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.evo-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+}
+
+.evo-tiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.evo-tile {
+	width: 14px;
+	height: 14px;
+	border-radius: 4px;
+	display: inline-block;
+}
+
+.evo-st-active {
+	background: var(--evo-open);
+}
+
+.evo-st-graduated {
+	background: var(--evo-graduated);
+}
+
+.evo-st-disputed {
+	background: var(--evo-disputed);
+}
+
+.evo-st-retired {
+	background: var(--evo-retired);
+}
+
+.evo-pill-active {
+	background: var(--db-primary-soft);
+	color: var(--evo-open);
+}
+
+.evo-pill-graduated {
+	background: var(--db-status-green-bg);
+	color: var(--evo-graduated);
+}
+
+.evo-pill-disputed {
+	background: var(--db-status-amber-bg);
+	color: var(--evo-disputed);
+}
+
+.evo-pill-retired {
+	background: var(--db-status-gray-bg);
+	color: var(--evo-retired);
+}
+
+.evo-lanes {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.evo-lane {
+	display: grid;
+	grid-template-columns: minmax(120px, 210px) minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.65rem;
+}
+
+.evo-lane-id {
+	font-size: 0.74rem;
+	background: transparent;
+	padding: 0;
+	color: var(--db-ink-strong);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.evo-lane-track {
+	display: block;
+	height: 8px;
+	border-radius: 999px;
+	background: var(--db-n3);
+	overflow: hidden;
+}
+
+.evo-lane-bar {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+}
+
+.evo-lane-meta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.74rem;
+	color: var(--db-muted);
+}
+
+.evo-solver {
+	color: var(--db-ink);
+}
+
+.evo-km-full {
+	width: 100%;
+	max-width: 640px;
+	height: auto;
+	display: block;
+}
+
+.evo-axis-text {
+	font: 500 10px var(--db-mono);
+	fill: var(--db-muted);
+}
+
+.evo-index-wrap {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.75rem;
+}
+
+.evo-index-body {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+}
+
+.evo-sort-btn {
+	border: 0;
+	padding: 0;
+	background: transparent;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.evo-sort-btn:hover {
+	color: var(--db-primary);
+}
+
+.evo-pager {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.evo-pager-btns {
+	display: flex;
+	gap: 0.35rem;
+}
+
 /* ---------- Ledger panel (ldg-*) ---------- */
 .ldg-grid {
 	display: grid;
@@ -1120,6 +1361,10 @@
 }
 
 @media (max-width: 760px) {
+	.evo-lanes-wrap {
+		display: none;
+	}
+
 	.scr-row {
 		grid-template-columns: 1fr;
 		gap: 0.25rem;

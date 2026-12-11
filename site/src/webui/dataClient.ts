@@ -45,6 +45,7 @@ export interface SiteManifest {
 	files: Record<string, ManifestFileMeta>;
 	benchmarks_dir: string;
 	benchmarks_version: string;
+	tasks_index?: string[];
 }
 
 export interface BoardSummaryFeed {
@@ -494,6 +495,16 @@ export interface SotaTaskRow {
 	failure_category: string | null;
 }
 
+/** `benchmarks/<id>.tasks.json` (and `.tasks.<n>.json` shards) — pointer-only SOTA task index. */
+export interface BenchmarkTasksFeed {
+	schema: 'dynbench-benchmark-tasks/v1' | string;
+	id: string;
+	generated_at: string;
+	total: number;
+	shard: { index: number; count: number };
+	rows: SotaTaskRow[];
+}
+
 export interface DetailIdentity {
 	tier: string;
 	license: string | null;
@@ -927,9 +938,79 @@ export function staticFeedUrl(feedKey: string, fallbackPath: string, manifest: S
 	return `${dataBase}${rel}${q}`;
 }
 
-// In-memory cache for lazy per-benchmark details.
+// In-memory cache for lazy per-benchmark details and sharded SOTA task indices.
 const detailCache = new Map<string, BenchmarkDetailFeed>();
 const detailInflight = new Map<string, Promise<BenchmarkDetailFeed>>();
+const tasksCache = new Map<string, BenchmarkTasksFeed>();
+const tasksInflight = new Map<string, Promise<BenchmarkTasksFeed>>();
+
+/** Lazily load one shard of the pointer-only SOTA task index (`benchmarks/<id>.tasks[.n].json` or `/api/benchmarks/<id>/tasks`). */
+export async function loadBenchmarkTasks(
+	id: string,
+	shard: number,
+	mode: DataMode,
+	manifest: SiteManifest | null,
+	dataBase: string,
+): Promise<BenchmarkTasksFeed> {
+	if (mode !== 'live' && manifest?.tasks_index && !manifest.tasks_index.includes(id)) {
+		throw new Error(`No public SOTA task index published for ${id}`);
+	}
+	const sIdx = Math.max(0, Math.floor(shard));
+	const cacheKey = `${mode === 'live' ? 'live' : manifest?.benchmarks_version ?? 'static'}:${id}:${sIdx}`;
+	if (mode !== 'live' && tasksCache.has(cacheKey)) {
+		return tasksCache.get(cacheKey)!;
+	}
+	const inflight = tasksInflight.get(cacheKey);
+	if (inflight) return inflight;
+
+	const fileName = sIdx === 0 ? `${encodeURIComponent(id)}.tasks.json` : `${encodeURIComponent(id)}.tasks.${sIdx}.json`;
+	const task = (async () => {
+		const feed =
+			mode === 'live'
+				? await fetchLiveJson<BenchmarkTasksFeed>(`/api/benchmarks/${encodeURIComponent(id)}/tasks?shard=${sIdx}`)
+				: await fetchStaticJson<BenchmarkTasksFeed>(
+						`${dataBase}${manifest?.benchmarks_dir ?? 'benchmarks'}/${fileName}${
+							manifest?.benchmarks_version ? `?v=${encodeURIComponent(manifest.benchmarks_version)}` : ''
+						}`,
+				  );
+		tasksCache.set(cacheKey, feed);
+		return feed;
+	})().finally(() => {
+		tasksInflight.delete(cacheKey);
+	});
+	tasksInflight.set(cacheKey, task);
+	return task;
+}
+
+/** Lazy React hook for sharded `benchmarks/<id>.tasks.json` (only fetches when `enabled` is true). */
+export function useBenchmarkTasks(boot: PageBootstrap, id: string, enabled: boolean, shard = 0) {
+	const [data, setData] = useState<BenchmarkTasksFeed | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!enabled) return;
+		let cancelled = false;
+		setLoading(true);
+		setError(null);
+		detectDataSource(boot.baseUrl)
+			.then((det) => loadBenchmarkTasks(id, shard, det.mode, det.manifest, det.dataBase))
+			.then((feed) => {
+				if (!cancelled) setData(feed);
+			})
+			.catch((err) => {
+				if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [boot.baseUrl, id, enabled, shard]);
+
+	return { data, loading, error };
+}
 
 /** Lazily load full per-benchmark detail (`benchmarks/<id>.json` or `/api/benchmarks/<id>`). */
 export async function loadBenchmarkDetail(

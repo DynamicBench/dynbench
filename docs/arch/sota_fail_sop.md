@@ -169,7 +169,18 @@ dynbench publish export-hf \
   --output .local/hf-bundle \
   --sota-state-dir .local/sota-state \
   --hf-org DynamicBench --hf-repo dynbench
+
+# 3. 维护者生成静态站点公开 SOTA 快照（零模型调用、仅指针白名单、剔除 candidate、不自动提交）
+dynbench sota publish-site \
+  --sota-state-dir .local/sota-state \
+  --frozen-panel .local/frozen_panel.json \
+  --screen .local/sota_s4_screen.json \
+  --verify .local/sota_s5_verify.json \
+  --hf-bundle-manifest .local/hf-bundle/manifest.json \
+  --output results/sota
 ```
+
+> **维护者门禁（`publish-site`）**：`dynbench sota publish-site` 以只读方式读取 `--sota-state-dir`，严格剔除 `candidate` 行（G4）、对 `first_solver` 执行公开名脱敏（G6）并通过字段白名单与防泄漏扫描后写出 `results/sota/summary.json` 与 `results/sota/tasks/<catalog_id>.jsonl`；它绝不自动 `git commit` 或批准审核。在维护者人工审阅并提交 `results/sota/` 之前，站点 `/benchmarks/` 与各详情页的阶段 04–06 与演化面板保持诚实的「尚未发布」空状态。
 
 ### 3.3 Evolving 毕业机制与定期同步节律
 当某道 `active` 题目在新模型复测中达到 `--confirm-passes` 次独立有效通过（且严格满足 `output_truncated == false` 与 `task_revision == rec["revision_hash"]`，防止截断输出或上游重锁后的旧记录误触发毕业）时，`sync-state` 自动将其状态迁移至 `graduated`，并在 `events.jsonl` 追加一条 `dynbench-sota-event/v1` 毕业记录（包含前置失败证据、新通过模型及确认次数）。后续周期的 SOTA-Fail 快照不再收录已毕业题目，并从已审合格候选池中按多样性配额补充，已发布的历史周快照保持不可变。

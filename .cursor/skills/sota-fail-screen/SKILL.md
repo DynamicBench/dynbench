@@ -181,5 +181,24 @@ dynbench publish release --snapshot <state>/collections/<snapshot>.json \
   --hf-uri hf://datasets/DynamicBench/sota-fail@<rev>
 ```
 
+To update the static WebUI lifecycle stages 04–06 and per-benchmark `EvolutionPanel`
+(`results/sota/summary.json` + sharded `results/sota/tasks/<catalog_id>.jsonl`), a human
+maintainer runs the zero-model-call `publish-site` command, inspects the diff, and commits
+`results/sota/` manually (AI agents must NEVER generate and commit `results/sota/`):
+
+```bash
+dynbench sota publish-site \
+  --sota-state-dir .local/sota-state \
+  --frozen-panel .local/frozen_panel.json \
+  --screen .local/sota_s4_screen.json \
+  --verify .local/sota_s5_verify.json \
+  --hf-bundle-manifest .local/hf-bundle/manifest.json \
+  --output results/sota
+```
+
+`publish-site` is read-only on `--sota-state-dir`, excludes all `status == "candidate"` rows
+(G4), anonymizes `first_solver` (G6), enforces the pointer-only key whitelist + leak scan, and
+never auto-commits or auto-approves.
+
 Non-commercial and `none-declared` benchmarks publish IDs, hashes, and statistical intervals
 only — never raw question or answer text.

@@ -440,6 +440,24 @@ class Console:
             raise LookupError(f"no benchmark {bid}")
         return detail
 
+    def benchmark_tasks(self, bid: str, shard: int = 0) -> dict:
+        if not SAFE_NAME.match(bid):
+            raise LookupError("bad benchmark id")
+        detail = self._benchmark_details().get(bid)
+        if detail is None:
+            raise LookupError(f"no benchmark {bid}")
+        if not (detail.get("evolution") or {}).get("tasks_file"):
+            raise LookupError(f"no public SOTA tasks for {bid}")
+        shards = feeds.build_benchmark_task_index(
+            bid,
+            detail.get("entry_ids") or [],
+            self.public_sota(),
+            generated_at=_iso(self.clock()) or "",
+        )
+        if not shards or shard < 0 or shard >= len(shards):
+            raise LookupError(f"no public SOTA tasks for {bid} (shard {shard})")
+        return shards[shard]
+
     def matrix_feed(self) -> dict:
         def build():
             bench = self.benchmarks("zh")
@@ -626,6 +644,13 @@ class Console:
             repo = self.repo()
             inv = _read_json(self.root / "configs" / "inventory.json") or {}
             counts = idx.get("counts") or {}
+            sota = self.public_sota()
+            details = self._benchmark_details() if sota.get("published") else {}
+            tasks_index = [
+                bid
+                for bid, d in details.items()
+                if (d.get("evolution") or {}).get("tasks_file")
+            ]
             return feeds.build_manifest(
                 generated_at=_iso(self.clock()) or "",
                 mode="live",
@@ -639,7 +664,7 @@ class Console:
                     "tasks_total": counts.get("tasks_total", 0),
                     "stages": {f["stage"]: f["count"] for f in idx.get("funnel") or []},
                     "lifecycle": feeds.pipeline_lifecycle_counts(self.pipeline()),
-                    "sota_published": bool(self.public_sota().get("published")),
+                    "sota_published": bool(sota.get("published")),
                 },
                 files={
                     "overview.zh": {"path": "/api/site/overview?lang=zh"},
@@ -653,6 +678,7 @@ class Console:
                     "pipeline": {"path": "/api/pipeline"},
                 },
                 benchmarks_version="live",
+                tasks_index=tasks_index,
             )
 
         return self._cached("manifest", build)
@@ -991,6 +1017,12 @@ class Console:
                 return 200, self.pipeline()
             if len(parts) == 2 and parts[0] == "benchmarks":
                 return 200, self.benchmark_detail(parts[1])
+            if len(parts) == 3 and parts[0] == "benchmarks" and parts[2] == "tasks":
+                try:
+                    shard = int(first("shard", "0"))
+                except ValueError:
+                    shard = 0
+                return 200, self.benchmark_tasks(parts[1], shard=shard)
             if parts == ["matrix"]:
                 return 200, self.matrix_feed()
             if parts == ["leaderboard"]:
@@ -1015,6 +1047,7 @@ class Console:
                 return 200, {"endpoints": [
                     "/api/manifest", "/api/overview", "/api/site/overview?lang=zh|en",
                     "/api/benchmarks?lang=zh|en", "/api/benchmarks/index?lang=zh|en", "/api/benchmarks/<id>",
+                    "/api/benchmarks/<id>/tasks",
                     "/api/pipeline", "/api/matrix", "/api/leaderboard?lang=zh|en",
                     "/api/dispatch", "/api/dispatch/<wave>/<worker>/log?tail=200",
                     "/api/dispatch/<wave>/<name>/report", "/api/dispatch/<wave>/<worker>/notes",
