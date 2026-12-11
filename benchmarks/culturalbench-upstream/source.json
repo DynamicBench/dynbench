@@ -1,0 +1,25 @@
+{
+  "benchmark_id": "culturalbench-upstream",
+  "location": "hf://datasets/kellycyy/CulturalBench",
+  "dataset": "https://huggingface.co/datasets/kellycyy/CulturalBench",
+  "revision": "996d62a55f6a49c13596f0a31b772812a1aacd67",
+  "license": "CC-BY-4.0",
+  "split": "test (CulturalBench-Easy config)",
+  "asset_file": "CulturalBench-Easy.csv",
+  "asset_sha256": "dd0ad3aada4de6f90891ac59ed6a9352a47fdb24c51ea8a96e8b7400ba2cb423",
+  "selection": {
+    "rule": "All 1,227 official CulturalBench-Easy multiple-choice questions across 45 global countries/regions (1,141 single-statement 4-option MCQs + 86 multi-statement (i)-(iv) combination 4-option MCQs); zero rows dropped from CulturalBench-Easy.csv. CulturalBench-Hard.csv (4,908 binary True/False judgements over the same 1,227 questions, sha256 f0ed437f3c300b51812ca4bc0cab2e811d656ff93d1dbe3ae7df8d16ac5b7eee) is excluded from this single-turn MCQ entry because its official metric requires 4 independent stateless binary model calls aggregated conjunctively per question_idx.",
+    "rows": 1227,
+    "countries": 45,
+    "single_statement_rows": 1141,
+    "multi_statement_rows": 86,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "prompt": "Verbatim CulturalBench-Easy prompt_question and 4 labelled options (A/B/C/D) with FINAL: <letter> output instruction.",
+    "scoring": "Deterministic multiple-choice single-letter grading (answer.extract='final-line' + grader.type='choice', A/B/C/D, 0 judge calls), matching official CulturalBench-Easy question-level accuracy while rejecting missing or hedged multi-letter answers."
+  },
+  "built_by": "benchmarks/culturalbench-upstream/fetch.py",
+  "tasks_count": 1227,
+  "tasks_sha256": "442670bceae184afd88e9fe1f0d4446dcfe015f42e6bb6611ac62da3ec1120ec"
+}
