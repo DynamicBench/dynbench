@@ -8,7 +8,7 @@
   "evaluation_prompts_file": "evaluation_prompts.csv",
   "evaluation_prompts_sha256": "43a4bc5083275ca1a3d95eed8b26c0760a50dacac5ee19856af887b36d120069",
   "judge_prompt": "benchmarks/facts-grounding-upstream/judge_prompt.txt",
-  "judge_prompt_sha256": "849b5e5e91286680e40dc7f3106774393524e508c1818c9b94fe47a04ce4bee0",
+  "judge_prompt_sha256": "f795db13643ba7128a2c17e35a5f5b17b33ff591f199031a723262193989fc56",
   "selection": {
     "rule": "All 860 public examples from examples.csv (0 dropped); official response_level judge prompt adapted from evaluation_prompts.csv (8 judge prompt templates in repo).",
     "upstream_tasks": 860,

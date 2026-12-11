@@ -22,7 +22,7 @@
     ],
     "composition": {
       "inputs": {
-        "template": "You are evaluating desktop GUI grounding on a {image_width}x{image_height} screenshot.\n\nInstruction: {instruction}\n\nLocate the UI element described by the instruction on the screenshot.\n- If the target UI element is present on the screenshot, respond with a single click coordinate (x, y) in pixel coordinates [0..{image_width}, 0..{image_height}] (or normalized [0, 1] coordinates).\n- If the requested UI element does not exist on this screenshot, refuse by replying REFUSE (or (-1, -1)).\n\nOutput your final answer on the last line in the exact format:\nFINAL: (x, y)\nor:\nFINAL: REFUSE",
+        "template": "You are evaluating desktop GUI grounding on a {image_width}x{image_height} screenshot.\n\nInstruction: {instruction}\n\nLocate the UI element described by the instruction on the screenshot.\n- If the target UI element is present, actionable, and unambiguous on the screenshot, respond with a single click coordinate (x, y) in pixel coordinates [0..{image_width}, 0..{image_height}] (or normalized [0, 1] coordinates).\n- Refuse by replying REFUSE (or (-1, -1)) if the requested action cannot be validly performed on this screenshot—specifically when the target UI element does not exist, is visibly disabled or greyed-out, is already in the requested state or maxed out, is obstructed/inaccessible, or is genuinely ambiguous (e.g. multiple indistinguishable targets).\n\nOutput your final answer on the last line in the exact format:\nFINAL: (x, y)\nor:\nFINAL: REFUSE",
         "images": [
           "screenshot"
         ]

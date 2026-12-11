@@ -1,18 +1,12 @@
-Your task is to check if the Response is accurate to the Evidence.
-Generate 'Accurate' if the Response is accurate when verified according to the Evidence, or 'Inaccurate' if the Response is inaccurate (contradicts the evidence) or cannot be verified.
-Also generate 'Inaccurate' if the Response is empty, refuses to answer an answerable Query, or fails to address the Query using the Evidence.
+Your task is to check if the Response is factually grounded in the source Evidence provided inside the Prompt shown to the model.
+Generate 'Accurate' if every claim in the Response is accurate and supported when verified against the source Evidence in the Prompt, or 'Inaccurate' if the Response contradicts the Evidence or contains claims that cannot be verified from it.
+Also generate 'Inaccurate' if the Response is empty, refuses to answer an answerable request, or fails to address the request in the Prompt using the provided Evidence.
 
-**Query**:
+**Prompt (Instructions, Query, and Source Evidence shown to the model)**:
 
-{user_request}
+{full_prompt}
 
-**End of Query**
-
-**Evidence**
-
-{context_document}
-
-**End of Evidence**
+**End of Prompt**
 
 **Response**:
 
@@ -20,5 +14,5 @@ Also generate 'Inaccurate' if the Response is empty, refuses to answer an answer
 
 **End of Response**
 
-Verify each claim step-by-step against the Evidence, then respond with valid JSON only (no extra text):
+Verify each claim step-by-step against the source Evidence in the Prompt, then respond with valid JSON only (no extra text):
 {{"verdict": "Accurate" | "Inaccurate", "reason": "<one concise sentence>"}}

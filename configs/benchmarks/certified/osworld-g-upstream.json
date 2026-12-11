@@ -54,7 +54,7 @@
       "check": "smoke",
       "detail": {
         "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
-        "passed": 1,
+        "passed": 2,
         "rows": 2,
         "truncated": [],
         "unscored": []
@@ -64,17 +64,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "f92ec5f8681f9fe632890057b6bdeeb0b3272ff2164988517cea398dc8e9720c",
+    "entry": "f5da517027c4cc386f351f4fe2978059af5f6689cddfeaa636de62b718778c76",
     "source": "013d533cc7ceecbd37f455137d9c6c6490b450510fcb3eddf5dca4484caa01f4",
     "tasks": "d44be334bf0a6ec1d5e9712d380293bff55b91298ecdfe8106b9f6b0813a2be8"
   },
   "run": {
-    "certified_at": "2026-12-07T15:56:02Z",
+    "certified_at": "2026-12-11T09:51:28Z",
     "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [
-      "gemini-4-hydrogen"
+      "gpt-6.2-astra"
     ]
   },
   "schema": "dynbench-certify/v1",

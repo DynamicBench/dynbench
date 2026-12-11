@@ -33,11 +33,10 @@
         "max_tokens": 4096,
         "template": {
           "source": "file:benchmarks/facts-grounding-upstream/judge_prompt.txt",
-          "sha256": "849b5e5e91286680e40dc7f3106774393524e508c1818c9b94fe47a04ce4bee0"
+          "sha256": "f795db13643ba7128a2c17e35a5f5b17b33ff591f199031a723262193989fc56"
         },
         "fields": {
-          "user_request": "reference.user_request",
-          "context_document": "reference.context_document"
+          "full_prompt": "payload.question"
         },
         "verdict": {
           "format": "json",
