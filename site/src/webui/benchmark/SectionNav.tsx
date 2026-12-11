@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 
-export const DETAIL_SECTIONS = ['lifecycle', 'recipe', 'reproduce', 'entries'] as const;
+export const DETAIL_SECTIONS = ['lifecycle', 'recipe', 'reproduce', 'screening', 'ledger', 'protocol', 'entries'] as const;
 export type DetailSection = (typeof DETAIL_SECTIONS)[number];
 
 /** Sticky in-page anchor navigation; IntersectionObserver highlights the section in view. */

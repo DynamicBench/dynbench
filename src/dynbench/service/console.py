@@ -427,6 +427,7 @@ class Console:
                 generated_at=_iso(self.clock()) or "",
                 repo_head=self.repo().get("head"),
                 repo_url=str((_read_json(self.root / "configs" / "inventory.json") or {}).get("repo") or ""),
+                root=self.root,
             )
 
         return self._cached("benchmark_details", build)

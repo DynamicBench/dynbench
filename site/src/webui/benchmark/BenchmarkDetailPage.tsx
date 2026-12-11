@@ -2,7 +2,7 @@
 // (the static header sits outside this island); after hydration the detail feed (static `benchmarks/<id>.json`
 // or live `/api/benchmarks/<id>` with 5 s polling) refreshes the rail and fills recipe, CLI and entries.
 // Section bodies render only after mount (SectionNav re-aligns deep links) so each page stays <= 16 KB.
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import { isDetailV2, useBenchmarkPage, type PageBootstrap } from '../dataClient';
 import { CliBlock, type CliCommands } from './CliBlock';
@@ -13,6 +13,10 @@ import { ProvenanceFooter } from './ProvenanceFooter';
 import { RecipeSection } from './RecipeSection';
 import { SectionNav } from './SectionNav';
 import './detail.css';
+
+const ScreeningPanel = lazy(() => import('./ScreeningPanel').then((m) => ({ default: m.ScreeningPanel })));
+const LedgerPanel = lazy(() => import('./LedgerPanel').then((m) => ({ default: m.LedgerPanel })));
+const ProtocolInspector = lazy(() => import('./ProtocolInspector').then((m) => ({ default: m.ProtocolInspector })));
 
 export function BenchmarkDetailPage({
 	boot,
@@ -52,6 +56,23 @@ export function BenchmarkDetailPage({
 				<>
 					<RecipeSection slots={slots} lang={lang} loading={loading} />
 					<CliBlock cli={cli} lang={lang} loading={loading} />
+					<Suspense fallback={<p className="empty">{b.loading}</p>}>
+						<ScreeningPanel screening={v2?.screening ?? null} sotaPublished={sotaPublished} lang={lang} loading={loading} />
+						<LedgerPanel
+							errata={v2?.ledger?.errata ?? []}
+							acceleration={v2?.ledger?.acceleration ?? []}
+							globalAcceleration={v2?.ledger?.global_acceleration ?? []}
+							lang={lang}
+							loading={loading}
+						/>
+						<ProtocolInspector
+							protocols={v2?.protocol ?? []}
+							selection={v2?.identity?.selection ?? null}
+							repo={boot.repo}
+							lang={lang}
+							loading={loading}
+						/>
+					</Suspense>
 					<EntriesTable
 						entries={detail ? detail.entries : null}
 						accel={v2?.ledger?.acceleration ?? []}

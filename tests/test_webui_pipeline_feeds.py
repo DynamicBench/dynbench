@@ -646,3 +646,145 @@ class TestRealPipeline:
         assert [a["id"] for a in kb["ledger"]["acceleration"]][:1] == ["accel-20261208-gpu-allocator-container-pool"]
         assert any(g["id"] == "accel-20261209-nanolize-hot-paths" for g in kb["ledger"]["global_acceleration"])
         assert details["phi-bench"]["lifecycle"]["stages"]["optimized"]["reached"] is True
+        aa = details["aa-lcr"]
+        assert aa["protocol"] and aa["protocol"][0]["catalog_id"] == "aa-lcr-upstream"
+        assert aa["protocol"][0]["skeleton"]["task_id_pattern"] == "aa-lcr-upstream:<n>"
+        assert any(f["path"] == "reference" and f.get("redacted") is True for f in aa["protocol"][0]["skeleton"]["fields"])
+
+
+# --- P4: G1 schema_skeleton, G3 protocol_text_gate, G8 build-output canary scan -------------------------------
+
+def test_protocol_docs_bilingual_parity() -> None:
+    for table in (feeds.GRADER_DOCS, feeds.INTERACTION_DOCS, feeds.EXTRACT_DOCS):
+        assert set(table) == {"zh", "en"}
+        assert set(table["zh"]) == set(table["en"])
+        assert all(table["zh"][k].strip() and table["en"][k].strip() for k in table["zh"])
+        assert not any("\u4e00" <= ch <= "\u9fff" for v in table["en"].values() for ch in v)
+
+
+def test_g1_schema_skeleton_canary_injection_zero_leak(tmp_path: Path) -> None:
+    canary = "DYNBENCH_CANARY_9f8e7d6c5b4a3210"
+    tasks_path = tmp_path / "benchmarks" / "fam-upstream" / "tasks.jsonl"
+    tasks_path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [
+        {
+            "task_id": f"fam-upstream:{i}",
+            "payload": {
+                "question": f"{canary} What is the secret value for item {i}?",
+                "nested": {"note": f"{canary} nested detail"},
+                "_assets": {
+                    "doc0": {"source": f"hf://datasets/org/repo@abc/{canary}.txt", "sha256": "a" * 64},
+                    "doc1": {"source": f"https://example.org/{canary}", "sha256": "b" * 64},
+                },
+            },
+            "reference": f"{canary} gold answer {i}",
+        }
+        for i in range(5)
+    ]
+    tasks_path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    skel = feeds.schema_skeleton(tasks_path)
+    assert skel is not None
+    assert skel["task_id_pattern"] == "fam-upstream:<n>"
+    assert skel["rows_sampled"] == 5
+    skel_text = json.dumps(skel, ensure_ascii=False)
+    assert canary not in skel_text
+    assert "DYNBENCH_CANARY_" not in skel_text
+    assert ledgers.find_payload_keys(skel) == []
+    by_path = {f["path"]: f for f in skel["fields"]}
+    assert by_path["payload.question"]["type"] == "string"
+    assert by_path["payload.question"]["len_bucket"] in ("1–64", "64–256")
+    assert by_path["payload._assets.doc<n>.source"]["pointer"] == "hf"
+    assert by_path["reference"] == {"path": "reference", "type": "string", "redacted": True}
+
+    # End-to-end detail v2 with the canary tasks.jsonl on disk: zero canary strings in the entire detail JSON.
+    sota, status, catalog, raw, groups, lifecycle, accel, errata = _synthetic(tmp_path)
+    raw[0]["tasks"] = "benchmarks/fam-upstream/tasks.jsonl"
+    raw[0]["composition"] = {
+        "inputs": {"template": "Answer carefully:\n{question}\nEnd with FINAL: <answer>."},
+        "interaction": {"type": "single"},
+        "answer": {"extract": "final-line"},
+        "grader": {"type": "exact"},
+    }
+    details = feeds.build_benchmark_details(
+        status, catalog, lifecycle, lifecycle, groups, groups,
+        entries=raw, accel=accel, errata=errata, sota=sota,
+        generated_at=NOW, root=tmp_path, leak_scan=site_sync.leaks,
+    )
+    dtext = json.dumps(details, ensure_ascii=False)
+    assert canary not in dtext
+    assert "DYNBENCH_CANARY_" not in dtext
+    assert ledgers.find_payload_keys(details) == []
+    assert details["fam"]["protocol"][0]["template"]["shown"] is True
+    assert details["fam"]["protocol"][0]["template"]["placeholders"] == ["question"]
+
+
+def test_g3_protocol_text_gate_rules() -> None:
+    payload_str = "the quick brown fox jumps over the lazy dog near the quiet river bank every morning"
+    idx = feeds.build_token_ngram_index([payload_str])
+
+    ok = feeds.protocol_text_gate("Solve:\n{question}\nReturn FINAL: <ans>.", idx, allowed_placeholders=["question"])
+    assert ok["shown"] is True and ok["reason"] == "ok" and ok["text"] is not None
+
+    overlap = feeds.protocol_text_gate(
+        "Example: the quick brown fox jumps over the lazy dog near the quiet river\nNow solve: {question}",
+        idx,
+        allowed_placeholders=["question"],
+    )
+    assert overlap["shown"] is False and overlap["text"] is None and overlap["reason"] == "payload_overlap"
+
+    too_long = feeds.protocol_text_gate("x" * 4097, idx, allowed_placeholders=["question"])
+    assert too_long["shown"] is False and too_long["text"] is None and too_long["reason"] == "too_long"
+
+    leak = feeds.protocol_text_gate("Load from /Users/alice/secret/{question}", idx, allowed_placeholders=["question"])
+    assert leak["shown"] is False and leak["text"] is None and leak["reason"] == "leak_scan"
+
+    not_local = feeds.protocol_text_gate("Solve: {question}", idx, allowed_placeholders=["question"], local_available=False)
+    assert not_local["shown"] is False and not_local["text"] is None and not_local["reason"] == "not_local"
+
+    bad_ph = feeds.protocol_text_gate("Solve: {undeclared_secret_var}", idx, allowed_placeholders=["question"])
+    assert bad_ph["shown"] is False and bad_ph["text"] is None and bad_ph["reason"] == "unknown_placeholder"
+
+
+def test_g3_overlap_redacts_selection_rule_and_errata_root_cause(tmp_path: Path) -> None:
+    snippet = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi"
+    tasks_path = tmp_path / "benchmarks" / "fam-upstream" / "tasks.jsonl"
+    tasks_path.parent.mkdir(parents=True, exist_ok=True)
+    tasks_path.write_text(json.dumps({"task_id": "fam:1", "payload": {"question": snippet}, "reference": "42"}) + "\n",
+                          encoding="utf-8")
+    sota, status, catalog, raw, groups, lifecycle, accel, errata = _synthetic(tmp_path)
+    raw[0]["tasks"] = "benchmarks/fam-upstream/tasks.jsonl"
+    catalog[0]["selection"] = f"Retain rows like {snippet} from upstream"
+    errata[0]["root_cause"] = f"Upstream defect observed on {snippet} causing parser error"
+
+    details = feeds.build_benchmark_details(
+        status, catalog, lifecycle, lifecycle, groups, groups,
+        entries=raw, accel=accel, errata=errata, sota=sota,
+        generated_at=NOW, root=tmp_path,
+    )
+    d = details["fam"]
+    assert d["identity"]["selection"]["rule"] is None
+    assert d["identity"]["selection"]["rule_redacted"] is True
+    assert d["entries"][0]["selection"] is None
+    e0 = next(e for e in d["ledger"]["errata"] if e["id"] == "errata-1")
+    assert e0["root_cause"] == "" and e0["root_cause_redacted"] is True
+    assert snippet not in json.dumps(d)
+
+
+def test_g8_leak_check_catches_canary_and_forbidden_payload_keys(tmp_path: Path) -> None:
+    clean_dir = tmp_path / "clean"
+    (clean_dir / "data" / "benchmarks").mkdir(parents=True)
+    (clean_dir / "data" / "benchmarks" / "ok.json").write_text(json.dumps({"id": "ok", "fields": [{"path": "payload.question"}]}),
+                                                               encoding="utf-8")
+    (clean_dir / "index.html").write_text("<html><body>clean</body></html>", encoding="utf-8")
+    assert site_sync.leak_check(clean_dir) == 0
+
+    canary_dir = tmp_path / "canary"
+    canary_dir.mkdir()
+    (canary_dir / "bundle.js").write_text('console.log("DYNBENCH_CANARY_deadbeef");', encoding="utf-8")
+    assert site_sync.leak_check(canary_dir) == 1
+
+    key_dir = tmp_path / "badkey"
+    (key_dir / "data" / "benchmarks").mkdir(parents=True)
+    (key_dir / "data" / "benchmarks" / "bad.json").write_text(json.dumps({"id": "bad", "question": "leaked"}), encoding="utf-8")
+    assert site_sync.leak_check(key_dir) == 1

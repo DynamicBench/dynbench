@@ -109,13 +109,14 @@ if PRIVATE:
 LEAKS = [
     ("local home path", re.compile(r"/home/|/Users/|~/dev")),
     ("IPv4 address", re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")),
-    ("proxy port", re.compile(r":18080\b")),
+    ("proxy port", re.compile(r'(?<!"):18080\b')),
     ("API key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|api[_-]?key\s*[=:]\s*['\"]?(?=[\w-]*\d)[\w-]{20,}", re.I)),
     ("HF token", re.compile(r"\bhf_[A-Za-z0-9]{16,}")),
     ("GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
     ("AWS/Google key", re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}")),
     ("Bearer/JWT token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{20,}|\beyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}")),
     ("account balance", re.compile(r"balance_cny|余额")),
+    ("canary token", re.compile(r"DYNBENCH_CANARY_[A-Za-z0-9_-]+")),
 ]
 if PRIVATE:
     LEAKS.append(("private name", re.compile(rf"\b(?:{_names})\b", re.I)))
@@ -916,14 +917,24 @@ def leak_check(directory: Path) -> int:
         if "pagefind" in path.parts or not path.is_file():
             continue
         if path.suffix in {".js", ".mjs"}:
-            # Bundled JS contains version strings that resemble IPv4, so check secret/path patterns only.
+            # Bundled JS contains version strings that resemble IPv4, so check secret/path/canary patterns only.
             js_text = path.read_text(encoding="utf-8", errors="replace")
             problems += [f"{path.relative_to(directory)}: {name}" for name, pat in JS_SECRET_LEAKS if pat.search(js_text)]
             continue
         if path.suffix not in {".html", ".json", ".xml", ".txt", ".md", ".svg"}:
             continue
         raw = path.read_text(encoding="utf-8", errors="replace")
-        # Scan inline <script> blocks for secrets/paths even though IPv4 checks exclude them.
+        # G8: every generated JSON under data/ must be free of forbidden raw-payload keys (G2).
+        if path.suffix == ".json" and "data" in path.parts:
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                parsed = None
+            if parsed is not None:
+                hits = ledgers.find_payload_keys(parsed)
+                if hits:
+                    problems.append(f"{path.relative_to(directory)}: forbidden raw-payload keys {hits[:5]}")
+        # Scan inline <script> blocks for secrets/paths/canaries even though IPv4 checks exclude them.
         for block in re.findall(r"<script[^>]*>([\s\S]*?)</script>", raw):
             problems += [f"{path.relative_to(directory)} (<script>): {name}" for name, pat in JS_SECRET_LEAKS if pat.search(block)]
         text = re.sub(r"<script[\s\S]*?</script>", "", raw)
@@ -1072,6 +1083,8 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
         generated_at=generated_at,
         repo_head=repo_info["head"],
         repo_url=REPO,
+        root=ROOT,
+        leak_scan=leaks,
     )
     bdir = out_dir / "benchmarks"
     bdir.mkdir(parents=True, exist_ok=True)

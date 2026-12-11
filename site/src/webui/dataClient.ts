@@ -460,6 +460,7 @@ export interface ErrataRow {
 	fixed_at: string;
 	fix_commit: CommitRef | null;
 	root_cause: string;
+	root_cause_redacted?: boolean;
 	resolution: string;
 	verification_evidence: string;
 	task_refs?: { task_id: string; disposition: 'excluded' | 'regraded' | 'fixed' }[];
@@ -506,7 +507,77 @@ export interface DetailIdentity {
 		observer: string | null;
 		adapter: string | null;
 	} | null;
-	selection: { upstream_tasks: number | null; tasks: number | null; dropped: number | null; rule: string | null } | null;
+	selection: {
+		upstream_tasks: number | null;
+		tasks: number | null;
+		dropped: number | null;
+		rule: string | null;
+		rule_redacted?: boolean;
+	} | null;
+}
+
+export type LocalizedDoc = string | { zh: string; en: string };
+
+export interface GatedText {
+	sha256: string;
+	repo_path: string | null;
+	shown: boolean;
+	text: string | null;
+	reason: 'ok' | 'too_long' | 'leak_scan' | 'payload_overlap' | 'unknown_placeholder' | 'not_local' | string;
+	placeholders: string[];
+}
+
+export interface SkeletonField {
+	path: string;
+	type: 'string' | 'number' | 'bool' | 'object' | 'array' | 'null' | string;
+	len_bucket?: '0' | '1–64' | '64–256' | '256–1k' | '1k–4k' | '4k+' | string;
+	pointer?: 'hf' | 'github' | 'http' | 'file' | null;
+	redacted?: boolean;
+}
+
+export interface SkeletonSpec {
+	task_id_pattern: string;
+	rows_sampled: number;
+	fields: SkeletonField[];
+}
+
+export interface ProtocolSpec {
+	catalog_id: string;
+	task_kind: string;
+	license_class?: string;
+	interaction: { type: string; doc: LocalizedDoc; max_turns?: number; tools?: string[] };
+	modalities: ('text' | 'image' | 'video' | 'audio' | string)[];
+	template: GatedText | null;
+	fields: { name: string; source: 'payload' | 'asset' | 'constant' | 'derived' | string }[];
+	answer: { extract: string; pattern?: string | null; doc: LocalizedDoc };
+	budgets: {
+		max_output_tokens?: number;
+		timeout_s?: number;
+		memory?: string;
+		tmpfs_mb?: number;
+		network?: 'none' | 'restricted' | 'open' | string;
+		gpu?: boolean;
+		host_needs?: string[];
+	};
+	grader: {
+		type: string;
+		doc: LocalizedDoc;
+		params: Record<string, string | number | boolean>;
+		judge_template: GatedText | null;
+		judge_role: { needs: string[]; protocol: string | null; note: string | null } | null;
+	};
+	controls: {
+		total: number;
+		failed: string[];
+		names?: string[];
+		smoke: { rows: number; passed: number; unscored: number; truncated: number } | null;
+		certified_at: string | null;
+		models: string[];
+		judge: string | null;
+		fingerprint: { entry: string; source: string; tasks: string } | null;
+	} | null;
+	alignment: { aligned: boolean; citation: string | null; deviations: string[] };
+	skeleton: SkeletonSpec | null;
 }
 
 export interface DetailScreening {
@@ -544,6 +615,7 @@ export interface BenchmarkDetailFeedV2 extends Omit<BenchmarkDetailFeed, 'schema
 		acceleration: AccelRow[];
 		global_acceleration: Pick<AccelRow, 'id' | 'title' | 'measured_speedup' | 'verified_at'>[];
 	};
+	protocol?: ProtocolSpec[];
 	provenance: { generated_at: string; repo_head: string | null; feeds_version: string };
 }
 
