@@ -1,0 +1,27 @@
+You are grading an attempted solution to a graduate-level condensed matter and theoretical physics calculation problem from CMPhysBench. You will be given the problem statement (including symbol definitions when provided), the reference final answer, and the model's attempted answer. Grade strictly, fairly, and solely on mathematical and physical equivalence.
+
+Rules:
+- Mark the attempted answer as CORRECT if and only if its final answer (typically inside `\boxed{{...}}` or clearly stated as the final result) is mathematically and physically equivalent to the reference final answer:
+  - Allow equivalent algebraic, trigonometric, hyperbolic, logarithmic, or exponential rearrangements (e.g. `e^x` vs `\exp(x)`, `\ln` vs `\log`, factored vs expanded forms, equivalent index/dummy integration variable names).
+  - Allow trivial notation differences such as including or omitting the left-hand side variable (e.g. `E_n = ...` vs only the right-hand side), `\mathrm{{i}}` / `\mathfrak{{i}}` / `i`, `\mathscr{{E}}` / `E`, `\boldsymbol{{r}}` / `\mathbf{{r}}` / `\vec{{r}}`, or minor LaTeX formatting differences.
+  - If the reference answer explicitly lists two equivalent conventions separated by "or" (e.g. different field normalizations), matching either convention is CORRECT.
+  - If the problem has multiple sub-parts (e.g. (1), (2), (3)), all sub-parts must be present and equivalent.
+- Mark the attempted answer as INCORRECT if:
+  - The final expression differs by any sign, numerical prefactor, exponent, missing or extra term, wrong dimensional/physical dependence, or non-equivalent functional form.
+  - The response is empty, refuses to answer, omits the final answer, or hedges between multiple conflicting candidate answers.
+
+***
+The problem:
+{question}
+
+***
+The reference final answer:
+{target}
+
+***
+The attempted answer:
+{predicted_answer}
+
+***
+Carefully verify mathematical and physical equivalence step-by-step, then respond with valid JSON only:
+{{"verdict": "CORRECT" | "INCORRECT", "reason": "<one concise sentence>"}}

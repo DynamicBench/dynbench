@@ -1,0 +1,38 @@
+{
+  "benchmark_id": "cmphysbench-upstream",
+  "location": "hf://datasets/weidawang/CMPhysBench",
+  "revision": "43d185851f731e23aa5737c3667b3a9e87bf8cd1",
+  "license": "Apache-2.0",
+  "upstream_files": {
+    "dataset": {
+      "path": "CMPhysBench.json",
+      "sha256": "84104d21c93769d8f7af152874d31439ce2c7ce427349edcd8c811970d7ed526",
+      "rows": 520
+    }
+  },
+  "official_code": {
+    "location": "git+https://github.com/CMPhysBench/CMPhysBench",
+    "revision": "b2cd8571279450f0861759f47d98e9fc577aa993",
+    "license": "Apache-2.0"
+  },
+  "selection": {
+    "rule": "all labeled upstream rows with non-empty final_answer (matching official CMPhysBench/evaluation.py), minus 2 upstream rows whose full gold expression appears verbatim inside the question text (IDs 56, 89)",
+    "raw_rows": 520,
+    "labeled_rows": 100,
+    "dropped_unlabeled": 420,
+    "dropped_leaked": 2,
+    "dropped_leaked_ids": [
+      56,
+      89
+    ],
+    "rows": 98,
+    "dropped": 422
+  },
+  "grading_alignment": {
+    "prompt": "Matches official CMPhysBench/evaluation.py system prompt and question + 'Here are the relevant symbols:' formatting (omitting vLLM-specific <think> tags for general chat-API models).",
+    "grader": "Symbolic and physical equivalence LLM judge over full responses (checking final boxed/concluded LaTeX formula against reference final_answer; covers all 98 labeled tasks including definite/loop integrals IDs 55 & 74 and alternative-convention ID 59 that official SEED/SymPy cannot parse)."
+  },
+  "built_by": "benchmarks/cmphysbench-upstream/fetch.py",
+  "tasks_count": 98,
+  "tasks_sha256": "be2cdb7936a68cdbc092d1182c5f3505f4397443e84e7c03635c8e1c77b9482e"
+}

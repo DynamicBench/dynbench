@@ -1,0 +1,82 @@
+{
+  "benchmark_id": "cmphysbench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/cmphysbench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 98,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "cmphysbench:001",
+          "cmphysbench:093"
+        ],
+        "controls": 8,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/weidawang/CMPhysBench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "b1e2c2bd624bbbc67d901183dd5f5ca00fac1b5224f8f21072d49c53cefd5bdd",
+    "source": "3749bd93151b2c5023059c1f350620b22ff2e7e27b7b5107c944b1a9b84b08b5",
+    "tasks": "be2cdb7936a68cdbc092d1182c5f3505f4397443e84e7c03635c8e1c77b9482e"
+  },
+  "run": {
+    "certified_at": "2026-12-11T14:31:04Z",
+    "controls_limit": null,
+    "judge": "gpt-6.2-sol",
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
