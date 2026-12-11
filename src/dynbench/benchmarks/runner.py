@@ -13,8 +13,11 @@ import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict
 from pathlib import Path
 
+from ..core.io import digest, file_digest
+from ..core.layer_contracts import GradeResult
 from ..execution.docker import DockerRunner
 from ..execution.gpu import GPUAllocator, GradeLimiter
 from ..execution.locality import (
@@ -25,7 +28,7 @@ from ..execution.locality import (
 )
 from ..execution.pool import ContainerPool
 from . import capabilities
-from .base import ModelHandle, RunContext, get_kind
+from .base import ModelHandle, RunContext, TaskKind, get_kind
 from .capabilities import needs
 
 REPORT_SCHEMA = "dynbench-run/v1"
@@ -141,7 +144,28 @@ def retry_on_resume(row: dict) -> bool:
 
 
 def _key(row: dict) -> tuple:
-    return (row.get("model_config_id"), row.get("benchmark_id"), row.get("task_id"), row.get("attempt", 0))
+    return (row.get("model_config_id"), row.get("benchmark_id"), row.get("task_id"), row.get("attempt", 0),
+            row.get("source_revision"), row.get("resume_fingerprint"))
+
+
+def _resume_fingerprint(ctx, kind, entry, model) -> str:
+    """Identity shared by attempts on this entry. Selection and scheduling do not change the task."""
+    harness = ctx.options.get("harness")
+    spec = kind.task_spec(ctx.max_output_tokens, kind.effective_reasoning_effort(ctx, model))
+    roles = {name: handle.fingerprint for name, handle in ctx.roles.items()}
+    if ctx.judge:
+        roles["judge"] = ctx.judge.fingerprint
+    source = ctx.root / entry["source"] if entry.get("source") else None
+    return digest({
+        "entry": {k: v for k, v in entry.items() if k not in {"only_tasks", "certify_tasks", "default_limit"}},
+        "source_sha256": file_digest(source) if source and source.is_file() else None,
+        "tasks_sha256": kind.tasks_digest(ctx.root, entry, state_dir=ctx.state_dir),
+        "protocol": spec.protocol_hash, "model": model.fingerprint, "roles": roles,
+        "harness": asdict(harness) if harness is not None else kind.harness,
+        "env_profile": ctx.options.get("env_profile") or "auto",
+        "swe_images": ctx.options.get("swe_images") or "auto",
+        "options": {k: ctx.options.get(k) for k in ("max_steps", "kernel_backend", "emulation_timeout_scale", "cache")},
+    })
 
 
 def wilson_interval(passed: int, n: int, z: float = 1.959964) -> list[float] | None:
@@ -241,11 +265,18 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
             except ValueError:
                 log(json.dumps({"warning": "skipped_corrupt_journal_line", "line": lineno}))
                 continue
-            if not isinstance(row, dict):
+            if not isinstance(row, dict) or not isinstance(row.get("resume_fingerprint"), str):
+                continue
+            try:
+                GradeResult.validate_run_row(row)
+            except ValueError:
+                done.pop(_key(row), None)
                 continue
             if retry_on_resume(row):
                 done.pop(_key(row), None)  # a later line may hold the retry's result
                 continue
+            if not ctx.options.get("keep_answers"):
+                row.pop("answer_extracted", None)
             done[_key(row)] = row
     # Every role must be filled before the first paid request, not when its benchmark comes up.
     available = {"judge"} if ctx.judge is not None else set()
@@ -283,6 +314,8 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
         trace_store = TraceStore(Path(ctx.options["trace_dir"]))
 
     def finish(key, row):
+        if key[-1] is not None:
+            row["source_revision"], row["resume_fingerprint"] = key[-2:]
         if trace_store is not None and not row.get("resumed"):
             from ..execution.harness_v2 import envelope_from_row
             env = envelope_from_row(row, keep_final_text=bool(ctx.options.get("keep_answers")))
@@ -366,6 +399,11 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
             # with the rest of the run so in-flight paid results are never discarded; --resume retries it.
             # Reference leaks and sha256 pin mismatches (plain ValueError) still stop the run.
             row = environment_error_row(kind, entry, record, handle, error, max_output_tokens=ctx.max_output_tokens)
+        try:
+            GradeResult.validate_run_row(row)
+        except ValueError as exc:
+            # Preserve the paid attempt and its evidence without counting an invalid verdict.
+            row.update(status="protocol_error", passed=None, verdict_error=str(exc))
         row["attempt"] = attempt
         return row
 
@@ -373,26 +411,34 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
         for model in models:
             # Work items in catalog order; rows are reported in that order whatever finishes first.
             handles = [attempt_handle(model, a) for a in range(attempts)]
-            if stop_on_pass and attempts > 1:
-                task_items = []
-                for entry in entries:
-                    kind = get_kind(entry["task_kind"])
-                    for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
-                        task_items.append((kind, entry, record))
+            task_items = []
+            fingerprints = {}
+            for entry in entries:
+                kind = get_kind(entry["task_kind"])
+                records = load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True)
+                if (journal or resume_from) and isinstance(kind, TaskKind):
+                    fingerprints[entry["benchmark_id"]] = _resume_fingerprint(ctx, kind, entry, model)
+                task_items.extend((kind, entry, record) for record in records)
 
+            def resume_key(entry, record, attempt):
+                bid = entry["benchmark_id"]
+                return (model.endpoint.config_id, bid, record.task.task_id, attempt,
+                        getattr(record.task, "source_revision", None), fingerprints.get(bid))
+
+            if stop_on_pass and attempts > 1:
                 def run_task_fail_fast(kind, entry, record):
                     # On --resume, if any recorded attempt for this task already passed, return
                     # those recorded rows without re-paying for earlier transient/unscored attempts.
                     for attempt in range(attempts):
-                        key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
+                        key = resume_key(entry, record, attempt)
                         if key in done and done[key].get("passed") is True:
-                            return [{**done[(model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a)],
+                            return [{**done[resume_key(entry, record, a)],
                                      "resumed": True}
                                     for a in range(attempt + 1)
-                                    if (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, a) in done]
+                                    if resume_key(entry, record, a) in done]
                     out_rows = []
                     for attempt in range(attempts):
-                        key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
+                        key = resume_key(entry, record, attempt)
                         if key in done:
                             row = {**done[key], "resumed": True}
                         else:
@@ -453,12 +499,10 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                 rows = [r for i in range(len(task_items)) for r in task_results[i]]
             else:
                 work, rows = [], []
-                for entry in entries:
-                    kind = get_kind(entry["task_kind"])
-                    for record in load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True):
-                        for attempt in range(attempts):
-                            key = (model.endpoint.config_id, entry["benchmark_id"], record.task.task_id, attempt)
-                            work.append((key, kind, entry, record, handles[attempt], attempt))
+                for kind, entry, record in task_items:
+                    for attempt in range(attempts):
+                        key = resume_key(entry, record, attempt)
+                        work.append((key, kind, entry, record, handles[attempt], attempt))
                 groups = (
                     group_tasks_by_locality(range(len(work)), key_fn=lambda i: default_locality_key(work[i]))
                     if len(work) > 1

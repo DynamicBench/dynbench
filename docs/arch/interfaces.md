@@ -15,6 +15,16 @@ DynBench 将前沿模型与智能体评测解耦为**六个正交、可插拔的
 
 > **容器底座（04）与任务环境（05）的分界**：`04 容器底座`是静态只读、跨题复用的运行环境；`05 任务环境`是动态可写、按题挂载并随运行结束销毁的状态上下文。纯代码与脚本判分任务仅需 `04`，无需启动 `05`；而 SWE、Harbor、Sidecar 与桌面任务在 `04` 之上按题叠加 `05`。
 
+`DataRecipe` 和 `GradeResult` 均可通过 `dynbench schema validate` 校验。目录加载时会检查 entry 或 source.json 中的配方。脚本配方使用 `script`，文件配方使用含来源及哈希的 `asset`。Hugging Face 配方指定数据集内的文件路径、版本及文件 SHA-256。版本可以写在 URI 的 `@revision` 中，也可以写在 `revision` 字段中，两处同时声明时必须一致。转换后的任务文件用 `source.json` 的 `tasks_sha256` 单独校验。
+
+评分器返回 `GradeResult` 时，`completed` 对应布尔值 `passed`，其他已定义的评分状态对应 `passed: null`。导出的 JSON Schema 包含这项约束，外部适配器也可离线校验。
+
+单轮题型的 `TaskKind.grade()` 可返回 `GradeResult` 或已有的字典格式。所有题型的最终结果在写入 journal 前都会检查 `passed`。例如，评分器给出 `environment_timeout_error` 却同时返回 `passed=false` 时，该行会记录为 `protocol_error` 和 `passed=null`，其余题继续执行。
+
+续跑按 `(model_config_id, benchmark_id, task_id, attempt, source_revision, resume_fingerprint)` 匹配记录。指纹覆盖任务文件、运行协议、模型与角色配置、harness 和输出预算。调整编译 CPU 配额、临时文件系统大小或 `--keep-answers` 后，已评分的行仍可复用。续跑时开启 `--keep-answers` 只能取回原 journal 已保存的答案文本。更改评分器实现后，按接入 SOP 归档旧 journal 和缓存，使用新路径与新 cache salt 重跑。
+
+DashScope 的音频 Chat Completions 端点可在模型 TOML 中设置 `audio_data_uri = true`。适配器会把本地音频编码为带 MIME 类型的 data URI。默认的 OpenAI 兼容端点沿用裸 Base64。该选项计入模型配置指纹。
+
 ## 2. 无状态热容器池（`ContainerPool`）
 
 针对 `script-grader`、`python-code-grader` 及 `LayeredImageSpec` 衍生的无状态离线判分任务，`src/dynbench/execution/pool.py` 中的 `ContainerPool` 实现了 `ContainerRuntime` 协议，在消除逐题 `docker run` 冷启动开销的同时保持严格的逐题隔离：

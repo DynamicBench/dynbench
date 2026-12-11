@@ -28,6 +28,7 @@ from typing import Callable
 
 from ..adapters.benchmarks.container import ContainerBenchmarkAdapter, ContainerTaskRecord
 from ..core.io import file_digest
+from ..core.layer_contracts import GradeContractError, GradeResult
 from ..core.models import TaskInput, TaskSpec
 
 # Fields every result row carries, whatever the kind (values may be None).
@@ -236,14 +237,22 @@ class TaskKind:
                     "http_requests": response.http_requests, "response_sha256": sha(response.text),
                     "cache_hit": response.cache_hit,
                     "latency_s": round(time.time() - started, 2)})
-        row.update(self.grade(ctx, entry, record, response.text, model=model))
+        try:
+            grade = self.grade(ctx, entry, record, response.text, model=model)
+            if isinstance(grade, GradeResult):
+                grade = grade.to_dict()
+            if not isinstance(grade, dict):
+                raise GradeContractError("grade must return a dict or GradeResult")
+            row.update(grade)
+        except GradeContractError as exc:
+            row.update(status="protocol_error", passed=None, verdict_error=str(exc))
         return row
 
     def send(self, ctx: RunContext, record, task: TaskInput, spec: TaskSpec, model: ModelHandle):
         """The one request of a single-shot task; kinds that send more than text override it."""
         return model.adapter.generate(task, spec, 0)
 
-    def grade(self, ctx: RunContext, entry: dict, record, text: str, *, model: ModelHandle | None = None) -> dict:
+    def grade(self, ctx: RunContext, entry: dict, record, text: str, *, model: ModelHandle | None = None) -> dict | GradeResult:
         raise NotImplementedError
 
     def controls(self, ctx: RunContext, entry: dict, records) -> list[dict]:

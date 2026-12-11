@@ -102,7 +102,9 @@ dynbench bench run \
   --limit 2 --journal .local/agent-run.jsonl
 ```
 
-结果按行追加至 `--journal` 指定的 JSONL 文件中：`passed: null` 表示模型、Harness 或环境异常导致的未评分（`unscored`），不会被误算为模型失败；`--resume` 会自动跳过已完成行并重试未评分项。如需在本地保留提取后的最终答案以便复核，可追加 `--keep-answers`。
+结果逐行追加到 `--journal` 指定的 JSONL 文件。`passed: null` 表示未评分，统计通过率时会排除这类结果。如需在本地保留提取后的最终答案以便复核，可追加 `--keep-answers`。
+
+`--resume` 按题目、尝试次数和 `resume_fingerprint` 匹配已有结果，并重试限流等暂时性错误。更换数据切片、模型或裁判配置、harness、推理参数或输出预算后，下一次运行会重新评测。旧版 journal 中缺少该指纹的行会保留，再次运行这些题会产生新的模型请求。
 
 ## 6. SOTA-Fail 筛选与动态状态同步
 

@@ -207,19 +207,24 @@ def _resolve_tasks_file(root: Path, entry: dict, *, state_dir: Path | None = Non
     return None
 
 
-def _recipe_sha256(root: Path, entry: dict) -> str | None:
-    """Return pinned 64-hex sha256 from ``entry['data_recipe']`` or ``source.json['data_recipe']``."""
-    recipe = entry.get("data_recipe") if isinstance(entry.get("data_recipe"), dict) else None
-    if recipe is None and entry.get("source"):
+def pinned_tasks_sha256(root: Path, entry: dict) -> str | None:
+    """Digest of the materialized task rows, from source metadata or a script output pin."""
+    source = {}
+    if entry.get("source"):
         src_path = Path(root) / entry["source"]
         if src_path.is_file():
             try:
-                src = json.loads(src_path.read_text(encoding="utf-8"))
-                if isinstance(src.get("data_recipe"), dict):
-                    recipe = src["data_recipe"]
+                source = json.loads(src_path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
-                recipe = None
-    sha = recipe.get("sha256") if isinstance(recipe, dict) else None
+                return None
+    if not isinstance(source, dict):
+        return None
+    recipe = entry.get("data_recipe") or source.get("data_recipe")
+    if isinstance(recipe, dict) and recipe.get("script") and recipe.get("provider", "script") == "script":
+        sha = recipe.get("sha256")
+        if isinstance(sha, str) and _HEX64.fullmatch(sha):
+            return sha
+    sha = source.get("tasks_sha256")
     return sha if isinstance(sha, str) and _HEX64.fullmatch(sha) else None
 
 
@@ -236,7 +241,7 @@ def current_fingerprint(root: Path, load: Loader, entry: dict, *, state_dir: Pat
         if tpath is not None and tpath.is_file():
             prints["tasks"] = file_sha256(tpath)
         else:
-            sha = _recipe_sha256(root, entry)
+            sha = pinned_tasks_sha256(root, entry)
             if sha:
                 prints["tasks"] = sha
     if entry.get("source") and (root / entry["source"]).is_file():

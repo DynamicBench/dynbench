@@ -520,6 +520,86 @@ class SWETests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_resume_checks_protocol_and_data_in_mixed_journal(self):
+        catalog = load_catalog(ROOT)
+        base = select(catalog, ["mmlu_pro-upstream"])[0]
+        model = handle(["FINAL: F"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ModelHandle, "from_endpoint", return_value=model):
+            root = Path(tmp)
+            tasks = root / "tasks.jsonl"
+            first_task = (ROOT / base["tasks"]).read_text().splitlines()[0]
+            tasks.write_text(first_task + "\n")
+            entry = {**base, "tasks": tasks.name, "source": str(ROOT / base["source"])}
+            journal = root / "journal.jsonl"
+            ctx = RunContext(root, root, max_output_tokens=128)
+
+            def run():
+                report = runner.run(ctx, catalog, [entry], [model.endpoint], limit=1, journal=journal,
+                                    resume_from=journal, log=lambda _: None)
+                return report["models"][0]["results"][0]
+
+            original = run()
+            legacy = dict(original)
+            del legacy["resume_fingerprint"]
+            journal.write_text(json.dumps(legacy) + "\n")
+            self.assertFalse(run().get("resumed"))
+            ctx.max_output_tokens = 512
+            self.assertEqual(run()["max_output_tokens"], 512)
+            ctx.max_output_tokens = 128
+            self.assertTrue(run()["resumed"])
+            ctx.options.update(compile_cpus=8, tmpfs_mb=1536, keep_answers=True)
+            reused = run()
+            self.assertTrue(reused["resumed"])
+            self.assertNotIn("answer_extracted", reused)
+            tasks.write_text(first_task + "\n\n")
+            fresh = run()
+            self.assertFalse(fresh.get("resumed"))
+            self.assertIn("answer_extracted", fresh)
+            saved = journal.read_bytes()
+            ctx.options.update(compile_cpus=2, tmpfs_mb=512, keep_answers=False)
+            reused = run()
+            self.assertTrue(reused["resumed"])
+            self.assertNotIn("answer_extracted", reused)
+            ctx.options["keep_answers"] = True
+            self.assertEqual(run()["answer_extracted"], fresh["answer_extracted"])
+            self.assertEqual(journal.read_bytes(), saved)
+            self.assertEqual(len(model.adapter.calls), 4)
+
+    def test_inconsistent_grader_verdict_is_journaled_as_unscored(self):
+        from dynbench.core.layer_contracts import GradeResult
+        catalog = load_catalog(ROOT)
+        entries = select(catalog, ["mmlu_pro-upstream"])
+        model = handle(["FINAL: F"])
+        kind = get_kind("mcq")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ModelHandle, "from_endpoint", return_value=model), \
+                mock.patch.object(kind, "grade", side_effect=[
+                    {"grading": {"grader_status": "grader_error"}, "passed": False},
+                    GradeResult(passed=True, grader_id="demo"),
+                ]):
+            journal = Path(tmp) / "run.jsonl"
+            report = runner.run(RunContext(ROOT, Path(tmp)), catalog, entries, [model.endpoint], limit=2,
+                                journal=journal, log=lambda _: None)
+            self.assertEqual(report["models"][0]["unscored"], 1)
+            row, typed = map(json.loads, journal.read_text().splitlines())
+            self.assertIsNone(row["passed"])
+            self.assertEqual(row["status"], "protocol_error")
+            self.assertTrue(typed["passed"])
+            self.assertEqual(typed["grader_id"], "demo")
+
+    def test_invalid_typed_grade_preserves_model_response_in_journal(self):
+        from dynbench.core.layer_contracts import GradeResult
+        catalog = load_catalog(ROOT)
+        entries = select(catalog, ["mmlu_pro-upstream"])
+        model = handle(["FINAL: F"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ModelHandle, "from_endpoint", return_value=model), \
+                mock.patch.object(get_kind("mcq"), "grade", side_effect=lambda *a, **kw: GradeResult(None)):
+            journal = Path(tmp) / "run.jsonl"
+            runner.run(RunContext(ROOT, Path(tmp)), catalog, entries, [model.endpoint], limit=1,
+                       journal=journal, log=lambda _: None)
+            row = json.loads(journal.read_text())
+            self.assertEqual((row["passed"], row["status"]), (None, "protocol_error"))
+            self.assertIn("response_sha256", row)
+
     def test_journal_and_resume(self):
         catalog = load_catalog(ROOT)
         entries = select(catalog, ["mmlu_pro-upstream"])
@@ -616,6 +696,21 @@ class CapabilityTests(unittest.TestCase):
 
 
 class ChatBodyTests(unittest.TestCase):
+    def test_audio_encoding_is_an_endpoint_option(self):
+        original = {"type": "input_audio", "input_audio": {"format": "wav", "data": "YWJj"}}
+        uri = "data:audio/wav;base64,YWJj"
+        prefixed = {"type": "input_audio", "input_audio": {"format": "wav", "data": uri}}
+        messages = [{"role": "user", "content": [{"type": "text", "text": "Listen."}, original, prefixed]}]
+        for enabled, expected in ((True, uri), (False, "YWJj")):
+            with self.subTest(enabled=enabled):
+                sent = self._body("openai_compatible", messages, audio_data_uri=enabled)
+                content = sent["body"]["messages"][0]["content"]
+                self.assertEqual(content[1]["input_audio"]["data"], expected)
+                self.assertEqual(content[2], prefixed)
+        self.assertEqual(original["input_audio"]["data"], "YWJj")
+        with self.assertRaises(ValueError):
+            ModelEndpoint("bad", "m", "anthropic_messages", audio_data_uri=True)
+
     def _body(self, protocol, messages, **extra):
         endpoint = ModelEndpoint("x", "m", protocol, url="https://example.invalid", key_env="DYNBENCH_TEST_KEY", **extra)
         captured = {}

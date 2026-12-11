@@ -15,7 +15,7 @@ def grade_code(runner, image: str, record, code: str, rid: str, state_dir) -> di
     result = evidence.result or {}
     if evidence.status == "completed" and isinstance(result.get("passed"), bool):
         passed = result["passed"]
-    elif evidence.status in ("timeout", "environment_timeout_error"):
+    elif evidence.status == "timeout":
         passed = False
     else:
         passed = None

@@ -234,10 +234,7 @@ class StopOnPassResumeTests(unittest.TestCase):
     def test_stop_on_pass_resume_skips_earlier_unscored_attempt_when_later_passed(self):
         root = Path(__file__).resolve().parents[1]
         catalog = load_catalog(root)
-        entries = select(catalog, ["aime-2026-upstream"])[:1]
-        if not entries:
-            entries = [catalog["benchmarks"][0]]
-        entry = entries[0]
+        entry = select(catalog, ["mmlu_pro-upstream"])[0]
 
         with tempfile.TemporaryDirectory() as folder:
             state = Path(folder)
@@ -257,23 +254,14 @@ class StopOnPassResumeTests(unittest.TestCase):
                 {"benchmark_id": entry["benchmark_id"], "task_id": tid, "model_config_id": "stub",
                  "attempt": 1, "passed": True, "status": "model_response"},
             ]
-            journal.write_text("\n".join(json.dumps(r) for r in prior_rows) + "\n", encoding="utf-8")
+            for row in prior_rows:
+                row["source_revision"] = records[0].task.source_revision
+            with mock.patch.object(kind, "run_task", side_effect=prior_rows):
+                runner.run(ctx, catalog, [entry], [ep], limit=1, journal=journal, log=lambda *_: None)
 
-            called = []
-            orig = kind.run_task
-
-            def spy_run_task(c, e, rec, handle):
-                called.append(rec.task.task_id)
-                return orig(c, e, rec, handle)
-
-            kind.run_task = spy_run_task
-            try:
+            with mock.patch.object(kind, "run_task") as repeat:
                 report = runner.run(ctx, catalog, [entry], [ep], limit=1, journal=journal, resume_from=journal, log=lambda *_: None)
-            finally:
-                kind.run_task = orig
-
-            # Should NOT re-call the model because attempt 1 already passed.
-            self.assertEqual(called, [])
+            repeat.assert_not_called()
             rows = report["models"][0]["results"]
             self.assertEqual(len(rows), 1)
             self.assertTrue(rows[0]["passed"])

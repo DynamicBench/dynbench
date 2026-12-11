@@ -54,22 +54,32 @@ class DataRecipe:
     """
 
     provider: str
-    uri: str
-    revision: str
+    uri: str | None = None
+    revision: str | None = None
     license_policy: str = "permissive"
     sha256: str | None = None
     split: str | None = None
     limit: int | None = None
     script: str | None = None
     mapping: dict[str, Any] = field(default_factory=dict)
+    asset: dict[str, Any] | None = None
+    format: str | None = None
 
     def __post_init__(self) -> None:
         if self.provider not in VALID_DATA_PROVIDERS:
             raise ValueError(f"Unsupported data provider: {self.provider!r}")
-        if not self.uri or any(c.isspace() for c in self.uri):
-            raise ValueError(f"Invalid data recipe uri: {self.uri!r}")
-        if not self.revision:
+        if self.uri is not None and (not isinstance(self.uri, str) or not self.uri or any(c.isspace() for c in self.uri)):
+            raise ValueError("Invalid data recipe uri")
+        if self.provider == "hf-dataset" and not (self.uri or "").startswith("hf://datasets/"):
+            raise ValueError("hf-dataset recipe requires an hf://datasets/ uri")
+        if self.provider == "hf-dataset" and not self.revision and "@" not in self.uri:
             raise ValueError("Data recipe requires a pinned revision")
+        if self.provider == "script" and (not isinstance(self.script, str) or not self.script.strip()):
+            raise ValueError("script recipe requires 'script'")
+        if self.provider == "asset" and not isinstance(self.asset, dict):
+            raise ValueError("asset recipe requires an 'asset' spec")
+        if self.sha256 is not None and (not isinstance(self.sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", self.sha256)):
+            raise ValueError("data_recipe.sha256 must be a 64-char lowercase hex sha256")
         if self.license_policy not in VALID_LICENSE_POLICIES:
             raise ValueError(f"Unsupported license_policy: {self.license_policy!r}")
         if self.limit is not None and (type(self.limit) is not int or self.limit < 1):
@@ -77,7 +87,33 @@ class DataRecipe:
 
     @property
     def recipe_sha256(self) -> str:
-        return digest(asdict(self))
+        fields = asdict(self)
+        # Keep fingerprints of existing URI-based recipes stable.
+        for optional in ("asset", "format"):
+            if fields[optional] is None:
+                del fields[optional]
+        return digest(fields)
+
+    def hf_file_spec(self) -> dict[str, str]:
+        """Resolve a dataset recipe to the single pinned file consumed by the materializer."""
+        from ..compose.assets import check_spec
+        parts = (self.uri or "").removeprefix("hf://datasets/").split("/", 2)
+        if len(parts) != 3 or not all(parts):
+            raise ValueError("hf-dataset recipe requires a dataset file path")
+        owner, repo_ref, path = parts
+        repo, sep, embedded_revision = repo_ref.partition("@")
+        if not repo or "@" in owner or (sep and not embedded_revision):
+            raise ValueError("Invalid hf-dataset repository or revision")
+        if sep and self.revision and self.revision != embedded_revision:
+            raise ValueError("hf-dataset uri and revision disagree")
+        revision = embedded_revision or self.revision
+        if not revision or not self.sha256:
+            raise ValueError("hf-dataset file requires a revision and sha256 pin")
+        spec = {"source": f"hf://datasets/{owner}/{repo}@{revision}/{path}", "sha256": self.sha256}
+        if self.format:
+            spec["format"] = self.format
+        check_spec("data_recipe", spec)
+        return spec
 
 
 class DataProvider(Protocol):
@@ -212,6 +248,10 @@ class TaskEnvironment(Protocol):
 
 # ---- Layer 06: Strong-Typed Grader Result & Adapter ---------------------------------------------------------
 
+class GradeContractError(ValueError):
+    """The grading adapter returned an inconsistent verdict for this attempt."""
+
+
 @dataclass(frozen=True)
 class GradeResult:
     """Layer 06 immutable grading outcome enforcing the hard unscored-vs-failed scientific invariant.
@@ -229,17 +269,50 @@ class GradeResult:
     error: str | None = None
 
     def __post_init__(self) -> None:
-        if self.grader_status not in VALID_GRADER_STATUSES:
-            raise ValueError(f"Unsupported grader_status: {self.grader_status!r}")
+        if not isinstance(self.grader_status, str) or self.grader_status not in VALID_GRADER_STATUSES:
+            raise GradeContractError("Unsupported grader_status")
         if self.passed is not None and type(self.passed) is not bool:
-            raise ValueError("passed must be bool or None")
+            raise GradeContractError("passed must be bool or None")
         if self.grader_status != "completed" and self.passed is not None:
-            raise ValueError(f"Non-completed grader_status {self.grader_status!r} must have passed=None")
+            raise GradeContractError(f"Non-completed grader_status {self.grader_status!r} must have passed=None")
         if self.grader_status == "completed" and self.passed is None:
-            raise ValueError("grader_status='completed' requires a boolean passed value")
+            raise GradeContractError("grader_status='completed' requires a boolean passed value")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+    @classmethod
+    def validate_run_row(cls, row: Mapping[str, Any]) -> None:
+        """Check the verdict from a task kind, preserving its detailed wire statuses."""
+        if "passed" not in row:
+            raise ValueError("missing passed verdict")
+        passed = row["passed"]
+        grading = row.get("grading", {})
+        if grading is None:
+            grading = {}
+        if not isinstance(grading, dict):
+            raise ValueError("grading must be an object")
+        if "passed" in grading and grading["passed"] is not passed:
+            raise ValueError("grading.passed disagrees with the row verdict")
+        statuses = (row.get("status"), row.get("grader_status"), grading.get("grader_status"), row.get("judge_status"))
+        declared_complete = row.get("grader_status") == "completed" or grading.get("grader_status") == "completed"
+        outcome = "completed" if declared_complete or passed is not None else "abstained"
+        for status in statuses:
+            if status is None or status == "completed":
+                continue
+            if not isinstance(status, str):
+                raise ValueError("status must be a string")
+            if status in VALID_GRADER_STATUSES:
+                outcome = status
+                break
+            if status.endswith("_error") or status in {
+                "grader_timeout", "grader_inconclusive", "no_reward", "rate_limited", "budget_exhausted",
+                "gateway_refused", "upstream_policy_refusal", "judge_not_configured", "judge_unparsed",
+                "judge_position_bias",
+            }:
+                outcome = "grader_error"
+                break
+        cls(passed=passed, grader_status=outcome)
 
 
 class GraderAdapter(Protocol):
