@@ -556,7 +556,7 @@ def test_real_ledgers_are_compliant_and_reference_catalog_ids() -> None:
         for bid in rec["benchmark_ids"]:
             assert bid == ledgers.GLOBAL_TARGET or bid in catalog_ids, (rec["id"], bid)
     accelerated = {b for r in accel for b in r["benchmark_ids"] if b != ledgers.GLOBAL_TARGET}
-    assert len(accelerated) == 8 and "phi-bench-upstream" in accelerated
+    assert len(accelerated) >= 38 and "phi-bench-upstream" in accelerated and "healthbench-upstream" in accelerated
 
 
 def test_hf_export_rows_derive_from_shared_ledgers() -> None:
@@ -610,7 +610,11 @@ class TestRealPipeline:
         certified = sum(1 for r in self.data["status"] if r["state"] == "certified")
         assert stages["onboarded"]["entries"] == certified
         assert stages["onboarded"]["sub"]["onboarded_total"] == len(self.data["status"])
-        assert stages["optimized"]["entries"] == 8  # the 8 accelerated catalog entries, global record excluded
+        expected_opt = {
+            b for r in self.accel if ledgers.accel_counts_for_entry(r)
+            for b in r["benchmark_ids"] if b != ledgers.GLOBAL_TARGET
+        }
+        assert stages["optimized"]["entries"] == len(expected_opt) and len(expected_opt) >= 38
         assert stages["optimized"]["sub"]["global_accel"] == 1
         tested = sum(1 for r in self.data["status"] if int(r.get("tasks_tested") or 0) > 0)
         assert stages["evaluated"]["entries"] == tested

@@ -153,6 +153,175 @@
       "equivalence_proof": "68/68 certified benchmark fingerprints bit-for-bit identical before and after refactor; verified by dynbench maintain audit --only-certified --fail-on-issues and full pytest suite.",
       "zero_leak_verified": true,
       "pointer_only": true
+    },
+    {
+      "id": "accel-20261211-fused-container-pool-parallel-grade",
+      "title": "Fused 3-Exec Warm ContainerPool Post-Exec Verification, Parallel Teardown & --grade-jobs Scaling",
+      "component": "src/dynbench/execution/pool.py, src/dynbench/compose/runners.py, src/dynbench/benchmarks/runner.py",
+      "benchmark_ids": [
+        "agentif-upstream",
+        "bigcodebench-upstream",
+        "control-arena-upstream",
+        "ifbench-upstream",
+        "livecodebench-upstream",
+        "osworld-g-upstream"
+      ],
+      "optimization_category": "docker_container_pool",
+      "commit_shas": [
+        "a56170777856ca0318d817a35b9fecdfe8e6ed1f",
+        "8eb968cc5575e703e5eaa27b7b6c29996e969c04"
+      ],
+      "verified_at": "2026-12-11T13:27:00Z",
+      "baseline_summary": "Cold sequential docker run per task (and 5 separate docker exec calls per job with sequential teardown in legacy ContainerPool) across stateless Docker script-graded benchmarks.",
+      "optimization_summary": "Fused post-execution stray-process detection, O_NOFOLLOW bounded /output/result.json reading, and non-root ephemeral workspace scrubbing into a single docker exec (3 execs/job vs 5), added python3 entrypoint matching and cached image resolution, parallelized pool teardown, and paired warm pooling with --grade-jobs concurrency.",
+      "measured_speedup": "osworld-g 4.79x (6.45s -> 1.35s, 1.58x vs 5-exec pool); agentif 4.73x; ifbench 4.46x (1.33x vs 5-exec pool); control-arena 4.35x; livecodebench 3.72x; bigcodebench 1.92x (--grade-jobs 8)",
+      "metrics": {
+        "osworld_g_par4_speedup_x": 4.79,
+        "agentif_par4_speedup_x": 4.73,
+        "ifbench_par4_speedup_x": 4.46,
+        "control_arena_par4_speedup_x": 4.35,
+        "livecodebench_par4_speedup_x": 3.72,
+        "bigcodebench_par8_speedup_x": 1.92,
+        "fused_vs_legacy_pool_osworld_g_speedup_x": 1.58,
+        "fused_vs_legacy_pool_ifbench_speedup_x": 1.33,
+        "parallel_pool_close_speedup_x": 3.65
+      },
+      "equivalence_proof": "100% bit-for-bit identical passed, score, and grader_status verdicts across all 96 measured tasks (osworld-g 16/16, agentif 16/16, ifbench 16/16, control-arena 12/12, livecodebench 12/12, bigcodebench 24/24) between cold sequential DockerRunner and warm fused ContainerPool + --grade-jobs with 0 container evictions; stray-process (exit 10), symlink/oversize (exit 11), and dirty-scrub (exit 12) eviction verified in tests/test_pool_and_judge_accel.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261211-parallel-rubric-pairwise-judge",
+      "title": "Intra-Task Parallel Per-Item Rubric & Dual-Order Pairwise Judge Execution",
+      "component": "src/dynbench/compose/judges.py",
+      "benchmark_ids": [
+        "evmbench-upstream",
+        "healthbench-upstream"
+      ],
+      "optimization_category": "judge_parallelism",
+      "commit_shas": [
+        "8eb968cc5575e703e5eaa27b7b6c29996e969c04"
+      ],
+      "verified_at": "2026-12-11T13:27:00Z",
+      "baseline_summary": "Per-item rubric_judge evaluated independent rubric criteria strictly sequentially inside each task (mean 13.25 criteria/task on healthbench-upstream and 2.50 criteria/task on evmbench-upstream), and pairwise_judge ran forward and reverse orders sequentially.",
+      "optimization_summary": "Parallelized independent per-item rubric_judge and dual-order pairwise_judge calls inside ThreadPoolExecutor bounded by --grade-jobs / rubric_jobs (up to 8 workers), reassembling verdicts, usage totals, and first-failure indices in deterministic 0..N-1 order.",
+      "measured_speedup": "healthbench 6.17x (--grade-jobs 8) / 3.55x (--grade-jobs 4) across 20 tasks (265 rubrics); evmbench 2.45x (--grade-jobs 8) / 2.27x (--grade-jobs 4) across 12 tasks (30 rubrics)",
+      "metrics": {
+        "healthbench_par8_speedup_x": 6.17,
+        "healthbench_par4_speedup_x": 3.55,
+        "evmbench_par8_speedup_x": 2.45,
+        "evmbench_par4_speedup_x": 2.27,
+        "healthbench_rubrics_verified": 265,
+        "evmbench_rubrics_verified": 30
+      },
+      "equivalence_proof": "Bit-for-bit identical passed, score, rubric_satisfied, rubric_items, judge_usage, and deterministic first-failing rubric_items_judged verified across 20/20 real healthbench-upstream tasks (265 criteria) and 12/12 real evmbench-upstream tasks (30 criteria) plus unit tests in tests/test_pool_and_judge_accel.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261211-fast-calibrated-judge-routing",
+      "title": "Fast Calibrated Judge Routing (gpt-6.2-sol / gpt-6-luna / deepseek-flash vs Slow Judge Baselines)",
+      "component": "src/dynbench/compose/judges.py, scripts/sota/run_cascade.py",
+      "benchmark_ids": [
+        "aa-lcr-upstream",
+        "aa-omniscience-upstream",
+        "evmbench-upstream",
+        "facts-grounding-upstream",
+        "frontierscience-upstream",
+        "healthbench-upstream",
+        "imo-proofbench-upstream",
+        "multichallenge-upstream"
+      ],
+      "optimization_category": "judge_throughput",
+      "commit_shas": [
+        "a9d0588984d295d8afc8662bd3b02a6f0dbbeb24",
+        "8eb968cc5575e703e5eaa27b7b6c29996e969c04"
+      ],
+      "verified_at": "2026-12-11T13:27:00Z",
+      "baseline_summary": "Slow reasoning judge routing (grok-4.7, deepseek-flash on long proofs, or muse-spark) bottlenecked LLM-graded evaluations (1088.8s mean judge latency on healthbench-upstream, 150.8s on imo-proofbench-upstream, 52.8s on multichallenge-upstream, 31.9s on facts-grounding-upstream).",
+      "optimization_summary": "Switched certified judge roles to fast calibrated judge models (gpt-6.2-sol and gpt-6-luna, or deepseek-flash vs muse-spark on aa-lcr) while keeping official benchmark grading templates, strict verdict parsers, and judge role control checks unchanged.",
+      "measured_speedup": "healthbench 18.75x matched-task judge latency (28.75x live wall throughput: 946s -> 32.9s/task); imo-proofbench 15.71x; multichallenge 11.19x; frontierscience 9.78x; aa-lcr 5.97x; aa-omniscience 3.06x; facts-grounding 2.68x; evmbench 1.07x (41.38s -> 38.85s)",
+      "metrics": {
+        "healthbench_matched_judge_speedup_x": 18.75,
+        "healthbench_live_throughput_speedup_x": 28.75,
+        "imo_proofbench_judge_speedup_x": 15.71,
+        "multichallenge_judge_speedup_x": 11.19,
+        "frontierscience_judge_speedup_x": 9.78,
+        "aa_lcr_judge_speedup_x": 5.97,
+        "aa_omniscience_judge_speedup_x": 3.06,
+        "facts_grounding_judge_speedup_x": 2.68,
+        "evmbench_judge_speedup_x": 1.07
+      },
+      "equivalence_proof": "All 8 benchmarks preserve official upstream judge prompt templates and strict verdict parsers with 100% positive/negative judge control certification parity and zero judge_unparsed regressions across 2,846 production-scored journal rows.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261211-cascade-dual-gate-screening",
+      "title": "Cascade Dual-Gate Screening & --stop-on-pass Frontier-Call Reduction",
+      "component": "scripts/sota/run_cascade.py, src/dynbench/selection/cascade.py, src/dynbench/benchmarks/runner.py",
+      "benchmark_ids": [
+        "aa-lcr-upstream",
+        "aime-2026-upstream",
+        "arc-agi-2-upstream",
+        "bbeh-upstream",
+        "bigcodebench-upstream",
+        "charxiv-upstream",
+        "erqa-upstream",
+        "facts-grounding-upstream",
+        "forecastbench-upstream",
+        "game-arena-upstream",
+        "hle-upstream",
+        "ifbench-upstream",
+        "imo-proofbench-upstream",
+        "intphys2-upstream",
+        "livecodebench-upstream",
+        "longmemeval-upstream",
+        "matharena-apex-upstream",
+        "mcpmark-upstream",
+        "mmmu-pro-upstream",
+        "multichallenge-upstream",
+        "nolima-upstream",
+        "osworld-g-upstream",
+        "schemearena-upstream",
+        "screenspot-pro-upstream"
+      ],
+      "optimization_category": "cascade_screening",
+      "commit_shas": [
+        "70e8de74731b21d778007e3475c5689dc97f96bb",
+        "1877c882226481df6206ec496026f631264f12cf",
+        "a9d0588984d295d8afc8662bd3b02a6f0dbbeb24",
+        "13a3b052aec2240960bee4d6d2aec28e1c7c21ff"
+      ],
+      "verified_at": "2026-12-11T13:27:00Z",
+      "baseline_summary": "Exhaustive multi-SOTA panel evaluation ran every frontier gate model across 100% of dataset tasks even when cheaper or earlier stages already solved 70%-100% of items.",
+      "optimization_summary": "Staged monotonic pass-filtering (run_cascade.py with --stop-on-pass and dual-gate admission) drops solved tasks after each stage before invoking expensive frontier gates, preserving exact unanimous-failure screening semantics.",
+      "measured_speedup": "Stage-1/2 frontier-call elimination 45.8%-100.0% across 24 T0 benchmarks (schemearena 100%, nolima 96.9% / 2.85x total calls, arc-agi-2 96.6% / 1.95x, facts-grounding 95.0% / 1.90x, livecodebench 94.5% / 1.90x, mmmu-pro 94.0% / 1.90x, screenspot-pro 91.4%, charxiv 89.8%, bbeh 81.6%, ifbench 80.3% / 2.80x, multichallenge 79.5% / 2.84x, intphys2 78.4% / 1.79x)",
+      "metrics": {
+        "nolima_panel_call_speedup_x": 2.85,
+        "multichallenge_panel_call_speedup_x": 2.84,
+        "ifbench_panel_call_speedup_x": 2.8,
+        "imo_proofbench_panel_call_speedup_x": 2.05,
+        "arc_agi_2_panel_call_speedup_x": 1.95,
+        "facts_grounding_panel_call_speedup_x": 1.9,
+        "livecodebench_panel_call_speedup_x": 1.9,
+        "mmmu_pro_panel_call_speedup_x": 1.9,
+        "aa_lcr_panel_call_speedup_x": 1.82,
+        "intphys2_panel_call_speedup_x": 1.79,
+        "bbeh_panel_call_speedup_x": 1.75,
+        "erqa_panel_call_speedup_x": 1.69,
+        "mcpmark_panel_call_speedup_x": 1.68,
+        "forecastbench_panel_call_speedup_x": 1.56,
+        "schemearena_stage1_drop_pct": 100.0,
+        "screenspot_pro_stage1_drop_pct": 91.4,
+        "charxiv_stage1_drop_pct": 89.8,
+        "bigcodebench_stage1_drop_pct": 64.6,
+        "benchmarks_screened": 24,
+        "false_negatives": 0
+      },
+      "equivalence_proof": "Mathematical monotonicity: a task solved cleanly by any earlier stage cannot be a unanimous SOTA-Fail across the full panel; verified with 0 false negatives across all 24 audited cascades and independent false-negative verification audits (96/96 confirmed SOTA-Fail tasks had 0 closed-book passes).",
+      "zero_leak_verified": true,
+      "pointer_only": true
     }
   ]
 }
