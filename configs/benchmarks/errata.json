@@ -297,6 +297,34 @@
       "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:Quant/017_fp8_shared_expert_mlp in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Live RTX 4090 numerical audit confirmed exact FP64 reference achieves matched_ratio=0.7684 vs upstream reference, IEEE-exact candidate passes exact FP64 (matched_ratio=0.9968) and becomes bit-exact (matched_ratio=1.0000, max_abs_err=0.0) when matching PyTorch amax * (1/448), and sm_89 FP8 TensorCore tl.dot on bit-exact reference qx/qw (0/917,504 diffs) reproduces matched_ratio=0.9867 < 0.99.",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bbeh-official-grader-alignment",
+      "benchmark_ids": [
+        "bbeh-upstream"
+      ],
+      "defect_category": "grader_alignment",
+      "severity": "critical",
+      "fix_commit_sha": "4ecd7a6c38790fbe33f7acc6ba8764b2c644fc03",
+      "fixed_at": "2026-12-11T03:48:10Z",
+      "root_cause": "BBEH-P0-EXACT-GRADER-MISMATCH: configs/benchmarks/entries/bbeh-upstream.json used composed grader 'exact' instead of official google-deepmind/bbeh@80d12ca9:bbeh/evaluate.py (evaluate_correctness: LaTeX wrapper stripping, answer-prefix extraction, lowercase, comma-space normalization, markdown/trailing-period stripping, (a) <-> a, float(pred) == float(ref), and quote/bracket/question-mark tolerance), causing 41/49 (83.7%) audited Dual-Gate failures (all 41/41 bbeh_buggy_tables tasks) to fail strictly on numeric string formatting differences against single-decimal float targets.",
+      "resolution": "Added zero-Docker composed grader 'bbeh' in src/dynbench/compose/graders.py faithfully implementing official google-deepmind/bbeh@80d12ca9:bbeh/evaluate.py (with trailing-period reference parity and DynBench is_hedge anti-hedging guard), switched configs/benchmarks/entries/bbeh-upstream.json to grader type 'bbeh' (keeping host_needs empty), and registered 'bbeh' in deterministic rule-graders in src/dynbench/benchmarks/feeds.py.",
+      "verification_evidence": "Offline unit tests in tests/test_bbeh_upstream.py cover all 23 BBEH subtask target formats plus negative and hedged controls; read-only replay over audited pilot journals flipped 41/41 bbeh_buggy_tables Dual-Gate FNs from False to True with 0 regressions (stage1 408/500 -> 456/500 latest / 458/500 any; stage2 42/92 -> 83/92; stage3 1/50 -> 40/50); live re-certification passed 18,080/18,080 controls across all 4,520 tasks and 2/2 smoke on gpt-6.2-astra in configs/benchmarks/certified/bbeh-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bbeh-boardgame-qa-upstream-defects",
+      "benchmark_ids": [
+        "bbeh-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T03:48:10Z",
+      "root_cause": "All 8 remaining Dual-Gate failures audited in bbeh-upstream after official grader alignment stem from upstream google-deepmind/bbeh@80d12ca9 bbeh_boardgame_qa generator and ground-truth defects: (1) BBEH-UPSTREAM-BGQA-RGB-PRIMARY-COLOR on 3 tasks (bbeh_boardgame_qa-0073, bbeh_boardgame_qa-0083, bbeh_boardgame_qa-0103), where the generator hardcodes RGB primary-color membership without specifying RGB vs traditional RYB; (2) BBEH-UPSTREAM-BGQA-WRONG-NEGATION-TEMPLATE on 3 tasks (bbeh_boardgame_qa-0020, bbeh_boardgame_qa-0041, bbeh_boardgame_qa-0097), where a conjunction-rule template erroneously negates the second antecedent while the derivation chain only establishes the positive form and no rule derives its negation, leaving the stated premise logically indeterminate; and (3) BBEH-UPSTREAM-BGQA-BROKEN-UNKNOWN-GOLD on 2 tasks (bbeh_boardgame_qa-0116, bbeh_boardgame_qa-0186), where gold expects an indeterminate label despite conflict-free derivations resolving the query under both color conventions.",
+      "resolution": "Preserved unmodified upstream google-deepmind/bbeh@80d12ca9 pointer-only task set (4,520 rows, 0 dropped) for official parity and recorded these 8 upstream-defective bbeh_boardgame_qa task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect.",
+      "verification_evidence": "Full 4-point 0%-FN forensic audit across all 49 Dual-Gate failures in bbeh-upstream confirmed 41/49 were grader alignment FNs (fixed in commit 4ecd7a6c38790fbe33f7acc6ba8764b2c644fc03) and all 8/8 remaining bbeh_boardgame_qa failures are proven upstream generator/label defects with unanimous 3-model agreement against gold (0/49 genuine SOTA-Fails).",
+      "pointer_only": true
     }
   ]
 }
