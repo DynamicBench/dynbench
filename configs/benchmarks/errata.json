@@ -142,6 +142,9 @@
       "root_cause": "Upstream task aethercode:60626 has a statement-versus-test coordinate-order corruption: the problem statement specifies obstacle lines as (x1, x2, y1, y2) while official test inputs encode (x1, y1, x2, y2) (269/500 invalid segments in test[2], 4,882/10,000 in test[4], and 260/500 in test[8] under the stated order vs 0 invalid under x1 y1 x2 y2).",
       "resolution": "Preserved unmodified upstream pointer-only dataset and disputed aethercode:60626 in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Single-line coordinate-order swap in an unmodified Dual-Gate C++ solution passed all 22/22 official test cases (max 0.439s vs 4.0s limit).",
+      "task_refs": [
+        {"task_id": "aethercode:60626", "disposition": "excluded"}
+      ],
       "pointer_only": true
     },
     {
@@ -254,6 +257,14 @@
       "root_cause": "Six of 1,140 upstream BigCodeBench v0.1.4 tasks require live external internet or DNS access during unit test execution and therefore deterministically fail under DynBench's offline --network none isolation even on official gold canonical_solutions: BigCodeBench/101 (live HTTP CSV download), BigCodeBench/176 (live reverse DNS lookup of public DNS addresses), BigCodeBench/314 (live TCP/SSL socket DNS resolution), BigCodeBench/590 (live HTTPS fetch), BigCodeBench/1005 (live remote ZIP download), and BigCodeBench/1012 (live Google Drive HTTPS download).",
       "resolution": "Preserved unmodified upstream pointer-only BigCodeBench v0.1.4 task set (zero rows dropped) and --network none grader isolation; recorded these 6 upstream offline-incompatible task IDs in pointer-only errata so SOTA-Fail screening excludes them as environment/network-incompatible.",
       "verification_evidence": "Full 1,140-task official gold canonical_solution sweep in Python 3.10 --network none --read-only Docker image confirmed exactly these 6 tasks fail with DNS/network errors while all remaining 1,134/1,134 offline-capable tasks pass.",
+      "task_refs": [
+        {"task_id": "BigCodeBench/101", "disposition": "excluded"},
+        {"task_id": "BigCodeBench/176", "disposition": "excluded"},
+        {"task_id": "BigCodeBench/314", "disposition": "excluded"},
+        {"task_id": "BigCodeBench/590", "disposition": "excluded"},
+        {"task_id": "BigCodeBench/1005", "disposition": "excluded"},
+        {"task_id": "BigCodeBench/1012", "disposition": "excluded"}
+      ],
       "pointer_only": true
     },
     {
@@ -282,6 +293,9 @@
       "root_cause": "SOL-P0-REF-ACCUM-NOISE: upstream task sol-execbench:L1/039_adaptive_instance_normalization_2d_backward uses an uncompensated float32 reduction reference whose own FP32 accumulation noise fails its declared tolerance (31/32 = 0.9688 < 0.99 required_match_ratio) when compared against an exact FP64 reference on both wl[0] and wl[1], causing mathematically more accurate candidate kernels to be falsely rejected.",
       "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:L1/039_adaptive_instance_normalization_2d_backward in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Live RTX 4090 FP64 reference audit confirmed upstream float32 reference achieves only 31/32 (0.9688 < 0.99) match ratio vs exact FP64 on wl[0] and wl[1], whereas audited frontier candidate passes wl[0] vs exact FP64 (max=0.000366) and achieves lower MAE than upstream reference on wl[1] (0.000253 < 0.000298).",
+      "task_refs": [
+        {"task_id": "sol-execbench:L1/039_adaptive_instance_normalization_2d_backward", "disposition": "excluded"}
+      ],
       "pointer_only": true
     },
     {
@@ -296,6 +310,9 @@
       "root_cause": "SOL-P0-FP8-TIE-BOUNDARY-AND-TC-ACCUM: upstream task sol-execbench:Quant/017_fp8_shared_expert_mlp exhibits two reference-versus-hardware defects where even an exact FP64 reference fails the upstream reference (matched_ratio=0.7684 < 0.99): (1) BF16 inputs hit 1,154 exact float8_e4m3fn tie midpoints (-304, -92, -62, +124) where PyTorch amax / 448.0 strength-reduces to +1-ULP-biased amax * (1/448) forcing ties toward zero vs IEEE exact division (tl.div_rn); and (2) upstream CuBLASRefBlockwiseGemm runs pure FP32 matmul rather than Ada sm_89 FP8 TensorCore accumulation, so running sm_89 FP8 TensorCore tl.dot on bit-exact reference quantized inputs yields matched_ratio=0.9867 < 0.99.",
       "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:Quant/017_fp8_shared_expert_mlp in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Live RTX 4090 numerical audit confirmed exact FP64 reference achieves matched_ratio=0.7684 vs upstream reference, IEEE-exact candidate passes exact FP64 (matched_ratio=0.9968) and becomes bit-exact (matched_ratio=1.0000, max_abs_err=0.0) when matching PyTorch amax * (1/448), and sm_89 FP8 TensorCore tl.dot on bit-exact reference qx/qw (0/917,504 diffs) reproduces matched_ratio=0.9867 < 0.99.",
+      "task_refs": [
+        {"task_id": "sol-execbench:Quant/017_fp8_shared_expert_mlp", "disposition": "excluded"}
+      ],
       "pointer_only": true
     },
     {
@@ -324,6 +341,16 @@
       "root_cause": "All 8 remaining Dual-Gate failures audited in bbeh-upstream after official grader alignment stem from upstream google-deepmind/bbeh@80d12ca9 bbeh_boardgame_qa generator and ground-truth defects: (1) BBEH-UPSTREAM-BGQA-RGB-PRIMARY-COLOR on 3 tasks (bbeh_boardgame_qa-0073, bbeh_boardgame_qa-0083, bbeh_boardgame_qa-0103), where the generator hardcodes RGB primary-color membership without specifying RGB vs traditional RYB; (2) BBEH-UPSTREAM-BGQA-WRONG-NEGATION-TEMPLATE on 3 tasks (bbeh_boardgame_qa-0020, bbeh_boardgame_qa-0041, bbeh_boardgame_qa-0097), where a conjunction-rule template erroneously negates the second antecedent while the derivation chain only establishes the positive form and no rule derives its negation, leaving the stated premise logically indeterminate; and (3) BBEH-UPSTREAM-BGQA-BROKEN-UNKNOWN-GOLD on 2 tasks (bbeh_boardgame_qa-0116, bbeh_boardgame_qa-0186), where gold expects an indeterminate label despite conflict-free derivations resolving the query under both color conventions.",
       "resolution": "Preserved unmodified upstream google-deepmind/bbeh@80d12ca9 pointer-only task set (4,520 rows, 0 dropped) for official parity and recorded these 8 upstream-defective bbeh_boardgame_qa task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect.",
       "verification_evidence": "Full 4-point 0%-FN forensic audit across all 49 Dual-Gate failures in bbeh-upstream confirmed 41/49 were grader alignment FNs (fixed in commit 4ecd7a6c38790fbe33f7acc6ba8764b2c644fc03) and all 8/8 remaining bbeh_boardgame_qa failures are proven upstream generator/label defects with unanimous 3-model agreement against gold (0/49 genuine SOTA-Fails).",
+      "task_refs": [
+        {"task_id": "bbeh_boardgame_qa-0073", "disposition": "excluded"},
+        {"task_id": "bbeh_boardgame_qa-0083", "disposition": "excluded"},
+        {"task_id": "bbeh_boardgame_qa-0103", "disposition": "excluded"},
+        {"task_id": "bbeh_boardgame_qa-0020", "disposition": "excluded"},
+        {"task_id": "bbeh_boardgame_qa-0041", "disposition": "excluded"},
+        {"task_id": "bbeh_boardgame_qa-0097", "disposition": "excluded"},
+        {"task_id": "bbeh_boardgame_qa-0116", "disposition": "excluded"},
+        {"task_id": "bbeh_boardgame_qa-0186", "disposition": "excluded"}
+      ],
       "pointer_only": true
     },
     {
@@ -352,6 +379,24 @@
       "root_cause": "Sixteen of 25 audited Dual-Gate failures in xlang-ai/OSWorld-G@daa6bd8e stem from upstream dataset/annotation defects across three visually verified classes: (1) OSWORLDG-UPSTREAM-WRONG-GT on 9 tasks with wrong gold boxes or non-editable/non-matching screenshots (osworld-g:2TeQ48aM48-3, 6fWi5QcVFq-0, 7JW3IENVKW-0, KHXS7B1U44-0, Dd5jH9nufm-0, Dd5jH9nufm-1, ZYlLS6Wqmr-2, l8sf22rM6n-1, yovSxyKnIa-0); (2) OSWORLDG-UPSTREAM-MULTI-VALID-TARGET on 4 tasks where gold annotates only one of multiple valid UI controls for the same action (osworld-g:FfjmOj9Bbr-0, U4krDP46q7-0, lXE8wTWQhO-0, vkfGjTZ2ZI-1); and (3) OSWORLDG-UPSTREAM-SUBPIXEL-BOX-FN on 3 tasks with float-valued hairline/slider boxes (1.53px-8.5px wide) where integer pixel clicks miss fractional boundaries by 0.03px-0.56px (osworld-g:E1p7kJp3uQ-0, IIUBVIO06D-3, VFRAT6TTNZ-2).",
       "resolution": "Preserved unmodified upstream xlang-ai/OSWorld-G@daa6bd8e pointer-only task set (564 rows, 0 dropped) and official geometry in benchmarks/osworld-g-upstream/grader.py for parity, and recorded all 16 upstream-defective task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect (0/25 confirmed SOTA-Fails).",
       "verification_evidence": "4x-zoomed native-resolution visual forensic audit across all 25/25 Dual-Gate candidates in osworld-g-upstream confirmed zero coordinate-scaling defects in grader.py, 9 refusal-prompt alignment FNs (fixed in commit 0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223), and 16 proven upstream annotation/multi-target/subpixel defects.",
+      "task_refs": [
+        {"task_id": "osworld-g:2TeQ48aM48-3", "disposition": "excluded"},
+        {"task_id": "osworld-g:6fWi5QcVFq-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:7JW3IENVKW-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:KHXS7B1U44-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:Dd5jH9nufm-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:Dd5jH9nufm-1", "disposition": "excluded"},
+        {"task_id": "osworld-g:ZYlLS6Wqmr-2", "disposition": "excluded"},
+        {"task_id": "osworld-g:l8sf22rM6n-1", "disposition": "excluded"},
+        {"task_id": "osworld-g:yovSxyKnIa-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:FfjmOj9Bbr-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:U4krDP46q7-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:lXE8wTWQhO-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:vkfGjTZ2ZI-1", "disposition": "excluded"},
+        {"task_id": "osworld-g:E1p7kJp3uQ-0", "disposition": "excluded"},
+        {"task_id": "osworld-g:IIUBVIO06D-3", "disposition": "excluded"},
+        {"task_id": "osworld-g:VFRAT6TTNZ-2", "disposition": "excluded"}
+      ],
       "pointer_only": true
     },
     {
@@ -380,6 +425,10 @@
       "root_cause": "FACTS-UPSTREAM-CSV-COLUMN-MISMATCH: upstream google/FACTS-grounding-public@11b69613 examples.csv exhibits column inconsistency between full_prompt and the companion user_request/context_document columns: 17/860 rows have user_request absent from full_prompt (e.g. facts-grounding:0325 where user_request asks an unrelated question not present in full_prompt) and 21/860 rows have context_document mismatched against full_prompt (e.g. facts-grounding:0448 where context_document is 1,200 chars shorter than full_prompt, omitting Steps 6-11).",
       "resolution": "Preserved unmodified upstream google/FACTS-grounding-public@11b69613 pointer-only dataset (860 rows, 0 dropped), aligned DynBench judge grading to payload.question (full_prompt) in commit 0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223, and excluded the affected Dual-Gate rows (facts-grounding:0325, facts-grounding:0448) from SOTA-Fail admission.",
       "verification_evidence": "Full 860-row structural scan of pinned examples.csv and 4-point forensic audit of all 4 Dual-Gate failures in facts-grounding-upstream confirmed 0/4 genuine SOTA-Fails (2 upstream CSV column mismatches and 2 overstrict judge FNs on unanswerable/partial-refusal clauses).",
+      "task_refs": [
+        {"task_id": "facts-grounding:0325", "disposition": "excluded"},
+        {"task_id": "facts-grounding:0448", "disposition": "excluded"}
+      ],
       "pointer_only": true
     },
     {
@@ -394,6 +443,9 @@
       "root_cause": "KB-UPSTREAM-MAMBA2-RANDN-A-OVERFLOW: upstream KernelBench task kernelbench:L3_48_Mamba2ReturnY initializes state-space decay parameter self.A with unconstrained standard normal torch.randn(2048, 128, 8) instead of negative decay values, causing exp(segsum) intermediates to explode to 1.01e+22. In this ill-conditioned regime, the upstream FP32 reference itself fails its own rtol=1e-3 tolerance against an exact FP64 reference (max_abs=1.02e+10, fail_frac=3.4e-5), falsely rejecting numerically more accurate candidate kernels.",
       "resolution": "Preserved unmodified upstream KernelBench pointer-only reference implementation and tolerance for official parity, and disputed kernelbench:L3_48_Mamba2ReturnY in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Live RTX 4090 FP64 verification (allow_tf32=False) proved upstream ref_fp32 fails rtol=1e-3 against exact ref_fp64 (max_abs=1.02e+10, fail_frac=3.4e-5), while both audited frontier candidates achieved strictly lower error against exact FP64 than ref_fp32 (max_abs=3.76e+09 / 5.37e+09; fail_frac=3.1e-5 / 2.7e-5).",
+      "task_refs": [
+        {"task_id": "kernelbench:L3_48_Mamba2ReturnY", "disposition": "excluded"}
+      ],
       "pointer_only": true
     }
   ]

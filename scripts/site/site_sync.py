@@ -85,6 +85,48 @@ def private_names() -> list[str]:
     return [name.strip() for name in (value or "").split(",") if name.strip()]
 
 
+_ENV_SECRET_KEY_RE = re.compile(r"(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)", re.I)
+_ENV_PLACEHOLDER_RE = re.compile(r"^(?:your[_-]|changeme|placeholder|example|\*+|<.*>|xxx+)$", re.I)
+
+
+def _env_secrets(root: Path | None = None) -> list[str]:
+    """Active secret values declared in ``.env`` so raw literals never leak into generated site output."""
+    env = (root if root is not None else ROOT) / ".env"
+    if not env.is_file():
+        return []
+    secrets: list[str] = []
+    try:
+        lines = env.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return []
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, _, rest = line.removeprefix("export ").partition("=")
+        key = name.strip()
+        if not key or key == "DYNBENCH_PRIVATE_NAMES" or not _ENV_SECRET_KEY_RE.search(key):
+            continue
+        val = re.split(r"\s+#", rest.strip(), maxsplit=1)[0].strip("'\" ")
+        if len(val) < 8 or _ENV_PLACEHOLDER_RE.match(val):
+            continue
+        if val not in secrets:
+            secrets.append(val)
+    return secrets
+
+
+def _private_sanitize_rules(names: list[str]) -> list[tuple[re.Pattern, str]]:
+    if not names:
+        return []
+    joined = "|".join(map(re.escape, names))
+    return [
+        (re.compile(rf" ?\b(?:{joined})\b ?(?=[一-鿿，。）])", re.I), "测试机"),
+        (re.compile(rf"(?<=[一-鿿（，]) ?\b(?:{joined})\b ?", re.I), "测试机"),
+        (re.compile(rf"\b(?:{joined})\b", re.I), "测试机"),
+        (re.compile(r"测试机(?=[A-Za-z`])"), "测试机 "),
+    ]
+
+
 # The test machine is one Linux KVM host; the site names its role, not the host.
 SANITIZE = [
     (re.compile(r" ?`?http://host\.docker\.internal:\d+`?"), "宿主机上的 allowlist 代理"),
@@ -97,19 +139,12 @@ SANITIZE = [
     (re.compile(r"172\.\d+\.\d+\.\d+(?:/\d+)?"), "容器隔离网段"),
     (re.compile(r"（如 `1\.1\.1\.1` / `8\.8\.8\.8`）"), "（如公共外网 DNS）"),
 ]
-PRIVATE = private_names()
-if PRIVATE:
-    # A private name in prose becomes the role, with the spacing Chinese text around it needs.
-    _names = "|".join(map(re.escape, PRIVATE))
-    SANITIZE += [(re.compile(rf" ?\b(?:{_names})\b ?(?=[一-鿿，。）])", re.I), "测试机"),
-                 (re.compile(rf"(?<=[一-鿿（，]) ?\b(?:{_names})\b ?", re.I), "测试机"),
-                 (re.compile(rf"\b(?:{_names})\b", re.I), "测试机"),
-                 (re.compile(r"测试机(?=[A-Za-z`])"), "测试机 ")]
 
 LEAKS = [
-    ("local home path", re.compile(r"/home/|/Users/|~/dev")),
+    ("local home path", re.compile(r"/home/|/Users/|~/dev|/mnt/Data/")),
     ("IPv4 address", re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")),
     ("proxy port", re.compile(r'(?<!"):18080\b')),
+    ("internal gateway prefix", re.compile(r"\b(?:vps-[a-z0-9]+-|openlux-)", re.I)),
     ("API key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|api[_-]?key\s*[=:]\s*['\"]?(?=[\w-]*\d)[\w-]{20,}", re.I)),
     ("HF token", re.compile(r"\bhf_[A-Za-z0-9]{16,}")),
     ("GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
@@ -118,15 +153,26 @@ LEAKS = [
     ("account balance", re.compile(r"balance_cny|余额")),
     ("canary token", re.compile(r"DYNBENCH_CANARY_[A-Za-z0-9_-]+")),
 ]
-if PRIVATE:
-    LEAKS.append(("private name", re.compile(rf"\b(?:{_names})\b", re.I)))
 JS_SECRET_LEAKS = [item for item in LEAKS if item[0] not in ("IPv4 address", "account balance")]
 
 LINK = re.compile(r"(?<!!)\[((?:!\[[^\]]*\]\([^)]+\)|[^\]])+)\]\(([^)\s]+)\)")
 
 
+def _dynamic_leak_rules(*, js_only: bool = False) -> list[tuple[str, re.Pattern]]:
+    rules = list(JS_SECRET_LEAKS if js_only else LEAKS)
+    names = private_names()
+    if names:
+        joined = "|".join(map(re.escape, names))
+        rules.append(("private name", re.compile(rf"\b(?:{joined})\b", re.I)))
+    env_vals = _env_secrets()
+    if env_vals:
+        joined_sec = "|".join(map(re.escape, env_vals))
+        rules.append(("env secret", re.compile(joined_sec)))
+    return rules
+
+
 def leaks(text: str) -> list[str]:
-    return [name for name, pattern in LEAKS if pattern.search(text)]
+    return [name for name, pattern in _dynamic_leak_rules(js_only=False) if pattern.search(text)]
 
 
 def site_url(slug: str, anchor: str = "") -> str:
@@ -183,7 +229,7 @@ def rewrite_links(text: str, source: str, from_slug: str) -> str:
 
 
 def sanitize(text: str) -> str:
-    for pattern, replacement in SANITIZE:
+    for pattern, replacement in SANITIZE + _private_sanitize_rules(private_names()):
         text = pattern.sub(replacement, text)
     return text
 
@@ -619,7 +665,18 @@ def public_data() -> dict:
             continue
         controls.setdefault(kind_of[row["benchmark_id"]], set()).update(row["by_control"])
     inv["controls"] = {kind: sorted(names) for kind, names in sorted(controls.items())}
-    status = benchmark_status(entries, catalog)
+    status = [
+        {
+            **r,
+            "models": [_public_model_label(m) for m in (r.get("models") or []) if _public_model_label(m)],
+            "judge": _public_model_label(r.get("judge")) or None,
+            "tested_models": [
+                {**m, "model": _public_model_label(m.get("model"))} if isinstance(m, dict) and m.get("model") else m
+                for m in (r.get("tested_models") or [])
+            ],
+        }
+        for r in benchmark_status(entries, catalog)
+    ]
     stages = lifecycle(status)
     return {
         "catalog": catalog,
@@ -913,13 +970,15 @@ def drift_checks(data: dict) -> None:
 
 def leak_check(directory: Path) -> int:
     problems = []
+    full_rules = _dynamic_leak_rules(js_only=False)
+    js_rules = _dynamic_leak_rules(js_only=True)
     for path in sorted(directory.rglob("*")):
         if "pagefind" in path.parts or not path.is_file():
             continue
         if path.suffix in {".js", ".mjs"}:
             # Bundled JS contains version strings that resemble IPv4, so check secret/path/canary patterns only.
             js_text = path.read_text(encoding="utf-8", errors="replace")
-            problems += [f"{path.relative_to(directory)}: {name}" for name, pat in JS_SECRET_LEAKS if pat.search(js_text)]
+            problems += [f"{path.relative_to(directory)}: {name}" for name, pat in js_rules if pat.search(js_text)]
             continue
         if path.suffix not in {".html", ".json", ".xml", ".txt", ".md", ".svg"}:
             continue
@@ -936,11 +995,11 @@ def leak_check(directory: Path) -> int:
                     problems.append(f"{path.relative_to(directory)}: forbidden raw-payload keys {hits[:5]}")
         # Scan inline <script> blocks for secrets/paths/canaries even though IPv4 checks exclude them.
         for block in re.findall(r"<script[^>]*>([\s\S]*?)</script>", raw):
-            problems += [f"{path.relative_to(directory)} (<script>): {name}" for name, pat in JS_SECRET_LEAKS if pat.search(block)]
+            problems += [f"{path.relative_to(directory)} (<script>): {name}" for name, pat in js_rules if pat.search(block)]
         text = re.sub(r"<script[\s\S]*?</script>", "", raw)
         # SVG path data such as "5.92.42.36.81" also looks like an IP.
         text = re.sub(r'\s(?:d|points|viewBox|transform)="[^"]*"', "", text)
-        problems += [f"{path.relative_to(directory)}: {name}" for name in leaks(text)]
+        problems += [f"{path.relative_to(directory)}: {name}" for name, pat in full_rules if pat.search(text)]
     for problem in problems:
         print(problem, file=sys.stderr)
     print(f"leak check: {len(problems)} problem(s) in {directory}")
@@ -1028,6 +1087,7 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
     except ValueError as error:  # ledgers.LedgerError is a ValueError
         raise SystemExit(f"refusing to write site feeds: {error}") from error
     index_items: dict[str, list[dict]] = {}
+    index_counts: dict[str, dict] = {}
     for lang in LANGS:
         d = by_lang[lang]
         overview = feeds.build_overview(
@@ -1044,9 +1104,11 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
             entries=raw_entries,
             capabilities=d["inventory"].get("capabilities"),
             accel=accel,
+            errata=errata,
             sota=sota,
         )
         index_items[lang] = index["items"]
+        index_counts[lang] = index["counts"]
         files[f"benchmarks-index.{lang}"] = _write_json_checked(
             out_dir / f"benchmarks-index.{lang}.json", index, f"benchmarks-index.{lang}.json"
         )
@@ -1122,9 +1184,7 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
             stale_file.unlink()
     benchmarks_version = detail_hasher.hexdigest()[:16]
 
-    zh_index_counts = feeds.build_benchmarks_index(
-        zh["status"], zh["lifecycle"], zh["inventory"]["benchmarks"], zh["console"]["funnel"], "zh", generated_at=generated_at
-    )["counts"]
+    zh_index_counts = index_counts["zh"]
     manifest = feeds.build_manifest(
         generated_at=generated_at,
         mode="static",

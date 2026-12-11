@@ -751,8 +751,9 @@ def _build_ops_health(
     last_coverage_at = None
     if cov_path.is_file():
         try:
-            last_coverage_at = json.loads(cov_path.read_text(encoding="utf-8")).get("generated_at")
-        except Exception:
+            cov_doc = json.loads(cov_path.read_text(encoding="utf-8"))
+            last_coverage_at = cov_doc.get("generated_at") if isinstance(cov_doc, dict) else None
+        except (OSError, ValueError):
             last_coverage_at = None
 
     cert_dates = sorted([str(r["certified_at"]) for r in status if r.get("certified_at")], reverse=True)
@@ -3002,8 +3003,8 @@ def entry_lifecycle(
     1 onboarded  certified (fingerprint matches the files)            tasks = entry tasks, at = certified_at
     2 optimized  >= 1 per-entry acceleration record with zero_leak_verified and an equivalence proof;
                  global ``"*"`` records never count                   tasks = entry tasks, at = earliest verified_at
-    3 evaluated  tasks_tested > 0 (coverage, or public screening.scored); sub "screened" when panel-screened
-    4 audited    public audit.audited_at                              tasks = audit.verified
+    3 evaluated  certified and tasks_tested > 0 (coverage, or public screening.scored); sub "screened" when panel-screened
+    4 audited    public audit.audited_at                              tasks = audit.audited_tasks (fallback: audit.verified)
     5 archived   public archive.archived_at                           tasks = public non-candidate task rows
     6 sota_fail  >= 1 public active/graduated task                    tasks = active + graduated, at = earliest activation
     """
@@ -3013,7 +3014,8 @@ def entry_lifecycle(
     tasks = int(row.get("tasks") or 0)
     cells: dict[str, dict] = {}
 
-    cells["onboarded"] = _stage_cell(row.get("state") == "certified", row.get("certified_at"), tasks)
+    is_certified = row.get("state") == "certified"
+    cells["onboarded"] = _stage_cell(is_certified, row.get("certified_at"), tasks)
 
     recs = [
         r for r in (accel_recs or [])
@@ -3030,7 +3032,7 @@ def entry_lifecycle(
     if tasks:
         scored = min(scored, tasks)
     screened = int(screening.get("panel_screened") or 0) > 0
-    cells["evaluated"] = _stage_cell(scored > 0, screening.get("screened_at"), scored,
+    cells["evaluated"] = _stage_cell(is_certified and scored > 0, screening.get("screened_at"), scored,
                                      sub="screened" if screened else None)
 
     audit = snap.get("audit") or {}
@@ -3108,16 +3110,16 @@ def _family_entry_ids(item: dict, entry_cells: dict[str, dict]) -> list[str]:
 def km_survival(rows: list[dict], *, now: str, max_points: int = 64) -> dict:
     """Kaplan–Meier survival of public SOTA-Fail tasks until a model solves them (graduation).
 
-    A graduated task is an event at ``graduated_at - activated_at`` days; an active or disputed task is
-    right-censored at ``now - activated_at`` (``now`` is the build time, so builds are reproducible); retired
-    and candidate tasks are left out. ``S(t) = prod_{t_j <= t} (1 - d_j / n_j)`` with ``n_j`` the tasks still at
+    A graduated task is an event at ``graduated_at - activated_at`` days; an active task is right-censored at
+    ``now - activated_at`` (``now`` is the build time, so builds are reproducible); disputed, retired and
+    candidate tasks are left out. ``S(t) = prod_{t_j <= t} (1 - d_j / n_j)`` with ``n_j`` the tasks still at
     risk at ``t_j`` (censored-at-``t_j`` tasks count as at risk). The median is the smallest event time with
     ``S <= 0.5``, or None when the curve never drops that far (show "not reached, > max_days").
     """
     obs: list[tuple[float, bool]] = []
     for row in rows or []:
         status = row.get("status")
-        if status not in ("active", "graduated", "disputed"):
+        if status not in ("active", "graduated"):
             continue
         event = status == "graduated" and _parse_iso(row.get("graduated_at")) is not None
         days = _days_between(row.get("activated_at"), row.get("graduated_at") if event else now)
@@ -3257,9 +3259,13 @@ def _screening_block(own_status: list[dict], entry_ids: list[str], sota: dict | 
     rates = [m["passed"] / m["tasks"] for m in rated]
     best = max(rated, key=lambda m: (m["passed"] / m["tasks"], m["tasks"]), default=None)
     sota_rows = [r for cid in entry_ids for r in ((sota or {}).get("tasks") or {}).get(cid) or []]
+    tasks_total = sum(int(r.get("tasks") or 0) for r in own_status)
+    scored_init = sum(int(r.get("tasks_tested") or 0) for r in own_status)
+    if tasks_total > 0:
+        scored_init = min(scored_init, tasks_total)
     block: dict[str, Any] = {
-        "tasks_total": sum(int(r.get("tasks") or 0) for r in own_status),
-        "scored": sum(int(r.get("tasks_tested") or 0) for r in own_status),
+        "tasks_total": tasks_total,
+        "scored": scored_init,
         "panel_screened": None,
         "common_fail": None,
         "verified": None,
@@ -3292,8 +3298,14 @@ def _screening_block(own_status: list[dict], entry_ids: list[str], sota: dict | 
             return sum(vals) if vals else None
 
         if screens:
-            block["scored"] = max(block["scored"], total(screens, "scored") or 0)
-            block["panel_screened"] = total(screens, "panel_screened")
+            scored_val = max(block["scored"], total(screens, "scored") or 0)
+            ps_val = total(screens, "panel_screened")
+            if tasks_total > 0:
+                scored_val = min(scored_val, tasks_total)
+                if ps_val is not None:
+                    ps_val = min(ps_val, tasks_total)
+            block["scored"] = scored_val
+            block["panel_screened"] = ps_val
             block["common_fail"] = total(screens, "common_fail")
             passed_tot = total(screens, "passed")
             failed_tot = total(screens, "failed")
@@ -3493,7 +3505,6 @@ def _compute_family_taxonomy(
     raw_own: list[dict],
     errata: list[dict],
     sota: dict | None,
-    now: str,
 ) -> dict[str, Any]:
     """Compute the 4-bucket problem/solution taxonomy for a single benchmark family."""
     is_onboarded = stage == "onboarded"
@@ -3512,34 +3523,51 @@ def _compute_family_taxonomy(
     pending_review = sum(int(a.get("pending_candidates") or 0) for a in audits)
     cap_tasks = active + pending_review
 
-    # Pre-compute per-audit overlap between unscored_retry and excluded (truncation / environment) so
-    # tasks inside both excluded and unscored_retry are NEVER double-counted across blocked & defect.
+    # Separate audit exclusions cleanly by root cause:
+    # - truncation + environment exclusions belong strictly to unsolved_blocked (deduped against unscored_retry)
+    # - extraction + grader + upstream_defect exclusions belong strictly to unsolved_task_defect
     unscored_retry_total = 0
-    unscored_overlap_total = 0
-    audited_excluded_raw = 0
+    trunc_excl_total = 0
+    env_excl_total = 0
+    audit_infra_blocked_total = 0
+    audited_defect_excluded = 0
     for a in audits:
         a_excl = int(a.get("excluded") or 0)
         a_unsc = int(a.get("unscored_retry") or 0)
-        a_cls = a.get("excluded_by_class") if isinstance(a.get("excluded_by_class"), dict) else {}
-        a_infra_excl = int(a_cls.get("truncation") or 0) + int(a_cls.get("environment") or 0)
-        overlap = min(a_unsc, a_infra_excl, a_excl)
+        a_cls = a.get("excluded_by_class") if isinstance(a.get("excluded_by_class"), dict) else None
         unscored_retry_total += a_unsc
-        unscored_overlap_total += overlap
-        audited_excluded_raw += a_excl
+        if a_cls:
+            a_trunc = int(a_cls.get("truncation") or 0)
+            a_env = int(a_cls.get("environment") or 0)
+            a_infra_excl = a_trunc + a_env
+            a_defect_excl = (
+                int(a_cls.get("extraction") or 0)
+                + int(a_cls.get("grader") or 0)
+                + int(a_cls.get("upstream_defect") or 0)
+            )
+            trunc_excl_total += a_trunc
+            env_excl_total += a_env
+            audit_infra_blocked_total += max(a_unsc, a_infra_excl)
+            audited_defect_excluded += a_defect_excl
+        else:
+            audit_infra_blocked_total += a_unsc
+            audited_defect_excluded += a_excl
 
-    # 2. unsolved_task_defect (verified upstream dataset/GT defects & grader errata, net of blocked overlap)
+    # 2. unsolved_task_defect (verified upstream dataset/GT defects & grader errata only)
     disputed = sum(1 for r in sota_rows if r.get("status") == "disputed")
-    audited_excluded_net = max(0, audited_excluded_raw - unscored_overlap_total)
     id_set = set(own_ids)
     own_errata = [r for r in errata if id_set & set(r.get("benchmark_ids") or [])] if is_onboarded else []
-    errata_defect_refs = sum(
-        len(r.get("task_refs") or [])
-        for r in own_errata
-        if ledgers.errata_kind(r.get("defect_category")) != "environment"
-    )
-    defect_tasks = max(disputed, audited_excluded_net, errata_defect_refs)
+    own_defect_errata = [r for r in own_errata if ledgers.errata_kind(r.get("defect_category")) != "environment"]
+    errata_defect_task_ids = {
+        str(ref.get("task_id") or "")
+        for r in own_defect_errata
+        for ref in (r.get("task_refs") or [])
+        if ref.get("task_id")
+    }
+    errata_defect_refs = len(errata_defect_task_ids)
+    defect_tasks = max(disputed, audited_defect_excluded, errata_defect_refs)
 
-    # 3. unsolved_blocked (un-onboardable / gated / missing modality / unscored infra)
+    # 3. unsolved_blocked (un-onboardable / gated / missing modality / truncation + env / unscored infra)
     reasons: list[str] = []
     is_blocked = False
     blocked_tasks = 0
@@ -3555,19 +3583,23 @@ def _compute_family_taxonomy(
             is_blocked = True
             reasons.append("missing_audio_api")
             blocked_tasks = int(tasks or 0)
-        if unscored_retry_total > 0:
-            unscored_or_infra += unscored_retry_total
-            blocked_tasks += unscored_retry_total
-            reasons.append("unscored_infra_retry")
-        env_errata_refs = sum(
-            len(r.get("task_refs") or [])
+        env_errata_task_ids = {
+            str(ref.get("task_id") or "")
             for r in own_errata
             if ledgers.errata_kind(r.get("defect_category")) == "environment"
-        )
-        if env_errata_refs > 0:
-            unscored_or_infra += env_errata_refs
-            blocked_tasks += env_errata_refs
+            for ref in (r.get("task_refs") or [])
+            if ref.get("task_id")
+        }
+        env_errata_refs = len(env_errata_task_ids)
+        # Deduplicate env_errata_refs against unscored_retry_total / audit_infra_blocked_total
+        infra_tasks = max(audit_infra_blocked_total, env_errata_refs)
+        if unscored_retry_total > 0 or trunc_excl_total > 0:
+            reasons.append("unscored_infra_retry")
+        if env_excl_total > 0 or env_errata_refs > 0:
             reasons.append("environment_blocked")
+        if infra_tasks > 0:
+            unscored_or_infra = infra_tasks
+            blocked_tasks = max(blocked_tasks, infra_tasks) if is_blocked else infra_tasks
 
     # 4. solved (cleanly solved in real model coverage/screening + graduated SOTA-Fail)
     grad_rows = [r for r in sota_rows if r.get("status") == "graduated"]
@@ -3634,11 +3666,33 @@ def _compute_family_taxonomy(
         "unsolved_task_defect": {
             "tasks": defect_tasks,
             "disputed": disputed,
-            "audited_excluded": audited_excluded_net,
-            "errata_count": len(own_errata),
+            "audited_excluded": audited_defect_excluded,
+            "errata_count": len(own_defect_errata),
         },
         "dataset_tasks": dataset_tasks,
     }
+
+
+def _outcome_bucket_mask(ftax: dict[str, Any]) -> int:
+    """4-bit outcome bucket bitmask matching ``pipeline.outcome_taxonomy`` membership 1:1.
+
+    bit 0 (1): solved
+    bit 1 (2): unsolved_blocked
+    bit 2 (4): unsolved_capability
+    bit 3 (8): unsolved_task_defect
+    """
+    mask = 0
+    if ftax["solved"]["tasks"] > 0:
+        mask |= 1
+    b_info = ftax["unsolved_blocked"]
+    if b_info["is_blocked"] or b_info["tasks"] > 0:
+        mask |= 2
+    if ftax["unsolved_capability"]["tasks"] > 0:
+        mask |= 4
+    d_info = ftax["unsolved_task_defect"]
+    if d_info["tasks"] > 0 or d_info["errata_count"] > 0:
+        mask |= 8
+    return mask
 
 
 def _synthetic_traces_for(extract_kind: str, grader_type: str, task_kind: str) -> dict[str, dict[str, Any]]:
@@ -3952,7 +4006,7 @@ def _build_qa_showcase(
                 errata_summary_by_cid[cid] = (str(rec.get("id") or ""), diag)
 
     notable: list[dict[str, Any]] = []
-    seen_ids: set[str] = set()
+    seen_ids: set[tuple[str, str]] = set()
     sota_tasks_map = (sota or {}).get("tasks") or {}
     for cid in own_ids:
         for row in sota_tasks_map.get(cid) or []:
@@ -3960,9 +4014,10 @@ def _build_qa_showcase(
             if st not in ("graduated", "active", "disputed"):
                 continue
             tid = str(row.get("task_id") or "")
-            if not tid or tid in seen_ids:
+            key = (cid, tid)
+            if not tid or key in seen_ids:
                 continue
-            seen_ids.add(tid)
+            seen_ids.add(key)
             if st == "graduated":
                 bucket = "solved"
                 days = _days_between(row.get("activated_at"), row.get("graduated_at"))
@@ -4016,14 +4071,17 @@ def _build_qa_showcase(
             primary_cid = cids[0] if cids else (own_ids[0] if own_ids else "")
             for ref in rec.get("task_refs") or []:
                 tid = str(ref.get("task_id") or "")
-                if not tid or tid in seen_ids:
+                key = (primary_cid, tid)
+                if not tid or key in seen_ids:
                     continue
-                seen_ids.add(tid)
+                seen_ids.add(key)
+                disp = str(ref.get("disposition") or "excluded")
                 notable.append({
                     "task_id": tid,
                     "catalog_id": primary_cid,
                     "bucket": bucket,
-                    "status": str(ref.get("disposition") or "excluded"),
+                    "status": disp,
+                    "disposition": disp,
                     "diagnosis": diag,
                     "resolution_days": None,
                     "first_solver": None,
@@ -4121,6 +4179,19 @@ def build_pipeline(
             sub = {"global_accel": len(global_accel)}
         elif stage == "evaluated":
             sub = {"screened": sum(1 for cid in reached if entry_cells[cid][stage].get("sub") == "screened")}
+            cov_benches = (coverage or {}).get("benchmarks") if isinstance(coverage, dict) else None
+            uncertified_eval = 0
+            for st_row in status:
+                if st_row.get("state") == "certified":
+                    continue
+                cid = st_row["benchmark_id"]
+                cov_r = cov_benches.get(cid) if isinstance(cov_benches, dict) else None
+                cov_src = cov_r if isinstance(cov_r, dict) else st_row
+                scr = ((sota_benches.get(cid) or {}).get("screening") or {}) if isinstance(sota_benches.get(cid), dict) else {}
+                if max(int(cov_src.get("tasks_tested") or 0), int(scr.get("scored") or 0)) > 0:
+                    uncertified_eval += 1
+            if uncertified_eval > 0:
+                sub["uncertified_evaluated"] = uncertified_eval
         elif stage == "audited" and (audited_strict_fails or audited_excluded or audited_verified):
             sub = {
                 "strict_dual_gate_fails": audited_strict_fails,
@@ -4164,12 +4235,16 @@ def build_pipeline(
     longest = max(open_rows, key=days_of, default=None)
     graduated = [r for r in all_rows if r.get("status") == "graduated" and _parse_iso(r.get("graduated_at"))]
     graduated.sort(key=lambda r: (_parse_iso(r["graduated_at"]), str(r.get("task_id"))), reverse=True)
-    solvers = Counter(r.get("first_solver") for r in graduated if r.get("first_solver"))
+    solvers = Counter(
+        label for r in graduated if (label := _public_model_label(r.get("first_solver")))
+    )
     km = km_survival(all_rows, now=generated_at)
 
     # Aggregate 4-bucket problem/solution taxonomy across all tracked + onboarded benchmark families
     tax_solved_b, tax_solved_t, tax_grad_t = 0, 0, 0
-    tax_blocked_b, tax_blocked_t, tax_blocked_tracked, tax_blocked_onboarded, tax_unscored_infra = 0, 0, 0, 0, 0
+    tax_blocked_b, tax_blocked_t = 0, 0
+    tax_blocked_onboarded_t, tax_blocked_tracked_t = 0, 0
+    tax_blocked_tracked, tax_blocked_onboarded, tax_unscored_infra = 0, 0, 0
     tax_cap_b, tax_cap_t, tax_cap_active, tax_cap_pending = 0, 0, 0, 0
     tax_defect_b, tax_defect_t, tax_defect_disputed, tax_defect_excluded = 0, 0, 0, 0
     for item in index_items:
@@ -4187,17 +4262,21 @@ def build_pipeline(
             raw_own=raw_own,
             errata=errata,
             sota=sota,
-            now=generated_at,
         )
-        if ftax["solved"]["tasks"] > 0:
+        ob_mask = _outcome_bucket_mask(ftax)
+        if ob_mask & 1:
             tax_solved_b += 1
             tax_solved_t += ftax["solved"]["tasks"]
         tax_grad_t += ftax["solved"]["graduated"]
 
         b_info = ftax["unsolved_blocked"]
-        if b_info["is_blocked"] or b_info["tasks"] > 0:
+        if ob_mask & 2:
             tax_blocked_b += 1
             tax_blocked_t += b_info["tasks"]
+            if item.get("stage") == "onboarded":
+                tax_blocked_onboarded_t += b_info["tasks"]
+            else:
+                tax_blocked_tracked_t += b_info["tasks"]
             if b_info["is_blocked"]:
                 if item.get("stage") == "onboarded":
                     tax_blocked_onboarded += 1
@@ -4206,14 +4285,14 @@ def build_pipeline(
             tax_unscored_infra += b_info["unscored_or_infra_tasks"]
 
         c_info = ftax["unsolved_capability"]
-        if c_info["tasks"] > 0:
+        if ob_mask & 4:
             tax_cap_b += 1
             tax_cap_t += c_info["tasks"]
             tax_cap_active += c_info["active"]
             tax_cap_pending += c_info["pending_review"]
 
         d_info = ftax["unsolved_task_defect"]
-        if d_info["tasks"] > 0 or d_info["errata_count"] > 0:
+        if ob_mask & 8:
             tax_defect_b += 1
             tax_defect_t += d_info["tasks"]
             tax_defect_disputed += d_info["disputed"]
@@ -4238,6 +4317,8 @@ def build_pipeline(
             "unsolved_blocked": {
                 "benchmarks": tax_blocked_b,
                 "tasks": tax_blocked_t,
+                "onboarded_blocked_tasks": tax_blocked_onboarded_t,
+                "tracked_blocked_tasks": tax_blocked_tracked_t,
                 "blocked_benchmarks_tracked": tax_blocked_tracked,
                 "blocked_benchmarks_onboarded": tax_blocked_onboarded,
                 "unscored_or_infra_tasks": tax_unscored_infra,
@@ -4277,7 +4358,7 @@ def build_pipeline(
                     "task_id": str(r.get("task_id") or ""),
                     "at": r.get("graduated_at"),
                     "days": days_of(r),
-                    "solver": r.get("first_solver") or "",
+                    "solver": _public_model_label(r.get("first_solver")),
                 }
                 for r in graduated[:5]
             ],
@@ -4324,23 +4405,41 @@ def build_benchmarks_index(
     entries: list[dict] | None = None,
     capabilities: dict | None = None,
     accel: list[dict] | None = None,
+    errata: list[dict] | None = None,
     sota: dict | None = None,
 ) -> dict:
     """Lightweight index of ALL benchmarks (onboarded + tracked) for fast scale-up to 1,000+ items.
 
-    Each item carries ``lc`` (lifecycle bitmask, bit i = ``LIFECYCLE_STAGES[i]`` reached) and, when non-zero,
-    ``sf: [open, graduated]`` public SOTA-Fail counts. ``capabilities`` is accepted for call compatibility; the
-    6-layer hooks catalog lives in the overview feed only.
+    Each item carries ``lc`` (lifecycle bitmask, bit i = ``LIFECYCLE_STAGES[i]`` reached), ``ob`` (4-bit
+    outcome bucket mask matching ``pipeline.outcome_taxonomy`` 1:1), and, when non-zero, ``sf: [open, graduated]``
+    public SOTA-Fail counts. ``capabilities`` is accepted for call compatibility; the 6-layer hooks catalog lives
+    in the overview feed only.
     """
     by_id = {r["benchmark_id"]: r for r in status}
     raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
     workers = workers or {}
+    errata_list = list(errata or [])
     entry_cells = _entry_lifecycles(status, accel, sota)
     sota_tasks = (sota or {}).get("tasks") or {}
 
     def lifecycle_fields(item: dict) -> dict:
         ids = _family_entry_ids(item, entry_cells)
         out: dict[str, Any] = {"lc": lifecycle_mask(family_lifecycle([entry_cells[i] for i in ids])) if ids else 0}
+        own_st = [by_id[i] for i in ids if i in by_id]
+        raw_own = [raw_by_id[i] for i in ids if i in raw_by_id]
+        ftax = _compute_family_taxonomy(
+            stage=str(item.get("stage") or ""),
+            rung=str(item.get("rung") or ""),
+            blocker_reason=item.get("blocker_reason") if isinstance(item.get("blocker_reason"), dict) else None,
+            tasks=item.get("tasks") if isinstance(item.get("tasks"), int) else None,
+            tested=int(item.get("tested") or 0),
+            entry_ids=ids,
+            own_status=own_st,
+            raw_own=raw_own,
+            errata=errata_list,
+            sota=sota,
+        )
+        out["ob"] = _outcome_bucket_mask(ftax)
         rows = [r for i in ids for r in sota_tasks.get(i) or []]
         sf = [sum(1 for r in rows if r.get("status") == "active"), sum(1 for r in rows if r.get("status") == "graduated")]
         if any(sf):
@@ -4655,7 +4754,6 @@ def build_benchmark_details(
             raw_own=raw_own if integrated else [],
             errata=errata,
             sota=sota,
-            now=now,
         )
         qa_showcase = _build_qa_showcase(
             integrated=integrated,

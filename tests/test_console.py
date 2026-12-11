@@ -734,5 +734,149 @@ class SiteSplitFeedsTests(unittest.TestCase):
         self.assertIn("--data-only", proc.stdout)
 
 
+class ConsoleRound1FixTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.root, self.state = base / "repo", base / "state"
+        self.now = time.time()
+        make_repo(self.root)
+        # Add a second entry to "toy" to test multi-entry family disambiguation
+        write(self.root / "benchmarks/toy-b/tasks.jsonl", '{"id": 1}\n')
+        entry_b = {"benchmark_id": "toy-b", "task_kind": "math", "provenance": "upstream", "tasks": "benchmarks/toy-b/tasks.jsonl"}
+        write(self.root / "configs/benchmarks/entries/toy-b.json", {"catalog": entry_b, "upstream": {"license": "MIT"}})
+        inv = json.loads((self.root / "configs/inventory.json").read_text(encoding="utf-8"))
+        inv["benchmarks"][0]["items"][0]["catalog"] = ["toy-upstream", "toy-b"]
+        write(self.root / "configs/inventory.json", inv)
+        self.console = Console(self.root, self.state, cache_seconds=60.0, names=[], clock=lambda: self.now)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_attempt_zero_indexing_trace_fallback_and_bucket_accuracy(self):
+        data_a = self.root / "data/benchmarks/toy-upstream"
+        data_b = self.root / "data/benchmarks/toy-b"
+        write(data_a / "tasks.jsonl", "\n".join([
+            json.dumps({"task_id": "shared-1", "payload": {"question": "From entry A", "image": "./.cache/dot.png"}}),
+            json.dumps({"task_id": "single-fail", "payload": {"question": "Single model fail", "image": "../escape.png"}}),
+            json.dumps({"task_id": "errata-mix", "payload": {"question": "Mixed errata"}}),
+        ]) + "\n")
+        write(data_b / "tasks.jsonl", json.dumps({
+            "task_id": "shared-1", "payload": {"question": "From entry B", "image": "images/b.png"}
+        }) + "\n")
+
+        # Media under dotfile path (.cache/dot.png), benchmarks/<cid>/ fallback, and <state>/cache/assets/ fallback
+        dot_bytes = b"\x89PNG\r\n\x1a\nDOT"
+        b_bytes = b"\x89PNG\r\n\x1a\nFROMB"
+        asset_bytes = b"\x89PNG\r\n\x1a\nASSET"
+        (data_a / ".cache").mkdir(parents=True, exist_ok=True)
+        (data_a / ".cache/dot.png").write_bytes(dot_bytes)
+        (self.root / "benchmarks/toy-b/images").mkdir(parents=True, exist_ok=True)
+        (self.root / "benchmarks/toy-b/images/b.png").write_bytes(b_bytes)
+        (self.state / "cache/assets").mkdir(parents=True, exist_ok=True)
+        (self.state / "cache/assets/shared.png").write_bytes(asset_bytes)
+
+        # Trace envelope inside state_dir + one outside state_dir/root (must be refused)
+        trace_in = self.state / "traces/t0.json"
+        write(trace_in, {"final_text": "Trace answer with DYNBENCH_CANARY_xyz123", "judge_response": "Judge via trace"})
+        outside_trace = Path(self.tmp.name) / "outside_trace.json"
+        write(outside_trace, {"final_text": "MUST_NOT_READ_OUTSIDE"})
+
+        # Journals with 0-indexed attempts (0, 1, 2), trace fallback, and single-model failure without sota_status
+        jrows = [
+            {"benchmark_id": "toy-upstream", "task_id": "shared-1", "model_config_id": "m1",
+             "attempt": 0, "passed": False, "trace_file": str(trace_in)},
+            {"benchmark_id": "toy-upstream", "task_id": "shared-1", "model_config_id": "m1",
+             "attempt": 1, "passed": True, "answer_raw": "Inline ans 1"},
+            {"benchmark_id": "toy-upstream", "task_id": "shared-1", "model_config_id": "m1",
+             "attempt": 2, "passed": True, "answer_raw": "Inline ans 2"},
+            {"benchmark_id": "toy-upstream", "task_id": "single-fail", "model_config_id": "m1",
+             "attempt": 0, "passed": False, "trace_file": str(outside_trace)},
+        ]
+        write(self.state / "journals/r1.jsonl", "\n".join(json.dumps(r) for r in jrows) + "\n")
+
+        # Errata: first record is environment (regraded), second is upstream_dataset_defect (excluded)
+        write(self.root / "configs/benchmarks/errata.json", {
+            "schema": "dynbench-errata/v1", "pointer_only": True, "records": [
+                {"id": "err-env", "benchmark_ids": ["toy-upstream"], "defect_category": "environment_infra",
+                 "severity": "medium", "fix_commit_sha": "upstream-unfixed", "fixed_at": "2026-12-01T00:00:00Z",
+                 "root_cause": "env", "resolution": "env fix", "verification_evidence": "test",
+                 "task_refs": [{"task_id": "errata-mix", "disposition": "regraded"}], "pointer_only": True},
+                {"id": "err-def", "benchmark_ids": ["toy-upstream"], "defect_category": "upstream_dataset_defect",
+                 "severity": "high", "fix_commit_sha": "upstream-unfixed", "fixed_at": "2026-12-02T00:00:00Z",
+                 "root_cause": "bad gt", "resolution": "excluded", "verification_evidence": "audit",
+                 "task_refs": [{"task_id": "errata-mix", "disposition": "excluded"}], "pointer_only": True},
+            ]
+        })
+        self.console._cache.clear()
+
+        # 1. Browser pagination clamping + bucket accuracy (single-fail is "failed", NOT "capability")
+        code, br = self.console.route("/api/benchmarks/toy/tasks-browser", {"page": ["999"], "page_size": ["2"]})
+        self.assertEqual(code, 200)
+        self.assertEqual(br["total_pages"], 2)
+        self.assertEqual(br["page"], 2)  # clamped from 999 -> 2
+        self.assertEqual(br["bucket_counts"]["capability"], 0)
+        self.assertEqual(br["bucket_counts"]["failed"], 1)
+        code_f, br_f = self.console.route("/api/benchmarks/toy/tasks-browser", {"bucket": ["failed"]})
+        self.assertEqual(code_f, 200)
+        self.assertEqual([r["task_id"] for r in br_f["rows"]], ["single-fail"])
+        self.assertFalse(br_f["rows"][0]["is_sota_candidate"])
+
+        # 2. Multi-entry disambiguation via catalog_id + 0-index attempts (0,1,2 -> 1,2,3) + trace fallback
+        code_a, det_a = self.console.route("/api/benchmarks/toy/task/shared-1", {"catalog_id": ["toy-upstream"]})
+        code_b, det_b = self.console.route("/api/benchmarks/toy/task/shared-1", {"catalog_id": ["toy-b"]})
+        self.assertEqual((code_a, code_b), (200, 200))
+        self.assertEqual(det_a["question"], "From entry A")
+        self.assertEqual(det_b["question"], "From entry B")
+        self.assertEqual([r["attempt"] for r in det_a["model_responses"]], [1, 2, 3])
+        self.assertIn("DYNBENCH_CANARY_***", det_a["model_responses"][0]["answer_raw"])
+        self.assertNotIn("xyz123", det_a["model_responses"][0]["answer_raw"])
+        self.assertEqual(det_a["model_responses"][0]["judge_response"], "Judge via trace")
+
+        # 3. Dotfile preserved, ../escape.png rejected, catalog_id emitted in media URL, outside trace refused
+        self.assertEqual(det_a["media"][0]["path"], ".cache/dot.png")
+        self.assertTrue(det_a["media"][0]["exists"])
+        self.assertIn("catalog_id=toy-upstream", det_a["media"][0]["url"])
+        self.assertEqual(det_b["media"][0]["path"], "images/b.png")
+        self.assertTrue(det_b["media"][0]["exists"])
+        self.assertIn("catalog_id=toy-b", det_b["media"][0]["url"])
+
+        code_sf, det_sf = self.console.route("/api/benchmarks/toy/task/single-fail", {"catalog_id": ["toy-upstream"]})
+        self.assertEqual(code_sf, 200)
+        self.assertEqual(det_sf["media"], [])  # ../escape.png rejected before normalization
+        self.assertIsNone(det_sf["model_responses"][0]["answer_raw"])  # outside trace refused
+
+        # 4. Media serving from dotfile, benchmarks/<cid>/, and <state>/cache/assets/
+        self.assertEqual(self.console.benchmark_media("toy", ".cache/dot.png", catalog_id="toy-upstream")[0], dot_bytes)
+        self.assertEqual(self.console.benchmark_media("toy", "images/b.png", catalog_id="toy-b")[0], b_bytes)
+        self.assertEqual(self.console.benchmark_media("toy", "shared.png")[0], asset_bytes)
+
+        # 5. Errata schema emits both category and defect_category, and picks first non-env disposition
+        code_em, det_em = self.console.route("/api/benchmarks/toy/task/errata-mix", {})
+        self.assertEqual(code_em, 200)
+        self.assertEqual(det_em["bucket"], "defect")
+        self.assertEqual(det_em["status"], "excluded")  # from err-def, NOT err-env ("regraded")
+        self.assertEqual(det_em["errata"][1]["category"], "upstream_dataset_defect")
+        self.assertEqual(det_em["errata"][1]["defect_category"], "upstream_dataset_defect")
+
+        # 6. _build_browser_records is cached
+        self.assertIn("browser_records:toy", self.console._cache)
+
+        # 7. Redaction includes DYNBENCH_CANARY_, gateway prefixes, /mnt/Data/, and .env DYNBENCH_PRIVATE_NAMES
+        red = redact("hit vps-edge-m1 openlux-x /mnt/Data/f DYNBENCH_CANARY_abc", [])
+        self.assertNotIn("vps-edge-", red)
+        self.assertNotIn("openlux-", red)
+        self.assertNotIn("/mnt/Data/", red)
+        self.assertNotIn("DYNBENCH_CANARY_abc", red)
+        write(self.root / ".env", "DYNBENCH_PRIVATE_NAMES=envhost77\n")
+        orig_env = os.environ.pop("DYNBENCH_PRIVATE_NAMES", None)
+        try:
+            c2 = Console(self.root, self.state, cache_seconds=0)
+            self.assertEqual(c2.names, ["envhost77"])
+        finally:
+            if orig_env is not None:
+                os.environ["DYNBENCH_PRIVATE_NAMES"] = orig_env
+
+
 if __name__ == "__main__":
     unittest.main()
