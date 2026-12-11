@@ -376,7 +376,7 @@ def publish_site_snapshot(
                     if str(cid) != ledgers.GLOBAL_TARGET:
                         accel_by_bid[str(cid)].append(str(rec["id"]))
         audited_bids = {bid for bid, bm in benchmarks_summary.items() if bm.get("audit")}
-        archived_bids = sorted(set(by_bench) | audited_bids)
+        archived_bids = sorted(audited_bids)
         for bid in archived_bids:
             arch: dict[str, Any] = {
                 "archived_at": hf_archived_at,

@@ -32,6 +32,7 @@ import os
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -137,12 +138,15 @@ class _StripAuthOnCrossHostRedirect(urllib.request.HTTPRedirectHandler):
     """Never forward HF_TOKEN Authorization headers to cross-host CDN redirect targets or downgrade HTTPS."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
         old_p = urlsplit(req.full_url)
-        new_p = urlsplit(newurl)
-        if old_p.scheme == "https" and new_p.scheme and new_p.scheme != "https":
+        new_p = urlsplit(resolved)
+        if new_p.scheme not in ("http", "https"):
+            raise RuntimeError(f"refusing redirect to unsupported scheme: {new_p.scheme!r}")
+        if old_p.scheme == "https" and new_p.scheme != "https":
             raise RuntimeError(f"refusing HTTPS downgrade redirect to {new_p.scheme}://")
-        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if new_req is not None and (old_p.hostname or "").lower() != (new_p.hostname or "").lower():
+        new_req = super().redirect_request(req, fp, code, msg, headers, resolved)
+        if new_req is not None and (old_p.netloc or "").lower() != (new_p.netloc or "").lower():
             new_req.remove_header("Authorization")
             new_req.remove_header("authorization")
         return new_req

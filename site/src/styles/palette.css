@@ -15,8 +15,8 @@
 	--db-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
 	/* Brand Primary & Two Secondaries */
-	--db-primary: #b84f58;
-	--db-primary-strong: #9c3d46;
+	--db-primary: #a9424c;
+	--db-primary-strong: #8e333c;
 	--db-primary-soft: #f9eff0;
 	--db-secondary: #2f5a82;
 	--db-secondary-soft: #eef4f9;
@@ -33,7 +33,7 @@
 	/* Semantic Status Colors (WCAG AA >=4.5:1 on both white and soft status backgrounds) */
 	--db-status-gray: #525d6d;
 	--db-status-gray-bg: #eef1f5;
-	--db-status-red: #c44545;
+	--db-status-red: #b53737;
 	--db-status-red-bg: #fceeee;
 	--db-status-amber: #8f5b00;
 	--db-status-amber-bg: #fdf5e6;

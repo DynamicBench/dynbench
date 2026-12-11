@@ -717,6 +717,11 @@ body {
 	box-shadow: 0 2px 8px color-mix(in srgb, var(--shelf-accent, var(--db-primary)) 28%, transparent);
 }
 
+:root[data-theme='dark'] .sig-swap-pill.is-selected {
+	background: color-mix(in srgb, var(--shelf-accent, var(--db-primary)) 24%, var(--ui-bg));
+	color: var(--db-ink-strong);
+}
+
 .sig-swap-dot {
 	width: 6px;
 	height: 6px;
@@ -727,6 +732,10 @@ body {
 
 .sig-swap-pill.is-selected .sig-swap-dot {
 	background: #ffffff;
+}
+
+:root[data-theme='dark'] .sig-swap-pill.is-selected .sig-swap-dot {
+	background: var(--shelf-accent, var(--db-primary));
 }
 
 .sig-swap-tag,
@@ -744,6 +753,12 @@ body {
 .sig-swap-pill.is-selected .sig-swap-count {
 	background: rgba(255, 255, 255, 0.22);
 	color: #ffffff;
+}
+
+:root[data-theme='dark'] .sig-swap-pill.is-selected .sig-swap-tag,
+:root[data-theme='dark'] .sig-swap-pill.is-selected .sig-swap-count {
+	background: color-mix(in srgb, var(--shelf-accent, var(--db-primary)) 22%, var(--db-tonal));
+	color: var(--db-ink-strong);
 }
 
 .sig-cartridge-in {
@@ -3738,11 +3753,11 @@ pre {
 	--evo-retired: var(--db-status-gray);
 	/* Six-layer categorical colors (formerly the LAYER_COLORS constant in StatusPage.tsx). */
 	--db-layer-data: #2f5a82;
-	--db-layer-model: #b84f58;
+	--db-layer-model: #a9424c;
 	--db-layer-harness: #1d7274;
-	--db-layer-container: #b97d14;
+	--db-layer-container: #966208;
 	--db-layer-environment: #665886;
-	--db-layer-judge: #1f845a;
+	--db-layer-judge: #166c49;
 }
 
 :root[data-theme='dark'] {
@@ -3865,8 +3880,38 @@ a.ops-tile:focus-visible {
 	background: var(--db-tonal-hover);
 }
 
+/* Shared tab strip layout (used by ProtocolInspector & TaskExplorer) */
+.ops-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+/* Status table horizontal-scroll readability (keeps pills & domain names unwrapped on tablet/mobile) */
+.ops-table {
+	min-width: 780px;
+}
+
+.ops-table th,
+.ops-table td:nth-child(2),
+.ops-table td:nth-child(3),
+.ops-table td:nth-child(4),
+.ops-table .ops-mono-cell,
+.ops-table .ops-lc-cell,
+.ops-table .ops-rung-pill,
+.ops-table .db-tier-chip {
+	white-space: nowrap;
+}
+
+.ops-table td:first-child {
+	min-width: 150px;
+}
+
 /* ---------- PipelineRail (overview 6-stage lifecycle) ---------- */
 .lc-pipeline {
+	position: relative;
+	overflow: hidden;
 	margin-bottom: 1.25rem;
 }
 
@@ -4039,6 +4084,8 @@ a.ops-tile:focus-visible {
 
 /* ---------- EvolutionBand (overview dynamic survival) ---------- */
 .evo-band {
+	position: relative;
+	overflow: hidden;
 	margin-bottom: 1.25rem;
 }
 

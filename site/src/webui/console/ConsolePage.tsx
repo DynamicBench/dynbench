@@ -44,10 +44,23 @@ export function ConsolePage({ boot }: { boot: PageBootstrap }) {
 		setTab(nextTab);
 		if (nextTab === 'benchmarks') {
 			setStageFilter(filter ?? null);
-			writeQueryParams({ stage: filter ?? null }, `#${nextTab}`);
+			writeQueryParams({ stage: filter ?? null, wave: null }, `#${nextTab}`);
 		} else {
 			setFocus(filter ?? null);
-			writeQueryParams({}, `#${nextTab}`);
+			writeQueryParams(
+				{
+					stage: null,
+					view: null,
+					area: null,
+					level: null,
+					coverage: null,
+					license: null,
+					dispatch: null,
+					q: null,
+					...(nextTab !== 'dispatch' ? { wave: null } : {}),
+				},
+				`#${nextTab}`,
+			);
 		}
 		window.scrollTo({ top: 0, behavior: 'smooth' });
 	}, []);
@@ -112,31 +125,48 @@ export function ConsolePage({ boot }: { boot: PageBootstrap }) {
 				</p>
 			)}
 
-			<nav className="tabs" role="tablist" aria-label={t.tabsLabel}>
-				{/* Compact live indicator, shown in the sticky bar on narrow panes where the head scrolls away. */}
+			<div className="tabs">
+				{/* Compact live indicator, kept outside role="tablist" so tablist owns only role="tab" children. */}
 				<span className={`tabs-mode mode-${mode}`} aria-hidden="true">
 					<span className={mode === 'live' ? 'live-dot' : mode === 'offline' ? 'live-dot off' : 'snap-dot'} />
 					{mode === 'live' ? (seconds === null ? t.live : t.ago(seconds, 's')) : mode === 'static' ? t.snapshot : ''}
 				</span>
-				{TABS.map((k) => (
-					<a
-						key={k}
-						href={`#${k}`}
-						role="tab"
-						aria-selected={tab === k}
-						className={tab === k ? 'active' : ''}
-						onClick={(e) => {
-							e.preventDefault();
-							go(k);
-						}}
-					>
-						{t.tabs[k]}
-						{badges[k] ? <span className="tab-badge">{badges[k]}</span> : null}
-					</a>
-				))}
-			</nav>
+				<nav className="tabs-list" role="tablist" aria-label={t.tabsLabel}>
+					{TABS.map((k, idx) => (
+						<a
+							key={k}
+							id={`console-tab-${k}`}
+							href={`#${k}`}
+							role="tab"
+							tabIndex={tab === k ? 0 : -1}
+							aria-selected={tab === k}
+							aria-controls="console-tabpanel"
+							className={tab === k ? 'active' : ''}
+							onClick={(e) => {
+								e.preventDefault();
+								go(k);
+							}}
+							onKeyDown={(e) => {
+								let nextIdx = idx;
+								if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TABS.length;
+								else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TABS.length) % TABS.length;
+								else if (e.key === 'Home') nextIdx = 0;
+								else if (e.key === 'End') nextIdx = TABS.length - 1;
+								else return;
+								e.preventDefault();
+								const target = TABS[nextIdx];
+								go(target);
+								document.getElementById(`console-tab-${target}`)?.focus();
+							}}
+						>
+							{t.tabs[k]}
+							{badges[k] ? <span className="tab-badge">{badges[k]}</span> : null}
+						</a>
+					))}
+				</nav>
+			</div>
 
-			<div className="tab-body" role="tabpanel" aria-label={t.tabs[tab]}>
+			<div id="console-tabpanel" className="tab-body" role="tabpanel" aria-labelledby={`console-tab-${tab}`}>
 				{!d.ready ? (
 					<div className="skel-group" aria-busy="true">
 						<div className="skel-row">

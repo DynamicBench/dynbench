@@ -13,7 +13,7 @@ function entryPips(e: EntryDetail, accel: AccelRow[], sotaRows: SotaTaskRow[], s
 	const optimized = accel.some((a) => a.catalog_ids.includes(e.id) && a.zero_leak_verified && Boolean(a.equivalence_proof));
 	const sota = sotaRows.some((r) => r.catalog_id === e.id && (r.status === 'active' || r.status === 'graduated'));
 	const later: PipState = sotaPublished ? 'off' : 'unpublished';
-	return [e.state === 'certified' ? 'on' : 'off', optimized ? 'on' : 'skip', e.tested > 0 ? 'on' : 'off', later, later, sota ? 'on' : later];
+	return [e.state === 'certified' ? 'on' : 'off', optimized ? 'on' : 'skip', e.state === 'certified' && e.tested > 0 ? 'on' : 'off', later, later, sota ? 'on' : later];
 }
 
 /** Every catalog entry of the family with kind, certify state, level, coverage and lifecycle pips. */

@@ -622,6 +622,55 @@ class ScreeningDynamicStatePrivacyServiceCLITests(unittest.TestCase):
         self.assertIn("gpu", row["host_needs"])
         self.assertIn("docker", row["host_needs"])
 
+    def test_validate_ro_mounts_blocks_dot_segment_bypass(self):
+        from dynbench.execution.docker import validate_ro_mounts
+
+        for bad_target in ("/./input", "/./output", "/./tmp", "/.", "//input", "/input/./sub"):
+            with self.subTest(target=bad_target):
+                with self.assertRaises(ValueError):
+                    validate_ro_mounts([("/tmp/host", bad_target)])
+        with self.assertRaises(ValueError):
+            validate_ro_mounts([("/tmp/a", "/opt/x"), ("/tmp/b", "/./opt/x")])
+
+    def test_json_judge_handles_latex_backslash_u_commands(self):
+        verdict = {"format": "json", "field": "verdict", "pass": ["CORRECT"], "fail": ["INCORRECT"]}
+        for latex in (r"\uparrow", r"\underline{x}", r"\underbrace{a+b}", r"\upsilon", r"\u0041"):
+            with self.subTest(latex=latex):
+                raw = '{"verdict": "CORRECT", "reason": "Matches ' + latex + ' exactly."}'
+                self.assertIs(judges.parse(raw, verdict), True)
+
+    def test_t1_fetchers_strip_auth_on_cross_host_redirect_and_block_downgrade(self):
+        import importlib.util
+        import urllib.request
+
+        for bid, cls_name in (
+            ("amo-bench-upstream", "_NoDowngradeRedirect"),
+            ("beyond-aime-upstream", "_NoDowngradeRedirect"),
+            ("cmphysbench-upstream", "_NoDowngradeRedirect"),
+            ("climaqa-upstream", "_StripAuthOnCrossHostRedirect"),
+        ):
+            with self.subTest(bid=bid):
+                fetch_path = ROOT / "benchmarks" / bid / "fetch.py"
+                spec = importlib.util.spec_from_file_location(f"fetch_{bid.replace('-', '_')}", fetch_path)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                handler = getattr(mod, cls_name)()
+                req = urllib.request.Request(
+                    "https://huggingface.co/datasets/org/repo/resolve/abc/file.parquet",
+                    headers={"Authorization": "Bearer hf_secret_token_123456"},
+                )
+                # Cross-host redirect strips Authorization
+                next_req = handler.redirect_request(
+                    req, None, 302, "Found", {}, "https://cas-bridge.xethub.hf.co/blob/123"
+                )
+                self.assertIsNotNone(next_req)
+                self.assertIsNone(next_req.get_header("Authorization"))
+                # HTTPS -> HTTP downgrade raises
+                with self.assertRaises(RuntimeError):
+                    handler.redirect_request(
+                        req, None, 302, "Found", {}, "http://huggingface.co/insecure"
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()

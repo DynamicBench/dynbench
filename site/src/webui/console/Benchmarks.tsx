@@ -131,7 +131,7 @@ function Detail({
 		[t.bench.kind, plan?.kind ?? b.kind],
 		[t.bench.tasks, (detail?.tasks ?? b.tasks)?.toLocaleString('en-US')],
 		[st.col.level, b.level >= 0 ? `L${b.level} ${st.levels[b.level]}` : null],
-		[st.col.coverage, b.stage === 'onboarded' ? `${st.coverage[b.coverage]} (${b.tested}${b.tasks ? `/${b.tasks}` : ''})` : null],
+		[st.col.coverage, b.stage === 'onboarded' ? `${st.coverage[b.coverage]} · ${b.tested}${b.tasks ? `/${b.tasks}` : ''}` : null],
 		[st.plan.dispatch, b.stage === 'onboarded' ? null : dispatchLabel(b.dispatch, d)],
 		[t.bench.access, (plan?.access ?? b.access) ? d.access[(plan?.access ?? b.access)!] ?? (plan?.access ?? b.access) : null],
 		[t.bench.priority, (plan?.priority ?? b.priority) ? `P${plan?.priority ?? b.priority}` : null],
@@ -190,7 +190,9 @@ function Detail({
 								{w.certify && (
 									<>
 										{' '}
-										<Chip tone={certifyTone(w.certify)}>certify {w.certify}</Chip>
+										<Chip tone={certifyTone(w.certify)}>
+											{d.lang === 'zh' ? '认证' : 'certify'} {w.certify}
+										</Chip>
 									</>
 								)}
 							</li>
@@ -205,7 +207,7 @@ function Detail({
 						<table className="compact">
 							<thead>
 								<tr>
-									<th scope="col">id</th>
+									<th scope="col">{d.lang === 'zh' ? '条目编号' : 'ID'}</th>
 									<th scope="col" className="num">
 										{t.bench.tasks}
 									</th>

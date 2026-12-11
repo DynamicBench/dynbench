@@ -70,7 +70,7 @@ def _value(text: str, verdict: dict) -> str | None:
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.I).strip()
         # Retry with invalid JSON backslashes (e.g., LaTeX `\(`, `\[`, `\alpha` inside `"reason"`) escaped.
         variants = [cleaned]
-        repaired = re.sub(r'\\(?!["\\/bfnrtu])', r"\\\\", cleaned)
+        repaired = re.sub(r'\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})', r"\\\\", cleaned)
         if repaired != cleaned:
             variants.append(repaired)
         candidates = []

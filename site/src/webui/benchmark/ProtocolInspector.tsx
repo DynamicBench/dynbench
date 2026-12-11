@@ -337,7 +337,7 @@ function JudgingPane({ spec, repo, lang }: { spec: ProtocolSpec; repo: string; l
 						<>
 							{' · '}
 							<a href="#ledger">
-								{b.protocolDeviations} ({spec.alignment.deviations.length})
+								{b.protocolDeviations} · {spec.alignment.deviations.length}
 							</a>
 						</>
 					)}

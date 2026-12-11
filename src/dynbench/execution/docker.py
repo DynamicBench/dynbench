@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import uuid
@@ -64,7 +65,7 @@ def validate_ro_mounts(ro_mounts: Sequence[Sequence[str]] | None) -> tuple[tuple
             or any(ch in target for ch in (":", "\x00", "\n", "\r"))
         ):
             raise ValueError(f"Unsafe read-only mount container path: {target!r}")
-        norm_target = "/" + "/".join(p for p in target.split("/") if p)
+        norm_target = posixpath.normpath("/" + target.lstrip("/"))
         if (
             norm_target in _RESERVED_MOUNT_ROOTS
             or norm_target.startswith("/input/")

@@ -149,16 +149,16 @@ export function ScreeningPanel({
 							<div className="scr-legend">
 								<span>
 									<i className="scr-dot scr-seg-pass" />
-									{b.screeningPassed} <strong>{fmtNum(passed, lang)}</strong> ({fmtPct(passed / outcomeTotal)})
+									{b.screeningPassed} <strong>{fmtNum(passed, lang)}</strong> · {fmtPct(passed / outcomeTotal)}
 								</span>
 								<span>
 									<i className="scr-dot scr-seg-fail" />
-									{b.screeningFailed} <strong>{fmtNum(failed, lang)}</strong> ({fmtPct(failed / outcomeTotal)})
+									{b.screeningFailed} <strong>{fmtNum(failed, lang)}</strong> · {fmtPct(failed / outcomeTotal)}
 								</span>
 								{screening.outcomes.unscored !== null && (
 									<span>
 										<i className="scr-dot scr-seg-unscored" />
-										{b.screeningUnscored} <strong>{fmtNum(unscored, lang)}</strong> ({fmtPct(unscored / outcomeTotal)})
+										{b.screeningUnscored} <strong>{fmtNum(unscored, lang)}</strong> · {fmtPct(unscored / outcomeTotal)}
 									</span>
 								)}
 							</div>
@@ -178,8 +178,9 @@ export function ScreeningPanel({
 										{b.screeningBestRate} <strong>{fmtPct(screening.coverage.best_rate)}</strong>
 										{screening.coverage.best_ci95 && (
 											<small className="bd-num">
-												{' '}
-												95% Wilson [{fmtPct(screening.coverage.best_ci95[0])}, {fmtPct(screening.coverage.best_ci95[1])}]
+												{' · '}
+												{lang === 'zh' ? '95% 置信区间' : '95% Wilson'} [{fmtPct(screening.coverage.best_ci95[0])},{' '}
+												{fmtPct(screening.coverage.best_ci95[1])}]
 											</small>
 										)}
 									</span>

@@ -880,7 +880,7 @@ export function SignatureRail({
 						/>
 						<circle cx={checkCx} cy={RAIL_Y} r={18} fill="var(--db-status-green)" className="sig-out-pulse" />
 						<circle cx={checkCx} cy={RAIL_Y} r={14} fill="var(--db-status-green)" />
-						<polyline points={`${checkCx - 5.5},${RAIL_Y + 0.5} ${checkCx - 1.5},${RAIL_Y + 4.5} ${checkCx + 6.5},${RAIL_Y - 4.5}`} stroke="#FFFFFF" strokeWidth={2.2} />
+						<polyline points={`${checkCx - 5.5},${RAIL_Y + 0.5} ${checkCx - 1.5},${RAIL_Y + 4.5} ${checkCx + 6.5},${RAIL_Y - 4.5}`} stroke="var(--ui-bg)" strokeWidth={2.2} />
 					</g>
 					<text x={checkCx + 22} y={RAIL_Y - 2} fontSize="12.5" fontWeight="700" fill="var(--db-ink-strong)">
 						{activeRecipe.name}
@@ -911,10 +911,10 @@ export function SignatureRail({
 									strokeDasharray={extActive ? undefined : '4 3'}
 								/>
 								<rect x={SLOT_XS[2] - 10} y={53.5} width={20} height={4} rx={2} fill="var(--db-primary)" />
-								<text x={SLOT_XS[2]} y={32} textAnchor="middle" fontSize="11.5" fontWeight="700" fill={extActive ? '#FFFFFF' : 'var(--db-primary)'}>
+								<text x={SLOT_XS[2]} y={32} textAnchor="middle" fontSize="11.5" fontWeight="700" fill={extActive ? 'var(--ui-bg)' : 'var(--db-primary)'}>
 									{lang === 'zh' ? '外部 Harness 注入' : 'External Harness'}
 								</text>
-								<text x={SLOT_XS[2]} y={47} textAnchor="middle" fontSize="9.5" fill={extActive ? 'rgba(255,255,255,0.85)' : 'var(--db-muted)'} fontFamily="var(--db-mono)">
+								<text x={SLOT_XS[2]} y={47} textAnchor="middle" fontSize="9.5" fill={extActive ? 'var(--ui-bg)' : 'var(--db-muted)'} fillOpacity={extActive ? 0.88 : 1} fontFamily="var(--db-mono)">
 									{extSub}
 								</text>
 								<g stroke="var(--db-primary)" strokeWidth={1.5} fill="none" strokeLinecap="round">

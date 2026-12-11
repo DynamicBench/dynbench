@@ -143,7 +143,14 @@ def catalog_rows(root: Path, load: Loader, entries: list[dict], desktop: dict) -
         row["license"] = source.get("license") or assets.get("license") or tracked.get("license")
         row["tracked"] = bool(tracked)
         row["added_by"] = "intake" if "intake" in (entry.get("tags") or []) else "script"
-        row["upstream"] = source.get("dataset") or source.get("repo") or entry.get("upstream_repo")
+        loc = source.get("location") or tracked.get("location")
+        ds = source.get("dataset")
+        if loc and str(loc).startswith(("hf://", "http://", "https://")):
+            row["upstream"] = str(loc)
+        elif ds and not str(ds).startswith(("hf://", "http://", "https://")) and tracked.get("observer") == "hf-dataset":
+            row["upstream"] = f"hf://datasets/{ds}"
+        else:
+            row["upstream"] = ds or source.get("repo") or entry.get("upstream_repo")
         row["revision"] = source.get("revision") or entry.get("revision")
         selection = source.get("selection", {})
         row["selection"] = selection.get("strategy")

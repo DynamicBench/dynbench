@@ -882,7 +882,7 @@ export function LeaderboardPage({ boot }: { boot: PageBootstrap }) {
 												<tr>
 													<th>#</th>
 													<th>{lang === 'zh' ? '模型' : 'Model'}</th>
-													<th>Harness</th>
+													<th>{lang === 'zh' ? '执行框架' : 'Harness'}</th>
 													<th>{lang === 'zh' ? '来源' : 'Source'}</th>
 													<th>{lang === 'zh' ? '通过率' : 'Pass Rate'}</th>
 													<th>{lang === 'zh' ? '解决题数' : 'Solved'}</th>

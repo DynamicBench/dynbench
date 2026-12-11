@@ -9,15 +9,15 @@
 
 /* Status tones: every chip and bar also says its state in text. */
 :root {
-	--c-ok: #3d7a5b;
+	--c-ok: #2b694a;
 	--c-ok-bg: #e8f2ec;
 	--c-bad: var(--ui-rose-strong);
 	--c-bad-bg: #fbefef;
-	--c-warn: #9a6a1f;
+	--c-warn: #87580d;
 	--c-warn-bg: #f8f0e1;
 	--c-info: var(--ui-blue);
 	--c-info-bg: #edf1f5;
-	--c-live: #2a6fc4;
+	--c-live: #215ea8;
 	--c-live-bg: #e7f0fb;
 	--c-accent: var(--ui-lavender);
 	--c-accent-bg: var(--ui-lavender-soft);
@@ -40,14 +40,27 @@
 .sr-only,
 .visually-hidden {
 	position: absolute;
+	display: block;
 	width: 1px;
+	max-width: 1px;
 	height: 1px;
+	max-height: 1px;
 	padding: 0;
 	margin: -1px;
 	overflow: hidden;
 	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
 	white-space: nowrap;
 	border: 0;
+}
+.error-note {
+	margin: 0.5rem 0 1rem;
+	padding: 0.6rem 0.9rem;
+	border-radius: 10px;
+	background: var(--db-status-red-bg, var(--c-bad-bg));
+	color: var(--db-status-red, var(--c-bad));
+	font-size: 0.88rem;
+	white-space: pre-wrap;
 }
 .clamp-2,
 .clamp-3,

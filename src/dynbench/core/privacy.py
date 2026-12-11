@@ -83,7 +83,7 @@ def private_names(root: Path | None = None) -> list[str]:
 
 
 _ENV_SECRET_KEY_RE = re.compile(r"(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)", re.I)
-_ENV_PLACEHOLDER_RE = re.compile(r"^(?:your[_-]|changeme|placeholder|example|\*+|<.*>|xxx+)$", re.I)
+_ENV_PLACEHOLDER_RE = re.compile(r"^(?:your[_-].*|changeme|placeholder|example|\*+|<.*>|xxx+)$", re.I)
 
 
 def env_secrets(root: Path | None = None) -> list[str]:

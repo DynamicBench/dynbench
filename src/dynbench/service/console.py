@@ -36,6 +36,7 @@ from typing import Callable
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from ..benchmarks import board, feeds, ledgers
+from ..core import privacy as privacy_lib
 
 BASE = "/dynbench/"
 RUNNING_WINDOW = 120  # a journal or log written in the last two minutes counts as a live run
@@ -77,18 +78,7 @@ SECRET_PATTERNS = [
 
 def private_names(root: Path | None = None) -> list[str]:
     """Machine and account names that must not be shown (``DYNBENCH_PRIVATE_NAMES``, shell or ``.env``)."""
-    value = os.environ.get("DYNBENCH_PRIVATE_NAMES")
-    if value is None and root is not None:
-        env = Path(root) / ".env"
-        try:
-            if env.is_file():
-                for line in env.read_text(encoding="utf-8-sig").splitlines():
-                    name, _, rest = line.strip().removeprefix("export ").partition("=")
-                    if name.strip() == "DYNBENCH_PRIVATE_NAMES":
-                        value = re.split(r"\s+#", rest.strip(), maxsplit=1)[0].strip("'\" ")
-        except OSError:
-            pass
-    return [n.strip() for n in (value or "").split(",") if n.strip()]
+    return privacy_lib.private_names(root=root)
 
 
 def _fmt_rule(rule_obj: dict) -> str:

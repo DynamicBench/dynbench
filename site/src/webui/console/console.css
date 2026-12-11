@@ -85,12 +85,17 @@
 	top: 3.6rem;
 	z-index: 5;
 	display: flex;
+	align-items: center;
 	gap: 0.25rem;
 	margin-bottom: 1.4rem;
 	overflow-x: auto;
 	border-bottom: 1px solid var(--ui-rule);
 	background: color-mix(in srgb, var(--ui-bg) 92%, transparent);
 	backdrop-filter: blur(8px);
+}
+.tabs-list {
+	display: flex;
+	gap: 0.25rem;
 }
 .tabs a {
 	display: inline-flex;

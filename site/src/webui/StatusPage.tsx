@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FocusEvent, type MouseEvent } from 'react';
-import { ui, type Lang } from '../i18n/ui';
+import { ui } from '../i18n/ui';
 import { BENCH_ID_RE, benchmarkHref, numberFmt, writeQueryParams } from './data';
 import {
 	LIFECYCLE_ORDER,
@@ -27,6 +27,7 @@ import { PipelineRail, type CountUnit } from './status/PipelineRail';
 type ColorBy = 'rung' | 'lifecycle' | 'sota';
 
 const VALID_TIERS = new Set(['T0', 'T1', 'T2', 'T3', 'S0']);
+const VALID_RUNGS = new Set(['certified', 'aligned', 'runnable', 'blocked', 'researched']);
 const VALID_STAGES = new Set<string>(LIFECYCLE_ORDER);
 const VALID_BUCKETS = new Set<string>(OUTCOME_BUCKET_ORDER);
 const VALID_COLORS = new Set<string>(['rung', 'lifecycle', 'sota']);
@@ -94,7 +95,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		const q = params.get('q');
 		if (area) setAreaFilter(area);
 		if (tier && VALID_TIERS.has(tier)) setTierFilter(tier);
-		if (rung) setRungFilter(rung);
+		if (rung && VALID_RUNGS.has(rung)) setRungFilter(rung);
 		if (stage && VALID_STAGES.has(stage)) setStageFilter(stage as LifecycleStageId);
 		if (bucket && VALID_BUCKETS.has(bucket)) setBucketFilter(bucket as OutcomeBucketKey);
 		if (healthParam && VALID_HEALTH.has(healthParam)) setHealthFilter(healthParam as 'unscored' | 'stale');
@@ -346,6 +347,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 					<div className="ops-tel-triage">
 						<button
 							type="button"
+							aria-pressed={healthFilter === 'unscored'}
 							className={`ops-triage-pill${healthFilter === 'unscored' ? ' active' : ''}`}
 							onClick={() => setHealthFilter((h) => (h === 'unscored' ? 'none' : 'unscored'))}
 						>
@@ -354,6 +356,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 						</button>
 						<button
 							type="button"
+							aria-pressed={healthFilter === 'stale'}
 							className={`ops-triage-pill${healthFilter === 'stale' ? ' active' : ''}`}
 							onClick={() => setHealthFilter((h) => (h === 'stale' ? 'none' : 'stale'))}
 						>
@@ -569,13 +572,19 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 
 				<div className="ops-toolbar-row ops-toolbar-filters">
 					<div className="ops-chip-group ops-chip-cluster" role="group" aria-label={o.filterTier}>
-						<button type="button" className={`ops-tab-btn${tierFilter === 'all' ? ' active' : ''}`} onClick={() => setTierFilter('all')}>
+						<button
+							type="button"
+							aria-pressed={tierFilter === 'all'}
+							className={`ops-tab-btn${tierFilter === 'all' ? ' active' : ''}`}
+							onClick={() => setTierFilter('all')}
+						>
 							{o.filterAll}
 						</button>
 						{opsConfig.tiers.map((tr) => (
 							<button
 								key={tr.id}
 								type="button"
+								aria-pressed={tierFilter === tr.id}
 								className={`ops-tab-btn${tierFilter === tr.id ? ' active' : ''}`}
 								onClick={() => setTierFilter((cur) => (cur === tr.id ? 'all' : tr.id))}
 							>
@@ -589,6 +598,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 							<button
 								key={r.id}
 								type="button"
+								aria-pressed={rungFilter === r.id}
 								className={`ops-tab-btn${rungFilter === r.id ? ' active' : ''}`}
 								onClick={() => setRungFilter((cur) => (cur === r.id ? 'all' : r.id))}
 							>
@@ -657,7 +667,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 					) : (
 						<div className="viz-surface">
 							<div className="db-table-wrap" style={{ marginTop: 0 }}>
-								<table className="db-table">
+								<table className="db-table ops-table">
 									<thead>
 										<tr>
 											<th>{t.status.col.name}</th>
