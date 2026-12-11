@@ -21,7 +21,7 @@ DynBench 将前沿模型与智能体评测解耦为**六个正交、可插拔的
 
 单轮题型的 `TaskKind.grade()` 可返回 `GradeResult` 或已有的字典格式。所有题型的最终结果在写入 journal 前都会检查 `passed`。例如，评分器给出 `environment_timeout_error` 却同时返回 `passed=false` 时，该行会记录为 `protocol_error` 和 `passed=null`，其余题继续执行。
 
-续跑按 `(model_config_id, benchmark_id, task_id, attempt, source_revision, resume_fingerprint)` 匹配记录。指纹覆盖任务文件、运行协议、模型与角色配置、harness、输出预算和 `--keep-answers` 设置。更改评分器实现后，按接入 SOP 归档旧 journal 和缓存，使用新路径与新 cache salt 重跑。
+续跑按 `(model_config_id, benchmark_id, task_id, attempt, source_revision, resume_fingerprint)` 匹配记录。指纹覆盖任务文件、运行协议、模型与角色配置、harness 和输出预算。调整编译 CPU 配额、临时文件系统大小或 `--keep-answers` 后，已评分的行仍可复用。续跑时开启 `--keep-answers` 只能取回原 journal 已保存的答案文本。更改评分器实现后，按接入 SOP 归档旧 journal 和缓存，使用新路径与新 cache salt 重跑。
 
 DashScope 的音频 Chat Completions 端点可在模型 TOML 中设置 `audio_data_uri = true`。适配器会把本地音频编码为带 MIME 类型的 data URI。默认的 OpenAI 兼容端点沿用裸 Base64。该选项计入模型配置指纹。
 

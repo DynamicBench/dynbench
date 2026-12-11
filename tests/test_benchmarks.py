@@ -547,13 +547,23 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(run()["max_output_tokens"], 512)
             ctx.max_output_tokens = 128
             self.assertTrue(run()["resumed"])
+            ctx.options.update(compile_cpus=8, tmpfs_mb=1536, keep_answers=True)
+            reused = run()
+            self.assertTrue(reused["resumed"])
+            self.assertNotIn("answer_extracted", reused)
             tasks.write_text(first_task + "\n\n")
-            self.assertFalse(run().get("resumed"))
+            fresh = run()
+            self.assertFalse(fresh.get("resumed"))
+            self.assertIn("answer_extracted", fresh)
+            saved = journal.read_bytes()
+            ctx.options.update(compile_cpus=2, tmpfs_mb=512, keep_answers=False)
+            reused = run()
+            self.assertTrue(reused["resumed"])
+            self.assertNotIn("answer_extracted", reused)
             ctx.options["keep_answers"] = True
-            self.assertIn("answer_extracted", run())
-            ctx.options["keep_answers"] = False
-            self.assertNotIn("answer_extracted", run())
-            self.assertEqual(len(model.adapter.calls), 5)
+            self.assertEqual(run()["answer_extracted"], fresh["answer_extracted"])
+            self.assertEqual(journal.read_bytes(), saved)
+            self.assertEqual(len(model.adapter.calls), 4)
 
     def test_inconsistent_grader_verdict_is_journaled_as_unscored(self):
         from dynbench.core.layer_contracts import GradeResult

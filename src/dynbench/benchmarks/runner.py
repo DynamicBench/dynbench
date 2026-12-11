@@ -162,11 +162,9 @@ def _resume_fingerprint(ctx, kind, entry, model) -> str:
         "tasks_sha256": kind.tasks_digest(ctx.root, entry, state_dir=ctx.state_dir),
         "protocol": spec.protocol_hash, "model": model.fingerprint, "roles": roles,
         "harness": asdict(harness) if harness is not None else kind.harness,
-        "keep_answers": bool(ctx.options.get("keep_answers")),
         "env_profile": ctx.options.get("env_profile") or "auto",
         "swe_images": ctx.options.get("swe_images") or "auto",
-        "options": {k: ctx.options.get(k) for k in ("max_steps", "kernel_backend", "emulation_timeout_scale",
-                                                     "compile_cpus", "tmpfs_mb", "cache")},
+        "options": {k: ctx.options.get(k) for k in ("max_steps", "kernel_backend", "emulation_timeout_scale", "cache")},
     })
 
 
@@ -277,6 +275,8 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
             if retry_on_resume(row):
                 done.pop(_key(row), None)  # a later line may hold the retry's result
                 continue
+            if not ctx.options.get("keep_answers"):
+                row.pop("answer_extracted", None)
             done[_key(row)] = row
     # Every role must be filled before the first paid request, not when its benchmark comes up.
     available = {"judge"} if ctx.judge is not None else set()
