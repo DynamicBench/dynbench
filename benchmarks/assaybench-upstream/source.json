@@ -1,0 +1,33 @@
+{
+  "benchmark_id": "assaybench-upstream",
+  "location": "hf://datasets/Genentech/assaybench",
+  "dataset": "Genentech/assaybench",
+  "eval_repo": "https://github.com/Genentech/AssayBench",
+  "eval_repo_commit": "552008a7f3c52c560c60dbdadd2dc0d2f8e928dc",
+  "revision": "fa2ed4195d2eea1e5ed570d1a67c21e47650962d",
+  "license": "MIT",
+  "asset_files": {
+    "biogrid/train-00000-of-00001.parquet": "fce157f3a436625df9ba51e2cf95fa15357465341aa6feee9d40a14b5bd3cb7a",
+    "LaTest/train-00000-of-00001.parquet": "f33f970b83bb5caf91736e03949c30d96d46111367010026a24d7b3e62c13860"
+  },
+  "built_by": "benchmarks/assaybench-upstream/fetch.py",
+  "tasks_count": 1919,
+  "tasks_sha256": "0c77c6d5624bc34faa0ec708da8a75e2fcc84cf1d200eb821694e27a6ccf9998",
+  "selection": {
+    "strategy": "all-gradable-screens",
+    "rule": "All 1,920 official AssayBench CRISPR screens across biogrid (1,901: 334 yearfold0 test, 218 validation, 1,349 train) and LaTest (19 novel late-2025/early-2026 screens), ordered test -> novel -> validation -> train; dropped 1 degenerate zero-hit screen (LaTest/car_t_cd69_pos) where all 18,083 genes have relevance_score == 0.0 (IDCG == 0).",
+    "upstream_rows": 1920,
+    "rows": 1919,
+    "dropped": 1,
+    "dropped_ids": [
+      "LaTest/car_t_cd69_pos"
+    ],
+    "splits": {
+      "test": 334,
+      "novel": 18,
+      "validation": 218,
+      "train": 1349
+    }
+  },
+  "grader_alignment": "Official Genentech/AssayBench biogrid_ranking_prompt (pinned commit 552008a7f3c52c560c60dbdadd2dc0d2f8e928dc) with deterministic composed ranking grader (ndcg@100, threshold 0.5, continuous score in [0, 1]) over all positive-relevance HGNC gene symbols per screen; reference retains num_positive_hits, num_negative_hits, and mean_relevance_score for downstream adjusted-nDCG analysis."
+}
