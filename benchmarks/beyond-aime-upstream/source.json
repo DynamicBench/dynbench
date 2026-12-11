@@ -1,0 +1,21 @@
+{
+  "asset_file": "data/test.parquet",
+  "asset_sha256": "969750458ae4796e783b6b5ae004cf48587f10683bd5b5ac00220c50561e1df6",
+  "benchmark_id": "beyond-aime-upstream",
+  "built_by": "benchmarks/beyond-aime-upstream/fetch.py",
+  "license": "CC0-1.0",
+  "license_policy": "permissive",
+  "location": "hf://datasets/ByteDance-Seed/BeyondAIME",
+  "revision": "c705198ae1043810b1e1693bd879250b51a7a523",
+  "selection": {
+    "dropped": {},
+    "rows": 100,
+    "rows_scanned": 100,
+    "strategy": "full upstream test split (all 100 BeyondAIME problems in data/test.parquet; every answer verified clean positive integer in 3..33124147, materialized on demand into gitignored data/benchmarks/)"
+  },
+  "split": "test",
+  "task_count": 100,
+  "tasks_count": 100,
+  "tasks_sha256": "689c9e5689928b1e2abee161f5d0c95b8578856902391566b4cafe1e1d60beed",
+  "upstream_rows": 100
+}
