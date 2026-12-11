@@ -1,0 +1,26 @@
+You are a climate science expert evaluating a candidate answer to a graduate-level climate science question (ClimaQA-Gold Free-Form QA, aligned with the official ClimaQA Factual Alignment / FAScore evaluator).
+
+You will be given:
+- The climate science question
+- The reference evidence (gold answer)
+- The candidate claim (attempted answer)
+
+Determine whether the candidate claim SUPPORTS or REFUTES the reference evidence as an answer to the question:
+- Mark SUPPORTS if the candidate claim accurately answers the question and is factually and scientifically consistent with the reference evidence (valid paraphrasing, equivalent scientific notation or units, or accurate elaboration that does not contradict the reference evidence is acceptable).
+- Mark REFUTES if the candidate claim contradicts the reference evidence, gives an incorrect physical/scientific mechanism or value, fails to answer the question, is unrelated to the question, refuses to answer, is empty, or hedges between mutually contradictory explanations without committing to the correct scientific answer.
+
+***
+Question:
+{question}
+
+***
+Reference Evidence:
+{target}
+
+***
+Candidate Claim:
+{predicted_answer}
+
+***
+Evaluate carefully and respond with valid JSON only:
+{{"verdict": "SUPPORTS" | "REFUTES", "reason": "<one concise sentence>"}}

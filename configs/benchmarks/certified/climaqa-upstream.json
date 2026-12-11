@@ -1,0 +1,83 @@
+{
+  "benchmark_id": "climaqa-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/climaqa-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 562,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "climaqa:ffq-000",
+          "climaqa:mcq-001",
+          "climaqa:cloze-001"
+        ],
+        "controls": 12,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/Rose-STL-Lab/ClimaQA",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "Apache-2.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 1,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "c1c5d125ca2cb1c695cec1c1161e1131d680c9a2654c32072d938299d4c381b1",
+    "source": "9d90bf54f49ee332b03b0f22983dedb4b52ccba732e2e0c81ab9c15f425e01c5",
+    "tasks": "b73d949c44342af13747d22aea5eb30923310b889309c76806283aa3e47eb000"
+  },
+  "run": {
+    "certified_at": "2026-12-11T14:43:35Z",
+    "controls_limit": null,
+    "judge": "gpt-6.2-sol",
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
