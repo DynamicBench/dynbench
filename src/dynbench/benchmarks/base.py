@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Callable
 
 from ..adapters.benchmarks.container import ContainerBenchmarkAdapter, ContainerTaskRecord
-from ..core.io import file_digest
+from ..core.io import file_digest, utc_now
 from ..core.layer_contracts import GradeContractError, GradeResult
 from ..core.models import TaskInput, TaskSpec
 
@@ -214,7 +214,8 @@ class TaskKind:
                 "model_config_fingerprint": model.fingerprint, "prompt_sha256": sha(prompt),
                 "task_protocol_hash": spec.protocol_hash, "protocol_fingerprint_sha256": fp.sha256,
                 "max_output_tokens": spec.max_output_tokens,
-                "grader": self.grader_id, "reference_in_model_input": self.leaks(record, prompt)}
+                "grader": self.grader_id, "reference_in_model_input": self.leaks(record, prompt),
+                "timestamp": utc_now()}
 
     def run_task(self, ctx: RunContext, entry: dict, record, model: ModelHandle) -> dict:
         """Single-shot: one request, then ``grade``. A failed call is kept as a row."""
@@ -236,7 +237,8 @@ class TaskKind:
                     "output_truncated": response.finish_reason in TRUNCATED,
                     "http_requests": response.http_requests, "response_sha256": sha(response.text),
                     "cache_hit": response.cache_hit,
-                    "latency_s": round(time.time() - started, 2)})
+                    "latency_s": round(time.time() - started, 2),
+                    **({"answer_raw": response.text} if ctx.options.get("keep_answers") else {})})
         try:
             grade = self.grade(ctx, entry, record, response.text, model=model)
             if isinstance(grade, GradeResult):

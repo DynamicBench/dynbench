@@ -29,9 +29,10 @@ def add_parser(commands) -> None:
         if name == "kinds":
             continue
         child.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
-        child.add_argument("--entry", type=Path, action="append", default=[],
-                           help="standalone third-party dynbench-benchmark/v1 JSON entry file (repeatable; no catalog edit needed)")
-        child.add_argument("--select", action="append", help="benchmark_id, tag or 'all' (repeatable); default: tag 'default'")
+        if name != "certify":
+            child.add_argument("--entry", type=Path, action="append", default=[],
+                               help="standalone third-party dynbench-benchmark/v1 JSON entry file (repeatable; no catalog edit needed)")
+            child.add_argument("--select", action="append", help="benchmark_id, tag or 'all' (repeatable); default: tag 'default'")
         child.add_argument("--limit", type=int, help="tasks per benchmark (default: entry default_limit or 2)")
         if name == "certify":
             child.add_argument("benchmark_id")
@@ -159,8 +160,11 @@ def _execute_run(args, ctx, catalog, entries, endpoints, harness) -> dict:
         with gateway.run_key([e.model_name for e in endpoints]) as key:
             ctx.options["harness_gateway"] = {"network": args.gateway_network, "base_url": gateway.container_base_url,
                                               "key": key.secret, "key_record": key.public()}
-            return runner.run(ctx, catalog, entries, endpoints, limit=args.limit, journal=args.journal,
-                              resume_from=args.journal if args.resume else None)
+            try:
+                return runner.run(ctx, catalog, entries, endpoints, limit=args.limit, journal=args.journal,
+                                  resume_from=args.journal if args.resume else None)
+            finally:
+                ctx.options.pop("harness_gateway", None)
     return runner.run(ctx, catalog, entries, endpoints, limit=args.limit, journal=args.journal,
                       resume_from=args.journal if args.resume else None)
 

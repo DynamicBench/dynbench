@@ -98,4 +98,9 @@ def serve_http(tools: Tools, port: int) -> None:
         def log_message(self, *args):  # keep request lines (and any query strings) out of the terminal
             return
 
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.daemon_threads = True
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()

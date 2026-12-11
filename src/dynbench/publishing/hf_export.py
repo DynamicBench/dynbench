@@ -17,15 +17,19 @@ from __future__ import annotations
 import io
 import json
 import os
-import re
 import tempfile
 from collections import Counter
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from ..benchmarks import board, feeds, ledgers
-from ..core.io import file_digest
+from ..core.io import file_digest, utc_now, write_text_atomic
+from ..core.privacy import (
+    LEAK_PATTERNS as _LEAK_PATTERNS,
+    env_secrets as _env_secrets,
+    private_names as _private_names,
+    scan_text_for_leaks,
+)
 
 BUNDLE_MANIFEST_SCHEMA = "dynbench-hf-bundle/v1"
 # Ledger schemas, paths and the raw-payload key guard live in benchmarks/ledgers.py, shared with the site feeds.
@@ -37,94 +41,6 @@ DEFAULT_ERRATA_REL = ledgers.DEFAULT_ERRATA_REL
 DEFAULT_ACCELERATION_REL = ledgers.DEFAULT_ACCELERATION_REL
 
 _FORBIDDEN_PAYLOAD_KEYS = ledgers.FORBIDDEN_PAYLOAD_KEYS
-
-_LEAK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("local home path", re.compile(r"/home/|/Users/|~/dev|/mnt/Data/")),
-    ("IPv4 address", re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")),
-    ("proxy port", re.compile(r":18080\b")),
-    (
-        "API key",
-        re.compile(
-            r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|api[_-]?key\s*[=:]\s*['\"]?(?=[\w-]*\d)[\w-]{20,}",
-            re.I,
-        ),
-    ),
-    ("HF token", re.compile(r"\bhf_[A-Za-z0-9]{16,}")),
-    ("GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
-    ("AWS/Google key", re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}")),
-    (
-        "Bearer/JWT token",
-        re.compile(
-            r"\bBearer\s+[A-Za-z0-9._~+/=-]{20,}|\beyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}"
-        ),
-    ),
-    ("account balance", re.compile(r"balance_cny|余额")),
-    ("internal gateway prefix", re.compile(r"\b(?:vps-[a-z0-9]+-|openlux-)", re.I)),
-)
-
-
-def _utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _write_text_atomic(target: Path, text: str) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
-    tmp = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(text)
-            fh.flush()
-        os.replace(tmp, target)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
-
-
-def _private_names(root: Path | None = None) -> list[str]:
-    """Read private host/account names from DYNBENCH_PRIVATE_NAMES (env or .env)."""
-    value = os.environ.get("DYNBENCH_PRIVATE_NAMES")
-    if value is None and root is not None:
-        env_file = Path(root) / ".env"
-        if env_file.is_file():
-            for line in env_file.read_text(encoding="utf-8-sig").splitlines():
-                name, _, rest = line.strip().removeprefix("export ").partition("=")
-                if name.strip() == "DYNBENCH_PRIVATE_NAMES":
-                    value = re.split(r"\s+#", rest.strip(), maxsplit=1)[0].strip("'\" ")
-                    break
-    return [name.strip() for name in (value or "").split(",") if name.strip()]
-
-
-def _env_secrets() -> list[str]:
-    """Return active environment secret values (len >= 12) that must never appear in exports."""
-    return [
-        val
-        for key, val in os.environ.items()
-        if re.search(r"KEY|TOKEN|SECRET|PASSWORD", key, re.I) and len(val) >= 12
-    ]
-
-
-def scan_text_for_leaks(text: str, *, root: Path | None = None) -> list[str]:
-    """Return sorted leak categories matched in ``text`` (empty list if clean)."""
-    found: list[str] = []
-    for label, pattern in _LEAK_PATTERNS:
-        if pattern.search(text):
-            found.append(label)
-    names = _private_names(root)
-    if names:
-        priv_pat = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b", re.I)
-        if priv_pat.search(text):
-            found.append("private name")
-    for secret in _env_secrets():
-        if secret in text:
-            found.append("active environment secret")
-            break
-    return sorted(set(found))
-
-
 _check_payload_keys = ledgers.check_payload_keys
 
 
@@ -673,11 +589,39 @@ def export_hf_bundle(
     ]
 
     # 3. Serialize & run built-in privacy/leak check BEFORE writing anything to output_dir.
+    org_repo_leaks = scan_text_for_leaks(f"{hf_org}/{hf_repo}", root=repo_root)
+    if org_repo_leaks:
+        raise ValueError(
+            f"Privacy/leak check refused export for {hf_org}/{hf_repo}: detected {', '.join(org_repo_leaks)}"
+        )
+
     serialized_jsonl: dict[str, str] = {}
     for cfg_name, _, _, rows, _ in table_specs:
         text = _serialize_jsonl(rows)
         _check_rows_and_text(cfg_name, rows, text, root=repo_root)
         serialized_jsonl[cfg_name] = text
+
+    exported_at = utc_now()
+    preview_manifest: dict[str, Any] = {
+        "schema": BUNDLE_MANIFEST_SCHEMA,
+        "org": hf_org,
+        "repo": hf_repo,
+        "exported_at": exported_at,
+        "format": "parquet+jsonl" if has_parquet else "jsonl",
+        "parquet": has_parquet,
+        "pointer_only": True,
+        "include_candidates": include_candidates,
+        "preview_only": preview_only,
+        "uploaded": False,
+        "privacy_check": "passed",
+        "bench_stats": bench_stats,
+        "sota_stats": sota_stats,
+    }
+    pre_manifest_leaks = scan_text_for_leaks(json.dumps(preview_manifest, ensure_ascii=False), root=repo_root)
+    if pre_manifest_leaks:
+        raise ValueError(
+            f"Privacy/leak check refused export of manifest.json: detected {', '.join(pre_manifest_leaks)}"
+        )
 
     readme_text = _render_hf_readme(
         hf_org=hf_org,
@@ -701,7 +645,7 @@ def export_hf_bundle(
 
     for cfg_name, rel_dir, stem, rows, schema_fields in table_specs:
         jsonl_rel = f"{rel_dir}/{stem}.jsonl"
-        _write_text_atomic(out / jsonl_rel, serialized_jsonl[cfg_name])
+        write_text_atomic(out / jsonl_rel, serialized_jsonl[cfg_name])
         written_files.append(jsonl_rel)
 
         pq_rel: str | None = None
@@ -732,14 +676,30 @@ def export_hf_bundle(
             entry_meta["excluded_events"] = sota_stats["excluded_events"]
         table_manifest[cfg_name] = entry_meta
 
-    _write_text_atomic(out / "README.md", readme_text)
+    actual_ext = "parquet" if parquet_written else "jsonl"
+    if actual_ext != ext:
+        readme_text = _render_hf_readme(
+            hf_org=hf_org,
+            hf_repo=hf_repo,
+            ext=actual_ext,
+            bench_stats=bench_stats,
+            errata_count=len(errata_rows),
+            accel_count=len(accel_rows),
+            sota_stats=sota_stats,
+            preview_only=preview_only,
+        )
+        readme_leaks = scan_text_for_leaks(readme_text, root=repo_root)
+        if readme_leaks:
+            raise ValueError(f"Privacy/leak check refused export of README.md: detected {', '.join(readme_leaks)}")
+
+    write_text_atomic(out / "README.md", readme_text)
     written_files.append("README.md")
 
     manifest: dict[str, Any] = {
         "schema": BUNDLE_MANIFEST_SCHEMA,
         "org": hf_org,
         "repo": hf_repo,
-        "exported_at": _utc_now(),
+        "exported_at": exported_at,
         "format": "parquet+jsonl" if parquet_written else "jsonl",
         "parquet": parquet_written,
         "pointer_only": True,
@@ -757,7 +717,7 @@ def export_hf_bundle(
     manifest_leaks = scan_text_for_leaks(manifest_text, root=repo_root)
     if manifest_leaks:
         raise ValueError(f"Privacy/leak check refused export of manifest.json: detected {', '.join(manifest_leaks)}")
-    _write_text_atomic(out / "manifest.json", manifest_text)
+    write_text_atomic(out / "manifest.json", manifest_text)
 
     return {
         "output_dir": str(out),

@@ -87,6 +87,8 @@ def _describe_row(root: Path, entry: dict, *, include_tasks: bool = True,
         g_types = {p.get("type") for p in grader.get("of") or [] if isinstance(p, dict)} if grader.get("type") == "all" else {grader.get("type")}
         if inter.get("type") in {"tools", "agent"} or inter.get("mcp_servers") or inter.get("services") or (g_types & {"script", "program", "kernel-opt"}):
             host.append("docker")
+        if "kernel-opt" in g_types:
+            host.append("gpu")
     if isinstance(entry.get("host_needs"), list):
         host.extend(entry["host_needs"])
     return {"benchmark_id": entry["benchmark_id"], "task_kind": entry["task_kind"],

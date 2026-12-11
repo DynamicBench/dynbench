@@ -188,6 +188,9 @@ def verify_candidates(
         trows = by_task.get((bid, tid), [])
         reasons: list[str] = []
 
+        if not trows:
+            reasons.append("no_journal_rows_found")
+
         # 1) Check for universal extraction failures (classic false SOTA-Fail from bad prompt/extractor)
         ext_statuses = [r.get("extraction_status") for r in trows if r.get("extraction_status") is not None]
         if ext_statuses and all(s != "ok" for s in ext_statuses):

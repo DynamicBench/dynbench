@@ -37,16 +37,23 @@ class _VercelHTTPError(RuntimeError):
         self.body = body
 
 
+def _load_privacy():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "dynbench_core_privacy", ROOT / "src" / "dynbench" / "core" / "privacy.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_PRIVACY = _load_privacy()
+
+
 def _load_env_key(name: str) -> str | None:
-    if os.environ.get(name):
-        return os.environ[name]
-    env_file = ROOT / ".env"
-    if env_file.is_file():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            s = line.strip()
-            if s.startswith(f"{name}="):
-                return s.split("=", 1)[1].strip().strip('"').strip("'")
-    return None
+    return _PRIVACY.read_env_value(name, root=ROOT)
 
 
 def _vercel_opener() -> urllib.request.OpenerDirector:

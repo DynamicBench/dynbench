@@ -40,7 +40,7 @@ class ToolHostError(RuntimeError):
 
 def json_pipe_send(proc, message: dict) -> None:
     """Write one JSON-line message to an unbuffered (or text) subprocess stdin pipe."""
-    payload = json.dumps(message) + "\n"
+    payload = json.dumps(message, ensure_ascii=False, default=str) + "\n"
     try:
         proc.stdin.write(payload.encode("utf-8"))
     except TypeError:

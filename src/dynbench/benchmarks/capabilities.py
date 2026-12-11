@@ -70,17 +70,40 @@ def effective_harness(kind, entry: dict) -> str:
     return kind.harness
 
 
+def _uses_judge_grader(grader: dict | None) -> bool:
+    if not isinstance(grader, dict):
+        return False
+    gtype = grader.get("type")
+    if gtype in {"judge", "rubric-judge", "pairwise-judge"}:
+        return True
+    if gtype == "all":
+        return any(_uses_judge_grader(part) for part in grader.get("of") or [])
+    return False
+
+
+def needs_judge(kind, entry: dict) -> bool:
+    """True when grading or calibrating this benchmark entry invokes a judge model."""
+    return (
+        getattr(kind, "environment", None) == "model-judge"
+        or "judge" in (entry.get("roles") or {})
+        or _uses_judge_grader((entry.get("composition") or {}).get("grader"))
+    )
+
+
 def needs(kind, entry: dict) -> dict:
     """The kind's needs plus the entry's ``requires`` (and composed interaction needs), sorted and de-duplicated."""
     extra = entry.get("requires") or {}
     model_needs = set(kind.needs_model) | set(extra.get("model", ()))
     if kind.name == "composed":
         comp = entry.get("composition") or {}
+        inputs = comp.get("inputs") or {}
         itype = (comp.get("interaction") or {}).get("type", "single")
         if itype == "tools":
             model_needs.add("tools")
-        if (comp.get("inputs") or {}).get("audio"):
+        if inputs.get("audio"):
             model_needs.add("audio")
+        if inputs.get("images") or inputs.get("video"):
+            model_needs.add("image")
     return {"harness": effective_harness(kind, entry),
             "model": sorted(model_needs),
             "actions": sorted(set(kind.needs_actions) | set(extra.get("actions", ())))}

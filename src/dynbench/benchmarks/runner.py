@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from pathlib import Path
 
-from ..core.io import digest, file_digest
+from ..core.io import digest, file_digest, utc_now
 from ..core.layer_contracts import GradeResult
 from ..execution.docker import DockerRunner
 from ..execution.gpu import GPUAllocator, GradeLimiter
@@ -37,7 +37,7 @@ REPORT_SCHEMA = "dynbench-run/v1"
 # Unscored for reasons outside the model's answer; --resume asks again. (auth_error, configuration_error and the like
 # are final: retrying cannot change them.)
 TRANSIENT_STATUSES = frozenset({"rate_limited", "transport_error", "api_error", "environment_error", "model_error",
-                                "harness_error", "judge_unparsed", "timeout"})
+                                "harness_error", "judge_unparsed", "judge_truncated", "timeout"})
 
 
 def entry_limit(entry: dict, limit: int | None) -> int:
@@ -104,7 +104,7 @@ def controls(ctx: RunContext, entries: list[dict], limit: int | None = None) -> 
         rows = kind.controls(ctx, entry, load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True))
         out.append({"benchmark_id": entry["benchmark_id"], "task_kind": kind.name, "grader": kind.grader_id,
                     "controls": rows, "ok": bool(rows) and all(r["ok"] for r in rows)})
-    paid = any(get_kind(e["task_kind"]).environment == "model-judge" for e in entries)
+    paid = any(capabilities.needs_judge(get_kind(e["task_kind"]), e) for e in entries)
     return {"evidence_class": "grader_control", "paid_judge_calls": paid, "benchmarks": out,
             "all_ok": all(b["ok"] or not b["controls"] for b in out),
             "without_controls": [b["benchmark_id"] for b in out if not b["controls"]]}
@@ -121,7 +121,8 @@ def environment_error_row(kind, entry: dict, record, model, error: BaseException
             "model_config_id": model.endpoint.config_id, "requested_model": model.endpoint.model_name,
             "model_config_fingerprint": model.fingerprint, "max_output_tokens": max_output_tokens,
             "grader": kind.grader_id, "status": "environment_error", "passed": None,
-            "environment_error": detail + (f" errno={errno}" if errno else "")}
+            "environment_error": detail + (f" errno={errno}" if errno else ""),
+            "timestamp": utc_now()}
 
 
 def load_records(kind, root, entry: dict, limit: int | None, *, state_dir: Path | None = None, auto_pull: bool = False):
@@ -134,18 +135,65 @@ def load_records(kind, root, entry: dict, limit: int | None, *, state_dir: Path 
     missing = [t for t in wanted if t not in every]
     if missing:
         raise ValueError(f"{entry['benchmark_id']}: only_tasks (certify_tasks / --task-filter) not in the tasks file: {missing}")
-    return tuple(every[t] for t in (wanted[:limit] if limit else wanted))
+    return tuple(every[t] for t in (wanted[:limit] if limit is not None else wanted))
 
 
 def retry_on_resume(row: dict) -> bool:
     """Unscored because the model's or the judge's request was throttled or failed in transit."""
-    return row.get("passed") is None and (row.get("status") in TRANSIENT_STATUSES
-                                          or row.get("judge_status") in TRANSIENT_STATUSES)
+    return row.get("passed") is None and (
+        row.get("status") in TRANSIENT_STATUSES
+        or row.get("judge_status") in TRANSIENT_STATUSES
+        or row.get("judge_truncated") is True
+    )
 
 
 def _key(row: dict) -> tuple:
     return (row.get("model_config_id"), row.get("benchmark_id"), row.get("task_id"), row.get("attempt", 0),
             row.get("source_revision"), row.get("resume_fingerprint"))
+
+
+def _external_file_digests(root: Path, entry: dict) -> dict[str, str]:
+    """Hash referenced external script/template files so edits invalidate resumed journal verdicts."""
+    digests: dict[str, str] = {}
+    root_resolved = root.resolve()
+
+    def _record(label: str, ref: object) -> None:
+        raw: str | None = None
+        if isinstance(ref, str) and ref and "\n" not in ref:
+            raw = ref.removeprefix("file:")
+        elif isinstance(ref, dict) and isinstance(ref.get("source"), str) and ref["source"].startswith("file:"):
+            raw = ref["source"].removeprefix("file:")
+        if not raw:
+            return
+        candidate = (root_resolved / raw).resolve()
+        if candidate.is_relative_to(root_resolved) and candidate.is_file():
+            digests[label] = file_digest(candidate)
+
+    for key in ("judge_template", "prompt_template"):
+        if key in entry:
+            _record(key, entry.get(key))
+    comp = entry.get("composition")
+    if isinstance(comp, dict):
+        inputs = comp.get("inputs")
+        if isinstance(inputs, dict):
+            for key in ("prompt_template", "template"):
+                if key in inputs:
+                    _record(f"inputs.{key}", inputs.get(key))
+        grader = comp.get("grader")
+
+        def _walk_grader(obj: object, prefix: str) -> None:
+            if not isinstance(obj, dict):
+                return
+            for key in ("script", "template", "judge_template"):
+                if key in obj:
+                    _record(f"{prefix}.{key}", obj.get(key))
+            parts = obj.get("of")
+            if isinstance(parts, list):
+                for idx, part in enumerate(parts):
+                    _walk_grader(part, f"{prefix}.of[{idx}]")
+
+        _walk_grader(grader, "grader")
+    return digests
 
 
 def _resume_fingerprint(ctx, kind, entry, model) -> str:
@@ -159,12 +207,13 @@ def _resume_fingerprint(ctx, kind, entry, model) -> str:
     return digest({
         "entry": {k: v for k, v in entry.items() if k not in {"only_tasks", "certify_tasks", "default_limit"}},
         "source_sha256": file_digest(source) if source and source.is_file() else None,
+        "external_files": _external_file_digests(ctx.root, entry),
         "tasks_sha256": kind.tasks_digest(ctx.root, entry, state_dir=ctx.state_dir),
         "protocol": spec.protocol_hash, "model": model.fingerprint, "roles": roles,
         "harness": asdict(harness) if harness is not None else kind.harness,
         "env_profile": ctx.options.get("env_profile") or "auto",
         "swe_images": ctx.options.get("swe_images") or "auto",
-        "options": {k: ctx.options.get(k) for k in ("max_steps", "kernel_backend", "emulation_timeout_scale", "cache")},
+        "options": {k: ctx.options.get(k) for k in ("max_steps", "kernel_backend", "emulation_timeout_scale")},
     })
 
 
@@ -253,6 +302,53 @@ def _maybe_create_prefetcher(ctx: RunContext, groups, items):
     return prefetcher, group_images
 
 
+def _execute_scheduled(ctx: RunContext, items: list, pending_indices: list[int],
+                       run_item, can_parallelize, jobs: int) -> dict[int, object]:
+    """Execute ``pending_indices`` with locality grouping, optional async image prefetch, and bounded parallelism."""
+    if not pending_indices:
+        return {}
+    pending_groups = (
+        group_tasks_by_locality(pending_indices, key_fn=lambda i: default_locality_key(items[i]))
+        if len(pending_indices) > 1
+        else []
+    )
+    prefetcher, group_images = _maybe_create_prefetcher(ctx, pending_groups, items)
+    out: dict[int, object] = {}
+
+    def _run_batch(indices) -> None:
+        parallel = []
+        for idx in indices:
+            if can_parallelize(items[idx]):
+                parallel.append(idx)
+            else:
+                out[idx] = run_item(idx)
+        if parallel:
+            with ThreadPoolExecutor(max_workers=jobs) as pool:
+                futures = {pool.submit(run_item, idx): idx for idx in parallel}
+                for future in as_completed(futures):
+                    out[futures[future]] = future.result()
+
+    if prefetcher is not None:
+        image_fn = lambda grp: _group_image_refs(grp, items)  # noqa: E731
+        try:
+            for g_idx, grp in enumerate(pending_groups):
+                prefetcher.prefetch_next_groups(pending_groups, g_idx, lookahead=1, image_fn=image_fn)
+                for ref in group_images[g_idx]:
+                    if prefetcher.status(ref) is not None:
+                        prefetcher.wait_for(ref)
+                _run_batch(grp.items)
+        finally:
+            prefetcher.close(wait=False)
+    else:
+        scheduled = (
+            [idx for grp in pending_groups for idx in grp.items]
+            if pending_groups
+            else list(pending_indices)
+        )
+        _run_batch(scheduled)
+    return out
+
+
 def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit: int | None = None,
         journal: Path | None = None, resume_from: Path | None = None, log=print) -> dict:
     done: dict[tuple, dict] = {}
@@ -277,6 +373,8 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                 continue
             if not ctx.options.get("keep_answers"):
                 row.pop("answer_extracted", None)
+                row.pop("answer_raw", None)
+                row.pop("judge_response", None)
             done[_key(row)] = row
     # Every role must be filled before the first paid request, not when its benchmark comes up.
     available = {"judge"} if ctx.judge is not None else set()
@@ -287,26 +385,20 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                          + json.dumps(gaps, sort_keys=True))
     if journal:
         journal.parent.mkdir(parents=True, exist_ok=True)
-    models = [ModelHandle.from_endpoint(e) for e in endpoints]
-    cache = ctx.options.get("cache")
-    if cache:
-        # Opt-in: replies keyed by request and salt; rows say cache_hit. See adapters/models/cache.py.
-        from ..adapters.models.cache import CachingAdapter
-        directory = ctx.state_dir / "cache" / "responses"
-        models = [ModelHandle(m.endpoint, CachingAdapter(m.adapter, m.endpoint, directory, cache["salt"]), m.fingerprint)
-                  for m in models]
-        if ctx.judge is not None and not isinstance(ctx.judge.adapter, CachingAdapter):
-            ctx.judge = ModelHandle(ctx.judge.endpoint, CachingAdapter(ctx.judge.adapter, ctx.judge.endpoint, directory,
-                                                                       "judge:" + cache["salt"]), ctx.judge.fingerprint)
-        ctx.roles = {name: ModelHandle(h.endpoint, CachingAdapter(h.adapter, h.endpoint, directory, f"{name}:{cache['salt']}"),
-                                       h.fingerprint) if not isinstance(h.adapter, CachingAdapter) else h
-                     for name, h in ctx.roles.items()}
-    reports = []
     jobs = int(ctx.options.get("jobs") or 1)
     if not 1 <= jobs <= 64:
         raise ValueError("jobs must be between 1 and 64")
+    attempts = int(ctx.options.get("attempts") or 1)
+    if not 1 <= attempts <= 32:
+        raise ValueError("attempts must be between 1 and 32")
     grade_jobs = _resolve_grade_jobs(ctx)
     prefetch_images = _resolve_prefetch_images(ctx)
+    stop_on_pass = bool(ctx.options.get("stop_on_pass"))
+    models = [ModelHandle.from_endpoint(e) for e in endpoints]
+    orig_judge = ctx.judge
+    orig_roles = dict(ctx.roles)
+    cache = ctx.options.get("cache")
+    reports = []
     write_lock = threading.Lock()
     trace_store = None
     if ctx.options.get("trace_dir"):
@@ -314,6 +406,7 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
         trace_store = TraceStore(Path(ctx.options["trace_dir"]))
 
     def finish(key, row):
+        row.setdefault("timestamp", utc_now())
         if key[-1] is not None:
             row["source_revision"], row["resume_fingerprint"] = key[-2:]
         if trace_store is not None and not row.get("resumed"):
@@ -328,11 +421,6 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                     stream.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n")
             log(json.dumps({"model": key[0], "benchmark": key[1], "task": key[2], "passed": row.get("passed"),
                             "status": row.get("status"), "truncated": row.get("output_truncated")}))
-
-    attempts = int(ctx.options.get("attempts") or 1)
-    if not 1 <= attempts <= 32:
-        raise ValueError("attempts must be between 1 and 32")
-    stop_on_pass = bool(ctx.options.get("stop_on_pass"))
 
     def attempt_handle(model, attempt):
         """Attempt N of a model; with the cache on, each attempt has its own salt so attempts stay independent."""
@@ -408,6 +496,21 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
         return row
 
     try:
+        if cache:
+            # Opt-in: replies keyed by request and salt; rows say cache_hit. See adapters/models/cache.py.
+            from ..adapters.models.cache import CachingAdapter
+            directory = ctx.state_dir / "cache" / "responses"
+
+            def _wrap_cached(handle: ModelHandle, salt_value: str) -> ModelHandle:
+                base = handle.adapter.adapter if isinstance(handle.adapter, CachingAdapter) else handle.adapter
+                return ModelHandle(handle.endpoint, CachingAdapter(base, handle.endpoint, directory, salt_value),
+                                   handle.fingerprint)
+
+            models = [_wrap_cached(m, cache["salt"]) for m in models]
+            if ctx.judge is not None:
+                ctx.judge = _wrap_cached(ctx.judge, "judge:" + cache["salt"])
+            ctx.roles = {name: _wrap_cached(h, f"{name}:{cache['salt']}") for name, h in ctx.roles.items()}
+
         for model in models:
             # Work items in catalog order; rows are reported in that order whatever finishes first.
             handles = [attempt_handle(model, a) for a in range(attempts)]
@@ -426,16 +529,8 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                         getattr(record.task, "source_revision", None), fingerprints.get(bid))
 
             if stop_on_pass and attempts > 1:
-                def run_task_fail_fast(kind, entry, record):
-                    # On --resume, if any recorded attempt for this task already passed, return
-                    # those recorded rows without re-paying for earlier transient/unscored attempts.
-                    for attempt in range(attempts):
-                        key = resume_key(entry, record, attempt)
-                        if key in done and done[key].get("passed") is True:
-                            return [{**done[resume_key(entry, record, a)],
-                                     "resumed": True}
-                                    for a in range(attempt + 1)
-                                    if resume_key(entry, record, a) in done]
+                def run_task_fail_fast(idx: int) -> list[dict]:
+                    kind, entry, record = task_items[idx]
                     out_rows = []
                     for attempt in range(attempts):
                         key = resume_key(entry, record, attempt)
@@ -449,65 +544,40 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                             break
                     return out_rows
 
-                groups = (
-                    group_tasks_by_locality(range(len(task_items)), key_fn=lambda i: default_locality_key(task_items[i]))
-                    if len(task_items) > 1
-                    else []
-                )
-                prefetcher, group_images = _maybe_create_prefetcher(ctx, groups, task_items)
                 task_results: dict[int, list[dict]] = {}
-                if prefetcher is not None:
-                    image_fn = lambda grp: _group_image_refs(grp, task_items)  # noqa: E731
-                    try:
-                        for g_idx, grp in enumerate(groups):
-                            prefetcher.prefetch_next_groups(groups, g_idx, lookahead=1, image_fn=image_fn)
-                            for ref in group_images[g_idx]:
-                                if prefetcher.status(ref) is not None:
-                                    prefetcher.wait_for(ref)
-                            grp_parallel = []
-                            for idx in grp.items:
-                                kind, entry, record = task_items[idx]
-                                if _can_parallelize(kind):
-                                    grp_parallel.append(idx)
-                                else:
-                                    task_results[idx] = run_task_fail_fast(kind, entry, record)
-                            if grp_parallel:
-                                with ThreadPoolExecutor(max_workers=jobs) as pool:
-                                    futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in grp_parallel}
-                                    for future in as_completed(futures):
-                                        task_results[futures[future]] = future.result()
-                    finally:
-                        prefetcher.close(wait=False)
-                else:
-                    scheduled_tasks = (
-                        [idx for grp in groups for idx in grp.items]
-                        if groups
-                        else list(range(len(task_items)))
+                pending_task_indices: list[int] = []
+                for idx, (_, entry, record) in enumerate(task_items):
+                    # On --resume, filter already-passed or fully-completed tasks upfront so image prefetching skips them.
+                    passed_at = next(
+                        (a for a in range(attempts)
+                         if resume_key(entry, record, a) in done and done[resume_key(entry, record, a)].get("passed") is True),
+                        None,
                     )
-                    parallel_tasks = []
-                    for idx in scheduled_tasks:
-                        kind, entry, record = task_items[idx]
-                        if _can_parallelize(kind):
-                            parallel_tasks.append(idx)
-                        else:
-                            task_results[idx] = run_task_fail_fast(kind, entry, record)
-                    if parallel_tasks:
-                        with ThreadPoolExecutor(max_workers=jobs) as pool:
-                            futures = {pool.submit(run_task_fail_fast, *task_items[i]): i for i in parallel_tasks}
-                            for future in as_completed(futures):
-                                task_results[futures[future]] = future.result()
+                    if passed_at is not None:
+                        task_results[idx] = [
+                            {**done[resume_key(entry, record, a)], "resumed": True}
+                            for a in range(passed_at + 1)
+                            if resume_key(entry, record, a) in done
+                        ]
+                    elif all(resume_key(entry, record, a) in done for a in range(attempts)):
+                        task_results[idx] = [
+                            {**done[resume_key(entry, record, a)], "resumed": True}
+                            for a in range(attempts)
+                        ]
+                    else:
+                        pending_task_indices.append(idx)
+                executed = _execute_scheduled(
+                    ctx, task_items, pending_task_indices,
+                    run_task_fail_fast, lambda item: _can_parallelize(item[0]), jobs,
+                )
+                task_results.update(executed)  # type: ignore[arg-type]
                 rows = [r for i in range(len(task_items)) for r in task_results[i]]
             else:
-                work, rows = [], []
+                work = []
                 for kind, entry, record in task_items:
                     for attempt in range(attempts):
                         key = resume_key(entry, record, attempt)
                         work.append((key, kind, entry, record, handles[attempt], attempt))
-                groups = (
-                    group_tasks_by_locality(range(len(work)), key_fn=lambda i: default_locality_key(work[i]))
-                    if len(work) > 1
-                    else []
-                )
                 results: dict[int, dict] = {}
                 # Resolve resumed items upfront so prefetch groups skip already-completed batches.
                 pending_indices = []
@@ -517,61 +587,18 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                         results[index] = {**done[key], "resumed": True}
                     else:
                         pending_indices.append(index)
-                pending_groups = (
-                    group_tasks_by_locality(pending_indices, key_fn=lambda i: default_locality_key(work[i]))
-                    if len(pending_indices) > 1
-                    else []
+
+                def _run_work_item(index: int) -> dict:
+                    key, kind, entry, record, handle, attempt = work[index]
+                    row = run_one(kind, entry, record, handle, attempt)
+                    finish(key, row)
+                    return row
+
+                executed = _execute_scheduled(
+                    ctx, work, pending_indices,
+                    _run_work_item, lambda item: _can_parallelize(item[1]), jobs,
                 )
-                prefetcher, group_images = _maybe_create_prefetcher(ctx, pending_groups, work)
-                if prefetcher is not None:
-                    image_fn = lambda grp: _group_image_refs(grp, work)  # noqa: E731
-                    try:
-                        for g_idx, grp in enumerate(pending_groups):
-                            prefetcher.prefetch_next_groups(pending_groups, g_idx, lookahead=1, image_fn=image_fn)
-                            for ref in group_images[g_idx]:
-                                if prefetcher.status(ref) is not None:
-                                    prefetcher.wait_for(ref)
-                            grp_parallel = []
-                            for index in grp.items:
-                                key, kind, entry, record, handle, attempt = work[index]
-                                if _can_parallelize(kind):
-                                    grp_parallel.append(index)
-                                else:
-                                    results[index] = run_one(kind, entry, record, handle, attempt)
-                                    finish(key, results[index])
-                            if grp_parallel:
-                                with ThreadPoolExecutor(max_workers=jobs) as pool:
-                                    futures = {pool.submit(run_one, *work[i][1:]): i for i in grp_parallel}
-                                    for future in as_completed(futures):
-                                        index = futures[future]
-                                        results[index] = future.result()
-                                        finish(work[index][0], results[index])
-                    finally:
-                        prefetcher.close(wait=False)
-                else:
-                    scheduled_work = (
-                        [idx for grp in groups for idx in grp.items]
-                        if groups
-                        else list(range(len(work)))
-                    )
-                    parallel = []
-                    for index in scheduled_work:
-                        if index in results:
-                            continue
-                        key, kind, entry, record, handle, attempt = work[index]
-                        if _can_parallelize(kind):
-                            parallel.append(index)
-                        else:
-                            # Desktop VMs run one at a time on the host unless --grade-jobs > 1; everything else shares the pool.
-                            results[index] = run_one(kind, entry, record, handle, attempt)
-                            finish(key, results[index])
-                    if parallel:
-                        with ThreadPoolExecutor(max_workers=jobs) as pool:
-                            futures = {pool.submit(run_one, *work[i][1:]): i for i in parallel}
-                            for future in as_completed(futures):
-                                index = futures[future]
-                                results[index] = future.result()
-                                finish(work[index][0], results[index])
+                results.update(executed)  # type: ignore[arg-type]
                 rows = [results[i] for i in range(len(work))]
             per_benchmark = {}
             for entry in entries:
@@ -583,6 +610,8 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                             "reference_in_model_input": any(r.get("reference_in_model_input") for r in rows),
                             "results": rows})
     finally:
+        ctx.judge = orig_judge
+        ctx.roles = orig_roles
         if isinstance(runner_obj, DockerRunner):
             runner_obj._gpu_allocator = prev_runner_gpu
             runner_obj._grade_limiter = prev_runner_limiter

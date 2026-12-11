@@ -27,6 +27,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import tempfile
 import time
 import tomllib
@@ -643,7 +644,7 @@ class HarborTask(TerminalTask):
                 done = docker("exec", *env, target, "timeout", "-k", "5", str(timeout), *test_cmd,
                               timeout=timeout + 60, check=False)
                 output, code = ((done.stdout or b"") + (done.stderr or b"")).decode("utf-8", "replace"), done.returncode
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 output, code = "", None
             reward, source = self._reward(ctx, target)
         finally:

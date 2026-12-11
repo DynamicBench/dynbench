@@ -369,6 +369,12 @@ class AsyncImagePrefetcher:
         finally:
             with self._lock:
                 self._active_procs.discard(proc)
+            for stream in (proc.stdout, proc.stderr):
+                if stream and not stream.closed:
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
 
     def _worker_loop(self) -> None:
         while True:

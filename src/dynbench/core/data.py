@@ -29,7 +29,7 @@ import tempfile
 from pathlib import Path
 
 from ..compose import assets as asset_store
-from .io import file_digest
+from .io import file_digest, write_text_atomic
 from .layer_contracts import DataRecipe
 from .resources import asset_cache_dir, default_data_dir
 from .schema import validate_entity
@@ -149,19 +149,6 @@ def _collect_asset_specs(root: Path, entry: dict, tasks_path: Path | None, *,
     return specs
 
 
-def _write_text_atomic(target: Path, text: str) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
-    tmp = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            stream.write(text)
-        os.replace(tmp, target)
-    finally:
-        if tmp.exists():
-            tmp.unlink(missing_ok=True)
-
-
 def _materialize_rows(entry: dict, recipe: dict, local_file: Path, spec: dict, target_tasks: Path,
                       limit: int | None) -> dict:
     rows = asset_store.rows(local_file, spec)
@@ -178,7 +165,7 @@ def _materialize_rows(entry: dict, recipe: dict, local_file: Path, spec: dict, t
         payload = {k: row.get(col) for k, col in payload_cols.items()} if payload_cols else {"question": str(row.get("question", ""))}
         reference = {k: row.get(col) for k, col in ref_cols.items()} if ref_cols else {"answer": row.get("answer")}
         out_lines.append(json.dumps({"task_id": task_id, "payload": payload, "reference": reference}, ensure_ascii=False))
-    _write_text_atomic(target_tasks, "\n".join(out_lines) + ("\n" if out_lines else ""))
+    write_text_atomic(target_tasks, "\n".join(out_lines) + ("\n" if out_lines else ""))
     return {"materialized_tasks": len(out_lines), "tasks_path": str(target_tasks), "tasks_sha256": file_digest(target_tasks)}
 
 
@@ -206,7 +193,7 @@ def _materialize_hf_dataset(root: Path, state_dir: Path, entry: dict, recipe: di
     row_limit = limit if limit is not None else recipe.get("limit")
     if isinstance(row_limit, int) and row_limit > 0:
         lines = lines[:row_limit]
-    _write_text_atomic(target_tasks, "\n".join(lines) + ("\n" if lines else ""))
+    write_text_atomic(target_tasks, "\n".join(lines) + ("\n" if lines else ""))
     return {"materialized_tasks": len(lines), "tasks_path": str(target_tasks), "tasks_sha256": file_digest(target_tasks)}
 
 

@@ -131,14 +131,30 @@ def parse_preference(text: str, verdict: dict) -> str | None:
     return None
 
 
-def call(ctx, prompt: str, task_id: str, max_tokens: int = 2048, *, images: list[bytes] | None = None) -> dict:
+def _keep_answers(ctx) -> bool:
+    opts = getattr(ctx, "options", None)
+    return bool(isinstance(opts, dict) and opts.get("keep_answers"))
+
+
+def _judge_max_tokens(ctx, options: dict, default_tokens: int) -> int:
+    explicit = options.get("max_tokens")
+    if explicit is not None:
+        return int(explicit)
+    return max(default_tokens, int(getattr(ctx, "max_output_tokens", default_tokens) or default_tokens))
+
+
+def call(ctx, prompt: str, task_id: str, max_tokens: int | None = None, *, images: list[bytes] | None = None) -> dict:
     """One judge request (text or multimodal MLLM when ``images`` are provided); never raises on model errors."""
     from ..adapters.models.api import ModelError
     from .assets import content as build_content
     if ctx.judge is None:
         return {"judge_status": "judge_not_configured", "passed": None}
-    spec = TaskSpec(prompt_template="{question}", max_output_tokens=max(max_tokens, ctx.max_output_tokens),
-                    grader="judge-call")
+    effective_tokens = (
+        int(max_tokens)
+        if max_tokens is not None
+        else max(2048, int(getattr(ctx, "max_output_tokens", 2048) or 2048))
+    )
+    spec = TaskSpec(prompt_template="{question}", max_output_tokens=effective_tokens, grader="judge-call")
     started = time.time()
     img_hashes = [sha(b) for b in (images or [])]
     info = {**{"judge_" + k: v for k, v in ctx.judge.describe().items()},
@@ -154,8 +170,9 @@ def call(ctx, prompt: str, task_id: str, max_tokens: int = 2048, *, images: list
     except ModelError as error:
         return {**info, "judge_status": error.status, "passed": None, "judge_latency_s": round(time.time() - started, 2)}
     cached = bool(getattr(response, "cache_hit", False))
-    return {**info, "judge_status": "judge_response", "judge_text": response.text,
-            "judge_truncated": response.finish_reason in TRUNCATED,
+    truncated = response.finish_reason in TRUNCATED
+    return {**info, "judge_status": "judge_truncated" if truncated else "judge_response", "judge_text": response.text,
+            "judge_truncated": truncated,
             "judge_cache_hit": cached,
             "judge_usage": {} if cached else response.usage,
             "judge_returned_model": response.returned_model, "judge_response_sha256": sha(response.text),
@@ -173,14 +190,15 @@ def judge(answer: str, reference: dict, payload: dict, options: dict, ctx, task_
               for name, path in options.get("fields", {"question": "payload.question", "target": "reference.answer"}).items()}
     prompt = template.format(**fields, predicted_answer=answer)
     judge_imgs = images if options.get("include_images") else None
-    out = call(ctx, prompt, task_id, int(options.get("max_tokens", 2048)), images=judge_imgs)
+    out = call(ctx, prompt, task_id, _judge_max_tokens(ctx, options, 2048), images=judge_imgs)
     text = out.pop("judge_text", None)
-    if out.get("judge_status") != "judge_response":
-        return out
+    keep = {"judge_response": text} if (_keep_answers(ctx) and text is not None) else {}
     if out.get("judge_truncated"):
-        return {**out, "passed": None}
+        return {**out, "judge_status": "judge_truncated", "passed": None, **keep}
+    if out.get("judge_status") != "judge_response":
+        return {**out, **keep}
     verdict = parse(text, options.get("verdict", {"format": "letter"}))
-    return {**out, "judge_status": "judge_response" if verdict is not None else "judge_unparsed", "passed": verdict}
+    return {**out, "judge_status": "judge_response" if verdict is not None else "judge_unparsed", "passed": verdict, **keep}
 
 
 def _merge_judge_info(acc: dict, out: dict) -> dict:
@@ -202,6 +220,38 @@ def _merge_judge_info(acc: dict, out: dict) -> dict:
     return merged
 
 
+def _merge_remaining_cost(info: dict, remaining: list[dict], extra_meta: dict) -> dict:
+    """Merge ``judge_usage`` and ``judge_latency_s`` from completed parallel calls without clobbering status."""
+    merged = dict(info)
+    for out in remaining:
+        cost_only = {k: out[k] for k in ("judge_usage", "judge_latency_s") if k in out}
+        if cost_only:
+            merged = _merge_judge_info(merged, cost_only)
+    if extra_meta:
+        merged.update(extra_meta)
+    return merged
+
+
+def _call_prompts(ctx, prompts: list[str], task_id: str, max_tok: int,
+                  *, images: list[bytes] | None = None):
+    """Run multiple judge prompts in parallel (when workers > 1) or lazily sequentially."""
+    workers = _resolve_judge_workers(ctx, len(prompts))
+    extra_meta: dict = {}
+    if workers > 1:
+        wall_started = time.time()
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            outputs = list(
+                ex.map(
+                    lambda item: call(ctx, item[1], f"{task_id}#{item[0]}", max_tok, images=images),
+                    enumerate(prompts),
+                )
+            )
+        extra_meta["judge_wall_latency_s"] = round(time.time() - wall_started, 2)
+        extra_meta["judge_parallel_workers"] = workers
+        return outputs, extra_meta
+    return (call(ctx, p, f"{task_id}#{i}", max_tok, images=images) for i, p in enumerate(prompts)), extra_meta
+
+
 def rubric_judge(answer: str, reference: dict, payload: dict, options: dict, ctx, task_id: str, template: str,
                  *, images: list[bytes] | None = None) -> dict:
     """``reference.rubrics``: [{"text", "weight"?}] or strings. ``mode``: per-item (one request each, verdict per
@@ -217,7 +267,9 @@ def rubric_judge(answer: str, reference: dict, payload: dict, options: dict, ctx
     base = {name: _lookup(path, payload, reference, answer)
             for name, path in options.get("fields", {"question": "payload.question"}).items()}
     judge_imgs = images if options.get("include_images") else None
-    verdicts, info = [], {}
+    keep_judge = _keep_answers(ctx)
+    verdicts, judge_texts, info = [], [], {}
+
     def _rubric_text(item: dict) -> str:
         val = item.get(text_key)
         if val is None:
@@ -233,63 +285,68 @@ def rubric_judge(answer: str, reference: dict, payload: dict, options: dict, ctx
     if options.get("mode", "per-item") == "batch":
         listing = "\n".join(f"{i + 1}. {_rubric_text(r)}" for i, r in enumerate(rubrics))
         out = call(ctx, template.format(**base, rubric=listing, predicted_answer=answer), task_id,
-                   int(options.get("max_tokens", 4096)), images=judge_imgs)
+                   _judge_max_tokens(ctx, options, 4096), images=judge_imgs)
         text = out.pop("judge_text", None)
         info = out
-        if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
-            return {**out, "passed": None}
-        match = re.search(r"\[[^\[\]]*\]", text or "")
-        try:
-            values = json.loads(match.group(0)) if match else None
-        except ValueError:
-            values = None
-        if not isinstance(values, list) or len(values) != len(rubrics) or not all(isinstance(v, bool) for v in values):
-            return {**info, "judge_status": "judge_unparsed", "passed": None}
+        keep = {"judge_response": text} if (keep_judge and text is not None) else {}
+        if out.get("judge_truncated"):
+            return {**out, "judge_status": "judge_truncated", "passed": None, **keep}
+        if out.get("judge_status") != "judge_response":
+            return {**out, "passed": None, **keep}
+        values = None
+        for candidate in reversed(re.findall(r"\[[^\[\]]*\]", text or "")):
+            try:
+                parsed = json.loads(candidate)
+            except ValueError:
+                continue
+            if isinstance(parsed, list) and len(parsed) == len(rubrics) and all(isinstance(v, bool) for v in parsed):
+                values = parsed
+                break
+        if values is None:
+            return {**info, "judge_status": "judge_unparsed", "passed": None, **keep}
         verdicts = values
+        if keep:
+            info.update(keep)
     else:
-        max_tok = int(options.get("max_tokens", 1024))
+        max_tok = _judge_max_tokens(ctx, options, 1024)
         verdict_spec = options.get("verdict", {"format": "word", "pass": ["YES"], "fail": ["NO"]})
-        workers = _resolve_judge_workers(ctx, len(rubrics))
-        if workers > 1:
-            wall_started = time.time()
-            prompts = [
-                template.format(**base, rubric=_rubric_text(rubric), predicted_answer=answer)
-                for rubric in rubrics
-            ]
-            with ThreadPoolExecutor(max_workers=workers) as ex:
-                raw_outputs = list(
-                    ex.map(
-                        lambda item: call(ctx, item[1], f"{task_id}#{item[0]}", max_tok, images=judge_imgs),
-                        enumerate(prompts),
-                    )
-                )
-            for i, out in enumerate(raw_outputs):
-                text = out.pop("judge_text", None)
-                info = _merge_judge_info(info, out)
-                if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
-                    return {**info, "passed": None, "rubric_items_judged": i}
-                verdict = parse(text, verdict_spec)
-                if verdict is None:
-                    return {**info, "judge_status": "judge_unparsed", "passed": None, "rubric_items_judged": i}
-                verdicts.append(verdict)
-            info["judge_wall_latency_s"] = round(time.time() - wall_started, 2)
-            info["judge_parallel_workers"] = workers
-        else:
-            for i, rubric in enumerate(rubrics):
-                out = call(ctx, template.format(**base, rubric=_rubric_text(rubric), predicted_answer=answer), f"{task_id}#{i}",
-                           max_tok, images=judge_imgs)
-                text = out.pop("judge_text", None)
-                info = _merge_judge_info(info, out)
-                if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
-                    return {**info, "passed": None, "rubric_items_judged": i}
-                verdict = parse(text, verdict_spec)
-                if verdict is None:
-                    return {**info, "judge_status": "judge_unparsed", "passed": None, "rubric_items_judged": i}
-                verdicts.append(verdict)
+        prompts = [
+            template.format(**base, rubric=_rubric_text(rubric), predicted_answer=answer)
+            for rubric in rubrics
+        ]
+        outputs, extra_meta = _call_prompts(ctx, prompts, task_id, max_tok, images=judge_imgs)
+        is_parallel = isinstance(outputs, list)
+        for i, out in enumerate(outputs):
+            text = out.pop("judge_text", None)
+            if keep_judge and text is not None:
+                judge_texts.append(text)
+            info = _merge_judge_info(info, out)
+            if out.get("judge_truncated") or out.get("judge_status") != "judge_response":
+                if is_parallel:
+                    info = _merge_remaining_cost(info, outputs[i + 1:], extra_meta)
+                status = "judge_truncated" if out.get("judge_truncated") else info.get("judge_status")
+                keep = {"judge_response": "\n---\n".join(judge_texts)} if (keep_judge and judge_texts) else {}
+                return {**info, "judge_status": status, "passed": None, "rubric_items_judged": i, **keep}
+            verdict = parse(text, verdict_spec)
+            if verdict is None:
+                if is_parallel:
+                    info = _merge_remaining_cost(info, outputs[i + 1:], extra_meta)
+                keep = {"judge_response": "\n---\n".join(judge_texts)} if (keep_judge and judge_texts) else {}
+                return {**info, "judge_status": "judge_unparsed", "passed": None, "rubric_items_judged": i, **keep}
+            verdicts.append(verdict)
+        if extra_meta:
+            info.update(extra_meta)
+        if keep_judge and judge_texts:
+            info["judge_response"] = "\n---\n".join(judge_texts)
+
     weights = [_rubric_weight(r) for r in rubrics]
-    gained = sum(w for w, v in zip(weights, verdicts) if v and w > 0) + sum(w for w, v in zip(weights, verdicts) if v and w < 0)
-    total = sum(w for w in weights if w > 0) or 1.0
-    score = max(0.0, gained / total)
+    gained = sum(w for w, v in zip(weights, verdicts) if v)
+    pos_total = sum(w for w in weights if w > 0)
+    if pos_total > 0:
+        score = max(0.0, gained / pos_total)
+    else:
+        neg_total = sum(-w for w in weights if w < 0)
+        score = max(0.0, 1.0 + (gained / neg_total if neg_total > 0 else 0.0))
     return {**info, "judge_status": "judge_response", "rubric_satisfied": sum(1 for v in verdicts if v),
             "rubric_items": len(rubrics), "score": round(score, 6), "metric_kind": "rubric",
             "passed": score >= float(options.get("threshold", 1.0))}
@@ -312,51 +369,41 @@ def pairwise_judge(answer: str, reference: dict, payload: dict, options: dict, c
     base = {name: _lookup(path, payload, reference, answer)
             for name, path in options.get("fields", {"question": "payload.question"}).items()}
     judge_imgs = images if options.get("include_images") else None
+    keep_judge = _keep_answers(ctx)
     orders = [("candidate", "baseline")] + ([("baseline", "candidate")] if options.get("orders", "both") == "both" else [])
-    texts, verdicts, raw_choices, info = {"candidate": answer, "baseline": baseline}, [], [], {}
-    max_tok = int(options.get("max_tokens", 2048))
+    texts, verdicts, raw_choices, judge_texts, info = {"candidate": answer, "baseline": baseline}, [], [], [], {}
+    max_tok = _judge_max_tokens(ctx, options, 2048)
     verdict_spec = options.get("verdict", {})
-    workers = _resolve_judge_workers(ctx, len(orders))
-    if workers > 1:
-        wall_started = time.time()
-        prompts = [
-            template.format(**base, response_a=texts[first], response_b=texts[second])
-            for first, second in orders
-        ]
-        with ThreadPoolExecutor(max_workers=workers) as ex:
-            raw_outputs = list(
-                ex.map(
-                    lambda item: call(ctx, item[1], f"{task_id}#{item[0]}", max_tok, images=judge_imgs),
-                    enumerate(prompts),
-                )
-            )
-        for i, ((first, second), out) in enumerate(zip(orders, raw_outputs)):
-            text = out.pop("judge_text", None)
-            info = _merge_judge_info(info, out)
-            if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
-                return {**info, "passed": None, "pairwise_orders_judged": i}
-            choice = parse_preference(text, verdict_spec)
-            if choice is None:
-                return {**info, "judge_status": "judge_unparsed", "passed": None, "pairwise_orders_judged": i}
-            raw_choices.append(choice)
-            winner = "tie" if choice == "TIE" else (first if choice == "A" else second)
-            verdicts.append(winner)
-        info["judge_wall_latency_s"] = round(time.time() - wall_started, 2)
-        info["judge_parallel_workers"] = workers
-    else:
-        for i, (first, second) in enumerate(orders):
-            out = call(ctx, template.format(**base, response_a=texts[first], response_b=texts[second]), f"{task_id}#{i}",
-                       max_tok, images=judge_imgs)
-            text = out.pop("judge_text", None)
-            info = _merge_judge_info(info, out)
-            if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
-                return {**info, "passed": None, "pairwise_orders_judged": i}
-            choice = parse_preference(text, verdict_spec)
-            if choice is None:
-                return {**info, "judge_status": "judge_unparsed", "passed": None, "pairwise_orders_judged": i}
-            raw_choices.append(choice)
-            winner = "tie" if choice == "TIE" else (first if choice == "A" else second)
-            verdicts.append(winner)
+    prompts = [
+        template.format(**base, response_a=texts[first], response_b=texts[second])
+        for first, second in orders
+    ]
+    outputs, extra_meta = _call_prompts(ctx, prompts, task_id, max_tok, images=judge_imgs)
+    is_parallel = isinstance(outputs, list)
+    for i, ((first, second), out) in enumerate(zip(orders, outputs)):
+        text = out.pop("judge_text", None)
+        if keep_judge and text is not None:
+            judge_texts.append(text)
+        info = _merge_judge_info(info, out)
+        if out.get("judge_truncated") or out.get("judge_status") != "judge_response":
+            if is_parallel:
+                info = _merge_remaining_cost(info, outputs[i + 1:], extra_meta)
+            status = "judge_truncated" if out.get("judge_truncated") else info.get("judge_status")
+            keep = {"judge_response": "\n---\n".join(judge_texts)} if (keep_judge and judge_texts) else {}
+            return {**info, "judge_status": status, "passed": None, "pairwise_orders_judged": i, **keep}
+        choice = parse_preference(text, verdict_spec)
+        if choice is None:
+            if is_parallel:
+                info = _merge_remaining_cost(info, outputs[i + 1:], extra_meta)
+            keep = {"judge_response": "\n---\n".join(judge_texts)} if (keep_judge and judge_texts) else {}
+            return {**info, "judge_status": "judge_unparsed", "passed": None, "pairwise_orders_judged": i, **keep}
+        raw_choices.append(choice)
+        winner = "tie" if choice == "TIE" else (first if choice == "A" else second)
+        verdicts.append(winner)
+    if extra_meta:
+        info.update(extra_meta)
+    if keep_judge and judge_texts:
+        info["judge_response"] = "\n---\n".join(judge_texts)
     position_consistent = len(set(verdicts)) == 1
     position_bias_detected = len(verdicts) == 2 and set(verdicts) == {"candidate", "baseline"}
     score = sum(1.0 if v == "candidate" else 0.5 if v == "tie" else 0.0 for v in verdicts) / len(verdicts)
