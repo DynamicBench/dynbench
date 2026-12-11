@@ -45,46 +45,7 @@ _SAFE_ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 RunnerFn = Callable[..., subprocess.CompletedProcess]
 
-# Checks inside the container whether any process other than PID 1 (init), this python probe (and its
-# docker-exec parent), and at most one root-owned `sleep infinity` child of PID 1 survived.
-# Uses /proc/<pid>/status (Uid/PPid) and /proc/<pid>/cmdline so an unprivileged candidate cannot spoof /proc/<pid>/comm.
-_STRAY_PROC_CHECK = (
-    "import os, sys\n"
-    "me = os.getpid(); ppid = os.getppid()\n"
-    "keeper_seen = False\n"
-    "for p in os.listdir('/proc'):\n"
-    "  if not p.isdigit(): continue\n"
-    "  pid = int(p)\n"
-    "  if pid in (1, me, ppid): continue\n"
-    "  try:\n"
-    "    with open(f'/proc/{pid}/status', 'r', encoding='utf-8', errors='replace') as f:\n"
-    "      st = f.read()\n"
-    "    with open(f'/proc/{pid}/cmdline', 'rb') as f:\n"
-    "      raw = f.read()\n"
-    "  except OSError:\n"
-    "    continue\n"
-    "  uid = None; proc_ppid = None\n"
-    "  for line in st.splitlines():\n"
-    "    if line.startswith('Uid:'): uid = line.split()[1:]\n"
-    "    elif line.startswith('PPid:'): proc_ppid = line.split()[1]\n"
-    "  argv = [a.decode('utf-8', 'replace') for a in raw.split(b'\\x00') if a]\n"
-    "  is_keeper = (\n"
-    "    uid == ['0', '0', '0', '0']\n"
-    "    and proc_ppid == '1'\n"
-    "    and len(argv) == 2\n"
-    "    and os.path.basename(argv[0]) == 'sleep'\n"
-    "    and argv[1] == 'infinity'\n"
-    "  )\n"
-    "  if is_keeper and not keeper_seen:\n"
-    "    keeper_seen = True\n"
-    "    continue\n"
-    "  sys.exit(1)\n"
-    "sys.exit(0)\n"
-)
-
-
-_SCRUB_EPHEMERAL_PY = (
-    "import os, shutil, sys\n"
+_SCRUB_EPHEMERAL_BODY = (
     "DIRS = ('/input', '/output', '/tmp')\n"
     "def _wipe_as_owner(uid, gid):\n"
     "  pid = os.fork()\n"
@@ -146,7 +107,12 @@ _SCRUB_EPHEMERAL_PY = (
     "    except OSError:\n"
     "      pass\n"
     "leftover = [os.path.join(r, n) for r in DIRS for n in os.listdir(r)]\n"
-    "sys.exit(0 if not leftover else 1)\n"
+)
+
+_SCRUB_EPHEMERAL_PY = (
+    "import os, shutil, sys\n"
+    + _SCRUB_EPHEMERAL_BODY
+    + "sys.exit(0 if not leftover else 1)\n"
 )
 
 # Fused single-exec post-job pipeline:
@@ -207,68 +173,8 @@ _POST_EXEC_VERIFY_READ_SCRUB_PY = (
     "  sys.exit(11)\n"
     "if len(data) > max_bytes:\n"
     "  sys.exit(11)\n"
-    "DIRS = ('/input', '/output', '/tmp')\n"
-    "def _wipe_as_owner(uid, gid):\n"
-    "  pid = os.fork()\n"
-    "  if pid == 0:\n"
-    "    try:\n"
-    "      os.setgroups([])\n"
-    "      os.setgid(gid)\n"
-    "      os.setuid(uid)\n"
-    "      for root in DIRS:\n"
-    "        for dp, dns, _ in os.walk(root, topdown=True, followlinks=False):\n"
-    "          for dn in dns:\n"
-    "            sub = os.path.join(dp, dn)\n"
-    "            try:\n"
-    "              st = os.lstat(sub)\n"
-    "              if st.st_uid == uid and not os.path.islink(sub):\n"
-    "                os.chmod(sub, 0o700)\n"
-    "            except OSError:\n"
-    "              pass\n"
-    "        for dp, dns, fns in os.walk(root, topdown=False, followlinks=False):\n"
-    "          for fn in fns:\n"
-    "            p = os.path.join(dp, fn)\n"
-    "            try:\n"
-    "              if os.lstat(p).st_uid == uid:\n"
-    "                os.unlink(p)\n"
-    "            except OSError:\n"
-    "              pass\n"
-    "          for dn in dns:\n"
-    "            sub = os.path.join(dp, dn)\n"
-    "            try:\n"
-    "              st = os.lstat(sub)\n"
-    "              if st.st_uid == uid:\n"
-    "                if os.path.islink(sub): os.unlink(sub)\n"
-    "                else: os.rmdir(sub)\n"
-    "            except OSError:\n"
-    "              pass\n"
-    "    finally:\n"
-    "      os._exit(0)\n"
-    "  os.waitpid(pid, 0)\n"
-    "owners = set()\n"
-    "for root in DIRS:\n"
-    "  for dp, dns, fns in os.walk(root, topdown=True, followlinks=False):\n"
-    "    for name in dns + fns:\n"
-    "      try:\n"
-    "        st = os.lstat(os.path.join(dp, name))\n"
-    "        if st.st_uid != 0:\n"
-    "          owners.add((st.st_uid, st.st_gid))\n"
-    "      except OSError:\n"
-    "        pass\n"
-    "for uid, gid in sorted(owners):\n"
-    "  _wipe_as_owner(uid, gid)\n"
-    "for root in DIRS:\n"
-    "  for name in os.listdir(root):\n"
-    "    p = os.path.join(root, name)\n"
-    "    try:\n"
-    "      if os.path.isdir(p) and not os.path.islink(p):\n"
-    "        shutil.rmtree(p)\n"
-    "      else:\n"
-    "        os.unlink(p)\n"
-    "    except OSError:\n"
-    "      pass\n"
-    "leftover = [os.path.join(r, n) for r in DIRS for n in os.listdir(r)]\n"
-    "sys.stdout.buffer.write(data)\n"
+    + _SCRUB_EPHEMERAL_BODY
+    + "sys.stdout.buffer.write(data)\n"
     "sys.stdout.buffer.flush()\n"
     "sys.exit(0 if not leftover else 12)\n"
 )
@@ -320,7 +226,7 @@ class ContainerPool:
         if cached is not None:
             return cached
         bare = image.rsplit("@", 1)[1]
-        resolved = image
+        resolved: str | None = None
         for cand in (image, bare):
             try:
                 done = self._run(self._prefix() + ["image", "inspect", "--format={{.Id}}", cand],
@@ -331,9 +237,11 @@ class ContainerPool:
                     break
             except (OSError, subprocess.SubprocessError):
                 continue
-        with self._lock:
-            self._resolved_images[image] = resolved
-        return resolved
+        if resolved is not None:
+            with self._lock:
+                self._resolved_images[image] = resolved
+            return resolved
+        return image
 
     def _resolve_entrypoint(self, spec: ContainerBaseSpec) -> tuple[str, ...]:
         """Resolve image's native ENTRYPOINT when ``spec`` uses the default script_grader path."""
@@ -345,6 +253,7 @@ class ContainerPool:
         if cached is not None:
             return cached
         resolved = spec.entrypoint
+        cacheable = False
         try:
             image_ref = self._resolve_image_ref(spec.image)
             done = self._run(
@@ -354,18 +263,22 @@ class ContainerPool:
                 text=True,
                 timeout=15,
             )
-            if done.returncode == 0 and (done.stdout or "").strip():
-                parsed = json.loads(done.stdout.strip())
-                if (
-                    isinstance(parsed, list)
-                    and parsed
-                    and all(isinstance(x, str) and x for x in parsed)
-                ):
-                    resolved = tuple(parsed)
+            if done.returncode == 0:
+                cacheable = True
+                if (done.stdout or "").strip():
+                    parsed = json.loads(done.stdout.strip())
+                    if (
+                        isinstance(parsed, list)
+                        and parsed
+                        and all(isinstance(x, str) and x for x in parsed)
+                    ):
+                        resolved = tuple(parsed)
         except (OSError, subprocess.SubprocessError, ValueError):
             resolved = spec.entrypoint
-        with self._lock:
-            self._entrypoints[spec.image] = resolved
+            cacheable = False
+        if cacheable:
+            with self._lock:
+                self._entrypoints[spec.image] = resolved
         return resolved
 
     def _preferred_gpus_for(
@@ -555,7 +468,7 @@ class ContainerPool:
                 name, reused = self._acquire(
                     spec, gpu_id=assigned_gpu, cuda_arch_list=cuda_arch, ro_mounts=norm_mounts,
                 )
-            except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as exc:
+            except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
                 return {
                     "status": "runtime_unavailable",
                     "exit_code": None,

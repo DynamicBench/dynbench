@@ -41,7 +41,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--attempts", type=int, default=2)
     run.add_argument("--max-output-tokens", type=int, default=2048)
     run.add_argument("--temperature", type=float)
-    run.add_argument("--reasoning-effort", choices=["none", "minimal", "low", "medium", "high", "xhigh", "max"])
+    run.add_argument("--reasoning-effort", choices=["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"])
     run.add_argument("--max-calls", type=int, default=100, help="Generation invocations in THIS invocation; each may use up to 3 HTTP requests")
     run.add_argument("--retry-errors", action="store_true")
     run.add_argument("--budget-usd", help="Conservative accounting cap, retained across resume")

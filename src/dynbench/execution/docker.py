@@ -560,7 +560,7 @@ class DockerRunner:
                                 ),
                                 check=False, capture_output=True, text=True, timeout=spec.max_seconds, **extra,
                             )
-                        except subprocess.TimeoutExpired:
+                        except BaseException:
                             self._cleanup(spec, name)
                             raise
                 status = "completed" if completed.returncode == 0 else "harness_error"
@@ -617,11 +617,16 @@ class DockerRunner:
                             status = "protocol_error"
             artifacts_list = []
             for path in output_dir.rglob("*"):
-                if path.name in {"result.json", "trace.jsonl"} or not path.is_file():
-                    continue
                 relative = path.relative_to(output_dir)
-                # Symlinks can point outside the temporary output mount.
-                if path.is_symlink() or path.stat().st_size > spec.max_output_bytes:
+                if relative in {Path("result.json"), Path("trace.jsonl")}:
+                    continue
+                # Symlinks can point outside the temporary output mount (check before is_file()).
+                if path.is_symlink():
+                    status = "protocol_error"
+                    continue
+                if not path.is_file():
+                    continue
+                if path.stat().st_size > spec.max_output_bytes:
                     status = "protocol_error"
                     continue
                 artifacts_list.append(str(relative))

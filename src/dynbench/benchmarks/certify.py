@@ -23,7 +23,7 @@ import json
 import logging
 from pathlib import Path
 
-from . import runner
+from . import capabilities, runner
 from .base import RunContext, get_kind
 from .catalog import DEFAULT_CATALOG, ENTRY_SCHEMA, entries_dir, load_catalog, select
 
@@ -183,21 +183,7 @@ def _certify(root: Path, ctx: RunContext, benchmark_id: str, *, catalog_path: Pa
         except (ValueError, KeyError, OSError) as error:
             checks.append(_check("validate", False, f"{type(error).__name__}: {error}"[:500]))
 
-    def _uses_judge(grader: dict | None) -> bool:
-        if not isinstance(grader, dict):
-            return False
-        gtype = grader.get("type")
-        if gtype in {"judge", "rubric-judge", "pairwise-judge"}:
-            return True
-        if gtype == "all":
-            return any(_uses_judge(part) for part in grader.get("of") or [])
-        return False
-
-    needs_judge = (
-        kind.environment == "model-judge"
-        or "judge" in (entry.get("roles") or {})
-        or _uses_judge((entry.get("composition") or {}).get("grader"))
-    )
+    needs_judge = capabilities.needs_judge(kind, entry)
     if pending_recipe:
         checks.append(_check("controls", None, "pinned on-demand data not materialized on this host"))
     elif needs_judge and ctx.judge is None:

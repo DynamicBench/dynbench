@@ -955,7 +955,8 @@ class Composed(TaskKind):
                     "served_model": response.served_model, "finish_reason": response.finish_reason,
                     "usage": response.usage, "output_truncated": response.finish_reason in TRUNCATED,
                     "http_requests": response.http_requests, "response_sha256": sha(response.text),
-                    "cache_hit": response.cache_hit, "latency_s": round(time.time() - started, 2)})
+                    "cache_hit": response.cache_hit, "latency_s": round(time.time() - started, 2),
+                    **({"answer_raw": response.text} if ctx.options.get("keep_answers") else {})})
         row.update(self.grade(ctx, entry, record, response.text, model=model))
         return row
 
@@ -1007,6 +1008,7 @@ class Composed(TaskKind):
             "response_sha256": sha(final_text),
             "cache_hit": bool(transcript) and all_cache_hits,
             "latency_s": round(time.time() - started, 2),
+            **({"answer_raw": final_text} if ctx.options.get("keep_answers") else {}),
         })
         row.update(self.grade(ctx, entry, record, final_text, model=model))
         return row

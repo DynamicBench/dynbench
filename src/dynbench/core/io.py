@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import tempfile
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,47 @@ def file_digest(path: Path) -> str:
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(text)
+            stream.flush()
+        os.replace(tmp, target)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
+def iter_jsonl(path: Path, *, skip_invalid: bool = False, errors: str = "strict") -> Iterator[dict[str, Any]]:
+    with Path(path).open(encoding="utf-8", errors=errors) as stream:
+        for line in stream:
+            text = line.strip()
+            if not text:
+                continue
+            try:
+                obj = json.loads(text)
+            except ValueError:
+                if skip_invalid:
+                    continue
+                raise
+            if not isinstance(obj, dict):
+                if skip_invalid:
+                    continue
+                raise ValueError(f"{path}: expected JSON object per line, got {type(obj).__name__}")
+            yield obj
 
 
 def read_json(path: Path) -> Any:

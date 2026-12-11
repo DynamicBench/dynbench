@@ -20,7 +20,7 @@ When ``--gates`` is active (auto-enabled for ``gemini-4-neon,gpt-6.2-astra`` whe
 Dynamic Quota Circuit Breaker:
 - Records a per-provider, per-account baseline from Magpie ``GET <base_url>/magpie/quotas`` at start.
 - Re-fetches quotas before and after every stage.
-- ``--forbid-accounts`` (e.g. ``codex:yazwzay@gmail.com``): HALTS immediately with exit code 42
+- ``--forbid-accounts`` (e.g. ``codex:user@example.com``): HALTS immediately with exit code 42
   and structured alert JSON if any forbidden account's usage increases or remaining decreases (>0%)
   or its ``lastServedAt`` advances.
 - ``--max-quota-drop-pct`` (default 15.0% for 5h windows) and ``--max-quota-drop-7d-pct`` (default
@@ -507,7 +507,9 @@ def _classify_gate_journal(journal_path: Path, model_id: str) -> dict[tuple[str,
         tid = str(row.get("task_id") or row.get("task") or "")
         if bid and tid:
             attempt = int(row.get("attempt", 0) or 0)
-            by_task_attempt[(bid, tid)][attempt] = row
+            previous = by_task_attempt[(bid, tid)].get(attempt)
+            if previous is None or row.get("passed") is not None or previous.get("passed") is None:
+                by_task_attempt[(bid, tid)][attempt] = row
 
     outcomes: dict[tuple[str, str], str] = {}
     for key, attempt_map in sorted(by_task_attempt.items()):
@@ -757,7 +759,7 @@ def main(argv: list[str] | None = None) -> int:
         "--forbid-accounts",
         action="append",
         default=[],
-        help="comma-separated or repeatable forbidden accounts (e.g. codex:yazwzay@gmail.com); "
+        help="comma-separated or repeatable forbidden accounts (e.g. codex:user@example.com); "
              "HALTS immediately with exit code 42 if usage increases or remaining decreases (>0%%)",
     )
     ap.add_argument(

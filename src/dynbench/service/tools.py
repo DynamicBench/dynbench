@@ -78,9 +78,16 @@ class Tools:
             raise ValueError(f"unknown benchmarks {unknown}")
         return catalog_view.requirements([rows[b] for b in benchmarks], models, catalog_view.host_facts())
 
+    def _reap_finished(self, *, keep: str | None = None) -> None:
+        with self._lock:
+            finished = [rid for rid, proc in self._procs.items() if rid != keep and proc.poll() is not None]
+            for rid in finished:
+                self._procs.pop(rid, None)
+
     # ---- runs
     def start_run(self, benchmarks: list[str], config: str, models: list[str], limit: int = 2,
                   roles: dict | None = None, jobs: int = 1, cache: str | None = None) -> dict:
+        self._reap_finished()
         _check(benchmarks, "benchmark")
         _check(models, "model")
         roles = roles or {}
@@ -113,6 +120,7 @@ class Tools:
 
     def run_status(self, run_id: str) -> dict:
         _check_run_id(run_id)
+        self._reap_finished(keep=run_id)
         runs_root = self.runs_dir.resolve()
         folder = (self.runs_dir / run_id).resolve()
         if not folder.is_relative_to(runs_root) or not folder.is_dir():
@@ -153,7 +161,17 @@ class Tools:
 
     def screen(self, journals: list[str], min_attempts: int = 1) -> dict:
         from ..selection.screen import load_rows, screen
-        return screen(load_rows(journals), min_attempts=min_attempts)
+        allowed_root = self.state_dir.resolve()
+        safe_paths: list[Path] = []
+        for raw in journals:
+            if not isinstance(raw, str) or not raw.strip():
+                raise ValueError(f"invalid journal path: {raw!r}")
+            candidate = Path(raw)
+            resolved = candidate.resolve() if candidate.is_absolute() else (allowed_root / candidate).resolve()
+            if not resolved.is_relative_to(allowed_root) or not resolved.is_file():
+                raise ValueError(f"journal path must be an existing file under state_dir: {raw!r}")
+            safe_paths.append(resolved)
+        return screen(load_rows(safe_paths), min_attempts=min_attempts)
 
 
 # name -> (description, JSON schema of the arguments)

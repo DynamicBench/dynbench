@@ -18,39 +18,15 @@ Guarantees:
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..benchmarks import board, feeds, ledgers
-from ..core.io import file_digest
+from ..benchmarks import feeds, ledgers
+from ..core.io import file_digest, utc_now, write_text_atomic
 from ..publishing import hf_export
 from . import frozen_panel as frozen_mod
 from .dynamic_state import STATE_SCHEMA, SotaDynamicState, _safe_shard_name
-
-
-def _utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _write_text_atomic(target: Path, text: str) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
-    tmp = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(text)
-            fh.flush()
-        os.replace(tmp, target)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -70,6 +46,7 @@ def _classify_exclusion(item: dict[str, Any]) -> str:
             item.get("category") or "",
             *(item.get("flags") or []),
             *(item.get("reasons") or []),
+            *(item.get("flag_reasons") or []),
         )
     ).lower()
     if "truncat" in reasons or "token" in reasons or "max_turns" in reasons:
@@ -142,7 +119,7 @@ def publish_site_snapshot(
     if not state_root.is_dir():
         raise FileNotFoundError(f"SOTA state directory not found: {state_root}")
 
-    now = generated_at or _utc_now()
+    now = generated_at or utc_now()
     mgr = SotaDynamicState(state_root)
     tasks = mgr.load_tasks()
     events = mgr.load_events()
@@ -282,16 +259,17 @@ def publish_site_snapshot(
             scored_attempts = int(card.get("scored") or 0)
             passed_attempts = int(card.get("passed") or 0)
             failed_attempts = max(0, scored_attempts - passed_attempts)
-            unscored_attempts = int(card.get("unscored") or 0)
             tasks_n = int(card.get("tasks") or 0)
             incomplete = int(card.get("incomplete_panel") or 0)
+            scored_tasks = max(0, tasks_n - incomplete)
+            unscored_tasks = min(max(0, incomplete), tasks_n)
             benchmarks_summary.setdefault(bid, {})["screening"] = {
                 "tasks_total": tasks_n,
-                "scored": tasks_n,
-                "panel_screened": max(0, tasks_n - incomplete),
+                "scored": scored_tasks,
+                "panel_screened": scored_tasks,
                 "passed": passed_attempts,
                 "failed": failed_attempts,
-                "unscored": unscored_attempts,
+                "unscored": unscored_tasks,
                 "common_fail": int(card.get("candidates") or 0),
                 "screened_at": screened_at,
             }
@@ -345,9 +323,18 @@ def publish_site_snapshot(
             else:
                 pending_n = max(0, confirmed_0fn - live_by_bid.get(bid_s, 0))
             flags = flag_by_bid.get(bid_s) or []
+            prev_audit = (benchmarks_summary.get(bid_s) or {}).get("audit")
+            prev_classes = prev_audit.get("excluded_by_class") if isinstance(prev_audit, dict) else None
             classes = {"extraction": 0, "grader": 0, "environment": 0, "upstream_defect": 0, "truncation": 0}
-            for item in flags:
-                classes[_classify_exclusion(item)] += 1
+            if flags:
+                for item in flags:
+                    classes[_classify_exclusion(item)] += 1
+                if isinstance(prev_classes, dict):
+                    for cls_key in classes:
+                        classes[cls_key] = max(classes[cls_key], int(prev_classes.get(cls_key) or 0))
+            elif isinstance(prev_classes, dict):
+                for cls_key in classes:
+                    classes[cls_key] = int(prev_classes.get(cls_key) or 0)
             benchmarks_summary.setdefault(bid_s, {})["audit"] = {
                 "audited_tasks": dataset_tasks,
                 "strict_dual_gate_fails": strict_fails,
@@ -361,13 +348,15 @@ def publish_site_snapshot(
                 "audited_at": audited_at,
             }
             if "screening" not in benchmarks_summary[bid_s]:
+                scored_tasks = max(0, dataset_tasks - unscored_retry)
+                unscored_tasks = min(max(0, unscored_retry), dataset_tasks)
                 benchmarks_summary[bid_s]["screening"] = {
                     "tasks_total": dataset_tasks,
-                    "scored": dataset_tasks,
-                    "panel_screened": max(0, dataset_tasks - unscored_retry),
+                    "scored": scored_tasks,
+                    "panel_screened": scored_tasks,
                     "passed": None,
                     "failed": None,
-                    "unscored": unscored_retry,
+                    "unscored": unscored_tasks,
                     "common_fail": strict_fails,
                     "screened_at": audited_at,
                 }
@@ -386,7 +375,8 @@ def publish_site_snapshot(
                 for cid in rec.get("benchmark_ids") or []:
                     if str(cid) != ledgers.GLOBAL_TARGET:
                         accel_by_bid[str(cid)].append(str(rec["id"]))
-        archived_bids = sorted(set(by_bench) | set(benchmarks_summary) | set(errata_by_bid) | set(accel_by_bid))
+        audited_bids = {bid for bid, bm in benchmarks_summary.items() if bm.get("audit")}
+        archived_bids = sorted(set(by_bench) | audited_bids)
         for bid in archived_bids:
             arch: dict[str, Any] = {
                 "archived_at": hf_archived_at,
@@ -446,9 +436,9 @@ def publish_site_snapshot(
     out_root = Path(output_dir)
     tasks_out = out_root / "tasks"
     tasks_out.mkdir(parents=True, exist_ok=True)
-    _write_text_atomic(out_root / "summary.json", summary_text)
+    write_text_atomic(out_root / "summary.json", summary_text)
     for shard_name, body in serialized_shards.items():
-        _write_text_atomic(tasks_out / shard_name, body)
+        write_text_atomic(tasks_out / shard_name, body)
     for existing in tasks_out.glob("*.jsonl"):
         if existing.name not in serialized_shards:
             existing.unlink()

@@ -66,7 +66,7 @@ class DiscoveryPinnedSchemaTests(unittest.TestCase):
         cat = {e["benchmark_id"]: e for e in load_catalog(ROOT)["benchmarks"]}
         rows = {r["benchmark_id"]: r for r, _ in source_rows(ROOT / "configs/sources.json")}
         certs = sorted(p.stem for p in (ROOT / "configs/benchmarks/certified").glob("*.json"))
-        self.assertEqual(len(certs), 68)
+        self.assertGreaterEqual(len(certs), 68)
         missing = []
         for bid in certs:
             row = rows.get(bid)

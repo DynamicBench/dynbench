@@ -434,13 +434,14 @@ class APIModelAdapter:
             if endpoint.prompt_cache and len(turns) > 1:
                 # Multi-turn (agent) requests resend the whole conversation: mark the newest user turn as a
                 # cache breakpoint so the next turn reads the shared prefix from the provider's cache.
-                turns = [dict(t) for t in turns]
-                last = max(i for i, t in enumerate(turns) if t["role"] == "user")
-                content = turns[last]["content"]
-                blocks = [{"type": "text", "text": content}] if isinstance(content, str) else [dict(b) for b in content]
-                if blocks:
-                    blocks[-1] = {**blocks[-1], "cache_control": {"type": "ephemeral"}}
-                turns[last] = {**turns[last], "content": blocks}
+                last = max((i for i, t in enumerate(turns) if t.get("role") == "user"), default=None)
+                if last is not None:
+                    turns = [dict(t) for t in turns]
+                    content = turns[last]["content"]
+                    blocks = [{"type": "text", "text": content}] if isinstance(content, str) else [dict(b) for b in content]
+                    if blocks:
+                        blocks[-1] = {**blocks[-1], "cache_control": {"type": "ephemeral"}}
+                    turns[last] = {**turns[last], "content": blocks}
             body.update(messages=turns, max_tokens=spec.max_output_tokens)
             if system:
                 body["system"] = system
@@ -459,7 +460,7 @@ class APIModelAdapter:
                            retries=endpoint.max_retries, retry_base_delay_s=endpoint.retry_base_delay_s,
                            retry_max_delay_s=endpoint.retry_max_delay_s,
                            before_request=self._pace, modelrouter=router, magpie=magpie)
-        if router:
+        if router and "_dynbench_http_requests" not in result:
             validate_router_response(result)
         served_model = served_by(endpoint, result)
         try:

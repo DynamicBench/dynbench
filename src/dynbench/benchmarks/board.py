@@ -171,11 +171,11 @@ def _resolve_tasks_file(root: Path, entry: dict, *, state_dir: Path | None = Non
     if not raw or not isinstance(raw, str):
         return None
     try:
-        from ..core.data import resolve_tasks_path
+        from ..core.data import DataRecipeError, resolve_tasks_path
         return resolve_tasks_path(Path(root), entry, state_dir=state_dir)
     except ImportError:
         pass
-    except Exception:
+    except (DataRecipeError, ValueError, OSError):
         return None
     rel = Path(raw)
     root_resolved = Path(root).resolve()

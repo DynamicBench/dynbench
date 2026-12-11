@@ -13,16 +13,17 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-import os
-import tempfile
+import threading
 from pathlib import Path
 
+from ...core.io import write_text_atomic
 from ...core.models import ModelResponse
 
 
 class CachingAdapter:
     def __init__(self, adapter, endpoint, directory: Path, salt: str = ""):
         self.adapter, self.endpoint, self.directory, self.salt = adapter, endpoint, Path(directory), salt
+        self._lock = threading.Lock()
         self.hits = 0
         self.misses = 0
 
@@ -53,24 +54,22 @@ class CachingAdapter:
             values = {k: v for k, v in data.items() if k in fields}
             values["tool_calls"] = tuple(values.get("tool_calls") or ())
             return ModelResponse(**values)
-        except (ValueError, TypeError):
+        except (OSError, ValueError, TypeError):
             return None
 
     def _store(self, key: str, response: ModelResponse) -> None:
         path = self._path(key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        handle, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-")
-        with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            json.dump(dataclasses.asdict(response), stream, sort_keys=True)
-        os.replace(tmp, path)
+        write_text_atomic(path, json.dumps(dataclasses.asdict(response), sort_keys=True))
 
     def _cached(self, key: str, call) -> ModelResponse:
         found = self._load(key)
         if found is not None:
-            self.hits += 1
+            with self._lock:
+                self.hits += 1
             return dataclasses.replace(found, cache_hit=True, http_requests=0)
         response = call()
-        self.misses += 1
+        with self._lock:
+            self.misses += 1
         self._store(key, response)
         return response
 

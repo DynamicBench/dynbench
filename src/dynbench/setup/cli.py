@@ -404,7 +404,7 @@ def run_env(args) -> int:
     needs = catalog_view.requirements([rows[e["benchmark_id"]] for e in entries], None, host)
     blocked = {b["benchmark_id"]: b["problems"] for b in needs["benchmarks"] if b["problems"]}
     ready = [e for e in entries if args.force_host or e["benchmark_id"] not in blocked]
-    report = {"host": host, "skipped": blocked if not args.force_host else {}, "images": None, "prepared": []}
+    report = {"host": host, "skipped": blocked if not args.force_host else {}, "images": None, "prepared": {"benchmarks": []}}
     def _needed_shared(entry: dict) -> str | None:
         img = getattr(get_kind(entry["task_kind"]), "image", None)
         if img:
@@ -547,7 +547,7 @@ def add_image(commands) -> None:
     image = commands.add_parser("image", help="Native task images aligned to the official ones")
     actions = image.add_subparsers(dest="image_command", required=True)
     child = actions.add_parser("internalize", help="Rebuild official SWE-bench images natively for this host and check alignment")
-    child.add_argument("--select", action="append", default=None)
+    child.add_argument("--select", action="append", required=True, help="swe-patch benchmark id(s) to internalize")
     child.add_argument("--limit", type=int, default=2)
     child.add_argument("--base-image", default="ubuntu:22.04", help="base image (resolved to its digest and recorded)")
     child.add_argument("--output", type=Path)
@@ -561,7 +561,9 @@ def run_image(args) -> int:
     root = data_root()
     ctx = RunContext(root, args.state_dir)
     results = []
-    for entry in select(load_catalog(root), args.select or ["terminal-bench-upstream"]):
+    if not args.select:
+        raise ValueError("--select is required for `dynbench image internalize`")
+    for entry in select(load_catalog(root), args.select):
         if entry["task_kind"] != "swe-patch":
             raise ValueError(f"{entry['benchmark_id']}: only swe-patch benchmarks can be internalized so far")
         kind = get_kind("swe-patch")
@@ -827,6 +829,8 @@ def add_intake(commands) -> None:
 
 
 def _agent_adapter(args, config_id: str | None = None):
+    if not getattr(args, "config", None):
+        raise ValueError("--agent needs --config")
     from ..adapters.models.api import APIModelAdapter
     from ..core.config import load_config
     from ..maintenance.budget import SharedRateLimiter
@@ -874,22 +878,15 @@ def run_intake(args) -> int:
                        max_candidates=args.max_candidates, rows=args.rows, judge=_judge_handle(args),
                        log=lambda line: print(line, file=sys.stderr))
     elif args.intake_command == "run":
-        adapter = None
-        if args.agent:
-            from ..adapters.models.api import APIModelAdapter
-            from ..maintenance.budget import SharedRateLimiter
-            from ..core.config import load_config
-            if not args.config:
-                raise ValueError("--agent needs --config")
-            endpoint = load_config(args.config, [args.agent])[0]
-            adapter = APIModelAdapter(endpoint, limiter=SharedRateLimiter(args.state_dir))
+        adapter = _agent_adapter(args) if args.agent else None
+        judge_handle = _judge_handle(args)
         mapping = json.loads(args.mapping.read_text(encoding="utf-8")) if args.mapping else None
         ids = args.candidate or [r["candidate_id"] for r in registry.all() if r["status"] in ("registered", "inspected")]
         result = []
         for cid in ids:
             try:
                 record = pipeline.run(root, args.state_dir, cid, adapter=adapter, rows=args.rows, retries=args.retries,
-                                      mapping=mapping, until=args.until, judge=_judge_handle(args))
+                                      mapping=mapping, until=args.until, judge=judge_handle)
             except Exception as error:  # one candidate's crash must not stop the others
                 record = registry.update(registry.get(cid), "needs_review",
                                          note=f"pipeline error: {type(error).__name__}: {error}"[:500])

@@ -20,24 +20,18 @@ and how many candidates it yields. It is evidence for a maintainer, not an autom
 """
 from __future__ import annotations
 
-import json
-import re
 from collections import defaultdict
 from pathlib import Path
 
+from ..benchmarks import board
 from ..benchmarks.runner import wilson_interval
+from ..core.io import iter_jsonl
 
 
 def load_rows(paths) -> list[dict]:
     rows = []
     for path in paths:
-        for line in Path(path).read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            try:
-                rows.append(json.loads(line))
-            except ValueError:
-                continue  # skip truncated/corrupt tail lines from an interrupted run
+        rows.extend(iter_jsonl(Path(path), skip_invalid=True, errors="replace"))
     return rows
 
 
@@ -57,18 +51,7 @@ def benchmark_facts(sources_path) -> dict[str, dict]:
 
 def license_class(license_: str | None) -> str:
     """permissive | non-commercial | none-declared | project | unknown: what a release may do with the tasks."""
-    if not license_:
-        return "unknown"
-    text = license_.lower()
-    if "none declared" in text or text == "none-declared":
-        return "none-declared"  # we may ship ids and hashes only
-    if text.startswith("dynbench"):
-        return "project"
-    if re.search(r"(^|-)nc(-|$)", text) or re.search(r"(^|-)nd(-|$)", text):
-        return "non-commercial"  # NC or NoDerivatives: ship ids and hashes only
-    if re.match(r"(mit|apache|bsd|cc-by(-sa)?-\d|cc0|odc-by|odbl|cdla-permissive|gpl|lgpl|mpl|isc|unlicense|zlib)", text):
-        return "permissive"
-    return "unknown"
+    return board.license_bucket(license_)
 
 
 def _cost(rows: list[dict]) -> dict:
@@ -112,7 +95,12 @@ def screen(rows: list[dict], *, panel: list[str] | None = None, min_attempts: in
         raise ValueError("min_attempts must be at least 1")
     controls = controls or {}
     rows = independent_rows(rows)
-    panel = sorted(set(panel) if panel else {r["model_config_id"] for r in rows})
+    if panel is not None:
+        panel = sorted(set(panel))
+        if not panel:
+            raise ValueError("panel must not be empty")
+    else:
+        panel = sorted({r["model_config_id"] for r in rows if r.get("model_config_id")})
     tasks = defaultdict(lambda: defaultdict(list))
     for row in rows:
         if row.get("model_config_id") in panel:

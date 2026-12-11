@@ -34,6 +34,8 @@ NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 ALLOWED_MCP_NETWORKS = frozenset({"none", "allowlist"})
 SAFE_MCP_NET_NAME = re.compile(r"dynbench-[a-z0-9][a-z0-9-]{0,47}")
+_SAFE_ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_MAX_TOOL_PAGES = 100
 
 
 class McpServer:
@@ -55,6 +57,8 @@ class McpServer:
                 "--tmpfs", "/tmp:rw,nosuid,size=128m", "--cap-drop=ALL", "--security-opt=no-new-privileges",
                 "--pids-limit", "256", "--memory", "1g", "--cpus", "1"]
         for key, value in env.items():
+            if not isinstance(key, str) or not _SAFE_ENV.fullmatch(key) or not isinstance(value, str):
+                raise ValueError(f"Invalid MCP server environment entry: {key!r}")
             args += ["-e", f"{key}={value}"]
         # The command replaces the image's entrypoint, so any image (with any ENTRYPOINT) can serve MCP.
         # Unbuffered binary pipes avoid io.TextIOWrapper userspace-buffering deadlocks with select.select().
@@ -85,9 +89,8 @@ class McpServer:
         while True:  # skip server notifications and log lines until our response arrives
             line = self._readline_until(deadline, method)
             if not line:
-                err_raw = self.proc.stderr.read() if self.proc.stderr else b""
-                err_txt = err_raw.decode("utf-8", "replace") if isinstance(err_raw, (bytes, bytearray)) else (err_raw or "")
-                raise RuntimeError(f"MCP server {self.name} stopped: " + err_txt[-300:])
+                rc = self.proc.poll()
+                raise RuntimeError(f"MCP server {self.name} stopped unexpectedly (exit={rc})")
             try:
                 message = json.loads(line)
             except ValueError:
@@ -98,13 +101,17 @@ class McpServer:
                 return message["result"]
 
     def tools(self) -> list[dict]:
-        out, cursor = [], None
-        while True:
+        out, cursor, seen = [], None, set()
+        for _ in range(_MAX_TOOL_PAGES):
             result = self.rpc("tools/list", {"cursor": cursor} if cursor else {})
             out += result.get("tools", [])
             cursor = result.get("nextCursor")
             if not cursor:
                 return out
+            if cursor in seen:
+                raise RuntimeError(f"MCP server {self.name}: cyclic tools/list cursor {cursor!r}")
+            seen.add(cursor)
+        raise RuntimeError(f"MCP server {self.name}: tools/list exceeded {_MAX_TOOL_PAGES} pages")
 
     def call(self, tool: str, arguments: dict) -> dict:
         result = self.rpc("tools/call", {"name": tool, "arguments": arguments})

@@ -19,12 +19,14 @@ import hashlib
 import json
 import os
 import re
-import select
 import subprocess
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping
+
+from ..compose.tools import json_pipe_readline, json_pipe_send
+from ..core.io import write_text_atomic
 
 HARNESS_V2_SCHEMA = "dynbench-harness/v2"
 TRACE_SCHEMA = "dynbench-trace/v1"
@@ -155,13 +157,16 @@ class TraceStore:
 
     def save(self, envelope: TraceEnvelope, *, keep_final_text: bool = False) -> Path:
         safe_bench = re.sub(r"[^A-Za-z0-9_.-]+", "_", envelope.benchmark_id)
+        if not safe_bench or safe_bench in {".", ".."}:
+            raise ValueError(f"Unsafe benchmark_id for trace store: {envelope.benchmark_id!r}")
         safe_task = re.sub(r"[^A-Za-z0-9_.-]+", "_", envelope.task_id)
+        if not safe_task or safe_task in {".", ".."}:
+            raise ValueError(f"Unsafe task_id for trace store: {envelope.task_id!r}")
         folder = self.root / safe_bench
-        folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{safe_task}.{envelope.trace_sha256[:12]}.json"
-        path.write_text(
+        write_text_atomic(
+            path,
             json.dumps(envelope.to_dict(keep_final_text=keep_final_text), indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
         )
         return path
 
@@ -316,41 +321,34 @@ def run_external_episode(
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
-        text=True,
+        bufsize=0,
         env=proc_env,
     )
     steps: list[TraceStep] = []
     final_text, status, usage = "", "max_turns", {}
     deadline = time.monotonic() + spec.timeout_seconds
+    stdout_buf = bytearray()
     try:
         assert proc.stdin and proc.stdout
         try:
-            proc.stdin.write(json.dumps({
+            json_pipe_send(proc, {
                 "op": "init", "schema": HARNESS_V2_SCHEMA,
                 "benchmark_id": benchmark_id, "task_id": task_id,
                 "prompt": prompt, "tools": tools, "max_turns": spec.max_turns,
-            }, ensure_ascii=False) + "\n")
-            proc.stdin.flush()
+            })
         except OSError:
             status = "harness_error"
             return TraceEnvelope(
                 schema=TRACE_SCHEMA, benchmark_id=benchmark_id, task_id=task_id,
-                protocol=protocol, steps=tuple(steps), final_text="", status=status,
-                usage=usage, final_state=None,
+                protocol=protocol.describe(), steps=tuple(steps), final_text="", status=status,
+                usage=usage, final_state={},
             )
         for turn in range(spec.max_turns + 1):
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                status = "timeout"
-                break
             try:
-                ready, _, _ = select.select([proc.stdout], [], [], remaining)
-            except (ValueError, OSError):
-                ready = [proc.stdout]
-            if not ready:
+                line = json_pipe_readline(proc, stdout_buf, deadline, "harness timeout")
+            except TimeoutError:
                 status = "timeout"
                 break
-            line = proc.stdout.readline()
             if not line:
                 status = "harness_error"
                 break
@@ -392,8 +390,7 @@ def run_external_episode(
                 reply = {"op": "tool_result", "name": name, "ok": bool(res.get("ok")),
                          "result": res.get("result"), "error": res.get("error")}
                 try:
-                    proc.stdin.write(json.dumps(reply, ensure_ascii=False, default=str) + "\n")
-                    proc.stdin.flush()
+                    json_pipe_send(proc, reply)
                 except (BrokenPipeError, OSError):
                     status = "harness_error"
                     steps.append(TraceStep(index=len(steps), role="harness", kind="error", ok=False,
