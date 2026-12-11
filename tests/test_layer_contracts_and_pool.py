@@ -108,13 +108,13 @@ class ContainerPoolTests(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, "cid123\n", "")
             if cmd[:2] == ["docker", "rm"]:
                 return subprocess.CompletedProcess(cmd, 0, "", "")
-            if "exec" in cmd and "-c" in cmd and any("keeper_seen" in str(a) for a in cmd):
-                return subprocess.CompletedProcess(cmd, 1 if stray_mode["fail"] else 0, "", "")
             if "exec" in cmd and "/opt/script_grader.py" in cmd:
                 if kwargs.get("timeout") == 1:
                     raise subprocess.TimeoutExpired(cmd, 1)
                 return subprocess.CompletedProcess(cmd, 0, "", "")
             if "exec" in cmd and any("result.json" in str(a) for a in cmd):
+                if stray_mode["fail"]:
+                    return subprocess.CompletedProcess(cmd, 10, b"", b"")
                 return subprocess.CompletedProcess(cmd, 0, json.dumps({"passed": True, "score": 1.0, "error": None}).encode("utf-8"), b"")
             return subprocess.CompletedProcess(cmd, 0, "", "")
 

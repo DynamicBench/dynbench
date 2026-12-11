@@ -19,9 +19,29 @@ from __future__ import annotations
 import json
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from ..benchmarks.base import TRUNCATED, sha
 from ..core.models import TaskInput, TaskSpec
+
+
+def _resolve_judge_workers(ctx, count: int) -> int:
+    """Resolve bounded intra-task judge concurrency from ``ctx.options`` (default 1 = sequential)."""
+    if count <= 1:
+        return 1
+    opts = getattr(ctx, "options", None)
+    if not isinstance(opts, dict):
+        return 1
+    raw = opts.get("rubric_jobs")
+    if raw is None:
+        raw = opts.get("grade_jobs")
+    if raw is None:
+        return 1
+    try:
+        workers = int(raw)
+    except (TypeError, ValueError):
+        return 1
+    return max(1, min(8, count, workers))
 
 
 def _lookup(path: str, payload: dict, reference: dict, answer: str):
@@ -227,17 +247,45 @@ def rubric_judge(answer: str, reference: dict, payload: dict, options: dict, ctx
             return {**info, "judge_status": "judge_unparsed", "passed": None}
         verdicts = values
     else:
-        for i, rubric in enumerate(rubrics):
-            out = call(ctx, template.format(**base, rubric=_rubric_text(rubric), predicted_answer=answer), f"{task_id}#{i}",
-                       int(options.get("max_tokens", 1024)), images=judge_imgs)
-            text = out.pop("judge_text", None)
-            info = _merge_judge_info(info, out)
-            if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
-                return {**info, "passed": None, "rubric_items_judged": i}
-            verdict = parse(text, options.get("verdict", {"format": "word", "pass": ["YES"], "fail": ["NO"]}))
-            if verdict is None:
-                return {**info, "judge_status": "judge_unparsed", "passed": None, "rubric_items_judged": i}
-            verdicts.append(verdict)
+        max_tok = int(options.get("max_tokens", 1024))
+        verdict_spec = options.get("verdict", {"format": "word", "pass": ["YES"], "fail": ["NO"]})
+        workers = _resolve_judge_workers(ctx, len(rubrics))
+        if workers > 1:
+            wall_started = time.time()
+            prompts = [
+                template.format(**base, rubric=_rubric_text(rubric), predicted_answer=answer)
+                for rubric in rubrics
+            ]
+            with ThreadPoolExecutor(max_workers=workers) as ex:
+                raw_outputs = list(
+                    ex.map(
+                        lambda item: call(ctx, item[1], f"{task_id}#{item[0]}", max_tok, images=judge_imgs),
+                        enumerate(prompts),
+                    )
+                )
+            for i, out in enumerate(raw_outputs):
+                text = out.pop("judge_text", None)
+                info = _merge_judge_info(info, out)
+                if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
+                    return {**info, "passed": None, "rubric_items_judged": i}
+                verdict = parse(text, verdict_spec)
+                if verdict is None:
+                    return {**info, "judge_status": "judge_unparsed", "passed": None, "rubric_items_judged": i}
+                verdicts.append(verdict)
+            info["judge_wall_latency_s"] = round(time.time() - wall_started, 2)
+            info["judge_parallel_workers"] = workers
+        else:
+            for i, rubric in enumerate(rubrics):
+                out = call(ctx, template.format(**base, rubric=_rubric_text(rubric), predicted_answer=answer), f"{task_id}#{i}",
+                           max_tok, images=judge_imgs)
+                text = out.pop("judge_text", None)
+                info = _merge_judge_info(info, out)
+                if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
+                    return {**info, "passed": None, "rubric_items_judged": i}
+                verdict = parse(text, verdict_spec)
+                if verdict is None:
+                    return {**info, "judge_status": "judge_unparsed", "passed": None, "rubric_items_judged": i}
+                verdicts.append(verdict)
     weights = [_rubric_weight(r) for r in rubrics]
     gained = sum(w for w, v in zip(weights, verdicts) if v and w > 0) + sum(w for w, v in zip(weights, verdicts) if v and w < 0)
     total = sum(w for w in weights if w > 0) or 1.0
@@ -266,19 +314,49 @@ def pairwise_judge(answer: str, reference: dict, payload: dict, options: dict, c
     judge_imgs = images if options.get("include_images") else None
     orders = [("candidate", "baseline")] + ([("baseline", "candidate")] if options.get("orders", "both") == "both" else [])
     texts, verdicts, raw_choices, info = {"candidate": answer, "baseline": baseline}, [], [], {}
-    for i, (first, second) in enumerate(orders):
-        out = call(ctx, template.format(**base, response_a=texts[first], response_b=texts[second]), f"{task_id}#{i}",
-                   int(options.get("max_tokens", 2048)), images=judge_imgs)
-        text = out.pop("judge_text", None)
-        info = _merge_judge_info(info, out)
-        if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
-            return {**info, "passed": None, "pairwise_orders_judged": i}
-        choice = parse_preference(text, options.get("verdict", {}))
-        if choice is None:
-            return {**info, "judge_status": "judge_unparsed", "passed": None, "pairwise_orders_judged": i}
-        raw_choices.append(choice)
-        winner = "tie" if choice == "TIE" else (first if choice == "A" else second)
-        verdicts.append(winner)
+    max_tok = int(options.get("max_tokens", 2048))
+    verdict_spec = options.get("verdict", {})
+    workers = _resolve_judge_workers(ctx, len(orders))
+    if workers > 1:
+        wall_started = time.time()
+        prompts = [
+            template.format(**base, response_a=texts[first], response_b=texts[second])
+            for first, second in orders
+        ]
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            raw_outputs = list(
+                ex.map(
+                    lambda item: call(ctx, item[1], f"{task_id}#{item[0]}", max_tok, images=judge_imgs),
+                    enumerate(prompts),
+                )
+            )
+        for i, ((first, second), out) in enumerate(zip(orders, raw_outputs)):
+            text = out.pop("judge_text", None)
+            info = _merge_judge_info(info, out)
+            if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
+                return {**info, "passed": None, "pairwise_orders_judged": i}
+            choice = parse_preference(text, verdict_spec)
+            if choice is None:
+                return {**info, "judge_status": "judge_unparsed", "passed": None, "pairwise_orders_judged": i}
+            raw_choices.append(choice)
+            winner = "tie" if choice == "TIE" else (first if choice == "A" else second)
+            verdicts.append(winner)
+        info["judge_wall_latency_s"] = round(time.time() - wall_started, 2)
+        info["judge_parallel_workers"] = workers
+    else:
+        for i, (first, second) in enumerate(orders):
+            out = call(ctx, template.format(**base, response_a=texts[first], response_b=texts[second]), f"{task_id}#{i}",
+                       max_tok, images=judge_imgs)
+            text = out.pop("judge_text", None)
+            info = _merge_judge_info(info, out)
+            if out.get("judge_status") != "judge_response" or out.get("judge_truncated"):
+                return {**info, "passed": None, "pairwise_orders_judged": i}
+            choice = parse_preference(text, verdict_spec)
+            if choice is None:
+                return {**info, "judge_status": "judge_unparsed", "passed": None, "pairwise_orders_judged": i}
+            raw_choices.append(choice)
+            winner = "tie" if choice == "TIE" else (first if choice == "A" else second)
+            verdicts.append(winner)
     position_consistent = len(set(verdicts)) == 1
     position_bias_detected = len(verdicts) == 2 and set(verdicts) == {"candidate", "baseline"}
     score = sum(1.0 if v == "candidate" else 0.5 if v == "tie" else 0.0 for v in verdicts) / len(verdicts)

@@ -21,12 +21,14 @@ from __future__ import annotations
 import atexit
 import contextlib
 import json
+import os
 import re
 import subprocess
 import threading
 import time
 import uuid
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Mapping, Sequence
 
 from ..core.layer_contracts import ContainerBaseSpec
@@ -147,6 +149,130 @@ _SCRUB_EPHEMERAL_PY = (
     "sys.exit(0 if not leftover else 1)\n"
 )
 
+# Fused single-exec post-job pipeline:
+#   1) Verify no stray background processes survived (exit 10 before reading /output/result.json).
+#   2) Symlink-safe bounded binary read of /output/result.json via O_NOFOLLOW (exit 11 on error/oversize).
+#   3) Scrub all ephemeral files under /input, /output, /tmp (including dotfiles and non-root 0700 subdirs).
+#   4) Write raw result bytes to stdout and exit 0 when clean, or 12 when scrub left files behind.
+# Eliminates 2 docker exec round-trips + 1 Python interpreter cold start per stateless container job.
+_POST_EXEC_VERIFY_READ_SCRUB_PY = (
+    "import os, shutil, stat, sys\n"
+    "max_bytes = int(sys.argv[1])\n"
+    "me = os.getpid(); ppid = os.getppid()\n"
+    "keeper_seen = False\n"
+    "for p in os.listdir('/proc'):\n"
+    "  if not p.isdigit(): continue\n"
+    "  pid = int(p)\n"
+    "  if pid in (1, me, ppid): continue\n"
+    "  try:\n"
+    "    with open(f'/proc/{pid}/status', 'r', encoding='utf-8', errors='replace') as f:\n"
+    "      st = f.read()\n"
+    "    with open(f'/proc/{pid}/cmdline', 'rb') as f:\n"
+    "      raw = f.read()\n"
+    "  except OSError:\n"
+    "    continue\n"
+    "  uid = None; proc_ppid = None\n"
+    "  for line in st.splitlines():\n"
+    "    if line.startswith('Uid:'): uid = line.split()[1:]\n"
+    "    elif line.startswith('PPid:'): proc_ppid = line.split()[1]\n"
+    "  argv = [a.decode('utf-8', 'replace') for a in raw.split(b'\\x00') if a]\n"
+    "  is_keeper = (\n"
+    "    uid == ['0', '0', '0', '0']\n"
+    "    and proc_ppid == '1'\n"
+    "    and len(argv) == 2\n"
+    "    and os.path.basename(argv[0]) == 'sleep'\n"
+    "    and argv[1] == 'infinity'\n"
+    "  )\n"
+    "  if is_keeper and not keeper_seen:\n"
+    "    keeper_seen = True\n"
+    "    continue\n"
+    "  sys.exit(10)\n"
+    "try:\n"
+    "  flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)\n"
+    "  fd = os.open('/output/result.json', flags)\n"
+    "  try:\n"
+    "    if not stat.S_ISREG(os.fstat(fd).st_mode):\n"
+    "      sys.exit(11)\n"
+    "    chunks = []\n"
+    "    remaining = max_bytes + 1\n"
+    "    while remaining > 0:\n"
+    "      buf = os.read(fd, min(65536, remaining))\n"
+    "      if not buf: break\n"
+    "      chunks.append(buf)\n"
+    "      remaining -= len(buf)\n"
+    "    data = b''.join(chunks)\n"
+    "  finally:\n"
+    "    os.close(fd)\n"
+    "except OSError:\n"
+    "  sys.exit(11)\n"
+    "if len(data) > max_bytes:\n"
+    "  sys.exit(11)\n"
+    "DIRS = ('/input', '/output', '/tmp')\n"
+    "def _wipe_as_owner(uid, gid):\n"
+    "  pid = os.fork()\n"
+    "  if pid == 0:\n"
+    "    try:\n"
+    "      os.setgroups([])\n"
+    "      os.setgid(gid)\n"
+    "      os.setuid(uid)\n"
+    "      for root in DIRS:\n"
+    "        for dp, dns, _ in os.walk(root, topdown=True, followlinks=False):\n"
+    "          for dn in dns:\n"
+    "            sub = os.path.join(dp, dn)\n"
+    "            try:\n"
+    "              st = os.lstat(sub)\n"
+    "              if st.st_uid == uid and not os.path.islink(sub):\n"
+    "                os.chmod(sub, 0o700)\n"
+    "            except OSError:\n"
+    "              pass\n"
+    "        for dp, dns, fns in os.walk(root, topdown=False, followlinks=False):\n"
+    "          for fn in fns:\n"
+    "            p = os.path.join(dp, fn)\n"
+    "            try:\n"
+    "              if os.lstat(p).st_uid == uid:\n"
+    "                os.unlink(p)\n"
+    "            except OSError:\n"
+    "              pass\n"
+    "          for dn in dns:\n"
+    "            sub = os.path.join(dp, dn)\n"
+    "            try:\n"
+    "              st = os.lstat(sub)\n"
+    "              if st.st_uid == uid:\n"
+    "                if os.path.islink(sub): os.unlink(sub)\n"
+    "                else: os.rmdir(sub)\n"
+    "            except OSError:\n"
+    "              pass\n"
+    "    finally:\n"
+    "      os._exit(0)\n"
+    "  os.waitpid(pid, 0)\n"
+    "owners = set()\n"
+    "for root in DIRS:\n"
+    "  for dp, dns, fns in os.walk(root, topdown=True, followlinks=False):\n"
+    "    for name in dns + fns:\n"
+    "      try:\n"
+    "        st = os.lstat(os.path.join(dp, name))\n"
+    "        if st.st_uid != 0:\n"
+    "          owners.add((st.st_uid, st.st_gid))\n"
+    "      except OSError:\n"
+    "        pass\n"
+    "for uid, gid in sorted(owners):\n"
+    "  _wipe_as_owner(uid, gid)\n"
+    "for root in DIRS:\n"
+    "  for name in os.listdir(root):\n"
+    "    p = os.path.join(root, name)\n"
+    "    try:\n"
+    "      if os.path.isdir(p) and not os.path.islink(p):\n"
+    "        shutil.rmtree(p)\n"
+    "      else:\n"
+    "        os.unlink(p)\n"
+    "    except OSError:\n"
+    "      pass\n"
+    "leftover = [os.path.join(r, n) for r in DIRS for n in os.listdir(r)]\n"
+    "sys.stdout.buffer.write(data)\n"
+    "sys.stdout.buffer.flush()\n"
+    "sys.exit(0 if not leftover else 12)\n"
+)
+
 
 class ContainerPool:
     """Thread-safe warm worker container pool implementing ``ContainerRuntime``."""
@@ -173,6 +299,7 @@ class ContainerPool:
         self._idle: dict[tuple[Any, ...], deque[str]] = defaultdict(deque)
         self._live: set[str] = set()
         self._entrypoints: dict[str, tuple[str, ...]] = {}
+        self._resolved_images: dict[str, str] = {}
         self._closed = False
         self._stats = {"launched": 0, "reused": 0, "evicted": 0, "jobs": 0}
         atexit.register(self.close)
@@ -188,17 +315,25 @@ class ContainerPool:
         """Use ``image`` directly when present, or fall back to its bare ``sha256:<id>`` on containerd stores."""
         if "@sha256:" not in image:
             return image
+        with self._lock:
+            cached = self._resolved_images.get(image)
+        if cached is not None:
+            return cached
         bare = image.rsplit("@", 1)[1]
+        resolved = image
         for cand in (image, bare):
             try:
                 done = self._run(self._prefix() + ["image", "inspect", "--format={{.Id}}", cand],
                                  check=False, capture_output=True, text=True, timeout=15)
                 out = done.stdout.strip()
                 if done.returncode == 0 and out and (cand != bare or out == bare):
-                    return cand
+                    resolved = cand
+                    break
             except (OSError, subprocess.SubprocessError):
                 continue
-        return image
+        with self._lock:
+            self._resolved_images[image] = resolved
+        return resolved
 
     def _resolve_entrypoint(self, spec: ContainerBaseSpec) -> tuple[str, ...]:
         """Resolve image's native ENTRYPOINT when ``spec`` uses the default script_grader path."""
@@ -529,42 +664,21 @@ class ContainerPool:
                         "gpu_id": assigned_gpu,
                     }
 
-                # 3. Verify no stray background processes survived (prevents cross-job interference & TOCTOU).
-                stray_clean = False
+                # 3. Fused post-exec verification: stray-process check -> O_NOFOLLOW bounded read
+                #    of /output/result.json -> full ephemeral scrub (/input, /output, /tmp) in a
+                #    single docker exec (3 total execs per job instead of 5).
+                py_bin = (
+                    entrypoint[0]
+                    if (entrypoint and os.path.basename(entrypoint[0]).startswith("python"))
+                    else "python"
+                )
                 try:
-                    proc_check = self._run(
-                        prefix + ["exec", name, "python", "-c", _STRAY_PROC_CHECK],
-                        check=False,
-                        capture_output=True,
-                        text=True,
-                        timeout=10,
-                    )
-                    stray_clean = proc_check.returncode == 0
-                except (OSError, subprocess.SubprocessError):
-                    stray_clean = False
-
-                if not stray_clean:
-                    return {
-                        "status": "protocol_error",
-                        "exit_code": exit_code,
-                        "result": None,
-                        "stderr": (stderr + "\nstray background process detected after job exit").strip()[-4000:],
-                        "latency_s": round(time.time() - started, 3),
-                        "pool_reused": reused,
-                        "gpu_id": assigned_gpu,
-                    }
-
-                # 4. Symlink-safe bounded binary read of /output/result.json.
-                try:
-                    read_done = self._run(
-                        prefix + [
-                            "exec", name, "sh", "-c",
-                            f"test -f /output/result.json && test ! -L /output/result.json && head -c {max_output_bytes + 1} /output/result.json",
-                        ],
+                    post = self._run(
+                        prefix + ["exec", name, py_bin, "-c", _POST_EXEC_VERIFY_READ_SCRUB_PY, str(max_output_bytes)],
                         check=False,
                         capture_output=True,
                         text=False,
-                        timeout=15,
+                        timeout=25,
                     )
                 except (OSError, subprocess.SubprocessError) as exc:
                     return {
@@ -576,9 +690,26 @@ class ContainerPool:
                         "pool_reused": reused,
                         "gpu_id": assigned_gpu,
                     }
-                raw_out = read_done.stdout if isinstance(read_done.stdout, (bytes, bytearray)) else (read_done.stdout or "").encode("utf-8", "replace")
-                if read_done.returncode != 0 or len(raw_out) > max_output_bytes:
+
+                if post.returncode == 10:
+                    return {
+                        "status": "protocol_error",
+                        "exit_code": exit_code,
+                        "result": None,
+                        "stderr": (stderr + "\nstray background process detected after job exit").strip()[-4000:],
+                        "latency_s": round(time.time() - started, 3),
+                        "pool_reused": reused,
+                        "gpu_id": assigned_gpu,
+                    }
+
+                raw_out = (
+                    post.stdout
+                    if isinstance(post.stdout, (bytes, bytearray))
+                    else (post.stdout or "").encode("utf-8", "replace")
+                )
+                if post.returncode not in (0, 12) or len(raw_out) > max_output_bytes:
                     status = "protocol_error"
+                    healthy = False
                 else:
                     try:
                         loaded = json.loads(raw_out.decode("utf-8"))
@@ -589,20 +720,7 @@ class ContainerPool:
                             status = "protocol_error"
                     except (UnicodeDecodeError, ValueError):
                         status = "protocol_error"
-
-                # 5. Scrub all ephemeral files (including dotfiles and non-root 0700 subdirs created
-                #    after privilege drop) and verify /input, /output, /tmp are completely empty.
-                try:
-                    clean = self._run(
-                        prefix + ["exec", name, "python", "-c", _SCRUB_EPHEMERAL_PY],
-                        check=False,
-                        capture_output=True,
-                        text=True,
-                        timeout=15,
-                    )
-                    healthy = clean.returncode == 0 and status == "completed"
-                except (OSError, subprocess.SubprocessError):
-                    healthy = False
+                    healthy = post.returncode == 0 and status == "completed"
 
                 return {
                     "status": status,
@@ -622,8 +740,12 @@ class ContainerPool:
             self._closed = True
             to_remove = list(self._live)
             self._idle.clear()
-        for name in to_remove:
-            self._destroy(name, evicted=False)
+        if len(to_remove) > 1:
+            with ThreadPoolExecutor(max_workers=min(8, len(to_remove))) as ex:
+                list(ex.map(lambda n: self._destroy(n, evicted=False), to_remove))
+        else:
+            for name in to_remove:
+                self._destroy(name, evicted=False)
 
     def __enter__(self) -> "ContainerPool":
         return self
