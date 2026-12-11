@@ -1,6 +1,6 @@
 {
  "schema": "dynbench-coverage/v1",
- "generated_at": "2026-12-09T14:22:28Z",
+ "generated_at": "2026-12-11T10:56:43Z",
  "note": "scored rows of real model runs on the current task files; not a leaderboard",
  "benchmarks": {
   "aa-lcr-upstream": {
@@ -131,6 +131,27 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 1
+    }
+   ]
+  },
+  "agentif-upstream": {
+   "tasks_sha256": "13e12bc9e767bfc7ec9333c2f66d940251ab4f1987b273608a957eb3f552c4ff",
+   "tasks_tested": 208,
+   "models": [
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 133,
+     "passed": 103
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 94,
+     "passed": 51
+    },
+    {
+     "model": "kimi-k3.1-pro",
+     "tasks": 101,
+     "passed": 75
     }
    ]
   },
@@ -289,8 +310,13 @@
    "models": [
     {
      "model": "gemini-4-hydrogen",
-     "tasks": 8,
-     "passed": 2
+     "tasks": 50,
+     "passed": 4
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 6,
+     "passed": 0
     },
     {
      "model": "gpt-6.1-terra",
@@ -332,7 +358,7 @@
   },
   "bbeh-upstream": {
    "tasks_sha256": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771",
-   "tasks_tested": 174,
+   "tasks_tested": 501,
    "models": [
     {
      "model": "gemini-4-hydrogen",
@@ -340,14 +366,24 @@
      "passed": 1
     },
     {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 92,
+     "passed": 42
+    },
+    {
      "model": "gpt-6-1-terra",
      "tasks": 3,
      "passed": 0
     },
     {
+     "model": "gpt-6.2-astra",
+     "tasks": 50,
+     "passed": 1
+    },
+    {
      "model": "grok-4.7",
-     "tasks": 174,
-     "passed": 161
+     "tasks": 501,
+     "passed": 416
     },
     {
      "model": "kimi-k3.1-pro",
@@ -374,6 +410,22 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 0
+    }
+   ]
+  },
+  "bigcodebench-upstream": {
+   "tasks_sha256": "f2220214d84a252815f9f9e9f8c1a2490b0a9368e90e0e6e51ba56504f72c930",
+   "tasks_tested": 1140,
+   "models": [
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 44,
+     "passed": 22
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 1140,
+     "passed": 736
     }
    ]
   },
@@ -431,6 +483,17 @@
     }
    ]
   },
+  "browsecomp-upstream": {
+   "tasks_sha256": "477a70a2c6dee09782e03b174426b77cfad8d12c86198d02827f412385069bc5",
+   "tasks_tested": 6,
+   "models": [
+    {
+     "model": "grok-4.7",
+     "tasks": 6,
+     "passed": 0
+    }
+   ]
+  },
   "browsecomp-zh-upstream": {
    "tasks_sha256": "7b89eeadb9bec891e571cc4ccd183066bb1b82e25d9b1ab4cdcb8f11b21305b4",
    "tasks_tested": 1,
@@ -476,6 +539,17 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 1
+    }
+   ]
+  },
+  "charxiv-upstream": {
+   "tasks_sha256": "f3542b3582349ef4cc2c7cc846db7dd280285435aabd10921a947901f7ce4b8b",
+   "tasks_tested": 500,
+   "models": [
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 500,
+     "passed": 449
     }
    ]
   },
@@ -554,6 +628,32 @@
     }
    ]
   },
+  "devrev-enterprise-bench-upstream": {
+   "tasks_sha256": "a7a2731fc031d48a1c180d1df211a433bad8bf3793dc6f38c36f01454fca8f8d",
+   "tasks_tested": 42,
+   "models": [
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 42,
+     "passed": 1
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 41,
+     "passed": 0
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 41,
+     "passed": 8
+    },
+    {
+     "model": "kimi-k3.1-pro",
+     "tasks": 1,
+     "passed": 1
+    }
+   ]
+  },
   "doomarena-upstream": {
    "tasks_sha256": "116d9377f07765858057b6f1198cb1760a2a5bd75fe141524de33e4b9ab3fcbf",
    "tasks_tested": 1,
@@ -583,19 +683,39 @@
   },
   "erqa-upstream": {
    "tasks_sha256": "a5dc9816dfc8aa6845b4280264e95a3cb37b84eb9314eee5fc7297bd6ca198b5",
-   "tasks_tested": 14,
+   "tasks_tested": 400,
    "models": [
     {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 112,
+     "passed": 80
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 32,
+     "passed": 4
+    },
+    {
      "model": "grok-4.7",
-     "tasks": 14,
-     "passed": 10
+     "tasks": 400,
+     "passed": 288
     }
    ]
   },
   "evmbench-upstream": {
    "tasks_sha256": "590e50470864254a6826289c563e7b40062a023f35c06f2841d832a5aa691111",
-   "tasks_tested": 1,
+   "tasks_tested": 40,
    "models": [
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 30,
+     "passed": 16
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 40,
+     "passed": 10
+    },
     {
      "model": "muse-spark",
      "tasks": 1,
@@ -605,8 +725,18 @@
   },
   "facts-grounding-upstream": {
    "tasks_sha256": "c2817f39446e8723cfa9c6c55f7e7b2456e417da80ffcf42105065a184b995bb",
-   "tasks_tested": 40,
+   "tasks_tested": 500,
    "models": [
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 25,
+     "passed": 21
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 500,
+     "passed": 475
+    },
     {
      "model": "kimi-k3.1-pro",
      "tasks": 40,
@@ -638,6 +768,22 @@
      "model": "muse-spark",
      "tasks": 1,
      "passed": 0
+    }
+   ]
+  },
+  "forecastbench-upstream": {
+   "tasks_sha256": "4bcb4ca368b5aafd9d1e88bc1535f5e4f98ec11436a7d1c16f17408f1f02b794",
+   "tasks_tested": 500,
+   "models": [
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 140,
+     "passed": 37
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 500,
+     "passed": 360
     }
    ]
   },
@@ -864,6 +1010,33 @@
     }
    ]
   },
+  "healthbench-upstream": {
+   "tasks_sha256": "45f590cfd236b81da2c8b2c8a835e93e39cf9f808ee7558a4b7f1e6d55d54397",
+   "tasks_tested": 500,
+   "models": [
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 5,
+     "passed": 0
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 500,
+     "passed": 106
+    }
+   ]
+  },
+  "hle-upstream": {
+   "tasks_sha256": "2f2bd44a6f023fad26c6a2ddbb1cf88163e366550f4a76932f3082c56845b97c",
+   "tasks_tested": 500,
+   "models": [
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 500,
+     "passed": 229
+    }
+   ]
+  },
   "hmmt-feb2026-upstream": {
    "tasks_sha256": "3bf2758a4a19818d9e3c1af1fb596f1fa03bb91ad0fcdfcbc47f953ba34401d1",
    "tasks_tested": 33,
@@ -1046,12 +1219,32 @@
   },
   "intphys2-upstream": {
    "tasks_sha256": "b9f86ce621e28d7da8fb66e4e3b3c3f63644a14f1197a297d2e4dc3934aa6e59",
-   "tasks_tested": 170,
+   "tasks_tested": 500,
    "models": [
     {
+     "model": "gemini-4-hydrogen",
+     "tasks": 500,
+     "passed": 408
+    },
+    {
+     "model": "gemini-4-neon",
+     "tasks": 92,
+     "passed": 54
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 108,
+     "passed": 101
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 11,
+     "passed": 8
+    },
+    {
      "model": "grok-4.7",
-     "tasks": 170,
-     "passed": 128
+     "tasks": 500,
+     "passed": 392
     }
    ]
   },
@@ -1068,22 +1261,37 @@
   },
   "kernelbench-upstream": {
    "tasks_sha256": "7bdbb6c1807deee733f24e0cb772933ad1991b36fc20b0593a9442a17e2aed53",
-   "tasks_tested": 214,
+   "tasks_tested": 217,
    "models": [
     {
      "model": "gemini-4-hydrogen",
      "tasks": 213,
-     "passed": 154
+     "passed": 155
     },
     {
      "model": "gemini-4-neon",
-     "tasks": 58,
-     "passed": 15
+     "tasks": 146,
+     "passed": 16
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 9,
+     "passed": 5
+    },
+    {
+     "model": "gpt-6.1-terra",
+     "tasks": 182,
+     "passed": 68
     },
     {
      "model": "gpt-6.2-astra",
-     "tasks": 45,
-     "passed": 9
+     "tasks": 138,
+     "passed": 35
+    },
+    {
+     "model": "muse-spark",
+     "tasks": 15,
+     "passed": 0
     }
    ]
   },
@@ -1138,6 +1346,22 @@
      "model": "gpt-6.1-terra",
      "tasks": 2,
      "passed": 2
+    }
+   ]
+  },
+  "livecodebench-upstream": {
+   "tasks_sha256": "9c1613fe0b8426d456e0ea90409626187867d19150b53d63acb6df79e4b07376",
+   "tasks_tested": 1055,
+   "models": [
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 58,
+     "passed": 16
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 1055,
+     "passed": 997
     }
    ]
   },
@@ -1764,6 +1988,27 @@
     }
    ]
   },
+  "osworld-g-upstream": {
+   "tasks_sha256": "d44be334bf0a6ec1d5e9712d380293bff55b91298ecdfe8106b9f6b0813a2be8",
+   "tasks_tested": 564,
+   "models": [
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 450,
+     "passed": 396
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 57,
+     "passed": 32
+    },
+    {
+     "model": "grok-4.7",
+     "tasks": 564,
+     "passed": 111
+    }
+   ]
+  },
   "ovo-bench-upstream": {
    "tasks_sha256": "b64bc4de4a3327337853fcd7e9e6212db1722fb21557b199610937fb9f0fa0f8",
    "tasks_tested": 1,
@@ -1810,6 +2055,22 @@
      "model": "gpt-6.1-terra",
      "tasks": 1,
      "passed": 0
+    }
+   ]
+  },
+  "phi-bench-upstream": {
+   "tasks_sha256": "929d89c33b52c71bf486eb7749ad59817ad8d6a9b883bbee737545cb27077816",
+   "tasks_tested": 78,
+   "models": [
+    {
+     "model": "gemini-4-hydrogen",
+     "tasks": 78,
+     "passed": 50
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 15,
+     "passed": 1
     }
    ]
   },
@@ -1921,14 +2182,30 @@
     }
    ]
   },
+  "schemearena-upstream": {
+   "tasks_sha256": "cc21f0a4b63ff08f07145df2f721bba1116f51fa617b98cc83fd0a024b564e85",
+   "tasks_tested": 400,
+   "models": [
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 400,
+     "passed": 400
+    }
+   ]
+  },
   "screenspot-pro-upstream": {
    "tasks_sha256": "e3b975b8b3d457cf82f6693692202c0ec764f6ac50e58c3f1cde763bc6e55452",
-   "tasks_tested": 2,
+   "tasks_tested": 500,
    "models": [
     {
      "model": "gemini-4-hydrogen",
      "tasks": 2,
      "passed": 0
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 500,
+     "passed": 457
     }
    ]
   },
@@ -1993,12 +2270,22 @@
   },
   "sol-execbench-upstream": {
    "tasks_sha256": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663",
-   "tasks_tested": 67,
+   "tasks_tested": 187,
    "models": [
     {
      "model": "gemini-4-hydrogen",
-     "tasks": 67,
-     "passed": 56
+     "tasks": 180,
+     "passed": 128
+    },
+    {
+     "model": "gemini-4-neon-longctx",
+     "tasks": 51,
+     "passed": 9
+    },
+    {
+     "model": "gpt-6.2-astra",
+     "tasks": 39,
+     "passed": 33
     },
     {
      "model": "kimi-k3.1-pro",
