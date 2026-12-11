@@ -2100,12 +2100,23 @@
           "name": "Windows Agent Arena",
           "status": "integrated",
           "catalog": [
-            "waa-windows",
-            "macos-ported"
+            "waa-windows"
           ],
           "upstream": "https://github.com/microsoft/WindowsAgentArena",
           "note": "微软 Windows 11 真实桌面 GUI 多步操作基准官方全量 154 题（覆盖 12 个桌面应用域、0 题丢弃，含 13 道不可行题，MIT）；基于 `win-base` → `win-desktop` 只读镜像层在 Linux KVM（45.5 秒冷启）通过 10/10 对照与 2/2 冒烟并完成实测认证（`macos-ported` 为早期按 WAA 移植的 macOS 过渡样例，macOS T0 主席位现已由 `macagentbench-upstream` 承接）。",
           "tier": "T0"
+        },
+        {
+          "id": "macos-ported",
+          "year": 2025,
+          "name": "macOS Ported (WAA Fixture)",
+          "status": "integrated",
+          "catalog": [
+            "macos-ported"
+          ],
+          "upstream": "benchmarks/desktop-ported/macos",
+          "note": "早期按 Windows Agent Arena 移植的 macOS 过渡样例（8 题，macOS T0 主席位现已由 `macagentbench-upstream` 承接）。",
+          "tier": "T2"
         },
         {
           "id": "androidcontrol",

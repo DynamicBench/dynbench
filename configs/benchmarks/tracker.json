@@ -5936,7 +5936,7 @@
       ],
       "upstream": "https://huggingface.co/datasets/Idavidrein/gpqa",
       "location": "hf://datasets/Idavidrein/gpqa",
-      "note": "gated：需在 HF 同意条款，并在 .env 放 HF_TOKEN（第 1 批因没有 token 未派）。各家报告的标配知识推理题。",
+      "note": "gated：需在 HF 同意条款，并在 .env 放 HF_TOKEN。各家报告的标配知识推理题。",
       "tier": "T1"
     },
     {
@@ -10881,9 +10881,8 @@
       "access": "public",
       "kind": "composed",
       "priority": 2,
-      "catalog": [
-        "omni-math-upstream"
-      ],
+      "upstream": "https://huggingface.co/datasets/KbsdJames/Omni-MATH",
+      "location": "hf://datasets/KbsdJames/Omni-MATH",
       "note": "约 740 道文字答案题；Omni-Judge 的回复需要只读 Equivalence Judgement 字段，现有解析会把 FALSE 读成正确（分发第 1–5 批，2026-11-20）。",
       "tier": "T2",
       "license": "none-declared",
@@ -11209,9 +11208,6 @@
         "Qwen 3.8 / 4"
       ],
       "upstream": "https://github.com/xlang-ai/OSWorld",
-      "catalog": [
-        "osworld-linux"
-      ],
       "note": "OSWorld-Verified 无 Google Drive 全量 360 题已在 `osworld-linux` 中完成独立清单化、8/8 对照与实测认证；本条目继续跟踪后续更难的 OSWorld 2.x 与需 OAuth 外部账号的子集扩展。",
       "tier": "T1",
       "license": "Apache-2.0"

@@ -197,7 +197,7 @@
    "tasks_tested": 3,
    "models": [
     {
-     "model": "gpt-6-1-terra",
+     "model": "gpt-6.1-terra",
      "tasks": 1,
      "passed": 1
     },
@@ -371,7 +371,7 @@
      "passed": 42
     },
     {
-     "model": "gpt-6-1-terra",
+     "model": "gpt-6.1-terra",
      "tasks": 3,
      "passed": 0
     },

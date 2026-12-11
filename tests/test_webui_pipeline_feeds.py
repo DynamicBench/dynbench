@@ -130,7 +130,7 @@ STAGE_CASES = [
     ("stale-record-not-onboarded", {"state": "stale", "tasks_tested": 0}, [], None,
      dict(onboarded=False, evaluated=False), dict(onboarded=0)),
     ("evaluated-without-certify", {"state": "failed", "tasks_tested": 7}, [], None,
-     dict(onboarded=False, evaluated=True), dict(evaluated=7)),
+     dict(onboarded=False, evaluated=False), dict(evaluated=0)),
     ("tested-capped-at-tasks", {"tasks": 10, "tasks_tested": 25}, [], None,
      dict(evaluated=True), dict(evaluated=10)),
     ("global-accel-does-not-count", {}, [_accel(ids=("*",))], None, dict(optimized=False), dict(optimized=0)),
@@ -193,7 +193,7 @@ def test_family_lifecycle_aggregates_any_sum_earliest() -> None:
     fam = feeds.family_lifecycle([a, b, c])
     assert fam["onboarded"] == {"reached": True, "at": "2026-12-02T00:00:00Z", "tasks": 130}
     assert fam["optimized"]["tasks"] == 130 and fam["optimized"]["sub"] == "4×"
-    assert fam["evaluated"]["tasks"] == 43  # a (40) + c (3); b untested
+    assert fam["evaluated"]["tasks"] == 40  # a (40) certified; b untested; c stale (gated on onboarded)
     assert fam["audited"]["reached"] is False
     assert feeds.lifecycle_mask(fam) == 0b000111
     assert feeds.lifecycle_furthest(fam) == "evaluated"
@@ -253,9 +253,10 @@ def test_km_censored_at_event_time_counts_as_at_risk() -> None:
     assert km["median_days"] == 5.0
 
 
-def test_km_skips_retired_and_candidate_and_downsamples() -> None:
+def test_km_skips_retired_disputed_and_candidate_and_downsamples() -> None:
     rows = _km_rows([(float(d), True) for d in range(1, 201)])
     rows.append(_sota_row("ret", "retired", _NOW_DT - timedelta(days=500)))
+    rows.append(_sota_row("disp", "disputed", _NOW_DT - timedelta(days=500)))
     rows.append(_sota_row("cand", "candidate", _NOW_DT - timedelta(days=500)))
     km = feeds.km_survival(rows, now=NOW, max_points=64)
     assert km["events"] == 200 and km["censored"] == 0
@@ -598,7 +599,7 @@ class TestRealPipeline:
         cls.index = feeds.build_benchmarks_index(
             cls.data["status"], cls.data["lifecycle"], cls.data["inventory"]["benchmarks"],
             cls.data["console"]["funnel"], "zh", generated_at=NOW, entries=cls.entries,
-            accel=cls.accel, sota=cls.sota,
+            accel=cls.accel, errata=cls.errata, sota=cls.sota,
         )
         cls.pipeline = feeds.build_pipeline(cls.data["status"], cls.index["items"], cls.accel, cls.errata,
                                             cls.sota, generated_at=NOW, entries=cls.entries)
@@ -620,12 +621,25 @@ class TestRealPipeline:
         evaluated_expected = sum(
             1
             for r in self.data["status"]
-            if max(
+            if r["state"] == "certified"
+            and max(
+                int(r.get("tasks_tested") or 0),
+                int(((sota_benches.get(r["benchmark_id"]) or {}).get("screening") or {}).get("scored") or 0),
+            ) > 0
+        )
+        uncertified_eval_expected = sum(
+            1
+            for r in self.data["status"]
+            if r["state"] != "certified"
+            and max(
                 int(r.get("tasks_tested") or 0),
                 int(((sota_benches.get(r["benchmark_id"]) or {}).get("screening") or {}).get("scored") or 0),
             ) > 0
         )
         assert stages["evaluated"]["entries"] == evaluated_expected
+        assert stages["evaluated"]["entries"] <= stages["onboarded"]["entries"]
+        if uncertified_eval_expected > 0:
+            assert stages["evaluated"]["sub"]["uncertified_evaluated"] == uncertified_eval_expected
         if not self.sota["published"]:
             assert self.pipeline["sota_published"] is False
             assert all(stages[s]["entries"] == 0 for s in ("audited", "archived", "sota_fail"))
@@ -645,7 +659,19 @@ class TestRealPipeline:
             assert tax["unsolved_capability"] == {"benchmarks": 10, "tasks": 53, "active": 0, "pending_review": 53}
             assert tax["solved"]["benchmarks"] > 0 and tax["solved"]["tasks"] > 0
             assert tax["unsolved_blocked"]["benchmarks"] > 0 and tax["unsolved_blocked"]["tasks"] > 0
-            assert tax["unsolved_task_defect"]["benchmarks"] > 0 and tax["unsolved_task_defect"]["tasks"] >= 1000
+            assert (
+                tax["unsolved_blocked"]["onboarded_blocked_tasks"]
+                + tax["unsolved_blocked"]["tracked_blocked_tasks"]
+                == tax["unsolved_blocked"]["tasks"]
+            )
+            assert tax["unsolved_blocked"]["unscored_or_infra_tasks"] >= 150
+            assert tax["unsolved_task_defect"]["benchmarks"] > 0 and tax["unsolved_task_defect"]["tasks"] >= 800
+            # Exact 1:1 parity between index item 4-bit `ob` bitmask and pipeline outcome_taxonomy counts
+            items = self.index["items"]
+            assert sum(1 for it in items if it["ob"] & 1) == tax["solved"]["benchmarks"]
+            assert sum(1 for it in items if it["ob"] & 2) == tax["unsolved_blocked"]["benchmarks"]
+            assert sum(1 for it in items if it["ob"] & 4) == tax["unsolved_capability"]["benchmarks"]
+            assert sum(1 for it in items if it["ob"] & 8) == tax["unsolved_task_defect"]["benchmarks"]
         assert self.pipeline["ledger"]["errata"]["total"] == len(self.errata)
 
     def test_index_lc_matches_routes_and_has_no_hooks(self) -> None:
@@ -1075,7 +1101,7 @@ def test_outcome_taxonomy_four_buckets_math(tmp_path: Path) -> None:
     errata = [_errata("errata-1", ids=("fam-upstream",))]
 
     index = feeds.build_benchmarks_index(status, lifecycle, groups, [], "en", generated_at=NOW,
-                                         entries=raw, accel=[], sota=sota)
+                                         entries=raw, accel=[], errata=errata, sota=sota)
     pipeline = feeds.build_pipeline(status, index["items"], [], errata, sota, generated_at=NOW, entries=raw)
     ptax = pipeline["outcome_taxonomy"]
     # fam: solved = max(70, 100 - 15 - 3) = 82, graduated=1; blocked = 3 (unscored_retry); capability = 5 (pending); defect = max(1, 10) = 10
@@ -1085,6 +1111,8 @@ def test_outcome_taxonomy_four_buckets_math(tmp_path: Path) -> None:
     assert ptax["unsolved_blocked"] == {
         "benchmarks": 3,
         "tasks": 703,
+        "onboarded_blocked_tasks": 203,
+        "tracked_blocked_tasks": 500,
         "blocked_benchmarks_tracked": 1,
         "blocked_benchmarks_onboarded": 1,
         "unscored_or_infra_tasks": 3,
@@ -1093,6 +1121,11 @@ def test_outcome_taxonomy_four_buckets_math(tmp_path: Path) -> None:
     assert ptax["unsolved_task_defect"] == {
         "benchmarks": 1, "tasks": 10, "disputed": 1, "audited_excluded": 10, "errata_records": 1
     }
+    # 4-bit ob parity on index items
+    by_id = {it["id"]: it for it in index["items"]}
+    assert by_id["fam"]["ob"] == 0b1111
+    assert by_id["audiobench-toy"]["ob"] == 0b0010
+    assert by_id["private-bench"]["ob"] == 0b0010
 
     details = feeds.build_benchmark_details(
         status, catalog, lifecycle, lifecycle, groups, groups,
@@ -1140,7 +1173,6 @@ def test_outcome_taxonomy_four_buckets_math(tmp_path: Path) -> None:
                 }
             },
         },
-        now=NOW,
     )
     assert evm_tax["solved"]["tasks"] == 26
     assert evm_tax["unsolved_blocked"]["tasks"] == 11
@@ -1152,6 +1184,55 @@ def test_outcome_taxonomy_four_buckets_math(tmp_path: Path) -> None:
         + evm_tax["unsolved_capability"]["tasks"]
         + evm_tax["unsolved_task_defect"]["tasks"]
     ) == 40
+
+    # Truncation/environment exclusions with unscored_retry=0 must route strictly to unsolved_blocked,
+    # and errata task_refs must deduplicate across records and against unscored_retry.
+    infra_tax = feeds._compute_family_taxonomy(
+        stage="onboarded",
+        rung="certified",
+        blocker_reason=None,
+        tasks=100,
+        tested=100,
+        entry_ids=["ca-upstream"],
+        own_status=[_status("ca-upstream", tasks=100, tasks_tested=100)],
+        raw_own=[{"benchmark_id": "ca-upstream", "task_kind": "composed"}],
+        errata=[
+            _errata("e-def-1", ids=("ca-upstream",), defect_category="upstream_dataset_defect",
+                    task_refs=[{"task_id": "t1", "disposition": "excluded"}, {"task_id": "t2", "disposition": "excluded"}]),
+            _errata("e-def-2", ids=("ca-upstream",), defect_category="grader_fidelity",
+                    task_refs=[{"task_id": "t1", "disposition": "regraded"}]),
+            _errata("e-env-1", ids=("ca-upstream",), defect_category="environment_infra",
+                    task_refs=[{"task_id": "e1", "disposition": "excluded"}, {"task_id": "e2", "disposition": "excluded"}]),
+            _errata("e-env-2", ids=("ca-upstream",), defect_category="environment_determinism",
+                    task_refs=[{"task_id": "e1", "disposition": "excluded"}]),
+        ],
+        sota={
+            "published": True,
+            "tasks": {},
+            "benchmarks": {
+                "ca-upstream": {
+                    "audit": {
+                        "audited_tasks": 100,
+                        "strict_dual_gate_fails": 15,
+                        "verified": 0,
+                        "pending_candidates": 0,
+                        "excluded": 15,
+                        "unscored_retry": 2,
+                        "excluded_by_class": {
+                            "extraction": 1, "grader": 0, "environment": 8, "upstream_defect": 0, "truncation": 6
+                        },
+                    }
+                }
+            },
+        },
+    )
+    # infra blocked = max(max(unscored_retry=2, trunc+env=14), unique env_errata_refs=2) = 14
+    assert infra_tax["unsolved_blocked"]["tasks"] == 14
+    assert infra_tax["unsolved_blocked"]["unscored_or_infra_tasks"] == 14
+    # defect = max(disputed=0, extraction+grader+upstream_defect=1, unique errata_defect_refs=2) = 2
+    assert infra_tax["unsolved_task_defect"]["tasks"] == 2
+    assert infra_tax["unsolved_task_defect"]["audited_excluded"] == 1
+    assert infra_tax["unsolved_task_defect"]["errata_count"] == 2  # excludes 2 env errata records
 
 
 def test_publish_site_with_audit_summary_respects_maintainer_boundary(tmp_path: Path, capsys) -> None:
@@ -1279,3 +1360,80 @@ def test_qa_showcase_g1_canary_and_g3_overlap_safety(tmp_path: Path) -> None:
     assert buckets["open-1"] == "capability"
     assert buckets["fam:err-1"] == "defect"
     assert details["idea"]["qa_showcase"] is None
+
+
+def test_feeds_round1_regressions(tmp_path: Path, monkeypatch) -> None:
+    start = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    # 1. first_solver sanitization in build_pipeline even when raw sota dict wasn't pre-cleaned
+    raw_sota = {
+        "published": True,
+        "benchmarks": {
+            "fam-a": {"screening": {"tasks_total": 50, "scored": 90, "panel_screened": 85}},
+            "fam-b": {"screening": {"tasks_total": 10, "scored": 10, "panel_screened": 10}},
+        },
+        "tasks": {
+            "fam-a": [
+                _sota_row("dup-1", "graduated", start, start + timedelta(days=5),
+                          benchmark_id="fam-a", first_solver="vps-edge-gpt-6.2-sol"),
+                _sota_row("disp-1", "disputed", start, benchmark_id="fam-a"),
+            ],
+            "fam-b": [
+                _sota_row("dup-1", "active", start, benchmark_id="fam-b"),
+            ],
+        },
+    }
+    status = [
+        _status("fam-a", tasks=50, tasks_tested=50),
+        _status("fam-b", tasks=10, tasks_tested=10),
+        _status("uncert-probe", state="none", tasks=1, tasks_tested=1),
+    ]
+    groups = [{"id": "code", "title": "Code", "summary": "", "items": [
+        {"id": "fam", "name": "Fam", "status": "integrated", "catalog": ["fam-a", "fam-b"], "tier": "T0"},
+        {"id": "probe", "name": "Probe", "status": "integrated", "catalog": ["uncert-probe"], "tier": "T1"},
+    ]}]
+    lc = {"items": [], "stages": {}, "tiers": {}, "access": {}, "new_kinds": {}}
+    idx = feeds.build_benchmarks_index(status, lc, groups, [], "en", generated_at=NOW, accel=[], errata=[], sota=raw_sota)
+    pipe = feeds.build_pipeline(status, idx["items"], [], [], raw_sota, generated_at=NOW)
+    assert pipe["evolution"]["first_solvers"] == [{"model": "gpt-6.2-sol", "count": 1}]
+    assert pipe["evolution"]["recent_graduations"][0]["solver"] == "gpt-6.2-sol"
+    # disputed task excluded from KM survival
+    assert pipe["evolution"]["km"]["events"] == 1
+    assert pipe["evolution"]["km"]["censored"] == 1
+    # uncertified probe is NOT counted as evaluated, reported in sub.uncertified_evaluated
+    eval_stage = next(s for s in pipe["stages"] if s["id"] == "evaluated")
+    assert eval_stage["entries"] == 2
+    assert eval_stage["sub"]["uncertified_evaluated"] == 1
+    by_id = {it["id"]: it for it in idx["items"]}
+    assert by_id["probe"]["lc"] == 0
+
+    # 2. _screening_block clamps scored & panel_screened to tasks_total
+    scr = feeds._screening_block([status[0]], ["fam-a"], raw_sota)
+    assert scr["tasks_total"] == 50
+    assert scr["scored"] == 50
+    assert scr["panel_screened"] == 50
+
+    # 3. _build_qa_showcase keys seen_ids by (cid, tid) so multi-entry families with same task_id keep both
+    qa = feeds._build_qa_showcase(
+        integrated=True, protocols=[], own_ids=["fam-a", "fam-b"], errata=[], sota=raw_sota, now=NOW,
+    )
+    assert qa is not None
+    keys = [(t["catalog_id"], t["task_id"]) for t in qa["notable_tasks"]]
+    assert ("fam-a", "dup-1") in keys and ("fam-b", "dup-1") in keys
+
+    # 4. site_sync upgraded leak scanner: gateway prefixes, /mnt/Data/, dynamic DYNBENCH_PRIVATE_NAMES, and .env secrets
+    assert "internal gateway prefix" in site_sync.leaks("model vps-edge-gpt-6.2-sol failed")
+    assert "internal gateway prefix" in site_sync.leaks("route openlux-alpha active")
+    assert "local home path" in site_sync.leaks("path /mnt/Data/cache/tasks.jsonl")
+    monkeypatch.setenv("DYNBENCH_PRIVATE_NAMES", "dynbox99")
+    assert "private name" in site_sync.leaks("ran on dynbox99 host")
+    monkeypatch.delenv("DYNBENCH_PRIVATE_NAMES", raising=False)
+    fake_root = tmp_path / "envroot"
+    fake_root.mkdir()
+    (fake_root / ".env").write_text("CUSTOM_GATEWAY_TOKEN=super_secret_env_val_12345\n", encoding="utf-8")
+    monkeypatch.setattr(site_sync, "ROOT", fake_root)
+    assert "env secret" in site_sync.leaks("oops super_secret_env_val_12345 leaked")
+    leak_dir = tmp_path / "siteout"
+    leak_dir.mkdir()
+    (leak_dir / "app.js").write_text('const x = "super_secret_env_val_12345";', encoding="utf-8")
+    assert site_sync.leak_check(leak_dir) == 1
+
