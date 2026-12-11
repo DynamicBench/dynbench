@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from ..benchmarks import board, feeds, ledgers
 
@@ -44,6 +44,15 @@ WORKER_STATES = ("queued", "running", "certifying", "done", "failed", "blocked")
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 SUMMARY_LIMIT = 2000
 MARKDOWN_LIMIT = 60_000
+BROWSER_BUCKETS = ("all", "solved", "blocked", "capability", "defect", "untested")
+ALLOWED_MEDIA_EXTS = frozenset({
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp",
+    ".wav", ".mp3", ".flac", ".ogg", ".m4a",
+    ".mp4", ".webm", ".mov",
+})
+IMAGE_EXTS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"})
+AUDIO_EXTS = frozenset({".wav", ".mp3", ".flac", ".ogg", ".m4a"})
+VIDEO_EXTS = frozenset({".mp4", ".webm", ".mov"})
 
 # --- Redaction -----------------------------------------------------------------------------------------------
 
@@ -399,6 +408,7 @@ class Console:
                 led["errata"],
                 self.public_sota(),
                 generated_at=_iso(self.clock()) or "",
+                entries=bench.get("entries"),
             )
 
         return self._cached("pipeline", build)
@@ -457,6 +467,503 @@ class Console:
         if not shards or shard < 0 or shard >= len(shards):
             raise LookupError(f"no public SOTA tasks for {bid} (shard {shard})")
         return shards[shard]
+
+    # ---- live local Q&A browser (read-only localhost runtime; never written to git/static dist)
+    def _resolve_benchmark_scope(self, bid: str) -> tuple[str, list[str], dict[str, dict], dict | None]:
+        """Resolve a family id or catalog entry id to ``(bid, entry_ids, raw_by_id, detail_or_none)``."""
+        if not SAFE_NAME.match(bid):
+            raise LookupError("bad benchmark id")
+        bench = self.benchmarks("zh")
+        raw_entries = bench.get("entries") or []
+        raw_by_id = {str(e["benchmark_id"]): e for e in raw_entries if isinstance(e, dict) and e.get("benchmark_id")}
+        detail = self._benchmark_details().get(bid)
+        if detail is not None:
+            eids = [str(cid) for cid in (detail.get("entry_ids") or []) if cid]
+            return bid, eids, raw_by_id, detail
+        if bid in raw_by_id:
+            return bid, [bid], raw_by_id, None
+        raise LookupError(f"no benchmark {bid}")
+
+    def _local_tasks_file(self, bid: str, cid: str, raw_entry: dict | None) -> Path | None:
+        candidates: list[Path] = [
+            self.root / "data" / "benchmarks" / cid / "tasks.jsonl",
+            self.root / "data" / "benchmarks" / bid / "tasks.jsonl",
+        ]
+        if isinstance(raw_entry, dict):
+            resolved = board._resolve_tasks_file(self.root, raw_entry)
+            if resolved is not None:
+                candidates.append(resolved)
+        candidates.append(self.root / "benchmarks" / cid / "tasks.jsonl")
+        for path in candidates:
+            if path.is_file():
+                return path
+        return None
+
+    def _local_journal_files(self) -> list[tuple[str, Path]]:
+        out: list[tuple[str, Path]] = []
+        service = self.state / "service-runs"
+        if service.is_dir():
+            for folder in sorted(p for p in service.iterdir() if p.is_dir()):
+                jpath = folder / "journal.jsonl"
+                if jpath.is_file():
+                    out.append((folder.name, jpath))
+        journals = self.state / "journals"
+        if journals.is_dir():
+            for path in sorted(journals.glob("*.jsonl")):
+                out.append((path.stem, path))
+        if self.state.is_dir():
+            for path in sorted(self.state.glob("*.jsonl")):
+                if path.name != "events.jsonl":
+                    out.append((path.stem, path))
+        return out
+
+    def _local_sota_states(self, entry_ids: list[str]) -> dict[tuple[str, str], dict]:
+        """Merge local ``<state>/sota-state/tasks/*.jsonl`` and public ``results/sota/tasks/*.jsonl``."""
+        states: dict[tuple[str, str], dict] = {}
+        pub = self.public_sota()
+        for cid in entry_ids:
+            for row in (pub.get("tasks") or {}).get(cid) or []:
+                tid = str(row.get("task_id") or "")
+                if tid:
+                    states[(cid, tid)] = dict(row)
+        local_dir = self.state / "sota-state" / "tasks"
+        if local_dir.is_dir():
+            for cid in entry_ids:
+                shard = local_dir / f"{cid}.jsonl"
+                if not shard.is_file():
+                    continue
+                for row in self._by_file(shard, _load_jsonl_rows):
+                    tid = str(row.get("task_id") or "")
+                    if tid:
+                        states[(cid, tid)] = dict(row)
+        return states
+
+    def _errata_by_task(self, entry_ids: list[str]) -> dict[str, list[dict]]:
+        id_set = set(entry_ids)
+        by_tid: dict[str, list[dict]] = {}
+        for rec in self.ledgers().get("errata") or []:
+            if not (id_set & set(rec.get("benchmark_ids") or [])):
+                continue
+            for ref in rec.get("task_refs") or []:
+                tid = str(ref.get("task_id") or "")
+                if tid:
+                    by_tid.setdefault(tid, []).append({
+                        "id": str(rec.get("id") or ""),
+                        "defect_category": str(rec.get("defect_category") or ""),
+                        "kind": ledgers.errata_kind(rec.get("defect_category")),
+                        "disposition": str(ref.get("disposition") or "excluded"),
+                        "root_cause": str(rec.get("root_cause") or ""),
+                        "resolution": str(rec.get("resolution") or ""),
+                    })
+        return by_tid
+
+    def _collect_journal_rows_for(self, entry_ids: list[str]) -> dict[tuple[str, str], list[dict]]:
+        id_set = set(entry_ids)
+        grouped: dict[tuple[str, str], list[dict]] = {}
+        for run_id, jpath in self._local_journal_files():
+            by_bench = self._by_file(jpath, _index_journal_by_benchmark)
+            for cid in id_set:
+                for row in by_bench.get(cid) or []:
+                    tid = str(row.get("task_id") or "")
+                    if not tid:
+                        continue
+                    grouped.setdefault((cid, tid), []).append({"_run_id": run_id, **row})
+        return grouped
+
+    def _media_root_for(self, cid: str) -> Path:
+        return (self.root / "data" / "benchmarks" / cid).resolve()
+
+    def _extract_media_items(self, bid: str, cid: str, payload: dict) -> list[dict]:
+        """Find local media paths referenced in a task payload, confined to ``data/benchmarks/<cid>/``."""
+        found_raw: list[tuple[str, str]] = []
+        seen_paths: set[str] = set()
+
+        def _consider(val: object, hint_kind: str = "") -> None:
+            if isinstance(val, str):
+                text = val.strip()
+                if not text or "://" in text or text.startswith("data:"):
+                    return
+                ext = Path(text).suffix.lower()
+                if ext not in ALLOWED_MEDIA_EXTS:
+                    return
+                rel = text.lstrip("./")
+                for prefix in (f"data/benchmarks/{cid}/", f"data/benchmarks/{bid}/"):
+                    if rel.startswith(prefix):
+                        rel = rel[len(prefix):]
+                        break
+                if not rel or rel in seen_paths or rel.startswith("/") or "\\" in rel or ".." in Path(rel).parts:
+                    return
+                seen_paths.add(rel)
+                kind = (
+                    "image" if ext in IMAGE_EXTS
+                    else ("audio" if ext in AUDIO_EXTS else ("video" if ext in VIDEO_EXTS else (hint_kind or "file")))
+                )
+                found_raw.append((kind, rel))
+            elif isinstance(val, list):
+                for item in val[:32]:
+                    _consider(item, hint_kind)
+            elif isinstance(val, dict):
+                for dk, dv in val.items():
+                    if str(dk) in ("path", "file", "filename", "image", "images", "audio", "video", "screenshot", "local_path"):
+                        _consider(dv, hint_kind or str(dk))
+                    elif isinstance(dv, (dict, list)):
+                        _consider(dv, hint_kind)
+
+        for key in ("image", "images", "screenshot", "screenshots", "audio", "audios", "video", "videos", "media", "_assets"):
+            if key in payload:
+                _consider(payload.get(key), key.rstrip("s"))
+
+        items: list[dict] = []
+        base_dirs = [self._media_root_for(cid)]
+        if bid != cid:
+            base_dirs.append(self._media_root_for(bid))
+        for kind, rel in found_raw[:24]:
+            exists = False
+            for base_dir in base_dirs:
+                try:
+                    cand = (base_dir / rel).resolve()
+                    if cand.is_relative_to(base_dir) and cand.is_file():
+                        exists = True
+                        break
+                except OSError:
+                    continue
+            items.append({
+                "kind": kind,
+                "path": rel,
+                "url": f"/api/benchmarks/{quote(bid, safe='')}/media?path={quote(rel, safe='')}",
+                "exists": exists,
+            })
+        return items
+
+    def _classify_browser_task(
+        self,
+        *,
+        sota_rec: dict | None,
+        errata_refs: list[dict],
+        journal_rows: list[dict],
+        bench_blocked: bool,
+    ) -> tuple[str, str]:
+        sota_status = str((sota_rec or {}).get("status") or "")
+        if sota_status == "disputed":
+            return "defect", "disputed"
+        if any(e.get("kind") != "environment" for e in errata_refs):
+            return "defect", str(errata_refs[0].get("disposition") or "excluded")
+        if sota_status in ("active", "candidate"):
+            return "capability", sota_status
+        if sota_status == "graduated":
+            return "solved", "graduated"
+        if any(r.get("passed") is True for r in journal_rows):
+            return "solved", "passed"
+        if any(e.get("kind") == "environment" for e in errata_refs):
+            return "blocked", "environment_blocked"
+        if journal_rows and all(r.get("passed") is None for r in journal_rows):
+            return "blocked", "unscored"
+        if any(r.get("passed") is False for r in journal_rows):
+            return "capability", "failed"
+        if bench_blocked:
+            return "blocked", "benchmark_blocked"
+        return "untested", "untested"
+
+    def _build_browser_records(self, bid: str) -> tuple[list[str], bool, list[dict]]:
+        """Assemble merged task records from local tasks.jsonl, journals, sota-state, and errata."""
+        bid, entry_ids, raw_by_id, detail = self._resolve_benchmark_scope(bid)
+        bench_blocked = bool(detail and detail.get("rung") == "blocked")
+        sota_states = self._local_sota_states(entry_ids)
+        errata_by_tid = self._errata_by_task(entry_ids)
+        journal_by_key = self._collect_journal_rows_for(entry_ids)
+
+        records: list[dict] = []
+        seen_keys: set[tuple[str, str]] = set()
+        any_materialized = False
+
+        for cid in entry_ids:
+            raw_ent = raw_by_id.get(cid)
+            req_mods = [m for m in ((raw_ent or {}).get("requires") or {}).get("model") or [] if m in ("text", "image", "audio", "video")]
+            tpath = self._local_tasks_file(bid, cid, raw_ent)
+            if tpath is not None:
+                any_materialized = True
+                for raw_row in self._by_file(tpath, _load_jsonl_rows):
+                    raw_tid = raw_row.get("task_id") if raw_row.get("task_id") is not None else raw_row.get("id")
+                    if raw_tid is None:
+                        continue
+                    tid = str(raw_tid)
+                    key = (cid, tid)
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    payload = raw_row.get("payload") if isinstance(raw_row.get("payload"), dict) else raw_row
+                    media = self._extract_media_items(bid, cid, payload)
+                    mods = list(req_mods)
+                    for m in media:
+                        if m["kind"] in ("image", "audio", "video") and m["kind"] not in mods:
+                            mods.append(m["kind"])
+                    if not mods:
+                        mods = ["text"]
+                    jrows = journal_by_key.get(key) or []
+                    sota_rec = sota_states.get(key)
+                    erefs = errata_by_tid.get(tid) or []
+                    bucket, status = self._classify_browser_task(
+                        sota_rec=sota_rec, errata_refs=erefs, journal_rows=jrows, bench_blocked=bench_blocked,
+                    )
+                    q_text = _extract_question_text(raw_row)
+                    records.append({
+                        "catalog_id": cid,
+                        "task_id": tid,
+                        "bucket": bucket,
+                        "status": status,
+                        "subtask": _extract_subtask(raw_row),
+                        "question": q_text,
+                        "question_preview": _clip(" ".join(q_text.split()), 240),
+                        "modalities": mods,
+                        "has_reference": raw_row.get("reference") is not None or any(
+                            k in raw_row for k in ("reference_answer", "expected", "rubric", "test", "tests")
+                        ),
+                        "has_media": bool(media) or any(m in ("image", "audio", "video") for m in mods),
+                        "media": media,
+                        "raw_row": raw_row,
+                        "sota_rec": sota_rec,
+                        "errata_refs": erefs,
+                        "journal_rows": jrows,
+                        "materialized": True,
+                    })
+
+        # Include tasks known from local journals or sota-state even when tasks.jsonl is not materialized locally
+        extra_keys = sorted((set(journal_by_key) | set(sota_states)) - seen_keys)
+        for cid, tid in extra_keys:
+            raw_ent = raw_by_id.get(cid)
+            req_mods = [m for m in ((raw_ent or {}).get("requires") or {}).get("model") or [] if m in ("text", "image", "audio", "video")] or ["text"]
+            jrows = journal_by_key.get((cid, tid)) or []
+            sota_rec = sota_states.get((cid, tid))
+            erefs = errata_by_tid.get(tid) or []
+            bucket, status = self._classify_browser_task(
+                sota_rec=sota_rec, errata_refs=erefs, journal_rows=jrows, bench_blocked=bench_blocked,
+            )
+            records.append({
+                "catalog_id": cid,
+                "task_id": tid,
+                "bucket": bucket,
+                "status": status,
+                "subtask": None,
+                "question": "",
+                "question_preview": "",
+                "modalities": req_mods,
+                "has_reference": False,
+                "has_media": any(m in ("image", "audio", "video") for m in req_mods),
+                "media": [],
+                "raw_row": None,
+                "sota_rec": sota_rec,
+                "errata_refs": erefs,
+                "journal_rows": jrows,
+                "materialized": False,
+            })
+
+        return entry_ids, any_materialized, records
+
+    def benchmark_tasks_browser(
+        self,
+        bid: str,
+        *,
+        bucket: str = "all",
+        q: str = "",
+        page: int = 1,
+        page_size: int = 25,
+    ) -> dict:
+        """Paginated local task browser for ``GET /api/benchmarks/<id>/tasks-browser``."""
+        bucket = bucket if bucket in BROWSER_BUCKETS else "all"
+        page = max(1, int(page))
+        page_size = max(1, min(int(page_size), 200))
+        entry_ids, materialized, records = self._build_browser_records(bid)
+
+        bucket_counts = {b: 0 for b in BROWSER_BUCKETS}
+        bucket_counts["all"] = len(records)
+        for rec in records:
+            b = rec["bucket"]
+            if b in bucket_counts:
+                bucket_counts[b] += 1
+
+        needle = q.strip().lower()
+        filtered: list[dict] = []
+        for rec in records:
+            if bucket != "all" and rec["bucket"] != bucket:
+                continue
+            if needle:
+                hay = f"{rec['task_id']} {rec.get('subtask') or ''} {rec.get('question_preview') or ''}".lower()
+                if needle not in hay:
+                    continue
+            filtered.append(rec)
+
+        total = len(filtered)
+        total_pages = max(1, (total + page_size - 1) // page_size) if total else 0
+        start = (page - 1) * page_size
+        page_recs = filtered[start : start + page_size]
+
+        rows_out = []
+        for rec in page_recs:
+            verdicts = []
+            latest_by_model: dict[str, dict] = {}
+            for jr in rec["journal_rows"]:
+                model = feeds._public_model_label(jr.get("model_config_id") or jr.get("requested_model") or jr.get("model")) or "?"
+                passed = jr.get("passed")
+                st = str(jr.get("status") or ("passed" if passed is True else ("failed" if passed is False else "unscored")))
+                lat = jr.get("latency_s")
+                latest_by_model[model] = {
+                    "model": model,
+                    "passed": passed if isinstance(passed, bool) else None,
+                    "status": st,
+                    "latency_s": round(float(lat), 3) if isinstance(lat, (int, float)) else None,
+                }
+            verdicts = [latest_by_model[m] for m in sorted(latest_by_model)]
+            rows_out.append({
+                "task_id": rec["task_id"],
+                "catalog_id": rec["catalog_id"],
+                "bucket": rec["bucket"],
+                "status": rec["status"],
+                "subtask": rec["subtask"],
+                "question_preview": self._red(rec["question_preview"]),
+                "modalities": rec["modalities"],
+                "model_verdicts": verdicts,
+                "has_reference": rec["has_reference"],
+                "has_media": rec["has_media"],
+            })
+
+        return {
+            "schema": "dynbench-console-tasks-browser/v1",
+            "id": bid,
+            "entry_ids": entry_ids,
+            "materialized": materialized,
+            "pull_cmd": f"dynbench data pull --select {' '.join(entry_ids)}" if entry_ids else None,
+            "bucket": bucket,
+            "q": q,
+            "page": page,
+            "page_size": page_size,
+            "total": total,
+            "total_pages": total_pages,
+            "bucket_counts": bucket_counts,
+            "rows": rows_out,
+        }
+
+    def benchmark_task_detail(self, bid: str, task_id: str) -> dict:
+        """Full local Q&A detail for ``GET /api/benchmarks/<id>/task/<task_id>`` (localhost only)."""
+        if not task_id or "\x00" in task_id:
+            raise LookupError("bad task id")
+        entry_ids, materialized, records = self._build_browser_records(bid)
+        target = next((r for r in records if r["task_id"] == task_id), None)
+        if target is None:
+            raise LookupError(f"no task {task_id} in {bid}")
+
+        raw_row = target["raw_row"] if isinstance(target["raw_row"], dict) else {}
+        payload = raw_row.get("payload") if isinstance(raw_row.get("payload"), dict) else {}
+        reference = raw_row.get("reference")
+        rubric = payload.get("rubric") or (reference.get("rubric") if isinstance(reference, dict) else None)
+        unit_tests = (
+            payload.get("test")
+            or payload.get("tests")
+            or (reference.get("test") if isinstance(reference, dict) else None)
+            or (reference.get("tests") if isinstance(reference, dict) else None)
+            or (reference.get("unit_tests") if isinstance(reference, dict) else None)
+        )
+
+        responses: list[dict] = []
+        for jr in target["journal_rows"]:
+            model = feeds._public_model_label(jr.get("model_config_id") or jr.get("requested_model") or jr.get("model")) or "?"
+            passed = jr.get("passed")
+            st = str(jr.get("status") or ("passed" if passed is True else ("failed" if passed is False else "unscored")))
+            ans_raw = jr.get("answer_raw") or jr.get("response_text") or jr.get("raw_response") or jr.get("answer_text")
+            ans_ext = jr.get("answer_extracted")
+            judge_resp = jr.get("judge_response") or jr.get("judge_text")
+            grading = jr.get("grading")
+            if grading is None:
+                grading_keys = (
+                    "grader_status", "grader_detail", "detail", "reason", "score",
+                    "judge_status", "judge_latency_s", "rubric_satisfied", "rubric_verdicts",
+                    "speedup", "correctness",
+                )
+                gdict = {k: jr[k] for k in grading_keys if k in jr and jr[k] is not None}
+                grading = gdict or None
+            lat = jr.get("latency_s")
+            responses.append({
+                "run_id": jr.get("_run_id"),
+                "model": model,
+                "attempt": int(jr.get("attempt") or 1),
+                "passed": passed if isinstance(passed, bool) else None,
+                "status": st,
+                "latency_s": round(float(lat), 3) if isinstance(lat, (int, float)) else None,
+                "answer_raw": self._red(str(ans_raw)) if ans_raw is not None else None,
+                "answer_extracted": self._red(str(ans_ext)) if ans_ext is not None else None,
+                "grading": _redact_obj(grading, self._red) if grading is not None else None,
+                "judge_response": self._red(str(judge_resp)) if judge_resp is not None else None,
+                "output_truncated": bool(jr.get("output_truncated") or jr.get("truncated")),
+                "error": self._red(str(jr.get("error"))) if jr.get("error") else None,
+                "timestamp": jr.get("timestamp") or jr.get("finished_at"),
+            })
+
+        sota_rec = target["sota_rec"]
+        sota_info = (
+            {
+                "status": sota_rec.get("status"),
+                "review_ref": sota_rec.get("review_ref"),
+                "revision_hash": sota_rec.get("revision_hash"),
+                "activated_at": sota_rec.get("activated_at") or sota_rec.get("entered_at"),
+                "graduated_at": sota_rec.get("graduated_at"),
+                "first_solver": feeds._public_model_label(sota_rec.get("first_solver")) or None,
+            }
+            if isinstance(sota_rec, dict)
+            else None
+        )
+
+        return {
+            "schema": "dynbench-console-task-detail/v1",
+            "id": bid,
+            "catalog_id": target["catalog_id"],
+            "task_id": target["task_id"],
+            "bucket": target["bucket"],
+            "status": target["status"],
+            "subtask": target["subtask"],
+            "modalities": target["modalities"],
+            "materialized": target["materialized"],
+            "pull_cmd": f"dynbench data pull --select {' '.join(entry_ids)}" if entry_ids else None,
+            "question": self._red(target["question"]) if target["question"] else None,
+            "prompt_payload": _redact_obj(payload, self._red) if payload else None,
+            "reference": _redact_obj(reference, self._red) if reference is not None else None,
+            "rubric": _redact_obj(rubric, self._red) if rubric is not None else None,
+            "unit_tests": _redact_obj(unit_tests, self._red) if unit_tests is not None else None,
+            "media": target["media"],
+            "sota_state": sota_info,
+            "errata": target["errata_refs"],
+            "model_responses": responses,
+        }
+
+    def benchmark_media(self, bid: str, rel_path: str) -> tuple[bytes, str]:
+        """Serve a local media file strictly inside ``data/benchmarks/<cid>/`` with path-traversal protection."""
+        bid, entry_ids, _, _ = self._resolve_benchmark_scope(bid)
+        if not isinstance(rel_path, str) or not rel_path.strip():
+            raise LookupError("missing media path")
+        if "\x00" in rel_path or "\\" in rel_path:
+            raise PermissionError("invalid media path")
+        raw = rel_path.strip()
+        if raw.startswith("/") or Path(raw).is_absolute() or ".." in Path(raw).parts or ".." in raw:
+            raise PermissionError("path traversal rejected")
+        ext = Path(raw).suffix.lower()
+        if ext not in ALLOWED_MEDIA_EXTS:
+            raise PermissionError(f"unsupported media file type: {ext or 'none'}")
+
+        data_root_resolved = (self.root / "data" / "benchmarks").resolve()
+        candidate_dirs: list[Path] = []
+        for cid in [bid, *entry_ids]:
+            if SAFE_NAME.match(cid):
+                bdir = (self.root / "data" / "benchmarks" / cid).resolve()
+                if bdir.is_relative_to(data_root_resolved) and bdir not in candidate_dirs:
+                    candidate_dirs.append(bdir)
+
+        for bdir in candidate_dirs:
+            raw_target = bdir / raw
+            resolved = raw_target.resolve()
+            if not resolved.is_relative_to(bdir) or not resolved.is_relative_to(data_root_resolved):
+                raise PermissionError("path traversal rejected")
+            if resolved.is_file():
+                mime = mimetypes.guess_type(resolved.name)[0] or "application/octet-stream"
+                return resolved.read_bytes(), mime
+        raise LookupError(f"no media file {raw} for {bid}")
 
     def matrix_feed(self) -> dict:
         def build():
@@ -1023,6 +1530,25 @@ class Console:
                 except ValueError:
                     shard = 0
                 return 200, self.benchmark_tasks(parts[1], shard=shard)
+            if len(parts) == 3 and parts[0] == "benchmarks" and parts[2] == "tasks-browser":
+                try:
+                    page = int(first("page", "1"))
+                except ValueError:
+                    page = 1
+                try:
+                    page_size = int(first("page_size", "25"))
+                except ValueError:
+                    page_size = 25
+                return 200, self.benchmark_tasks_browser(
+                    parts[1],
+                    bucket=first("bucket", "all"),
+                    q=first("q", ""),
+                    page=page,
+                    page_size=page_size,
+                )
+            if len(parts) >= 4 and parts[0] == "benchmarks" and parts[2] == "task":
+                task_id = "/".join(parts[3:])
+                return 200, self.benchmark_task_detail(parts[1], task_id)
             if parts == ["matrix"]:
                 return 200, self.matrix_feed()
             if parts == ["leaderboard"]:
@@ -1048,6 +1574,9 @@ class Console:
                     "/api/manifest", "/api/overview", "/api/site/overview?lang=zh|en",
                     "/api/benchmarks?lang=zh|en", "/api/benchmarks/index?lang=zh|en", "/api/benchmarks/<id>",
                     "/api/benchmarks/<id>/tasks",
+                    "/api/benchmarks/<id>/tasks-browser?bucket=all&q=&page=1&page_size=25",
+                    "/api/benchmarks/<id>/task/<task_id>",
+                    "/api/benchmarks/<id>/media?path=...",
                     "/api/pipeline", "/api/matrix", "/api/leaderboard?lang=zh|en",
                     "/api/dispatch", "/api/dispatch/<wave>/<worker>/log?tail=200",
                     "/api/dispatch/<wave>/<name>/report", "/api/dispatch/<wave>/<worker>/notes",
@@ -1056,6 +1585,80 @@ class Console:
         except LookupError as error:
             return 404, {"error": str(error)}
         return 404, {"error": f"unknown endpoint /{path.strip('/')}"}
+
+
+def _load_jsonl_rows(path: Path) -> list[dict]:
+    out: list[dict] = []
+    try:
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                try:
+                    obj = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(obj, dict):
+                    out.append(obj)
+    except OSError:
+        return []
+    return out
+
+
+def _index_journal_by_benchmark(path: Path) -> dict[str, list[dict]]:
+    grouped: dict[str, list[dict]] = {}
+    for row in _load_jsonl_rows(path):
+        bid = row.get("benchmark_id")
+        if not bid or not isinstance(bid, str):
+            continue
+        grouped.setdefault(bid, []).append(row)
+    return grouped
+
+
+def _extract_question_text(row: dict) -> str:
+    payload = row.get("payload") if isinstance(row.get("payload"), dict) else row
+    for key in ("question", "prompt", "instruction", "problem", "task", "query", "text", "input"):
+        val = payload.get(key)
+        if isinstance(val, str) and val.strip():
+            return val
+    msgs = payload.get("messages")
+    if isinstance(msgs, list) and msgs:
+        parts = []
+        for m in msgs:
+            if isinstance(m, dict):
+                role = m.get("role") or "user"
+                content = m.get("content")
+                if isinstance(content, str):
+                    parts.append(f"[{role}] {content}")
+                elif isinstance(content, list):
+                    texts = [c.get("text", "") for c in content if isinstance(c, dict) and c.get("text")]
+                    if texts:
+                        parts.append(f"[{role}] " + " ".join(texts))
+        if parts:
+            return "\n".join(parts)
+    if isinstance(payload, dict) and payload:
+        return json.dumps(payload, ensure_ascii=False)[:1000]
+    return ""
+
+
+def _extract_subtask(row: dict) -> str | None:
+    payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+    for src in (row, payload):
+        for key in ("subtask", "category", "domain", "subject", "task_type", "split"):
+            val = src.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+    return None
+
+
+def _redact_obj(obj, red_fn):
+    if isinstance(obj, str):
+        return red_fn(obj)
+    if isinstance(obj, list):
+        return [_redact_obj(v, red_fn) for v in obj]
+    if isinstance(obj, dict):
+        return {k: _redact_obj(v, red_fn) for k, v in obj.items()}
+    return obj
 
 
 def journal_stats(path: Path | None) -> dict:
@@ -1151,8 +1754,24 @@ def make_handler(console: Console, dist: Path):
         def do_GET(self):
             url = urlparse(self.path)
             if url.path == "/api" or url.path.startswith("/api/"):
+                parts = [unquote(p) for p in url.path.strip("/").split("/")][1:]
+                query = parse_qs(url.query)
+                if len(parts) == 3 and parts[0] == "benchmarks" and parts[2] == "media":
+                    rel = (query.get("path") or [""])[0]
+                    try:
+                        data, mime = console.benchmark_media(parts[1], rel)
+                        return self._send(200, data, mime, {"Cache-Control": "no-store"})
+                    except PermissionError as error:
+                        body = json.dumps({"error": console._red(str(error))}, ensure_ascii=False).encode("utf-8")
+                        return self._send(403, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})
+                    except LookupError as error:
+                        body = json.dumps({"error": console._red(str(error))}, ensure_ascii=False).encode("utf-8")
+                        return self._send(404, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})
+                    except Exception as error:
+                        body = json.dumps({"error": console._red(f"{type(error).__name__}: {error}")}, ensure_ascii=False).encode("utf-8")
+                        return self._send(500, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})
                 try:
-                    code, payload = console.route(url.path, parse_qs(url.query))
+                    code, payload = console.route(url.path, query)
                 except Exception as error:  # keep serving; report the error as JSON
                     code, payload = 500, {"error": console._red(f"{type(error).__name__}: {error}")}
                 if code == 200:

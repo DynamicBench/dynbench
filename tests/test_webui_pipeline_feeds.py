@@ -601,7 +601,7 @@ class TestRealPipeline:
             accel=cls.accel, sota=cls.sota,
         )
         cls.pipeline = feeds.build_pipeline(cls.data["status"], cls.index["items"], cls.accel, cls.errata,
-                                            cls.sota, generated_at=NOW)
+                                            cls.sota, generated_at=NOW, entries=cls.entries)
 
     def test_pipeline_budget_and_counts(self) -> None:
         raw = json.dumps(self.pipeline, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -612,11 +612,36 @@ class TestRealPipeline:
         assert stages["onboarded"]["sub"]["onboarded_total"] == len(self.data["status"])
         assert stages["optimized"]["entries"] == 8  # the 8 accelerated catalog entries, global record excluded
         assert stages["optimized"]["sub"]["global_accel"] == 1
-        tested = sum(1 for r in self.data["status"] if int(r.get("tasks_tested") or 0) > 0)
-        assert stages["evaluated"]["entries"] == tested
+        sota_benches = self.sota.get("benchmarks") or {}
+        evaluated_expected = sum(
+            1
+            for r in self.data["status"]
+            if max(
+                int(r.get("tasks_tested") or 0),
+                int(((sota_benches.get(r["benchmark_id"]) or {}).get("screening") or {}).get("scored") or 0),
+            ) > 0
+        )
+        assert stages["evaluated"]["entries"] == evaluated_expected
         if not self.sota["published"]:
             assert self.pipeline["sota_published"] is False
             assert all(stages[s]["entries"] == 0 for s in ("audited", "archived", "sota_fail"))
+        else:
+            assert self.pipeline["sota_published"] is True
+            assert stages["audited"]["benchmarks"] == 32
+            assert stages["audited"]["tasks"] == 9867
+            assert stages["archived"]["benchmarks"] >= 32
+            assert stages["archived"]["tasks"] == 50
+            assert stages["sota_fail"]["benchmarks"] == 0
+            assert stages["sota_fail"]["tasks"] == 0
+            assert stages["sota_fail"]["sub"]["open"] == 0
+            assert stages["sota_fail"]["sub"]["graduated"] == 0
+            assert stages["sota_fail"]["sub"]["pending_candidates"] == 53
+            assert stages["sota_fail"]["sub"]["pending_benchmarks"] == 10
+            tax = self.pipeline["outcome_taxonomy"]
+            assert tax["unsolved_capability"] == {"benchmarks": 10, "tasks": 53, "active": 0, "pending_review": 53}
+            assert tax["solved"]["benchmarks"] > 0 and tax["solved"]["tasks"] > 0
+            assert tax["unsolved_blocked"]["benchmarks"] > 0 and tax["unsolved_blocked"]["tasks"] > 0
+            assert tax["unsolved_task_defect"]["benchmarks"] > 0 and tax["unsolved_task_defect"]["tasks"] >= 1042
         assert self.pipeline["ledger"]["errata"]["total"] == len(self.errata)
 
     def test_index_lc_matches_routes_and_has_no_hooks(self) -> None:
@@ -637,8 +662,15 @@ class TestRealPipeline:
         for bid, detail in details.items():
             assert ledgers.find_payload_keys(detail) == [], bid
             text = json.dumps(detail, ensure_ascii=False, separators=(",", ":"))
-            assert len(text.encode("utf-8")) <= 24 * 1024, bid
+            assert len(text.encode("utf-8")) <= 32 * 1024, bid
             assert not site_sync.leaks(text), bid
+            assert set(detail["outcome_taxonomy"]) >= {
+                "solved", "unsolved_blocked", "unsolved_capability", "unsolved_task_defect", "dataset_tasks"
+            }, bid
+            if detail["stage"] == "onboarded":
+                assert detail["qa_showcase"] is not None, bid
+                wt = detail["qa_showcase"]["walkthrough"]
+                assert wt is not None and set(wt["synthetic_traces"]) == {"pass_example", "fail_example", "hedge_example"}
             for m in (detail["screening"]["coverage"].get("per_model") or []):
                 assert feeds._PUBLIC_MODEL_PREFIX.match(m["model"]) is None, (bid, m["model"])
         kb = details["kernelbench"]
@@ -978,3 +1010,213 @@ def test_console_benchmark_tasks_endpoint(tmp_path: Path) -> None:
     code_trk, _ = console.route("/api/benchmarks/tracker-reusing-kb/tasks", {})
     assert code_trk == 404
     assert "tracker-reusing-kb" not in console.manifest()["tasks_index"]
+
+
+# --- W3: 4-bucket outcome_taxonomy, publish-site --audit-summary, leak-free qa_showcase ------------------------
+
+def test_outcome_taxonomy_four_buckets_math(tmp_path: Path) -> None:
+    start = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    rows = [
+        _sota_row("g-1", "graduated", start, start + timedelta(days=12), first_solver="vps-edge-gpt-6.2-sol"),
+        _sota_row("d-1", "disputed", start),
+    ]
+    _write_sota(
+        tmp_path,
+        rows,
+        benchmarks={
+            "fam-upstream": {
+                "screening": {"tasks_total": 100, "scored": 100, "panel_screened": 97, "passed": None, "failed": None,
+                              "unscored": 3, "common_fail": 15, "screened_at": "2026-12-11T00:00:00Z"},
+                "audit": {"audited_tasks": 100, "strict_dual_gate_fails": 15, "verified": 5, "pending_candidates": 5,
+                          "suspect": 10, "excluded": 10, "disputed": 1, "unscored_retry": 3,
+                          "audited_at": "2026-12-11T00:00:00Z"},
+                "archive": {"archived_at": "2026-12-11T00:00:00Z", "errata_ids": ["errata-1"]},
+            }
+        },
+    )
+    sota = feeds.load_public_sota(tmp_path)
+    status = [
+        _status("fam-upstream", tasks=100, tasks_tested=100,
+                tested_models=[{"model": "gpt-6.2-sol", "tasks": 100, "passed": 70}]),
+        _status("audio-upstream", tasks=200, tasks_tested=0, tested_models=[]),
+    ]
+    catalog = [
+        {"benchmark_id": "fam-upstream", "task_kind": "composed", "tasks": 100, "license": "MIT"},
+        {"benchmark_id": "audio-upstream", "task_kind": "composed", "tasks": 200, "license": "MIT"},
+    ]
+    raw = [
+        {"benchmark_id": "fam-upstream", "task_kind": "composed"},
+        {"benchmark_id": "audio-upstream", "task_kind": "composed", "requires": {"model": ["text", "audio"]}},
+    ]
+    groups = [{"id": "code", "title": "Code", "summary": "", "items": [
+        {"id": "fam", "name": "Fam", "status": "integrated", "catalog": ["fam-upstream"], "tier": "T0"},
+        {"id": "audiobench-toy", "name": "AudioToy", "status": "integrated", "catalog": ["audio-upstream"], "tier": "T0"},
+    ]}]
+    lifecycle = {
+        "items": [
+            {"id": "private-bench", "name": "Private", "stage": "paper", "access": "private",
+             "area": "code", "tier": "T0", "tasks": 500},
+        ],
+        "stages": {}, "tiers": {}, "access": {}, "new_kinds": {},
+    }
+    errata = [_errata("errata-1", ids=("fam-upstream",))]
+
+    index = feeds.build_benchmarks_index(status, lifecycle, groups, [], "en", generated_at=NOW,
+                                         entries=raw, accel=[], sota=sota)
+    pipeline = feeds.build_pipeline(status, index["items"], [], errata, sota, generated_at=NOW, entries=raw)
+    ptax = pipeline["outcome_taxonomy"]
+    # fam: solved = max(70, 100 - 15 - 3) = 82, graduated=1; blocked = 3 (unscored_retry); capability = 5 (pending); defect = max(1, 10) = 10
+    # audiobench-toy: blocked = 200 (missing_audio_api)
+    # private-bench: blocked = 500 (tracked private)
+    assert ptax["solved"] == {"benchmarks": 1, "tasks": 82, "graduated": 1, "median_resolution_days": 12.0}
+    assert ptax["unsolved_blocked"] == {
+        "benchmarks": 3,
+        "tasks": 703,
+        "blocked_benchmarks_tracked": 1,
+        "blocked_benchmarks_onboarded": 1,
+        "unscored_or_infra_tasks": 3,
+    }
+    assert ptax["unsolved_capability"] == {"benchmarks": 1, "tasks": 5, "active": 0, "pending_review": 5}
+    assert ptax["unsolved_task_defect"] == {
+        "benchmarks": 1, "tasks": 10, "disputed": 1, "audited_excluded": 10, "errata_records": 1
+    }
+
+    details = feeds.build_benchmark_details(
+        status, catalog, lifecycle, lifecycle, groups, groups,
+        entries=raw, accel=[], errata=errata, sota=sota, generated_at=NOW,
+    )
+    assert details["fam"]["outcome_taxonomy"]["solved"]["tasks"] == 82
+    assert details["fam"]["outcome_taxonomy"]["solved"]["first_solvers"] == ["gpt-6.2-sol"]
+    assert details["fam"]["outcome_taxonomy"]["solved"]["median_resolution_days"] == 12.0
+    assert details["fam"]["outcome_taxonomy"]["unsolved_capability"] == {"tasks": 5, "active": 0, "pending_review": 5}
+    assert details["fam"]["outcome_taxonomy"]["unsolved_task_defect"]["tasks"] == 10
+    assert details["audiobench-toy"]["outcome_taxonomy"]["unsolved_blocked"]["is_blocked"] is True
+    assert "missing_audio_api" in details["audiobench-toy"]["outcome_taxonomy"]["unsolved_blocked"]["reasons"]
+    assert details["private-bench"]["outcome_taxonomy"]["unsolved_blocked"]["tasks"] == 500
+
+
+def test_publish_site_with_audit_summary_respects_maintainer_boundary(tmp_path: Path, capsys) -> None:
+    from dynbench.cli.main import main as cli_main
+
+    state_dir = tmp_path / "sota-state"
+    tasks_dir = state_dir / "tasks"
+    tasks_dir.mkdir(parents=True, exist_ok=True)
+    seed_rows = [
+        {
+            "canonical_key": "fam-upstream/SECRET_CAND_01", "benchmark_id": "fam-upstream", "task_id": "SECRET_CAND_01",
+            "revision_hash": "1" * 64, "lineage": ["1" * 64], "status": "candidate",
+            "entered_at": "2026-12-08T00:00:00Z", "updated_at": "2026-12-08T00:00:00Z",
+            "review_ref": None, "graduation_event_id": None, "model_outcomes": {},
+        },
+        {
+            "canonical_key": "fam-upstream/disp-01", "benchmark_id": "fam-upstream", "task_id": "disp-01",
+            "revision_hash": "2" * 64, "lineage": ["2" * 64], "status": "disputed",
+            "entered_at": "2026-12-08T00:00:00Z", "updated_at": "2026-12-10T00:00:00Z",
+            "review_ref": "ev-disp-1", "graduation_event_id": None, "model_outcomes": {},
+        },
+    ]
+    (tasks_dir / "fam-upstream.jsonl").write_text("\n".join(json.dumps(r) for r in seed_rows) + "\n", encoding="utf-8")
+    (state_dir / "events.jsonl").write_text("", encoding="utf-8")
+    before_state = (tasks_dir / "fam-upstream.jsonl").read_text(encoding="utf-8")
+
+    audit_summary = tmp_path / "confirmed-all.json"
+    audit_summary.write_text(json.dumps({
+        "schema": "dynbench-sota-fail-confirmed-pool/v1",
+        "generated_at_utc": "2026-12-11T10:57:40Z",
+        "per_benchmark": {
+            "fam-upstream": {
+                "dataset_tasks": 300,
+                "strict_dual_gate_fails": 10,
+                "confirmed_0fn_count": 1,
+                "excluded_count": 9,
+                "unscored_retry_count": 2,
+                "disputed_after_deep_reverify": 1,
+            }
+        },
+        "flagged_for_audit": [
+            {"benchmark_id": "fam-upstream", "task_id": "SECRET_FLAG_01", "root_cause_code": "upstream_wrong_gold_key",
+             "reason": "raw note must never leak into summary.json"},
+        ],
+    }), encoding="utf-8")
+    hf_manifest = tmp_path / "hf-manifest.json"
+    hf_manifest.write_text(json.dumps({
+        "schema": "dynbench-hf-bundle/v1",
+        "exported_at": "2026-12-11T07:00:35Z",
+        "tables": {"errata_and_fixes": {"row_count": 23}, "sota_fail": {"row_count": 2}},
+    }), encoding="utf-8")
+
+    out_dir = tmp_path / "repo" / "results" / "sota"
+    rc = cli_main([
+        "sota", "publish-site",
+        "--sota-state-dir", str(state_dir),
+        "--confirmed-all", str(audit_summary),
+        "--hf-bundle-manifest", str(hf_manifest),
+        "--output", str(out_dir),
+    ])
+    assert rc == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["published_tasks"] == 1
+    assert report["excluded_candidates"] == 1
+    assert report["pending_candidates"] == 1
+    assert report["pending_benchmarks"] == 1
+    assert (tasks_dir / "fam-upstream.jsonl").read_text(encoding="utf-8") == before_state
+
+    snap = feeds.load_public_sota(tmp_path / "repo")
+    snap_text = json.dumps(snap)
+    assert "SECRET_CAND_01" not in snap_text
+    assert "SECRET_FLAG_01" not in snap_text
+    assert "raw note must never leak" not in snap_text
+    assert ledgers.find_payload_keys(snap) == []
+    assert snap["pending_candidates"] == 1 and snap["pending_benchmarks"] == 1
+    assert [r["status"] for r in snap["tasks"]["fam-upstream"]] == ["disputed"]
+    bm_audit = snap["benchmarks"]["fam-upstream"]["audit"]
+    assert bm_audit["audited_tasks"] == 300
+    assert bm_audit["strict_dual_gate_fails"] == 10
+    assert bm_audit["pending_candidates"] == 1
+    assert bm_audit["excluded_by_class"]["upstream_defect"] == 1
+
+
+def test_qa_showcase_g1_canary_and_g3_overlap_safety(tmp_path: Path) -> None:
+    canary = "DYNBENCH_CANARY_qa_showcase_987654321"
+    overlap_text = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi"
+    tasks_path = tmp_path / "benchmarks" / "fam-upstream" / "tasks.jsonl"
+    tasks_path.parent.mkdir(parents=True, exist_ok=True)
+    tasks_path.write_text(
+        json.dumps({"task_id": "fam:1", "payload": {"question": f"{canary} {overlap_text}"}, "reference": f"{canary} ans"}) + "\n",
+        encoding="utf-8",
+    )
+    sota, status, catalog, raw, groups, lifecycle, accel, errata = _synthetic(tmp_path)
+    raw[0]["tasks"] = "benchmarks/fam-upstream/tasks.jsonl"
+    raw[0]["composition"] = {
+        "inputs": {"template": "Solve this item:\n{question}\nEnd with FINAL: <answer>."},
+        "interaction": {"type": "single"},
+        "answer": {"extract": "final-line"},
+        "grader": {"type": "exact"},
+    }
+    errata[0]["resolution"] = f"Fixed parser issue triggered by {overlap_text}"
+    errata[0]["task_refs"] = [{"task_id": "fam:err-1", "disposition": "excluded"}]
+
+    details = feeds.build_benchmark_details(
+        status, catalog, lifecycle, lifecycle, groups, groups,
+        entries=raw, accel=accel, errata=errata, sota=sota,
+        generated_at=NOW, root=tmp_path, leak_scan=site_sync.leaks,
+    )
+    qa = details["fam"]["qa_showcase"]
+    assert qa is not None
+    wt = qa["walkthrough"]
+    assert wt["shape_source"] == "gated_template"
+    assert set(wt["synthetic_traces"]) == {"pass_example", "fail_example", "hedge_example"}
+    assert wt["synthetic_traces"]["pass_example"]["verdict"]["passed"] is True
+    assert wt["synthetic_traces"]["fail_example"]["verdict"]["passed"] is False
+    assert wt["synthetic_traces"]["hedge_example"]["verdict"]["passed"] is False
+    assert all(tr["synthetic"] is True for tr in wt["synthetic_traces"].values())
+    qa_text = json.dumps(qa, ensure_ascii=False)
+    assert canary not in qa_text
+    assert overlap_text not in qa_text
+    assert "CANDIDATE_SECRET_TASK" not in qa_text
+    assert ledgers.find_payload_keys(qa) == []
+    buckets = {t["task_id"]: t["bucket"] for t in qa["notable_tasks"]}
+    assert buckets["done-1"] == "solved"
+    assert buckets["open-1"] == "capability"
+    assert buckets["fam:err-1"] == "defect"
+    assert details["idea"]["qa_showcase"] is None

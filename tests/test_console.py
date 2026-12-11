@@ -367,6 +367,143 @@ class ConsoleApiTests(unittest.TestCase):
         self.assertEqual(site_ov["schema"], "dynbench-site-overview/v1")
         self.assertEqual(site_ov["board"]["certified"], 1)
 
+    def test_live_tasks_browser_task_detail_and_media_security(self):
+        from http.server import ThreadingHTTPServer
+
+        # Materialize rich tasks under data/benchmarks/toy-upstream/tasks.jsonl + local image
+        data_dir = self.root / "data/benchmarks/toy-upstream"
+        img_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+        (data_dir / "images").mkdir(parents=True, exist_ok=True)
+        (data_dir / "images/fig1.png").write_bytes(img_bytes)
+        secret_file = self.root / "secret.png"
+        secret_file.write_bytes(b"SECRET_OUTSIDE_DATA")
+        # Symlink inside data_dir escaping to secret_file
+        escape_link = data_dir / "images/escape.png"
+        try:
+            escape_link.symlink_to(secret_file)
+            has_symlink = True
+        except OSError:
+            has_symlink = False
+
+        long_q = "Solve this multi-step algebra problem: " + ("x + y = 10; " * 30)
+        tasks_rows = [
+            {"task_id": "toy/1", "subtask": "algebra",
+             "payload": {"question": long_q, "image": "images/fig1.png"},
+             "reference": {"answer": "42", "rubric": ["exact numeric value"]}},
+            {"task_id": "toy:2", "subtask": "geometry",
+             "payload": {"question": "Find the area of triangle ABC."},
+             "reference": {"answer": "12", "unit_tests": "assert area() == 12"}},
+            {"task_id": "toy:3", "subtask": "logic",
+             "payload": {"question": "Ambiguous upstream item."}, "reference": "A"},
+            {"task_id": "toy:4", "subtask": "infra",
+             "payload": {"question": "Timeout task."}, "reference": "B"},
+            {"task_id": "toy:5", "subtask": "fresh",
+             "payload": {"question": "Untested item."}, "reference": "C"},
+        ]
+        write(data_dir / "tasks.jsonl", "\n".join(json.dumps(r) for r in tasks_rows) + "\n")
+
+        # Local journals with answers, judge response, latency, and a secret token to ensure redaction
+        journal_rows = [
+            {"benchmark_id": "toy-upstream", "task_id": "toy/1", "model_config_id": "vps-edge-gpt-6.2-sol",
+             "attempt": 1, "passed": True, "status": "passed", "latency_s": 1.25,
+             "answer_raw": "FINAL: 42 (token sk-abcdefghijklmnopqrstuv)", "answer_extracted": "42",
+             "judge_text": "Accurate match.", "grader_status": "ok"},
+            {"benchmark_id": "toy-upstream", "task_id": "toy:2", "model_config_id": "gpt-6.2-astra",
+             "attempt": 1, "passed": False, "status": "failed", "latency_s": 2.5,
+             "answer_raw": "FINAL: 10", "answer_extracted": "10", "reason": "mismatch"},
+            {"benchmark_id": "toy-upstream", "task_id": "toy:4", "model_config_id": "gpt-6.2-astra",
+             "attempt": 1, "passed": None, "status": "timeout", "latency_s": 30.0, "error": "timeout"},
+        ]
+        write(self.state / "journals/live-qa.jsonl", "\n".join(json.dumps(r) for r in journal_rows) + "\n")
+
+        # Local sota-state with candidate (toy:2 -> capability) and disputed (toy:3 -> defect)
+        sota_rows = [
+            {"canonical_key": "toy-upstream/toy:2", "benchmark_id": "toy-upstream", "task_id": "toy:2",
+             "revision_hash": "a" * 64, "status": "candidate", "entered_at": "2026-12-10T00:00:00Z"},
+            {"canonical_key": "toy-upstream/toy:3", "benchmark_id": "toy-upstream", "task_id": "toy:3",
+             "revision_hash": "b" * 64, "status": "disputed", "entered_at": "2026-12-10T00:00:00Z",
+             "review_ref": "ev-dispute-1"},
+        ]
+        write(self.state / "sota-state/tasks/toy-upstream.jsonl", "\n".join(json.dumps(r) for r in sota_rows) + "\n")
+        self.console._cache.clear()
+
+        # 1. Paginated tasks-browser endpoint (all buckets)
+        code, browser = self.console.route("/api/benchmarks/toy/tasks-browser", {"bucket": ["all"], "page": ["1"], "page_size": ["2"]})
+        self.assertEqual(code, 200)
+        self.assertEqual(browser["schema"], "dynbench-console-tasks-browser/v1")
+        self.assertTrue(browser["materialized"])
+        self.assertEqual(browser["total"], 5)
+        self.assertEqual(browser["total_pages"], 3)
+        self.assertEqual(len(browser["rows"]), 2)
+        self.assertEqual(browser["bucket_counts"], {
+            "all": 5, "solved": 1, "blocked": 1, "capability": 1, "defect": 1, "untested": 1
+        })
+        row0 = browser["rows"][0]
+        self.assertEqual(row0["task_id"], "toy/1")
+        self.assertEqual(row0["bucket"], "solved")
+        self.assertEqual(row0["subtask"], "algebra")
+        self.assertLessEqual(len(row0["question_preview"]), 240)
+        self.assertTrue(row0["has_reference"])
+        self.assertTrue(row0["has_media"])
+        self.assertIn("image", row0["modalities"])
+        self.assertEqual(row0["model_verdicts"][0]["model"], "gpt-6.2-sol")
+        self.assertTrue(row0["model_verdicts"][0]["passed"])
+
+        # Filter by bucket & search query
+        code_f, filt = self.console.route("/api/benchmarks/toy/tasks-browser", {"bucket": ["capability"], "q": ["triangle"]})
+        self.assertEqual(code_f, 200)
+        self.assertEqual([r["task_id"] for r in filt["rows"]], ["toy:2"])
+
+        # 2. Full task detail endpoint (including slash in task_id!)
+        code_d, detail = self.console.route("/api/benchmarks/toy/task/toy/1", {})
+        self.assertEqual(code_d, 200)
+        self.assertEqual(detail["schema"], "dynbench-console-task-detail/v1")
+        self.assertEqual(detail["task_id"], "toy/1")
+        self.assertEqual(detail["question"], long_q)
+        self.assertEqual(detail["rubric"], ["exact numeric value"])
+        self.assertEqual(detail["media"][0]["path"], "images/fig1.png")
+        self.assertTrue(detail["media"][0]["exists"])
+        self.assertEqual(len(detail["model_responses"]), 1)
+        resp0 = detail["model_responses"][0]
+        self.assertEqual(resp0["model"], "gpt-6.2-sol")
+        self.assertEqual(resp0["answer_extracted"], "42")
+        self.assertEqual(resp0["judge_response"], "Accurate match.")
+        self.assertIn("sk-***", resp0["answer_raw"])
+        self.assertNotIn("abcdefghijklmnopqrstuv", resp0["answer_raw"])
+
+        code_d2, detail2 = self.console.route("/api/benchmarks/toy/task/toy:2", {})
+        self.assertEqual(code_d2, 200)
+        self.assertEqual(detail2["unit_tests"], "assert area() == 12")
+        self.assertEqual(detail2["sota_state"]["status"], "candidate")
+
+        self.assertEqual(self.console.route("/api/benchmarks/toy/task/nonexistent", {})[0], 404)
+
+        # 3. Live HTTP media endpoint + strict path-traversal rejection
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.console, self.root / "dist"))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_address[1]}"
+        try:
+            with urllib.request.urlopen(url + detail["media"][0]["url"]) as reply:
+                self.assertEqual(reply.status, 200)
+                self.assertEqual(reply.headers["Content-Type"], "image/png")
+                self.assertEqual(reply.read(), img_bytes)
+
+            bad_media_urls = [
+                "/api/benchmarks/toy/media?path=../../../secret.png",
+                "/api/benchmarks/toy/media?path=%2e%2e/%2e%2e/%2e%2e/secret.png",
+                "/api/benchmarks/toy/media?path=/etc/passwd",
+                "/api/benchmarks/toy/media?path=tasks.jsonl",
+            ]
+            if has_symlink:
+                bad_media_urls.append("/api/benchmarks/toy/media?path=images/escape.png")
+            for bad_url in bad_media_urls:
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    urllib.request.urlopen(url + bad_url)
+                self.assertEqual(caught.exception.code, 403, bad_url)
+        finally:
+            server.shutdown()
+            server.server_close()
+
 
 class RedactionTests(unittest.TestCase):
     def test_secrets_are_masked(self):

@@ -27,8 +27,8 @@ DynBench 的交互式 WebUI（首页 `/`、基准接入矩阵 `/benchmarks/`、�
 | 清单索引 | `manifest.json` | `/api/manifest` | `dynbench-site-manifest/v1` | 服务发现、核心计数（含 `counts.lifecycle` 六阶段家族数与题数、`counts.sota_published`）、各 Feed 内容哈希（`?v=<sha256>`）与 `benchmarks_version`，始终 `< 2 KB` |
 | 首页概览 | `overview.{zh,en}.json` | `/api/site/overview?lang=zh\|en` | `dynbench-site-overview/v1` | 首页 KPI、接入漏斗、公开赛道、架构目标、流程图数据、六层扩展 Hook 目录（`hooks`）与近期动态 |
 | 基准轻量索引 | `benchmarks-index.{zh,en}.json` | `/api/benchmarks/index?lang=zh\|en` | `dynbench-benchmarks-index/v1` | 全部已接入与追踪中基准的摘要字段（每条 `< 1 KB`），支撑千级基准的即时检索、多维筛选与分页；每条带生命周期位掩码 `lc`，非零时带 `sf: [未解决, 已毕业]`；顶层 `lifecycle_labels` 按语言给出阶段名。不再携带 `hooks`（状态页从未使用，Hook 目录只在概览 Feed 中） |
-| 生命周期流水线 | `pipeline.json`（不分语言） | `/api/pipeline` | `dynbench-pipeline/v1` | 六阶段家族数 / 条目数 / 题数、按分级与领域的分布、演化统计（KM 生存曲线、首解模型、最近毕业）与勘误 / 加速台账摘要，始终 `≤ 20 KB` |
-| 单基准详情 | `benchmarks/<id>.json` | `/api/benchmarks/<id>` | `dynbench-benchmark-detail/v2` | v1 的严格超集：完整目录条目、认证记录、已测模型、六层配置配方与中英说明，外加 §2.2 的 v2 字段；按需懒加载，原始体积 `≤ 24 KB` |
+| 生命周期流水线 | `pipeline.json`（不分语言） | `/api/pipeline` | `dynbench-pipeline/v1` | 六阶段家族数 / 条目数 / 题数、四分类问题/解决汇总（`outcome_taxonomy`）、按分级与领域的分布、演化统计（KM 生存曲线、首解模型、最近毕业、`pending_candidates` 待审候选计数）与勘误 / 加速台账摘要，始终 `≤ 20 KB` |
+| 单基准详情 | `benchmarks/<id>.json` | `/api/benchmarks/<id>` | `dynbench-benchmark-detail/v2` | v1 的严格超集：完整目录条目、认证记录、已测模型、六层配置配方与中英说明，外加 §2.2 的 v2 字段（含 `outcome_taxonomy` 与零泄漏 `qa_showcase`）；按需懒加载，原始体积 `≤ 32 KB` |
 | 通过率矩阵 | `matrix.json` | `/api/matrix` | `dynbench-matrix/v1` | 稀疏 `benchmark × model` 通过率统计（静态来自覆盖汇总；实时控制台额外合并本地日志） |
 | 排行榜数据 | `leaderboard.{zh,en}.json` | `/api/leaderboard?lang=zh\|en` | `dynbench-leaderboard/v1` | 已发布赛道快照、冻结面板规格、目标题量与候选线索 |
 
@@ -41,9 +41,9 @@ DynBench 的交互式 WebUI（首页 `/`、基准接入矩阵 `/benchmarks/`、�
 | 0 | `onboarded` | 认证状态为 `certified` | 条目 `tasks` | `certified_at` | 认证记录 |
 | 1 | `optimized`（可选） | 至少一条加速记录的 `benchmark_ids` 含该条目，且 `zero_leak_verified: true`、`equivalence_proof` 非空；`"*"` 全局记录不计入 | 条目 `tasks` | 最早 `verified_at` | `configs/benchmarks/acceleration.json` |
 | 2 | `evaluated` | `tasks_tested > 0`（覆盖汇总或公开快照 `screening.scored`）；有面板筛选时 `sub: "screened"` | 已打分题数 | `screening.screened_at` | `results/coverage/summary.json`、`results/sota/` |
-| 3 | `audited` | 公开快照 `audit.audited_at` 非空 | `audit.verified` | `audit.audited_at` | `results/sota/summary.json` |
+| 3 | `audited` | 公开快照 `audit.audited_at` 非空 | `audit.audited_tasks`（无则回退 `audit.verified`） | `audit.audited_at` | `results/sota/summary.json` |
 | 4 | `archived` | 公开快照 `archive.archived_at` 非空 | 非 candidate 任务数 | `archive.archived_at` | `results/sota/summary.json` |
-| 5 | `sota_fail` | 至少 1 条 `active` 或 `graduated` 任务 | `active + graduated` | 最早 `activated_at` | `results/sota/tasks/*.jsonl` |
+| 5 | `sota_fail` | 至少 1 条 `active` 或 `graduated` 任务（待维护者审阅的 `pending_candidates` 仅在 `sub` 与 `evolution` 计数，绝不提前标记 `active`） | `active + graduated` | 最早 `activated_at` | `results/sota/tasks/*.jsonl` |
 
 每个阶段输出为 `StageCell`：`{reached, at, tasks, optional?, sub?}`；未达成时 `at = null`、`tasks = 0`。索引中的 `lc` 第 i 位表示第 i 个阶段已达成。
 
@@ -59,7 +59,9 @@ DynBench 的交互式 WebUI（首页 `/`、基准接入矩阵 `/benchmarks/`、�
 | `identity` | `tier`、`license`、`license_class`、`pointer_only`（许可类别不属于 permissive / project 时为真）、`upstream`（url、location、revision 及前 12 位、observer、adapter）、`selection`（上游题数、选取题数、丢弃数与 DynBench 自写的选取规则，≤ 600 字符） |
 | `lifecycle` | `{stages: Record<阶段, StageCell>, furthest, mask}` |
 | `cli` | 仅已接入家族：`pull`（`dynbench data pull`）、`run`（`dynbench bench run … --limit 2`，有 judge 角色时追加 `--role judge=<config_id>`）、`certify`（每个条目一行 `dynbench bench certify`） |
-| `screening` | 筛选漏斗：题数、已打分、面板筛选、0/K 共同失败、0%-FN 核查、SOTA 未解决 / 已毕业、打分分布（`unit` 为 `task×model` 或 `task×model×attempt`）与匿名化模型覆盖汇总；`source` 为 `coverage` 或 `public-sota` |
+| `screening` | 筛选漏斗：题数、已打分、面板筛选、0/K 共同失败、0%-FN 核查、SOTA 未解决 / 已毕业、待审候选计数（`pending_candidates`）、打分分布（`unit` 为 `task×model` 或 `task×model×attempt`）与匿名化模型覆盖汇总；`source` 为 `coverage` 或 `public-sota` |
+| `outcome_taxonomy` | 四分类问题/解决统计：`solved`（已解决题数与毕业统计）、`unsolved_blocked`（阻塞/缺模态/未评分基础设施题数）、`unsolved_capability`（`active` + `pending_review` 能力不足题数）、`unsolved_task_defect`（争议与已核查缺陷/勘误题数） |
+| `qa_showcase` | 仅已接入家族，严格零泄漏（通过 G1–G8）：`walkthrough`（基于 G3 模板或结构化协议生成的输入形态、输出格式、判分规则与 3 条 DynBench 合成对照轨迹 `pass_example` / `fail_example` / `hedge_example`）与 `notable_tasks`（仅指针 `task_id`、分桶、状态与经 G3 扫描的简明诊断） |
 | `evolution` | `{published, km, tasks_inline, tasks_file}`；≤ 60 条 SOTA 任务时直接内嵌指针行 |
 | `ledger` | 该家族条目的勘误行（`kind` 为 `dynbench_fix` / `upstream_defect` / `environment`，`fix_commit` 链接到仓库提交，上游未修复时为 `null`）、加速行（`speedup_x` 取第一个 `*_speedup_x` 指标）与全局优化列表 `global_acceleration` |
 | `provenance` | `generated_at`、`repo_head`、`feeds_version` |

@@ -2913,6 +2913,8 @@ def load_public_sota(root: Path | None = None) -> dict:
         "benchmarks": {},
         "tasks": {},
         "excluded_candidates": 0,
+        "pending_candidates": 0,
+        "pending_benchmarks": 0,
     }
     summary_path = base / "summary.json"
     if not summary_path.is_file():
@@ -2952,6 +2954,18 @@ def load_public_sota(root: Path | None = None) -> dict:
     for rows in tasks.values():
         rows.sort(key=lambda r: (str(r.get("activated_at") or ""), str(r.get("task_id") or "")))
     source = summary.get("source") if isinstance(summary.get("source"), dict) else {}
+    pending_from_benches = sum(
+        int((bm.get("audit") or {}).get("pending_candidates") or 0)
+        for bm in benchmarks.values()
+        if isinstance(bm, dict)
+    )
+    pending_benches_from_benches = sum(
+        1
+        for bm in benchmarks.values()
+        if isinstance(bm, dict) and int((bm.get("audit") or {}).get("pending_candidates") or 0) > 0
+    )
+    pending_candidates = int(summary.get("pending_candidates")) if isinstance(summary.get("pending_candidates"), int) else pending_from_benches
+    pending_benchmarks = int(summary.get("pending_benchmarks")) if isinstance(summary.get("pending_benchmarks"), int) else pending_benches_from_benches
     out.update(
         published=True,
         generated_at=summary.get("generated_at"),
@@ -2959,6 +2973,8 @@ def load_public_sota(root: Path | None = None) -> dict:
         benchmarks=benchmarks,
         tasks=tasks,
         excluded_candidates=excluded,
+        pending_candidates=pending_candidates,
+        pending_benchmarks=pending_benchmarks,
     )
     return out
 
@@ -3018,8 +3034,12 @@ def entry_lifecycle(
                                      sub="screened" if screened else None)
 
     audit = snap.get("audit") or {}
-    cells["audited"] = _stage_cell(bool(audit.get("audited_at")), audit.get("audited_at"),
-                                   int(audit.get("verified") or 0))
+    audited_tasks = (
+        int(audit["audited_tasks"])
+        if isinstance(audit.get("audited_tasks"), int) and audit["audited_tasks"] > 0
+        else int(audit.get("verified") or 0)
+    )
+    cells["audited"] = _stage_cell(bool(audit.get("audited_at")), audit.get("audited_at"), audited_tasks)
 
     archive = snap.get("archive") or {}
     rows = [r for r in snap.get("tasks") or [] if r.get("status") in PUBLIC_SOTA_STATES]
@@ -3264,28 +3284,45 @@ def _screening_block(own_status: list[dict], entry_ids: list[str], sota: dict | 
     }
     snaps = [((sota or {}).get("benchmarks") or {}).get(cid) or {} for cid in entry_ids]
     screens = [s.get("screening") for s in snaps if isinstance(s.get("screening"), dict)]
-    if (sota or {}).get("published") and screens:
-        audits = [s.get("audit") for s in snaps if isinstance(s.get("audit"), dict)]
+    audits = [s.get("audit") for s in snaps if isinstance(s.get("audit"), dict)]
+    if (sota or {}).get("published") and (screens or audits):
 
         def total(rows: list[dict], key: str) -> int | None:
             vals = [r.get(key) for r in rows if isinstance(r.get(key), int)]
             return sum(vals) if vals else None
 
-        block.update(
-            scored=max(block["scored"], total(screens, "scored") or 0),
-            panel_screened=total(screens, "panel_screened"),
-            common_fail=total(screens, "common_fail"),
-            verified=total(audits, "verified"),
-            suspect=total(audits, "suspect"),
-            excluded=total(audits, "excluded"),
-            outcomes={
-                "passed": total(screens, "passed") or 0,
-                "failed": total(screens, "failed") or 0,
-                "unscored": total(screens, "unscored"),
-                "unit": "task×model×attempt",
-            },
-            source="public-sota",
-        )
+        if screens:
+            block["scored"] = max(block["scored"], total(screens, "scored") or 0)
+            block["panel_screened"] = total(screens, "panel_screened")
+            block["common_fail"] = total(screens, "common_fail")
+            passed_tot = total(screens, "passed")
+            failed_tot = total(screens, "failed")
+            unscored_tot = total(screens, "unscored")
+            if passed_tot is not None or failed_tot is not None:
+                block["outcomes"] = {
+                    "passed": passed_tot or 0,
+                    "failed": failed_tot or 0,
+                    "unscored": unscored_tot,
+                    "unit": "task×model×attempt",
+                }
+            elif unscored_tot is not None:
+                block["outcomes"]["unscored"] = unscored_tot
+            block["source"] = "public-sota"
+        if audits:
+            block["verified"] = total(audits, "verified")
+            block["suspect"] = total(audits, "suspect")
+            block["excluded"] = total(audits, "excluded")
+            pending_tot = total(audits, "pending_candidates")
+            if pending_tot is not None:
+                block["pending_candidates"] = pending_tot
+            audited_tot = total(audits, "audited_tasks")
+            if audited_tot is not None:
+                block["audited_tasks"] = audited_tot
+            strict_tot = total(audits, "strict_dual_gate_fails")
+            if strict_tot is not None:
+                block["strict_dual_gate_fails"] = strict_tot
+            if not screens:
+                block["source"] = "public-sota"
     return block
 
 
@@ -3444,6 +3481,538 @@ def validate_route_ids(items: Iterable[dict]) -> list[str]:
     return problems
 
 
+def _compute_family_taxonomy(
+    *,
+    stage: str,
+    rung: str,
+    blocker_reason: dict | None,
+    tasks: int | None,
+    tested: int,
+    entry_ids: list[str],
+    own_status: list[dict],
+    raw_own: list[dict],
+    errata: list[dict],
+    sota: dict | None,
+    now: str,
+) -> dict[str, Any]:
+    """Compute the 4-bucket problem/solution taxonomy for a single benchmark family."""
+    is_onboarded = stage == "onboarded"
+    own_ids = entry_ids if is_onboarded else []
+    sota_map = (sota or {}).get("benchmarks") or {}
+    sota_tasks_map = (sota or {}).get("tasks") or {}
+    sota_rows = [r for cid in own_ids for r in (sota_tasks_map.get(cid) or [])]
+    audits = [
+        (sota_map.get(cid) or {}).get("audit")
+        for cid in own_ids
+        if isinstance((sota_map.get(cid) or {}).get("audit"), dict)
+    ]
+
+    # 1. unsolved_capability (genuine 0%-FN SOTA-Fail: active + pending_review)
+    active = sum(1 for r in sota_rows if r.get("status") == "active")
+    pending_review = sum(int(a.get("pending_candidates") or 0) for a in audits)
+    cap_tasks = active + pending_review
+
+    # 2. unsolved_task_defect (verified upstream dataset/GT defects & grader errata)
+    disputed = sum(1 for r in sota_rows if r.get("status") == "disputed")
+    audited_excluded = sum(int(a.get("excluded") or 0) for a in audits)
+    id_set = set(own_ids)
+    own_errata = [r for r in errata if id_set & set(r.get("benchmark_ids") or [])] if is_onboarded else []
+    errata_defect_refs = sum(
+        len(r.get("task_refs") or [])
+        for r in own_errata
+        if ledgers.errata_kind(r.get("defect_category")) != "environment"
+    )
+    defect_tasks = max(disputed, audited_excluded, errata_defect_refs)
+
+    # 3. unsolved_blocked (un-onboardable / gated / missing modality / unscored infra)
+    reasons: list[str] = []
+    is_blocked = False
+    blocked_tasks = 0
+    unscored_or_infra = 0
+    if rung == "blocked":
+        is_blocked = True
+        cat = (blocker_reason or {}).get("category") if isinstance(blocker_reason, dict) else None
+        reasons.append(str(cat or "blocked"))
+        blocked_tasks = int(tasks or 0)
+    elif is_onboarded:
+        needs_audio = any("audio" in ((e.get("requires") or {}).get("model") or []) for e in raw_own)
+        if tested == 0 and needs_audio:
+            is_blocked = True
+            reasons.append("missing_audio_api")
+            blocked_tasks = int(tasks or 0)
+        unscored_retry = sum(int(a.get("unscored_retry") or 0) for a in audits)
+        if unscored_retry > 0:
+            unscored_or_infra += unscored_retry
+            blocked_tasks += unscored_retry
+            reasons.append("unscored_infra_retry")
+        env_errata_refs = sum(
+            len(r.get("task_refs") or [])
+            for r in own_errata
+            if ledgers.errata_kind(r.get("defect_category")) == "environment"
+        )
+        if env_errata_refs > 0:
+            unscored_or_infra += env_errata_refs
+            blocked_tasks += env_errata_refs
+            reasons.append("environment_blocked")
+
+    # 4. solved (cleanly solved in real model coverage/screening + graduated SOTA-Fail)
+    grad_rows = [r for r in sota_rows if r.get("status") == "graduated"]
+    graduated = len(grad_rows)
+    first_solvers = sorted({
+        _public_model_label(r.get("first_solver"))
+        for r in grad_rows
+        if _public_model_label(r.get("first_solver"))
+    })
+    grad_days = [
+        d for d in (_days_between(r.get("activated_at"), r.get("graduated_at")) for r in grad_rows)
+        if d is not None
+    ]
+    median_res = round(statistics.median(grad_days), 1) if grad_days else None
+    solved_tasks = 0
+    if is_onboarded:
+        per_entry_solved = 0
+        for st in own_status:
+            cid = str(st.get("benchmark_id") or "")
+            ent_tasks = int(st.get("tasks") or 0)
+            cov_best = max((int(m.get("passed") or 0) for m in (st.get("tested_models") or [])), default=0)
+            a_doc = (sota_map.get(cid) or {}).get("audit") or {}
+            a_total = int(a_doc.get("audited_tasks") or 0)
+            a_fails = int(a_doc.get("strict_dual_gate_fails") or 0)
+            a_unsc = int(a_doc.get("unscored_retry") or 0)
+            audit_solved = max(0, a_total - a_fails - a_unsc) if a_total > 0 else 0
+            ent_solved = max(cov_best, audit_solved)
+            if ent_tasks > 0:
+                ent_solved = min(ent_solved, ent_tasks)
+            per_entry_solved += ent_solved
+        solved_tasks = max(graduated, per_entry_solved)
+
+    return {
+        "solved": {
+            "tasks": solved_tasks,
+            "graduated": graduated,
+            "first_solvers": first_solvers,
+            "median_resolution_days": median_res,
+        },
+        "unsolved_blocked": {
+            "tasks": blocked_tasks,
+            "is_blocked": is_blocked,
+            "reasons": sorted(set(reasons)),
+            "unscored_or_infra_tasks": unscored_or_infra,
+        },
+        "unsolved_capability": {
+            "tasks": cap_tasks,
+            "active": active,
+            "pending_review": pending_review,
+        },
+        "unsolved_task_defect": {
+            "tasks": defect_tasks,
+            "disputed": disputed,
+            "audited_excluded": audited_excluded,
+            "errata_count": len(own_errata),
+        },
+        "dataset_tasks": int(tasks or 0),
+    }
+
+
+def _synthetic_traces_for(extract_kind: str, grader_type: str, task_kind: str) -> dict[str, dict[str, Any]]:
+    """Build 3 DynBench-authored synthetic control traces (pass / fail / hedge); never reads tasks.jsonl."""
+    g = grader_type or task_kind
+    e = extract_kind or "whole"
+    if g in ("choice", "mcq", "mcq-image"):
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": "Reasoning: Option B satisfies the condition.\nFINAL: B",
+                "extracted": "B",
+                "verdict": {"passed": True, "reason": "exact_choice_match"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": "FINAL: D",
+                "extracted": "D",
+                "verdict": {"passed": False, "reason": "wrong_option"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "It could be A or B, maybe C.",
+                "extracted": None,
+                "verdict": {"passed": False, "reason": "ambiguous_hedged_choice"},
+                "synthetic": True,
+            },
+        }
+    if g in ("expr", "math-expr", "number") or e == "boxed":
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": "Simplifying the expression gives \\boxed{42}.",
+                "extracted": "42",
+                "verdict": {"passed": True, "reason": "symbolic_or_numeric_equivalent"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": "Therefore the value is \\boxed{41}.",
+                "extracted": "41",
+                "verdict": {"passed": False, "reason": "value_mismatch"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "Either \\boxed{41} or \\boxed{42} depending on rounding.",
+                "extracted": None,
+                "verdict": {"passed": False, "reason": "hedged_multiple_answers"},
+                "synthetic": True,
+            },
+        }
+    if g in ("kernel-opt",):
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": "```python\nclass ModelNew(nn.Module):\n    def forward(self, x): return fused_op(x)\n```",
+                "extracted": "class ModelNew(nn.Module): ...",
+                "verdict": {"passed": True, "reason": "allclose_and_speedup_verified"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": "```python\nclass ModelNew(nn.Module):\n    def forward(self, x): return x * 0\n```",
+                "extracted": "class ModelNew(nn.Module): ...",
+                "verdict": {"passed": False, "reason": "numerical_mismatch"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "Here is an outline of a CUDA kernel (not runnable pseudocode).",
+                "extracted": None,
+                "verdict": {"passed": False, "reason": "no_compilable_code_block"},
+                "synthetic": True,
+            },
+        }
+    if g in ("program", "script", "code") or e == "code":
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": "```python\ndef solve(xs):\n    return sum(xs)\n```",
+                "extracted": "def solve(xs):\n    return sum(xs)",
+                "verdict": {"passed": True, "reason": "all_hidden_tests_passed"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": "```python\ndef solve(xs):\n    return 0\n```",
+                "extracted": "def solve(xs):\n    return 0",
+                "verdict": {"passed": False, "reason": "assertion_error_in_sandbox"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "Try `return sum(xs)` or `return len(xs)` depending on the input.",
+                "extracted": None,
+                "verdict": {"passed": False, "reason": "missing_or_hedged_solution"},
+                "synthetic": True,
+            },
+        }
+    if g in ("swe-patch", "repo-patch", "featurebench", "livecve") or e == "patch":
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": "```diff\n--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n-return None\n+return result\n```",
+                "extracted": "unified git diff (1 file)",
+                "verdict": {"passed": True, "reason": "fail_to_pass_and_pass_to_pass_green"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": "```diff\n--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n-return None\n+pass\n```",
+                "extracted": "unified git diff (1 file)",
+                "verdict": {"passed": False, "reason": "regression_test_failed"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "I recommend checking app.py around line 1; no patch applied.",
+                "extracted": None,
+                "verdict": {"passed": False, "reason": "empty_patch_no_op"},
+                "synthetic": True,
+            },
+        }
+    if g in ("env-state", "desktop", "terminal", "harbor", "webarena", "phibench") or e == "env-state":
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": "[tool/container actions executed -> target artifact & state verified]",
+                "extracted": "final_env_state",
+                "verdict": {"passed": True, "reason": "end_state_assertion_passed"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": "[tool/container actions modified wrong path]",
+                "extracted": "final_env_state",
+                "verdict": {"passed": False, "reason": "end_state_assertion_failed"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "[no-op episode: described steps without mutating environment]",
+                "extracted": "unchanged_env_state",
+                "verdict": {"passed": False, "reason": "noop_negative_control_rejected"},
+                "synthetic": True,
+            },
+        }
+    if g in ("bbox", "grid"):
+        sample_ok = "[120, 240]" if g == "bbox" else "[[1, 0], [0, 1]]"
+        sample_bad = "[0, 0]" if g == "bbox" else "[[0, 0], [0, 0]]"
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": f"FINAL: {sample_ok}",
+                "extracted": sample_ok,
+                "verdict": {"passed": True, "reason": "geometry_or_grid_match"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": f"FINAL: {sample_bad}",
+                "extracted": sample_bad,
+                "verdict": {"passed": False, "reason": "outside_target_region"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "The target appears somewhere near the center of the view.",
+                "extracted": None,
+                "verdict": {"passed": False, "reason": "unparseable_structured_output"},
+                "synthetic": True,
+            },
+        }
+    if g in ("judge", "rubric-judge", "judge-qa", "instruction-following"):
+        return {
+            "pass_example": {
+                "label": "pass",
+                "model_reply": "Complete, directly grounded answer satisfying every rubric criterion.",
+                "extracted": "full_response",
+                "verdict": {"passed": True, "reason": "rubric_or_constraints_satisfied"},
+                "synthetic": True,
+            },
+            "fail_example": {
+                "label": "fail",
+                "model_reply": "Incomplete answer missing required constraint and key claim.",
+                "extracted": "full_response",
+                "verdict": {"passed": False, "reason": "missed_required_criteria"},
+                "synthetic": True,
+            },
+            "hedge_example": {
+                "label": "hedge",
+                "model_reply": "Both interpretations might be valid; I cannot commit to one format.",
+                "extracted": "full_response",
+                "verdict": {"passed": False, "reason": "hedged_non_committal_reply"},
+                "synthetic": True,
+            },
+        }
+    return {
+        "pass_example": {
+            "label": "pass",
+            "model_reply": "FINAL: 42",
+            "extracted": "42",
+            "verdict": {"passed": True, "reason": "normalized_exact_match"},
+            "synthetic": True,
+        },
+        "fail_example": {
+            "label": "fail",
+            "model_reply": "FINAL: 0",
+            "extracted": "0",
+            "verdict": {"passed": False, "reason": "answer_mismatch"},
+            "synthetic": True,
+        },
+        "hedge_example": {
+            "label": "hedge",
+            "model_reply": "FINAL: 42 or 0 (not sure)",
+            "extracted": "42 or 0 (not sure)",
+            "verdict": {"passed": False, "reason": "hedged_answer_rejected"},
+            "synthetic": True,
+        },
+    }
+
+
+def _safe_diagnosis(
+    text: str | None,
+    fallback: str,
+    *,
+    payload_index: set[int] | None = None,
+    leak_scan: Any = None,
+) -> str:
+    """Clip and G3/leak-check a concise pointer-only diagnosis string."""
+    clipped = _clip(str(text or "").strip(), 200)
+    if not clipped:
+        return fallback
+    scanner = leak_scan if callable(leak_scan) else _protocol_leak_scan
+    if scanner(clipped) or _protocol_leak_scan(clipped):
+        return fallback
+    if payload_index and has_token_overlap(clipped, payload_index):
+        return fallback
+    return clipped
+
+
+def _build_qa_showcase(
+    *,
+    integrated: bool,
+    protocols: list[dict[str, Any]],
+    own_ids: list[str],
+    errata: list[dict],
+    sota: dict | None,
+    now: str,
+    payload_index: set[int] | None = None,
+    leak_scan: Any = None,
+) -> dict[str, Any] | None:
+    """Build leak-free static QA showcase (G1–G8 safe) for an integrated benchmark detail page."""
+    if not integrated:
+        return None
+
+    walkthrough: dict[str, Any] | None = None
+    if protocols:
+        proto = protocols[0]
+        tpl = proto.get("template") if isinstance(proto.get("template"), dict) else None
+        if tpl and tpl.get("shown") is True and isinstance(tpl.get("text"), str) and tpl["text"].strip():
+            input_shape = _clip(tpl["text"].strip(), 420)
+            shape_source = "gated_template"
+        else:
+            mods = ", ".join(proto.get("modalities") or ["text"])
+            fnames = [f.get("name") for f in (proto.get("fields") or []) if isinstance(f, dict) and f.get("name")]
+            fields_desc = ", ".join(f"{{{n}}}" for n in fnames[:6]) or "{task_payload}"
+            itype = (proto.get("interaction") or {}).get("type") or proto.get("task_kind") or "single"
+            input_shape = f"[{itype} · {mods}] structured input fields: {fields_desc}"
+            shape_source = "protocol_schema"
+
+        ans = proto.get("answer") if isinstance(proto.get("answer"), dict) else {}
+        grd = proto.get("grader") if isinstance(proto.get("grader"), dict) else {}
+        extract_kind = str(ans.get("extract") or "whole")
+        grader_type = str(grd.get("type") or proto.get("task_kind") or "exact")
+        task_kind = str(proto.get("task_kind") or "")
+        walkthrough = {
+            "catalog_id": proto.get("catalog_id"),
+            "input_shape": input_shape,
+            "shape_source": shape_source,
+            "modalities": list(proto.get("modalities") or ["text"]),
+            "expected_format": {
+                "extract": extract_kind,
+                "pattern": ans.get("pattern"),
+                "doc": ans.get("doc"),
+            },
+            "grading_rule": {
+                "type": grader_type,
+                "doc": grd.get("doc"),
+                "params": grd.get("params") or {},
+            },
+            "synthetic_traces": _synthetic_traces_for(extract_kind, grader_type, task_kind),
+        }
+
+    # Pointer-only notable_tasks across the 4 buckets (NEVER includes status == "candidate", G4)
+    id_set = set(own_ids)
+    own_errata = [r for r in errata if id_set & set(r.get("benchmark_ids") or [])]
+    errata_summary_by_cid: dict[str, tuple[str, str]] = {}
+    for rec in own_errata:
+        diag = _safe_diagnosis(
+            rec.get("resolution") or rec.get("root_cause"),
+            "Verified errata recorded during 0%-FN audit.",
+            payload_index=payload_index,
+            leak_scan=leak_scan,
+        )
+        for cid in rec.get("benchmark_ids") or []:
+            if cid in id_set and cid not in errata_summary_by_cid:
+                errata_summary_by_cid[cid] = (str(rec.get("id") or ""), diag)
+
+    notable: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    sota_tasks_map = (sota or {}).get("tasks") or {}
+    for cid in own_ids:
+        for row in sota_tasks_map.get(cid) or []:
+            st = str(row.get("status") or "")
+            if st not in ("graduated", "active", "disputed"):
+                continue
+            tid = str(row.get("task_id") or "")
+            if not tid or tid in seen_ids:
+                continue
+            seen_ids.add(tid)
+            if st == "graduated":
+                bucket = "solved"
+                days = _days_between(row.get("activated_at"), row.get("graduated_at"))
+                res_days = round(days, 1) if days is not None else None
+                solver = _public_model_label(row.get("first_solver")) or None
+                diag = "Graduated from SOTA-Fail after independent confirmed passes."
+                err_id = None
+            elif st == "active":
+                bucket = "capability"
+                days = _days_between(row.get("activated_at"), now)
+                res_days = round(days, 1) if days is not None else None
+                solver = None
+                diag = "Verified 0%-FN SOTA-Fail task currently unsolved by frozen frontier panel."
+                err_id = None
+            else:
+                bucket = "defect"
+                res_days = None
+                solver = None
+                err_id, diag = errata_summary_by_cid.get(
+                    cid,
+                    (None, "Disputed during 0%-FN audit (upstream defect or grader false negative)."),
+                )
+            item: dict[str, Any] = {
+                "task_id": tid,
+                "catalog_id": cid,
+                "bucket": bucket,
+                "status": st,
+                "diagnosis": diag,
+                "resolution_days": res_days,
+                "first_solver": solver,
+            }
+            if err_id:
+                item["errata_id"] = err_id
+            notable.append(item)
+            if len(notable) >= 12:
+                break
+        if len(notable) >= 12:
+            break
+
+    if len(notable) < 12:
+        for rec in own_errata:
+            kind = ledgers.errata_kind(rec.get("defect_category"))
+            bucket = "blocked" if kind == "environment" else "defect"
+            diag = _safe_diagnosis(
+                rec.get("resolution") or rec.get("root_cause"),
+                "Recorded in DynBench pointer-only errata ledger.",
+                payload_index=payload_index,
+                leak_scan=leak_scan,
+            )
+            cids = [c for c in (rec.get("benchmark_ids") or []) if c in id_set]
+            primary_cid = cids[0] if cids else (own_ids[0] if own_ids else "")
+            for ref in rec.get("task_refs") or []:
+                tid = str(ref.get("task_id") or "")
+                if not tid or tid in seen_ids:
+                    continue
+                seen_ids.add(tid)
+                notable.append({
+                    "task_id": tid,
+                    "catalog_id": primary_cid,
+                    "bucket": bucket,
+                    "status": str(ref.get("disposition") or "excluded"),
+                    "diagnosis": diag,
+                    "resolution_days": None,
+                    "first_solver": None,
+                    "errata_id": str(rec.get("id") or ""),
+                })
+                if len(notable) >= 12:
+                    break
+            if len(notable) >= 12:
+                break
+
+    return {
+        "walkthrough": walkthrough,
+        "notable_tasks": notable,
+    }
+
+
 def build_pipeline(
     status: list[dict],
     index_items: list[dict],
@@ -3453,9 +4022,12 @@ def build_pipeline(
     coverage: dict | None = None,
     *,
     generated_at: str,
+    entries: list[dict] | None = None,
 ) -> dict:
     """Language-independent lifecycle summary (``pipeline.json``, <= 20 KB); labels come from the site's ui.ts."""
     entry_cells = _entry_lifecycles(status, accel, sota, coverage)
+    status_by_id = {r["benchmark_id"]: r for r in status}
+    raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
     fam_cells: dict[str, dict[str, dict]] = {}
     fam_meta: dict[str, dict] = {}
     family_of: dict[str, str] = {}
@@ -3469,9 +4041,40 @@ def build_pipeline(
             family_of.setdefault(cid, item["id"])
 
     sota = sota or {}
+    sota_benches = sota.get("benchmarks") or {}
     all_rows = [r for rows in (sota.get("tasks") or {}).values() for r in rows]
     by_status = Counter(str(r.get("status")) for r in all_rows)
     global_accel = [r for r in accel if ledgers.GLOBAL_TARGET in (r.get("benchmark_ids") or [])]
+
+    pending_candidates = int(sota.get("pending_candidates") or 0)
+    pending_benchmarks = int(sota.get("pending_benchmarks") or 0)
+    if pending_candidates == 0 and sota_benches:
+        pending_candidates = sum(
+            int((bm.get("audit") or {}).get("pending_candidates") or 0)
+            for bm in sota_benches.values()
+            if isinstance(bm, dict)
+        )
+        pending_benchmarks = sum(
+            1
+            for bm in sota_benches.values()
+            if isinstance(bm, dict) and int((bm.get("audit") or {}).get("pending_candidates") or 0) > 0
+        )
+
+    audited_strict_fails = sum(
+        int((bm.get("audit") or {}).get("strict_dual_gate_fails") or 0)
+        for bm in sota_benches.values()
+        if isinstance(bm, dict)
+    )
+    audited_verified = sum(
+        int((bm.get("audit") or {}).get("verified") or 0)
+        for bm in sota_benches.values()
+        if isinstance(bm, dict)
+    )
+    audited_excluded = sum(
+        int((bm.get("audit") or {}).get("excluded") or 0)
+        for bm in sota_benches.values()
+        if isinstance(bm, dict)
+    )
 
     stages: list[dict] = []
     for stage in LIFECYCLE_STAGES:
@@ -3491,8 +4094,24 @@ def build_pipeline(
             sub = {"global_accel": len(global_accel)}
         elif stage == "evaluated":
             sub = {"screened": sum(1 for cid in reached if entry_cells[cid][stage].get("sub") == "screened")}
+        elif stage == "audited" and (audited_strict_fails or audited_excluded or audited_verified):
+            sub = {
+                "strict_dual_gate_fails": audited_strict_fails,
+                "verified_0fn": audited_verified,
+                "excluded": audited_excluded,
+                "disputed": by_status.get("disputed", 0),
+            }
+        elif stage == "archived" and reached:
+            sub = {
+                "disputed": by_status.get("disputed", 0),
+                "errata_records": len(errata),
+                "accel_records": len(accel),
+            }
         elif stage == "sota_fail":
             sub = {"open": by_status.get("active", 0), "graduated": by_status.get("graduated", 0)}
+            if pending_candidates > 0:
+                sub["pending_candidates"] = pending_candidates
+                sub["pending_benchmarks"] = pending_benchmarks
         if sub:
             row["sub"] = sub
         stages.append(row)
@@ -3519,14 +4138,97 @@ def build_pipeline(
     graduated = [r for r in all_rows if r.get("status") == "graduated" and _parse_iso(r.get("graduated_at"))]
     graduated.sort(key=lambda r: (_parse_iso(r["graduated_at"]), str(r.get("task_id"))), reverse=True)
     solvers = Counter(r.get("first_solver") for r in graduated if r.get("first_solver"))
+    km = km_survival(all_rows, now=generated_at)
+
+    # Aggregate 4-bucket problem/solution taxonomy across all tracked + onboarded benchmark families
+    tax_solved_b, tax_solved_t, tax_grad_t = 0, 0, 0
+    tax_blocked_b, tax_blocked_t, tax_blocked_tracked, tax_blocked_onboarded, tax_unscored_infra = 0, 0, 0, 0, 0
+    tax_cap_b, tax_cap_t, tax_cap_active, tax_cap_pending = 0, 0, 0, 0
+    tax_defect_b, tax_defect_t, tax_defect_disputed, tax_defect_excluded = 0, 0, 0, 0
+    for item in index_items:
+        ids = _family_entry_ids(item, entry_cells)
+        own_st = [status_by_id[cid] for cid in ids if cid in status_by_id]
+        raw_own = [raw_by_id[cid] for cid in ids if cid in raw_by_id]
+        ftax = _compute_family_taxonomy(
+            stage=str(item.get("stage") or ""),
+            rung=str(item.get("rung") or ""),
+            blocker_reason=item.get("blocker_reason") if isinstance(item.get("blocker_reason"), dict) else None,
+            tasks=item.get("tasks") if isinstance(item.get("tasks"), int) else None,
+            tested=int(item.get("tested") or 0),
+            entry_ids=ids,
+            own_status=own_st,
+            raw_own=raw_own,
+            errata=errata,
+            sota=sota,
+            now=generated_at,
+        )
+        if ftax["solved"]["tasks"] > 0:
+            tax_solved_b += 1
+            tax_solved_t += ftax["solved"]["tasks"]
+        tax_grad_t += ftax["solved"]["graduated"]
+
+        b_info = ftax["unsolved_blocked"]
+        if b_info["is_blocked"] or b_info["tasks"] > 0:
+            tax_blocked_b += 1
+            tax_blocked_t += b_info["tasks"]
+            if b_info["is_blocked"]:
+                if item.get("stage") == "onboarded":
+                    tax_blocked_onboarded += 1
+                else:
+                    tax_blocked_tracked += 1
+            tax_unscored_infra += b_info["unscored_or_infra_tasks"]
+
+        c_info = ftax["unsolved_capability"]
+        if c_info["tasks"] > 0:
+            tax_cap_b += 1
+            tax_cap_t += c_info["tasks"]
+            tax_cap_active += c_info["active"]
+            tax_cap_pending += c_info["pending_review"]
+
+        d_info = ftax["unsolved_task_defect"]
+        if d_info["tasks"] > 0 or d_info["errata_count"] > 0:
+            tax_defect_b += 1
+            tax_defect_t += d_info["tasks"]
+            tax_defect_disputed += d_info["disputed"]
+            tax_defect_excluded += d_info["audited_excluded"]
 
     errata_kinds = Counter(ledgers.errata_kind(r.get("defect_category")) for r in errata)
     speedups = [x for x in (ledgers.speedup_x(r) for r in accel) if x is not None]
+    hf_bundle = (sota.get("source") or {}).get("hf_bundle") if isinstance(sota.get("source"), dict) else None
     return {
         "schema": PIPELINE_SCHEMA,
         "generated_at": generated_at,
         "sota_published": bool(sota.get("published")),
+        "hf_bundle": hf_bundle,
         "stages": stages,
+        "outcome_taxonomy": {
+            "solved": {
+                "benchmarks": tax_solved_b,
+                "tasks": tax_solved_t,
+                "graduated": tax_grad_t,
+                "median_resolution_days": km.get("median_days"),
+            },
+            "unsolved_blocked": {
+                "benchmarks": tax_blocked_b,
+                "tasks": tax_blocked_t,
+                "blocked_benchmarks_tracked": tax_blocked_tracked,
+                "blocked_benchmarks_onboarded": tax_blocked_onboarded,
+                "unscored_or_infra_tasks": tax_unscored_infra,
+            },
+            "unsolved_capability": {
+                "benchmarks": tax_cap_b,
+                "tasks": tax_cap_t,
+                "active": tax_cap_active,
+                "pending_review": tax_cap_pending,
+            },
+            "unsolved_task_defect": {
+                "benchmarks": tax_defect_b,
+                "tasks": tax_defect_t,
+                "disputed": tax_defect_disputed,
+                "audited_excluded": tax_defect_excluded,
+                "errata_records": len(errata),
+            },
+        },
         "by_tier": by_tier,
         "by_area": by_area,
         "evolution": {
@@ -3534,7 +4236,9 @@ def build_pipeline(
             "graduated": by_status.get("graduated", 0),
             "disputed": by_status.get("disputed", 0),
             "retired": by_status.get("retired", 0),
-            "km": km_survival(all_rows, now=generated_at),
+            "pending_candidates": pending_candidates,
+            "pending_benchmarks": pending_benchmarks,
+            "km": km,
             "longest_open": {
                 "family": family_of.get(str(longest.get("benchmark_id")), str(longest.get("benchmark_id"))),
                 "task_id": str(longest.get("task_id") or ""),
@@ -3866,6 +4570,11 @@ def build_benchmark_details(
         own_status: list[dict],
         raw_own: list[dict],
         own_entries: list[dict],
+        stage: str,
+        rung: str,
+        blocker_reason: dict | None,
+        tasks: int | None,
+        tested: int,
         fallback_upstream: str | None = None,
         fallback_location: str | None = None,
     ) -> dict:
@@ -3908,6 +4617,29 @@ def build_benchmark_details(
                     sel = ent_row.get("selection")
                     if isinstance(sel, str) and sel and has_token_overlap(sel, family_payload_index):
                         ent_row["selection"] = None
+        taxonomy = _compute_family_taxonomy(
+            stage=stage,
+            rung=rung,
+            blocker_reason=blocker_reason,
+            tasks=tasks if isinstance(tasks, int) else None,
+            tested=tested,
+            entry_ids=own_ids,
+            own_status=own_status if integrated else [],
+            raw_own=raw_own if integrated else [],
+            errata=errata,
+            sota=sota,
+            now=now,
+        )
+        qa_showcase = _build_qa_showcase(
+            integrated=integrated,
+            protocols=protocols,
+            own_ids=own_ids,
+            errata=errata,
+            sota=sota,
+            now=now,
+            payload_index=family_payload_index or None,
+            leak_scan=leak_scan,
+        )
         return {
             "schema": DETAIL_SCHEMA_V2,
             "entry_ids": ids,
@@ -3920,6 +4652,8 @@ def build_benchmark_details(
             "lifecycle": {"stages": stages, "furthest": lifecycle_furthest(stages), "mask": lifecycle_mask(stages)},
             "cli": _build_cli(ids, raw_own) if integrated else None,
             "screening": _screening_block(own_status if integrated else [], own_ids, sota),
+            "outcome_taxonomy": taxonomy,
+            "qa_showcase": qa_showcase,
             "evolution": _evolution_block(family_id, counted, sota, now=now),
             "ledger": _ledger_block(own_ids, accel, errata, repo, payload_index=family_payload_index or None),
             "protocol": protocols,
@@ -4020,6 +4754,11 @@ def build_benchmark_details(
                 own_status=own_status,
                 raw_own=raw_own,
                 own_entries=own,
+                stage="onboarded",
+                rung=rung,
+                blocker_reason=blocker_zh,
+                tasks=tasks,
+                tested=tested,
                 fallback_upstream=b_zh.get("upstream"),
             ))
 
@@ -4075,6 +4814,11 @@ def build_benchmark_details(
             own_status=pick_status(i_zh.get("catalog")),
             raw_own=pick_raw(i_zh.get("catalog")),
             own_entries=own,
+            stage=i_zh["stage"],
+            rung=rung,
+            blocker_reason=blocker_zh,
+            tasks=i_zh.get("tasks"),
+            tested=0,
             fallback_upstream=i_zh.get("upstream"),
             fallback_location=i_zh.get("location"),
         ))

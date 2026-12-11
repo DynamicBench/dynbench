@@ -1,0 +1,1221 @@
+{
+  "schema": "dynbench-public-sota/v1",
+  "generated_at": "2026-12-11T13:14:00Z",
+  "source": {
+    "state_schema": "dynbench-sota-state/v1",
+    "panel_fingerprint": null,
+    "panel_size": null,
+    "min_attempts": null,
+    "hf_bundle": {
+      "exported_at": "2026-12-11T07:00:35Z",
+      "manifest_sha256": "82ed25ea46e306a0",
+      "tables": {
+        "accel_equivalence": 6,
+        "benchmarks_status": 1163,
+        "errata_and_fixes": 23,
+        "sota_events": 153,
+        "sota_fail": 103
+      }
+    }
+  },
+  "pending_candidates": 53,
+  "pending_benchmarks": 10,
+  "benchmarks": {
+    "aa-lcr-upstream": {
+      "audit": {
+        "audited_tasks": 79,
+        "strict_dual_gate_fails": 9,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 9,
+        "excluded": 9,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 9
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 79,
+        "scored": 79,
+        "panel_screened": 79,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 9,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "aa-omniscience-upstream": {
+      "audit": {
+        "audited_tasks": 300,
+        "strict_dual_gate_fails": 6,
+        "verified": 5,
+        "pending_candidates": 5,
+        "suspect": 1,
+        "excluded": 1,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 1,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 300,
+        "scored": 300,
+        "panel_screened": 300,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 6,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "aethercode-upstream": {
+      "audit": {
+        "audited_tasks": 400,
+        "strict_dual_gate_fails": 21,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 21,
+        "excluded": 21,
+        "disputed": 1,
+        "unscored_retry": 15,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 4,
+          "environment": 0,
+          "upstream_defect": 2,
+          "truncation": 15
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 400,
+        "scored": 400,
+        "panel_screened": 385,
+        "passed": null,
+        "failed": null,
+        "unscored": 15,
+        "common_fail": 21,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261210-aethercode-60626-coordinate-swap"
+        ],
+        "accel_ids": [
+          "accel-20261208-checker-compile-cache-ro"
+        ],
+        "disputed_tasks": 1
+      }
+    },
+    "agentif-upstream": {
+      "audit": {
+        "audited_tasks": 707,
+        "strict_dual_gate_fails": 155,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 155,
+        "excluded": 155,
+        "disputed": 0,
+        "unscored_retry": 2,
+        "excluded_by_class": {
+          "extraction": 132,
+          "grader": 1,
+          "environment": 0,
+          "upstream_defect": 22,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 707,
+        "scored": 707,
+        "panel_screened": 705,
+        "passed": null,
+        "failed": null,
+        "unscored": 2,
+        "common_fail": 155,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261209-agentif-context-code-hybrid-grader"
+        ]
+      }
+    },
+    "aime-2026-upstream": {
+      "audit": {
+        "audited_tasks": 30,
+        "strict_dual_gate_fails": 0,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 0,
+        "excluded": 0,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 30,
+        "scored": 30,
+        "panel_screened": 30,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 0,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "arc-agi-2-upstream": {
+      "audit": {
+        "audited_tasks": 167,
+        "strict_dual_gate_fails": 3,
+        "verified": 3,
+        "pending_candidates": 3,
+        "suspect": 0,
+        "excluded": 0,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 167,
+        "scored": 167,
+        "panel_screened": 167,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 3,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "baxbench-upstream": {
+      "audit": {
+        "audited_tasks": 196,
+        "strict_dual_gate_fails": 19,
+        "verified": 13,
+        "pending_candidates": 13,
+        "suspect": 6,
+        "excluded": 6,
+        "disputed": 6,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 1,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 5,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 196,
+        "scored": 196,
+        "panel_screened": 196,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 19,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261210-baxbench-js-harness-bugs"
+        ],
+        "disputed_tasks": 6
+      }
+    },
+    "bbeh-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 49,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 49,
+        "excluded": 49,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 41,
+          "environment": 0,
+          "upstream_defect": 8,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 49,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261211-bbeh-boardgame-qa-upstream-defects",
+          "errata-20261211-bbeh-official-grader-alignment"
+        ]
+      }
+    },
+    "bigcodebench-upstream": {
+      "audit": {
+        "audited_tasks": 1140,
+        "strict_dual_gate_fails": 374,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 374,
+        "excluded": 374,
+        "disputed": 0,
+        "unscored_retry": 9,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 345,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 29
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 1140,
+        "scored": 1140,
+        "panel_screened": 1131,
+        "passed": null,
+        "failed": null,
+        "unscored": 9,
+        "common_fail": 374,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261211-bigcodebench-offline-network-tasks",
+          "errata-20261211-bigcodebench-py310-deps-complete-prompt"
+        ]
+      }
+    },
+    "control-arena-upstream": {
+      "audit": {
+        "audited_tasks": 257,
+        "strict_dual_gate_fails": 83,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 83,
+        "excluded": 83,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 7,
+          "grader": 16,
+          "environment": 49,
+          "upstream_defect": 11,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 257,
+        "scored": 257,
+        "panel_screened": 257,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 83,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "devrev-enterprise-bench-upstream": {
+      "audit": {
+        "audited_tasks": 42,
+        "strict_dual_gate_fails": 33,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 33,
+        "excluded": 33,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 1,
+          "upstream_defect": 0,
+          "truncation": 32
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 42,
+        "scored": 42,
+        "panel_screened": 42,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 33,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261208-devrev-oom-mcp-fail-closed"
+        ]
+      }
+    },
+    "erqa-upstream": {
+      "audit": {
+        "audited_tasks": 400,
+        "strict_dual_gate_fails": 28,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 28,
+        "excluded": 28,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 28,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 400,
+        "scored": 400,
+        "panel_screened": 400,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 28,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261210-erqa-upstream-gt-noise"
+        ]
+      }
+    },
+    "evmbench-upstream": {
+      "audit": {
+        "audited_tasks": 40,
+        "strict_dual_gate_fails": 14,
+        "verified": 3,
+        "pending_candidates": 3,
+        "suspect": 11,
+        "excluded": 11,
+        "disputed": 0,
+        "unscored_retry": 11,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 11
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 40,
+        "scored": 40,
+        "panel_screened": 29,
+        "passed": null,
+        "failed": null,
+        "unscored": 11,
+        "common_fail": 14,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "facts-grounding-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 4,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 4,
+        "excluded": 4,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 1,
+          "grader": 1,
+          "environment": 0,
+          "upstream_defect": 2,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 4,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261211-facts-grounding-full-prompt-judge-alignment",
+          "errata-20261211-facts-grounding-upstream-csv-column-mismatch"
+        ]
+      }
+    },
+    "forecastbench-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 103,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 103,
+        "excluded": 103,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 103,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 103,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "frontierscience-upstream": {
+      "audit": {
+        "audited_tasks": 160,
+        "strict_dual_gate_fails": 36,
+        "verified": 7,
+        "pending_candidates": 7,
+        "suspect": 29,
+        "excluded": 29,
+        "disputed": 16,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 1,
+          "environment": 0,
+          "upstream_defect": 24,
+          "truncation": 4
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 160,
+        "scored": 160,
+        "panel_screened": 160,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 36,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261210-frontierscience-upstream-rubric-defects"
+        ],
+        "disputed_tasks": 16
+      }
+    },
+    "game-arena-upstream": {
+      "audit": {
+        "audited_tasks": 40,
+        "strict_dual_gate_fails": 3,
+        "verified": 3,
+        "pending_candidates": 3,
+        "suspect": 0,
+        "excluded": 0,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 40,
+        "scored": 40,
+        "panel_screened": 40,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 3,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "ifbench-upstream": {
+      "audit": {
+        "audited_tasks": 300,
+        "strict_dual_gate_fails": 24,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 24,
+        "excluded": 24,
+        "disputed": 23,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 1,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 17,
+          "truncation": 6
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 300,
+        "scored": 300,
+        "panel_screened": 300,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 24,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261210-ifbench-prompt-level-loose",
+          "errata-20261210-ifbench-upstream-verifier-defects"
+        ],
+        "disputed_tasks": 23
+      }
+    },
+    "imo-proofbench-upstream": {
+      "audit": {
+        "audited_tasks": 60,
+        "strict_dual_gate_fails": 0,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 0,
+        "excluded": 0,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 60,
+        "scored": 60,
+        "panel_screened": 60,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 0,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "intphys2-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 3,
+        "verified": 2,
+        "pending_candidates": 2,
+        "suspect": 1,
+        "excluded": 1,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 1,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 3,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261209-intphys2-temporal-aliasing"
+        ]
+      }
+    },
+    "kernelbench-upstream": {
+      "audit": {
+        "audited_tasks": 374,
+        "strict_dual_gate_fails": 34,
+        "verified": 8,
+        "pending_candidates": 8,
+        "suspect": 2,
+        "excluded": 2,
+        "disputed": 0,
+        "unscored_retry": 1,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 1,
+          "environment": 0,
+          "upstream_defect": 1,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 374,
+        "scored": 374,
+        "panel_screened": 373,
+        "passed": null,
+        "failed": null,
+        "unscored": 1,
+        "common_fail": 34,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261209-kernel-opt-pipe-ipc-timing",
+          "errata-20261211-kernelbench-l3-48-mamba2-randn-overflow"
+        ],
+        "accel_ids": [
+          "accel-20261208-gpu-allocator-container-pool",
+          "accel-20261208-triton-driver-cache-ro"
+        ]
+      }
+    },
+    "livecodebench-upstream": {
+      "audit": {
+        "audited_tasks": 1055,
+        "strict_dual_gate_fails": 42,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 42,
+        "excluded": 42,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 28,
+          "truncation": 14
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 1055,
+        "scored": 1055,
+        "panel_screened": 1055,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 42,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261210-livecodebench-float-tol-cpu-limit",
+          "errata-20261210-livecodebench-upstream-dataset-defects"
+        ]
+      }
+    },
+    "loca-bench-upstream": {
+      "audit": {
+        "audited_tasks": 35,
+        "strict_dual_gate_fails": 0,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 0,
+        "excluded": 0,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 35,
+        "scored": 35,
+        "panel_screened": 35,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 0,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "longmemeval-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 19,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 19,
+        "excluded": 19,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 19
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 19,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "macagentbench-upstream": {
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261209-macagentbench-desktop-config-needs"
+        ],
+        "accel_ids": [
+          "accel-20261208-kvm-warm-vm-pool"
+        ]
+      }
+    },
+    "matharena-apex-upstream": {
+      "audit": {
+        "audited_tasks": 59,
+        "strict_dual_gate_fails": 0,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 0,
+        "excluded": 0,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 59,
+        "scored": 59,
+        "panel_screened": 59,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 0,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "mcpmark-upstream": {
+      "audit": {
+        "audited_tasks": 71,
+        "strict_dual_gate_fails": 1,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 1,
+        "excluded": 1,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 1
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 71,
+        "scored": 71,
+        "panel_screened": 71,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 1,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261209-mcpmark-zip-ut-mtime-turns"
+        ]
+      }
+    },
+    "mle-bench-upstream": {
+      "audit": {
+        "audited_tasks": 2,
+        "strict_dual_gate_fails": 0,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 0,
+        "excluded": 0,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 2,
+        "scored": 2,
+        "panel_screened": 2,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 0,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "mmmu-pro-upstream": {
+      "audit": {
+        "audited_tasks": 100,
+        "strict_dual_gate_fails": 4,
+        "verified": 2,
+        "pending_candidates": 2,
+        "suspect": 2,
+        "excluded": 2,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 2,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 100,
+        "scored": 100,
+        "panel_screened": 100,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 4,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "multichallenge-upstream": {
+      "audit": {
+        "audited_tasks": 273,
+        "strict_dual_gate_fails": 19,
+        "verified": 7,
+        "pending_candidates": 7,
+        "suspect": 12,
+        "excluded": 12,
+        "disputed": 4,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 3,
+          "environment": 0,
+          "upstream_defect": 9,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 273,
+        "scored": 273,
+        "panel_screened": 273,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 19,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261210-multichallenge-rve-rubric-defects"
+        ],
+        "disputed_tasks": 4
+      }
+    },
+    "nolima-upstream": {
+      "audit": {
+        "audited_tasks": 290,
+        "strict_dual_gate_fails": 6,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 6,
+        "excluded": 6,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 6
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 290,
+        "scored": 290,
+        "panel_screened": 290,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 6,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": []
+      }
+    },
+    "osworld-g-upstream": {
+      "audit": {
+        "audited_tasks": 564,
+        "strict_dual_gate_fails": 25,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 25,
+        "excluded": 25,
+        "disputed": 0,
+        "unscored_retry": 3,
+        "excluded_by_class": {
+          "extraction": 2,
+          "grader": 8,
+          "environment": 0,
+          "upstream_defect": 15,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 564,
+        "scored": 564,
+        "panel_screened": 561,
+        "passed": null,
+        "failed": null,
+        "unscored": 3,
+        "common_fail": 25,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261211-osworld-g-refusal-prompt-alignment",
+          "errata-20261211-osworld-g-upstream-dataset-defects"
+        ]
+      }
+    },
+    "osworld-linux": {
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261208-kvm-warm-vm-pool"
+        ]
+      }
+    },
+    "phi-bench-upstream": {
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261208-gpu-allocator-container-pool"
+        ]
+      }
+    },
+    "sol-execbench-upstream": {
+      "audit": {
+        "audited_tasks": 226,
+        "strict_dual_gate_fails": 2,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 2,
+        "excluded": 2,
+        "disputed": 0,
+        "unscored_retry": 2,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 2,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T10:57:40Z"
+      },
+      "screening": {
+        "tasks_total": 226,
+        "scored": 226,
+        "panel_screened": 224,
+        "passed": null,
+        "failed": null,
+        "unscored": 2,
+        "common_fail": 2,
+        "screened_at": "2026-12-11T10:57:40Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [
+          "errata-20261209-kernel-opt-pipe-ipc-timing",
+          "errata-20261210-sol-execbench-triton-fp8-precision-key-timeout",
+          "errata-20261211-sol-execbench-cpu-fp32-pipe-oom",
+          "errata-20261211-sol-execbench-l1-039-ref-accum-noise",
+          "errata-20261211-sol-execbench-quant-017-fp8-tie-and-tc"
+        ],
+        "accel_ids": [
+          "accel-20261208-gpu-allocator-container-pool",
+          "accel-20261208-triton-driver-cache-ro"
+        ]
+      }
+    },
+    "waa-windows": {
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261208-kvm-warm-vm-pool"
+        ]
+      }
+    },
+    "webarena-pro-upstream": {
+      "archive": {
+        "archived_at": "2026-12-11T07:00:35Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261208-webarena-parallel-lifecycle"
+        ]
+      }
+    }
+  }
+}

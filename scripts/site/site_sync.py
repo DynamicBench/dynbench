@@ -1062,7 +1062,9 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
     files["plan"] = _write_json_checked(out_dir / "plan.json", plan, "plan.json")
 
     _validate_route_ids(index_items["zh"])
-    pipeline = feeds.build_pipeline(zh["status"], index_items["zh"], accel, errata, sota, generated_at=generated_at)
+    pipeline = feeds.build_pipeline(
+        zh["status"], index_items["zh"], accel, errata, sota, generated_at=generated_at, entries=raw_entries
+    )
     _assert_pointer_only(pipeline, label="pipeline.json")
     files["pipeline"] = _write_json_checked(out_dir / "pipeline.json", pipeline, "pipeline.json")
     if files["pipeline"]["bytes"] > PIPELINE_MAX_BYTES:
