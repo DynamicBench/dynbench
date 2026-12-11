@@ -1,0 +1,31 @@
+{
+  "benchmark_id": "amo-bench-upstream",
+  "location": "hf://datasets/meituan-longcat/AMO-Bench",
+  "repository": "https://github.com/meituan-longcat/AMO-Bench",
+  "revision": "2f422616c25d862984408fbbfaed63a961e8e025",
+  "eval_code_revision": "52e1f378e4bcb0c593e860be38f9251b1a192571",
+  "license": "MIT",
+  "license_policy": "on_demand_pointer_only",
+  "split": "test",
+  "asset_file": "data/test-00000-of-00001.parquet",
+  "asset_sha256": "eb08f5239c0cc092e13552c31e505a7fdb8e8140aa8e227beedd62fc442cde58",
+  "files": {
+    "data/test-00000-of-00001.parquet": "eb08f5239c0cc092e13552c31e505a7fdb8e8140aa8e227beedd62fc442cde58"
+  },
+  "selection": {
+    "strategy": "full official AMO-Bench test split (50 Olympiad math tasks: 34 number, 3 set, 2 variable, 11 description; 0 dropped), ordered by question_id (1..50), materialized on demand into gitignored data/benchmarks/ with zero raw dataset payloads committed to git",
+    "upstream_rows": 50,
+    "rows": 50,
+    "parser_rows": 39,
+    "judge_rows": 11,
+    "dropped": 0
+  },
+  "grading_alignment": {
+    "parser_subset": "39 tasks (34 number, 3 set, 2 variable) via per-task reference.composition override: boxed extraction + expr grader (LaTeX string + math-verify symbolic/numeric equivalence with anti-hedge guard), aligning with official AMO-Bench parser grading",
+    "description_subset": "11 description tasks via entry-level whole extraction + judge grader using official AMO-Bench SCORE_PROMPT semantics (equivalence across all cases/conditions, 4-decimal precision rule, strict JSON verdict)"
+  },
+  "built_by": "benchmarks/amo-bench-upstream/fetch.py",
+  "task_count": 50,
+  "tasks_count": 50,
+  "tasks_sha256": "8874a63805ad7a18b9a4f76075cf1d90505e1b913dd1271e2455adfb69c82fcd"
+}

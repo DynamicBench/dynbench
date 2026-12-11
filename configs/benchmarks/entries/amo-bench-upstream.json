@@ -1,0 +1,72 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "amo-bench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/amo-bench-upstream/source.json",
+    "tasks": "data/benchmarks/amo-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/amo-bench-upstream/fetch.py",
+      "sha256": "8874a63805ad7a18b9a4f76075cf1d90505e1b913dd1271e2455adfb69c82fcd"
+    },
+    "default_limit": 10,
+    "composition": {
+      "inputs": {
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "max_tokens": 4096,
+        "template": {
+          "source": "file:benchmarks/amo-bench-upstream/judge_prompt.txt",
+          "sha256": "04e70ca5566106cd115a14012c0cb3b6b3ce8e7c6c2708fd67b854c3455ec52b"
+        },
+        "fields": {
+          "question": "payload.question",
+          "target": "reference.answer"
+        },
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "math",
+      "olympiad",
+      "composed",
+      "judge",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "Official AMO-Bench equivalence judge for the 11 description tasks (the 39 number/set/variable tasks use deterministic expr grading without judge calls)"
+      }
+    }
+  },
+  "upstream": {
+    "family": "amo-bench",
+    "location": "hf://datasets/meituan-longcat/AMO-Bench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}

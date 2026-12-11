@@ -1,0 +1,78 @@
+{
+  "benchmark_id": "amo-bench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/amo-bench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 50,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 164,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/meituan-longcat/AMO-Bench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "MIT"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "eab2d03dfd2a6cbf365104ba85e2a9e594075d4b63b7fcaa2b4d1a2a99aa5c8e",
+    "source": "94a76f50de60a5736e7686c9e9210cdd8a8db2822fef16087211667af4551c98",
+    "tasks": "8874a63805ad7a18b9a4f76075cf1d90505e1b913dd1271e2455adfb69c82fcd"
+  },
+  "run": {
+    "certified_at": "2026-12-11T14:32:46Z",
+    "controls_limit": null,
+    "judge": "gpt-6.2-sol",
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
