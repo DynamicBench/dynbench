@@ -53,6 +53,7 @@ ALLOWED_MEDIA_EXTS = frozenset({
 IMAGE_EXTS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"})
 AUDIO_EXTS = frozenset({".wav", ".mp3", ".flac", ".ogg", ".m4a"})
 VIDEO_EXTS = frozenset({".mp4", ".webm", ".mov"})
+MAX_MEDIA_BYTES = 32 * 1024 * 1024  # 32 MB cap so oversized local video assets cannot OOM the console server
 
 # --- Redaction -----------------------------------------------------------------------------------------------
 
@@ -961,6 +962,9 @@ class Console:
             if not resolved.is_relative_to(bdir) or not resolved.is_relative_to(data_root_resolved):
                 raise PermissionError("path traversal rejected")
             if resolved.is_file():
+                size = resolved.stat().st_size
+                if size > MAX_MEDIA_BYTES:
+                    raise ValueError(f"media file exceeds {MAX_MEDIA_BYTES // (1024 * 1024)} MB limit")
                 mime = mimetypes.guess_type(resolved.name)[0] or "application/octet-stream"
                 return resolved.read_bytes(), mime
         raise LookupError(f"no media file {raw} for {bid}")
@@ -1764,6 +1768,9 @@ def make_handler(console: Console, dist: Path):
                     except PermissionError as error:
                         body = json.dumps({"error": console._red(str(error))}, ensure_ascii=False).encode("utf-8")
                         return self._send(403, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})
+                    except ValueError as error:
+                        body = json.dumps({"error": console._red(str(error))}, ensure_ascii=False).encode("utf-8")
+                        return self._send(413, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})
                     except LookupError as error:
                         body = json.dumps({"error": console._red(str(error))}, ensure_ascii=False).encode("utf-8")
                         return self._send(404, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})

@@ -3512,9 +3512,24 @@ def _compute_family_taxonomy(
     pending_review = sum(int(a.get("pending_candidates") or 0) for a in audits)
     cap_tasks = active + pending_review
 
-    # 2. unsolved_task_defect (verified upstream dataset/GT defects & grader errata)
+    # Pre-compute per-audit overlap between unscored_retry and excluded (truncation / environment) so
+    # tasks inside both excluded and unscored_retry are NEVER double-counted across blocked & defect.
+    unscored_retry_total = 0
+    unscored_overlap_total = 0
+    audited_excluded_raw = 0
+    for a in audits:
+        a_excl = int(a.get("excluded") or 0)
+        a_unsc = int(a.get("unscored_retry") or 0)
+        a_cls = a.get("excluded_by_class") if isinstance(a.get("excluded_by_class"), dict) else {}
+        a_infra_excl = int(a_cls.get("truncation") or 0) + int(a_cls.get("environment") or 0)
+        overlap = min(a_unsc, a_infra_excl, a_excl)
+        unscored_retry_total += a_unsc
+        unscored_overlap_total += overlap
+        audited_excluded_raw += a_excl
+
+    # 2. unsolved_task_defect (verified upstream dataset/GT defects & grader errata, net of blocked overlap)
     disputed = sum(1 for r in sota_rows if r.get("status") == "disputed")
-    audited_excluded = sum(int(a.get("excluded") or 0) for a in audits)
+    audited_excluded_net = max(0, audited_excluded_raw - unscored_overlap_total)
     id_set = set(own_ids)
     own_errata = [r for r in errata if id_set & set(r.get("benchmark_ids") or [])] if is_onboarded else []
     errata_defect_refs = sum(
@@ -3522,7 +3537,7 @@ def _compute_family_taxonomy(
         for r in own_errata
         if ledgers.errata_kind(r.get("defect_category")) != "environment"
     )
-    defect_tasks = max(disputed, audited_excluded, errata_defect_refs)
+    defect_tasks = max(disputed, audited_excluded_net, errata_defect_refs)
 
     # 3. unsolved_blocked (un-onboardable / gated / missing modality / unscored infra)
     reasons: list[str] = []
@@ -3540,10 +3555,9 @@ def _compute_family_taxonomy(
             is_blocked = True
             reasons.append("missing_audio_api")
             blocked_tasks = int(tasks or 0)
-        unscored_retry = sum(int(a.get("unscored_retry") or 0) for a in audits)
-        if unscored_retry > 0:
-            unscored_or_infra += unscored_retry
-            blocked_tasks += unscored_retry
+        if unscored_retry_total > 0:
+            unscored_or_infra += unscored_retry_total
+            blocked_tasks += unscored_retry_total
             reasons.append("unscored_infra_retry")
         env_errata_refs = sum(
             len(r.get("task_refs") or [])
@@ -3579,12 +3593,25 @@ def _compute_family_taxonomy(
             a_total = int(a_doc.get("audited_tasks") or 0)
             a_fails = int(a_doc.get("strict_dual_gate_fails") or 0)
             a_unsc = int(a_doc.get("unscored_retry") or 0)
-            audit_solved = max(0, a_total - a_fails - a_unsc) if a_total > 0 else 0
+            a_excl = int(a_doc.get("excluded") or 0)
+            a_cls = a_doc.get("excluded_by_class") if isinstance(a_doc.get("excluded_by_class"), dict) else {}
+            a_infra = int(a_cls.get("truncation") or 0) + int(a_cls.get("environment") or 0)
+            a_overlap = min(a_unsc, a_infra, a_excl)
+            a_disjoint_unsc = max(0, a_unsc - a_overlap)
+            audit_solved = max(0, a_total - a_fails - a_disjoint_unsc) if a_total > 0 else 0
             ent_solved = max(cov_best, audit_solved)
             if ent_tasks > 0:
                 ent_solved = min(ent_solved, ent_tasks)
             per_entry_solved += ent_solved
         solved_tasks = max(graduated, per_entry_solved)
+
+    # Enforce per-family conservation: solved + blocked + capability + defect <= dataset_tasks
+    dataset_tasks = int(tasks or 0)
+    if dataset_tasks > 0:
+        cap_tasks = min(cap_tasks, dataset_tasks)
+        blocked_tasks = min(blocked_tasks, max(0, dataset_tasks - cap_tasks))
+        defect_tasks = min(defect_tasks, max(0, dataset_tasks - cap_tasks - blocked_tasks))
+        solved_tasks = min(solved_tasks, max(0, dataset_tasks - cap_tasks - blocked_tasks - defect_tasks))
 
     return {
         "solved": {
@@ -3607,10 +3634,10 @@ def _compute_family_taxonomy(
         "unsolved_task_defect": {
             "tasks": defect_tasks,
             "disputed": disputed,
-            "audited_excluded": audited_excluded,
+            "audited_excluded": audited_excluded_net,
             "errata_count": len(own_errata),
         },
-        "dataset_tasks": int(tasks or 0),
+        "dataset_tasks": dataset_tasks,
     }
 
 

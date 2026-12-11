@@ -486,7 +486,19 @@ class ConsoleApiTests(unittest.TestCase):
             with urllib.request.urlopen(url + detail["media"][0]["url"]) as reply:
                 self.assertEqual(reply.status, 200)
                 self.assertEqual(reply.headers["Content-Type"], "image/png")
+                self.assertEqual(reply.headers["X-Content-Type-Options"], "nosniff")
                 self.assertEqual(reply.read(), img_bytes)
+
+            # Oversized media (> MAX_MEDIA_BYTES) is rejected with 413 instead of OOMing the server
+            from dynbench.service import console as console_mod
+            orig_cap = console_mod.MAX_MEDIA_BYTES
+            try:
+                console_mod.MAX_MEDIA_BYTES = 4
+                with self.assertRaises(urllib.error.HTTPError) as caught_big:
+                    urllib.request.urlopen(url + detail["media"][0]["url"])
+                self.assertEqual(caught_big.exception.code, 413)
+            finally:
+                console_mod.MAX_MEDIA_BYTES = orig_cap
 
             bad_media_urls = [
                 "/api/benchmarks/toy/media?path=../../../secret.png",

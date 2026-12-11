@@ -641,7 +641,7 @@ class TestRealPipeline:
             assert tax["unsolved_capability"] == {"benchmarks": 10, "tasks": 53, "active": 0, "pending_review": 53}
             assert tax["solved"]["benchmarks"] > 0 and tax["solved"]["tasks"] > 0
             assert tax["unsolved_blocked"]["benchmarks"] > 0 and tax["unsolved_blocked"]["tasks"] > 0
-            assert tax["unsolved_task_defect"]["benchmarks"] > 0 and tax["unsolved_task_defect"]["tasks"] >= 1042
+            assert tax["unsolved_task_defect"]["benchmarks"] > 0 and tax["unsolved_task_defect"]["tasks"] >= 1000
         assert self.pipeline["ledger"]["errata"]["total"] == len(self.errata)
 
     def test_index_lc_matches_routes_and_has_no_hooks(self) -> None:
@@ -667,6 +667,15 @@ class TestRealPipeline:
             assert set(detail["outcome_taxonomy"]) >= {
                 "solved", "unsolved_blocked", "unsolved_capability", "unsolved_task_defect", "dataset_tasks"
             }, bid
+            ot = detail["outcome_taxonomy"]
+            if ot["dataset_tasks"] > 0:
+                total_buckets = (
+                    ot["solved"]["tasks"]
+                    + ot["unsolved_blocked"]["tasks"]
+                    + ot["unsolved_capability"]["tasks"]
+                    + ot["unsolved_task_defect"]["tasks"]
+                )
+                assert total_buckets <= ot["dataset_tasks"], (bid, total_buckets, ot)
             if detail["stage"] == "onboarded":
                 assert detail["qa_showcase"] is not None, bid
                 wt = detail["qa_showcase"]["walkthrough"]
@@ -1093,6 +1102,52 @@ def test_outcome_taxonomy_four_buckets_math(tmp_path: Path) -> None:
     assert details["audiobench-toy"]["outcome_taxonomy"]["unsolved_blocked"]["is_blocked"] is True
     assert "missing_audio_api" in details["audiobench-toy"]["outcome_taxonomy"]["unsolved_blocked"]["reasons"]
     assert details["private-bench"]["outcome_taxonomy"]["unsolved_blocked"]["tasks"] == 500
+
+    # Overlapping truncation/unscored_retry (evmbench pattern): 40 tasks, 14 fails (3 verified + 11 truncation/unscored)
+    # must partition cleanly into solved=26, blocked=11, capability=3, defect=0 (sum == 40, zero double-counting).
+    evm_tax = feeds._compute_family_taxonomy(
+        stage="onboarded",
+        rung="certified",
+        blocker_reason=None,
+        tasks=40,
+        tested=40,
+        entry_ids=["evmbench-upstream"],
+        own_status=[_status("evmbench-upstream", tasks=40, tasks_tested=40,
+                            tested_models=[{"model": "gpt-6.2-sol", "tasks": 40, "passed": 16}])],
+        raw_own=[{"benchmark_id": "evmbench-upstream", "task_kind": "composed"}],
+        errata=[],
+        sota={
+            "published": True,
+            "tasks": {},
+            "benchmarks": {
+                "evmbench-upstream": {
+                    "audit": {
+                        "audited_tasks": 40,
+                        "strict_dual_gate_fails": 14,
+                        "verified": 3,
+                        "pending_candidates": 3,
+                        "excluded": 11,
+                        "unscored_retry": 11,
+                        "excluded_by_class": {
+                            "extraction": 0, "grader": 0, "environment": 0, "upstream_defect": 0, "truncation": 11
+                        },
+                        "audited_at": "2026-12-11T00:00:00Z",
+                    }
+                }
+            },
+        },
+        now=NOW,
+    )
+    assert evm_tax["solved"]["tasks"] == 26
+    assert evm_tax["unsolved_blocked"]["tasks"] == 11
+    assert evm_tax["unsolved_capability"]["tasks"] == 3
+    assert evm_tax["unsolved_task_defect"]["tasks"] == 0
+    assert (
+        evm_tax["solved"]["tasks"]
+        + evm_tax["unsolved_blocked"]["tasks"]
+        + evm_tax["unsolved_capability"]["tasks"]
+        + evm_tax["unsolved_task_defect"]["tasks"]
+    ) == 40
 
 
 def test_publish_site_with_audit_summary_respects_maintainer_boundary(tmp_path: Path, capsys) -> None:
