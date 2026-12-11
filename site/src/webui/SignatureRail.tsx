@@ -900,9 +900,9 @@ export function SignatureRail({
 						return (
 							<g className={`sig-ext-callout${interactive ? ' sig-clickable' : ''}${extActive ? ' is-active' : ''}`} onClick={() => handleToggleLayer('harness')}>
 								<rect
-									x={SLOT_XS[2] - 82}
+									x={SLOT_XS[2] - 102}
 									y={14}
-									width={164}
+									width={204}
 									height={42}
 									rx={9}
 									fill={extActive ? 'var(--db-primary)' : 'var(--ui-bg)'}

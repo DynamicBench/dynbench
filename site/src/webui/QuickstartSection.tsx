@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ui, type Lang } from '../i18n/ui';
 import { link } from './data';
 import { ArrowRightIcon, CheckIcon, CopyIcon } from './Icons';
@@ -89,6 +89,22 @@ export function QuickstartSection({ lang }: { lang: Lang }) {
 		copyTimer.current = window.setTimeout(() => setCopied(false), 1600);
 	};
 
+	const onTabKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+		const idx = STEPS.findIndex((s) => s.id === active.id);
+		let next = -1;
+		if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % STEPS.length;
+		else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + STEPS.length) % STEPS.length;
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = STEPS.length - 1;
+		if (next >= 0) {
+			e.preventDefault();
+			const nextStep = STEPS[next];
+			setActiveId(nextStep.id);
+			setCopied(false);
+			document.getElementById(`qs-tab-${nextStep.id}`)?.focus();
+		}
+	};
+
 	return (
 		<section className="ed-section qs-section" aria-labelledby="qs-title">
 			<div className="ed-head-row">
@@ -110,15 +126,18 @@ export function QuickstartSection({ lang }: { lang: Lang }) {
 			</div>
 
 			<div className="qs-grid">
-				<div className="qs-steps" role="tablist" aria-label={lang === 'zh' ? '使用步骤' : 'Usage steps'}>
+				<div className="qs-steps" role="tablist" aria-label={lang === 'zh' ? '使用步骤' : 'Usage steps'} onKeyDown={onTabKeyDown}>
 					{STEPS.map((st) => {
 						const isSel = st.id === active.id;
 						return (
 							<button
 								key={st.id}
+								id={`qs-tab-${st.id}`}
 								type="button"
 								role="tab"
 								aria-selected={isSel}
+								aria-controls="qs-tabpanel"
+								tabIndex={isSel ? 0 : -1}
 								className={`qs-step-btn${isSel ? ' active' : ''}`}
 								onClick={() => {
 									setActiveId(st.id);
@@ -137,7 +156,7 @@ export function QuickstartSection({ lang }: { lang: Lang }) {
 
 				<div className="qs-terminal-wrap">
 					<PeekingMascot id="gpt" size="md" align="right" className="qs-peeking-mascot" />
-					<div className="qs-terminal" role="tabpanel">
+					<div id="qs-tabpanel" className="qs-terminal" role="tabpanel" aria-labelledby={`qs-tab-${active.id}`}>
 						<div className="qs-term-head">
 							<span className="qs-term-label">
 								{active.step} · {lang === 'zh' ? active.zhTitle : active.enTitle}

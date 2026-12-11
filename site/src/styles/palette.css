@@ -30,14 +30,14 @@
 	--db-lavender: #665886;
 	--db-lavender-soft: #f3f0f8;
 
-	/* Semantic Status Colors (shared across Rung ladder & 4-color Leaderboard task tiles) */
-	--db-status-gray: #8892a0;
+	/* Semantic Status Colors (WCAG AA >=4.5:1 on both white and soft status backgrounds) */
+	--db-status-gray: #525d6d;
 	--db-status-gray-bg: #eef1f5;
 	--db-status-red: #c44545;
 	--db-status-red-bg: #fceeee;
-	--db-status-amber: #b97d14;
+	--db-status-amber: #8f5b00;
 	--db-status-amber-bg: #fdf5e6;
-	--db-status-green: #1f845a;
+	--db-status-green: #166c49;
 	--db-status-green-bg: #eaf6f0;
 
 	/* Neutral Scale */

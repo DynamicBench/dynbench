@@ -280,6 +280,8 @@ export interface BenchmarkIndexItem {
 	workers?: WorkerRef[];
 	/** 6-bit lifecycle mask: bit i set = LIFECYCLE_ORDER[i] reached (omitted when 0). */
 	lc?: number;
+	/** 4-bit outcome-bucket mask: bit i set = OUTCOME_BUCKET_ORDER[i] matched (omitted when unavailable). */
+	ob?: number;
 	/** [open, graduated] public SOTA-Fail task counts (omitted when both are 0). */
 	sf?: [number, number];
 }
@@ -423,6 +425,12 @@ export interface KmSummary {
 }
 
 export type OutcomeBucketKey = 'solved' | 'unsolved_blocked' | 'unsolved_capability' | 'unsolved_task_defect';
+export const OUTCOME_BUCKET_ORDER: readonly OutcomeBucketKey[] = [
+	'solved',
+	'unsolved_blocked',
+	'unsolved_capability',
+	'unsolved_task_defect',
+];
 export type BrowserBucketKey = 'all' | 'solved' | 'capability' | 'defect' | 'blocked' | 'untested';
 
 export interface PipelineOutcomeTaxonomy {
@@ -611,7 +619,15 @@ export interface TaskDetailFeed {
 		graduated_at: string | null;
 		first_solver: string | null;
 	} | null;
-	errata: { id?: string; kind?: string; disposition?: string; category?: string; root_cause?: string; resolution?: string }[];
+	errata: {
+		id?: string;
+		kind?: string;
+		disposition?: string;
+		category?: string;
+		defect_category?: string;
+		root_cause?: string;
+		resolution?: string;
+	}[];
 	model_responses: TaskModelResponse[];
 }
 
@@ -848,6 +864,8 @@ export interface BenchmarkHead {
 	upstream: { url: string | null; revision_short: string | null } | null;
 	blocker: string | null;
 	lifecycle: Record<LifecycleStageId, StageCell> | null;
+	/** Whether this family has been onboarded (stage === 'onboarded'). */
+	is_onboarded: boolean;
 	/** Whether the maintainer-committed public SOTA snapshot (stages 04-06) exists. */
 	sota_published: boolean;
 }

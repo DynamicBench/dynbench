@@ -7,7 +7,7 @@ import { ui, type Lang } from '../../i18n/ui';
 import { Shell } from '../Shell';
 import { BenchmarkDetailPage } from '../benchmark/BenchmarkDetailPage';
 import { DetailHeader } from '../benchmark/DetailHeader';
-import { clipText, compactLifecycle } from '../benchmark/head';
+import { clipProse, compactLifecycle, stripBackticks } from '../benchmark/head';
 import { pageBootstrap } from '../bootstrap';
 import { benchmarkHead } from '../benchmarkRoutes';
 
@@ -15,12 +15,19 @@ const { lang, id } = Astro.props as { lang: Lang; id: string };
 const boot = pageBootstrap(lang, import.meta.env.BASE_URL);
 const head = benchmarkHead(id, lang);
 const t = ui[lang].bench;
-const description = t.metaDescription({ ...head, note: clipText(head.note, 80) });
+const description = t.metaDescription({ ...head, note: clipProse(stripBackticks(head.note), 100) });
 ---
 
 <WebPage lang={lang} path={`benchmarks/${id}/`} title={`${head.name} · ${t.titleSuffix}`} description={description}>
 	<Shell client:load page="status" path={`benchmarks/${id}/`} repo={boot.repo} lang={lang} wide>
 		<DetailHeader head={head} lang={lang} />
-		<BenchmarkDetailPage client:load boot={boot} id={id} lifecycle={compactLifecycle(head.lifecycle)} sotaPublished={head.sota_published} />
+		<BenchmarkDetailPage
+			client:load
+			boot={boot}
+			id={id}
+			lifecycle={compactLifecycle(head.lifecycle)}
+			sotaPublished={head.sota_published}
+			isOnboarded={head.is_onboarded}
+		/>
 	</Shell>
 </WebPage>

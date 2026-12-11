@@ -3,6 +3,7 @@ import { ui, type Lang } from '../i18n/ui';
 import { BENCH_ID_RE, benchmarkHref, numberFmt, writeQueryParams } from './data';
 import {
 	LIFECYCLE_ORDER,
+	OUTCOME_BUCKET_ORDER,
 	SOTA_STAGES,
 	lifecycleFurthest,
 	lifecycleReached,
@@ -14,6 +15,7 @@ import {
 	type OutcomeBucketKey,
 	type PageBootstrap,
 } from './dataClient';
+import { formatBlocker, shortDate } from './format';
 import { SearchIcon } from './Icons';
 import { PeekingMascot } from './PeekingMascot';
 import { LifecyclePips, pipStatesFromMask, reachedCount } from './shared/LifecyclePips';
@@ -26,29 +28,10 @@ type ColorBy = 'rung' | 'lifecycle' | 'sota';
 
 const VALID_TIERS = new Set(['T0', 'T1', 'T2', 'T3', 'S0']);
 const VALID_STAGES = new Set<string>(LIFECYCLE_ORDER);
-const VALID_BUCKETS = new Set<string>(['solved', 'unsolved_blocked', 'unsolved_capability', 'unsolved_task_defect']);
+const VALID_BUCKETS = new Set<string>(OUTCOME_BUCKET_ORDER);
 const VALID_COLORS = new Set<string>(['rung', 'lifecycle', 'sota']);
+const VALID_HEALTH = new Set<string>(['unscored', 'stale']);
 const TABLE_CAP = 120;
-
-function shortDate(iso?: string | null): string {
-	if (!iso) return '—';
-	return iso.slice(0, 10);
-}
-
-function formatBlocker(b: unknown, lang: Lang): string | null {
-	if (!b) return null;
-	if (typeof b === 'string') return b;
-	if (typeof b === 'object') {
-		const obj = b as Record<string, unknown>;
-		if (obj[lang] && typeof obj[lang] === 'object') return formatBlocker(obj[lang], lang);
-		if (obj[lang] && typeof obj[lang] === 'string') return obj[lang] as string;
-		const label = typeof obj.label === 'string' ? obj.label : '';
-		const detail = typeof obj.detail === 'string' ? obj.detail : '';
-		if (label && detail) return `${label} · ${detail}`;
-		return detail || label || null;
-	}
-	return null;
-}
 
 /** True for plain left clicks that should be handled in-page (modifier / middle clicks open new tabs natively). */
 function isPlainClick(e: MouseEvent): boolean {
@@ -74,7 +57,8 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 	const t = ui[lang];
 	const o = t.ops;
 	const { data: index, error, refresh } = useBenchmarksIndexData(boot);
-	const { data: pipeline } = usePipeline(boot);
+	const { data: pipeline, error: pipelineError } = usePipeline(boot);
+	const pipelineLoading = !pipeline && !pipelineError;
 
 	const [search, setSearch] = useState('');
 	const [tierFilter, setTierFilter] = useState<string>('all');
@@ -103,6 +87,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		const rung = params.get('rung');
 		const stage = params.get('stage');
 		const bucket = params.get('bucket');
+		const healthParam = params.get('health');
 		const color = params.get('color');
 		const view = params.get('view');
 		const unit = params.get('unit');
@@ -112,6 +97,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		if (rung) setRungFilter(rung);
 		if (stage && VALID_STAGES.has(stage)) setStageFilter(stage as LifecycleStageId);
 		if (bucket && VALID_BUCKETS.has(bucket)) setBucketFilter(bucket as OutcomeBucketKey);
+		if (healthParam && VALID_HEALTH.has(healthParam)) setHealthFilter(healthParam as 'unscored' | 'stale');
 		if (color && VALID_COLORS.has(color)) setColorBy(color as ColorBy);
 		if (view === 'table' || view === 'matrix') setViewMode(view);
 		if (unit === 'tasks' || unit === 'benchmarks') setCountUnit(unit);
@@ -127,12 +113,20 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 			rung: rungFilter !== 'all' ? rungFilter : null,
 			stage: stageFilter,
 			bucket: bucketFilter,
+			health: healthFilter !== 'none' ? healthFilter : null,
 			color: colorBy !== 'rung' ? colorBy : null,
 			view: viewMode !== 'matrix' ? viewMode : null,
 			unit: countUnit !== 'benchmarks' ? countUnit : null,
 			q: search.trim() || null,
 		});
-	}, [urlReady, areaFilter, tierFilter, rungFilter, stageFilter, bucketFilter, colorBy, viewMode, countUnit, search]);
+	}, [urlReady, areaFilter, tierFilter, rungFilter, stageFilter, bucketFilter, healthFilter, colorBy, viewMode, countUnit, search]);
+
+	useEffect(() => {
+		if (!hoverTip) return;
+		const dismiss = () => setHoverTip(null);
+		window.addEventListener('scroll', dismiss, { passive: true });
+		return () => window.removeEventListener('scroll', dismiss);
+	}, [hoverTip]);
 
 	const showTip = useCallback((item: BenchmarkIndexItem, el: HTMLElement) => {
 		const rect = el.getBoundingClientRect();
@@ -227,18 +221,21 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 			if (areaFilter !== 'all' && it.area !== areaFilter) continue;
 			if (stageFilter && !lifecycleReached(it.lc, stageFilter)) continue;
 			if (bucketFilter) {
+				const bucketBit = OUTCOME_BUCKET_ORDER.indexOf(bucketFilter);
 				const matchesBucket =
-					bucketFilter === 'solved'
-						? (it.sf?.[1] ?? 0) > 0 ||
-							(it.models_summary?.passed ?? 0) > 0 ||
-							(it.stage === 'onboarded' && lifecycleReached(it.lc, 'audited'))
-						: bucketFilter === 'unsolved_blocked'
-							? it.rung === 'blocked' || Boolean(it.blocker_reason)
-							: bucketFilter === 'unsolved_capability'
-								? (it.sf?.[0] ?? 0) > 0 ||
-									lifecycleReached(it.lc, 'sota_fail') ||
-									(capHasPendingOnly && lifecycleReached(it.lc, 'audited'))
-								: lifecycleReached(it.lc, 'archived') || lifecycleReached(it.lc, 'audited');
+					typeof it.ob === 'number'
+						? Boolean(it.ob & (1 << bucketBit))
+						: bucketFilter === 'solved'
+							? (it.sf?.[1] ?? 0) > 0 ||
+								(it.models_summary?.passed ?? 0) > 0 ||
+								(it.stage === 'onboarded' && lifecycleReached(it.lc, 'audited'))
+							: bucketFilter === 'unsolved_blocked'
+								? it.rung === 'blocked' || Boolean(it.blocker_reason)
+								: bucketFilter === 'unsolved_capability'
+									? (it.sf?.[0] ?? 0) > 0 ||
+										lifecycleReached(it.lc, 'sota_fail') ||
+										(capHasPendingOnly && lifecycleReached(it.lc, 'audited'))
+									: lifecycleReached(it.lc, 'archived') || lifecycleReached(it.lc, 'audited');
 				if (!matchesBucket) continue;
 			}
 			if (healthFilter === 'unscored' && !unscoredSet.has(it.id)) continue;
@@ -342,7 +339,8 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 						</span>
 						<span className="ops-tel-sep">·</span>
 						<span>
-							{o.healthSotaSync} <strong>{sotaPublished ? shortDate(pipeline?.generated_at) : t.bench.notPublished}</strong>
+							{o.healthSotaSync}{' '}
+							<strong>{pipelineLoading ? '…' : sotaPublished ? shortDate(pipeline?.generated_at) : t.bench.notPublished}</strong>
 						</span>
 					</div>
 					<div className="ops-tel-triage">
@@ -373,6 +371,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 			{/* Six-Stage Dynamic Lifecycle Pipeline */}
 			<PipelineRail
 				pipeline={pipeline}
+				loading={pipelineLoading}
 				lang={lang}
 				unit={countUnit}
 				onUnit={setCountUnit}
@@ -384,13 +383,14 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 			<OutcomeTaxonomyBand
 				variant="overview"
 				taxonomy={pipeline?.outcome_taxonomy}
+				loading={pipelineLoading}
 				lang={lang}
 				selected={bucketFilter}
 				onSelect={setBucketFilter}
 			/>
 
 			{/* Dynamic Resolution & Survival Band (honest unpublished state when sota_published === false) */}
-			<EvolutionBand pipeline={pipeline} lang={lang} />
+			<EvolutionBand pipeline={pipeline} loading={pipelineLoading} lang={lang} />
 
 			{/* Compact Errata & Acceleration Ledger Strip */}
 			<LedgerStrip pipeline={pipeline} lang={lang} stageFilter={stageFilter} onFilterStage={setStageFilter} />
@@ -490,7 +490,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 				</section>
 			)}
 
-			{/* Clean Filter Toolbar (Search + ColorBy + View on Row 1; Tiers | Rungs | Stages on Row 2) */}
+			{/* Clean Filter Toolbar (Search + Active Area Chip + ColorBy + View on Row 1; Grouped Tiers / Rungs / Stages on Row 2) */}
 			<div className="ops-toolbar-clean">
 				<div className="ops-toolbar-row">
 					<div className="ops-search-box">
@@ -503,6 +503,20 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 							aria-label={o.searchPlaceholder}
 						/>
 					</div>
+					{areaFilter !== 'all' && (() => {
+						const activeAreaLabel = areaMap[areaFilter]?.label || t.areas[areaFilter] || areaFilter;
+						return (
+							<button
+								type="button"
+								className="ops-area-chip"
+								aria-label={o.clearAreaFilter(activeAreaLabel)}
+								onClick={() => setAreaFilter('all')}
+							>
+								<span>{activeAreaLabel}</span>
+								<span className="ops-area-chip-x" aria-hidden="true">×</span>
+							</button>
+						);
+					})()}
 					<div className="ops-toolbar-right">
 						<span className="ops-count-text">{o.matchedCount(matchedItems.length, items.length)}</span>
 						{hasActiveFilter && (
@@ -532,19 +546,29 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 								))}
 							</div>
 						</div>
-						<div className="lb2-sub-tabs">
-							<button type="button" className={`lb2-sub-tab${viewMode === 'matrix' ? ' active' : ''}`} onClick={() => setViewMode('matrix')}>
+						<div className="lb2-sub-tabs" role="group" aria-label={o.viewMatrix}>
+							<button
+								type="button"
+								aria-pressed={viewMode === 'matrix'}
+								className={`lb2-sub-tab${viewMode === 'matrix' ? ' active' : ''}`}
+								onClick={() => setViewMode('matrix')}
+							>
 								{o.viewMatrix}
 							</button>
-							<button type="button" className={`lb2-sub-tab${viewMode === 'table' ? ' active' : ''}`} onClick={() => setViewMode('table')}>
+							<button
+								type="button"
+								aria-pressed={viewMode === 'table'}
+								className={`lb2-sub-tab${viewMode === 'table' ? ' active' : ''}`}
+								onClick={() => setViewMode('table')}
+							>
 								{o.viewTable}
 							</button>
 						</div>
 					</div>
 				</div>
 
-				<div className="ops-toolbar-row">
-					<div className="ops-chip-group" role="group" aria-label={o.filterTier}>
+				<div className="ops-toolbar-row ops-toolbar-filters">
+					<div className="ops-chip-group ops-chip-cluster" role="group" aria-label={o.filterTier}>
 						<button type="button" className={`ops-tab-btn${tierFilter === 'all' ? ' active' : ''}`} onClick={() => setTierFilter('all')}>
 							{o.filterAll}
 						</button>
@@ -560,9 +584,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 						))}
 					</div>
 
-					<span className="ops-filter-divider" aria-hidden="true" />
-
-					<div className="ops-chip-group" role="group" aria-label={o.filterRung}>
+					<div className="ops-chip-group ops-chip-cluster" role="group" aria-label={o.filterRung}>
 						{opsConfig.rungs.map((r) => (
 							<button
 								key={r.id}
@@ -576,9 +598,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 						))}
 					</div>
 
-					<span className="ops-filter-divider" aria-hidden="true" />
-
-					<div className="ops-chip-group" role="group" aria-label={o.filterStage}>
+					<div className="ops-chip-group ops-chip-cluster" role="group" aria-label={o.filterStage}>
 						{LIFECYCLE_ORDER.map((stage, i) => {
 							const hidden = SOTA_STAGES.has(stage) && !sotaPublished;
 							const count = stageCounts.get(stage);
@@ -640,7 +660,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 								<table className="db-table">
 									<thead>
 										<tr>
-											<th>Benchmark</th>
+											<th>{t.status.col.name}</th>
 											<th>{o.drawerTier}</th>
 											<th>{o.drawerRung}</th>
 											<th>{o.drawerArea}</th>

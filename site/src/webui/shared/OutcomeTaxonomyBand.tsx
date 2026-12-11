@@ -15,6 +15,7 @@ import type { DetailOutcomeTaxonomy, OutcomeBucketKey, PipelineOutcomeTaxonomy }
 type OverviewProps = {
 	variant: 'overview';
 	taxonomy: PipelineOutcomeTaxonomy | null | undefined;
+	loading?: boolean;
 	lang: Lang;
 	selected?: OutcomeBucketKey | null;
 	onSelect?: (bucket: OutcomeBucketKey | null) => void;
@@ -40,10 +41,45 @@ function pctLabel(count: number, total: number): string {
 
 export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 	const { taxonomy, lang, selected = null, onSelect } = props;
-	if (!taxonomy) return null;
-
 	const tx = ui[lang].bench.taxonomy;
 	const isOverview = props.variant === 'overview';
+
+	if (!taxonomy) {
+		if (isOverview && props.loading) {
+			return (
+				<section className="viz-surface tax-band" aria-labelledby="tax-overview-title" aria-busy="true">
+					<div className="viz-head-row tax-head">
+						<div>
+							<span className="db-eyebrow">{tx.eyebrow}</span>
+							<h2 id="tax-overview-title" className="viz-title">
+								{tx.overviewTitle}
+							</h2>
+							<p className="viz-sub">{tx.overviewSub}</p>
+						</div>
+					</div>
+					<div className="tax-skel-bar db-skel-bar" aria-hidden="true" />
+					<div className="tax-layout" aria-hidden="true">
+						<div className="lc-skel-card">
+							<span className="db-skel-bar w-60" />
+							<span className="db-skel-bar lg w-45" />
+							<span className="db-skel-bar w-80" />
+						</div>
+						<div className="tax-unsolved-grid">
+							{[0, 1, 2].map((i) => (
+								<div key={i} className="lc-skel-card">
+									<span className="db-skel-bar w-60" />
+									<span className="db-skel-bar lg w-45" />
+									<span className="db-skel-bar w-80" />
+								</div>
+							))}
+						</div>
+					</div>
+				</section>
+			);
+		}
+		return null;
+	}
+
 	const solvedTasks = taxonomy.solved.tasks;
 	const blockedTasks = taxonomy.unsolved_blocked.tasks;
 	const capTasks = taxonomy.unsolved_capability.tasks;
@@ -52,8 +88,7 @@ export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 	const denom = isOverview
 		? classifiedTotal
 		: Math.max(props.taxonomy?.dataset_tasks ?? 0, classifiedTotal);
-
-	const segWidth = (n: number) => (denom > 0 && n > 0 ? Math.max(0.8, (n / denom) * 100) : 0);
+	const untestedTasks = !isOverview ? Math.max(0, denom - classifiedTotal) : 0;
 
 	const handleToggle = (key: OutcomeBucketKey) => {
 		if (!onSelect) return;
@@ -86,7 +121,7 @@ export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 							onClick: () => handleToggle(key),
 						}
 					: {})}
-				className={`tax-card tax-tone-${tone}${interactive ? ' is-interactive' : ''}${isSelected ? ' is-active' : ''}`}
+				className={`tax-card tax-tone-${tone}${interactive ? ' is-interactive' : ''}${disabled ? ' is-disabled' : ''}${isSelected ? ' is-active' : ''}`}
 			>
 				<div className="tax-card-top">
 					<span className="tax-card-label">
@@ -200,7 +235,7 @@ export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 				dt.solved.first_solvers.length > 0 ? tx.firstSolvers(dt.solved.first_solvers.slice(0, 3).join(', ')) : null,
 			],
 			null,
-			false,
+			dt.solved.tasks === 0,
 		);
 
 		blockedCard = renderCard(
@@ -216,7 +251,7 @@ export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 				...reasonLabels.slice(0, 2),
 			],
 			dt.unsolved_blocked.is_blocked ? tx.blockedStatus : null,
-			false,
+			dt.unsolved_blocked.tasks === 0 && !dt.unsolved_blocked.is_blocked,
 		);
 
 		capCard = renderCard(
@@ -229,7 +264,7 @@ export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 			dt.unsolved_capability.pending_review > 0
 				? tx.pendingReviewBadge(dt.unsolved_capability.pending_review)
 				: null,
-			false,
+			dt.unsolved_capability.tasks === 0 && dt.unsolved_capability.pending_review === 0,
 		);
 
 		defectCard = renderCard(
@@ -244,7 +279,7 @@ export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 				dt.unsolved_task_defect.errata_count > 0 ? tx.errataMeta(dt.unsolved_task_defect.errata_count) : null,
 			],
 			null,
-			false,
+			dt.unsolved_task_defect.tasks === 0 && dt.unsolved_task_defect.errata_count === 0,
 		);
 	}
 
@@ -272,36 +307,43 @@ export function OutcomeTaxonomyBand(props: OutcomeTaxonomyBandProps) {
 				)}
 			</div>
 
-			{/* Proportional 4-Bucket Stacked Bar */}
+			{/* Proportional 4-Bucket Stacked Bar — aligned left-to-right with the 4 cards below: Solved -> Blocked -> Capability -> Defect */}
 			{denom > 0 && (
 				<div className="tax-bar-wrap" role="img" aria-label={`${tx.buckets.solved.short} ${pctLabel(solvedTasks, denom)} · ${tx.buckets.unsolved_blocked.short} ${pctLabel(blockedTasks, denom)} · ${tx.buckets.unsolved_capability.short} ${pctLabel(capTasks, denom)} · ${tx.buckets.unsolved_task_defect.short} ${pctLabel(defectTasks, denom)}`}>
 					<div className="tax-stack-bar">
 						{solvedTasks > 0 && (
 							<span
 								className="tax-seg tax-seg-solved"
-								style={{ width: `${segWidth(solvedTasks)}%` }}
-								title={`${tx.buckets.solved.title}: ${numberFmt(solvedTasks, lang)}`}
-							/>
-						)}
-						{capTasks > 0 && (
-							<span
-								className="tax-seg tax-seg-capability"
-								style={{ width: `${segWidth(capTasks)}%` }}
-								title={`${tx.buckets.unsolved_capability.title}: ${numberFmt(capTasks, lang)}`}
-							/>
-						)}
-						{defectTasks > 0 && (
-							<span
-								className="tax-seg tax-seg-defect"
-								style={{ width: `${segWidth(defectTasks)}%` }}
-								title={`${tx.buckets.unsolved_task_defect.title}: ${numberFmt(defectTasks, lang)}`}
+								style={{ flex: `${solvedTasks} 1 0%` }}
+								title={`${tx.buckets.solved.title}: ${numberFmt(solvedTasks, lang)} (${pctLabel(solvedTasks, denom)})`}
 							/>
 						)}
 						{blockedTasks > 0 && (
 							<span
 								className="tax-seg tax-seg-blocked"
-								style={{ width: `${segWidth(blockedTasks)}%` }}
-								title={`${tx.buckets.unsolved_blocked.title}: ${numberFmt(blockedTasks, lang)}`}
+								style={{ flex: `${blockedTasks} 1 0%` }}
+								title={`${tx.buckets.unsolved_blocked.title}: ${numberFmt(blockedTasks, lang)} (${pctLabel(blockedTasks, denom)})`}
+							/>
+						)}
+						{capTasks > 0 && (
+							<span
+								className="tax-seg tax-seg-capability"
+								style={{ flex: `${capTasks} 1 0%` }}
+								title={`${tx.buckets.unsolved_capability.title}: ${numberFmt(capTasks, lang)} (${pctLabel(capTasks, denom)})`}
+							/>
+						)}
+						{defectTasks > 0 && (
+							<span
+								className="tax-seg tax-seg-defect"
+								style={{ flex: `${defectTasks} 1 0%` }}
+								title={`${tx.buckets.unsolved_task_defect.title}: ${numberFmt(defectTasks, lang)} (${pctLabel(defectTasks, denom)})`}
+							/>
+						)}
+						{untestedTasks > 0 && (
+							<span
+								className="tax-seg tax-seg-untested"
+								style={{ flex: `${untestedTasks} 1 0%` }}
+								title={`${ui[lang].bench.explorer.bucketUntested}: ${numberFmt(untestedTasks, lang)} (${pctLabel(untestedTasks, denom)})`}
 							/>
 						)}
 					</div>

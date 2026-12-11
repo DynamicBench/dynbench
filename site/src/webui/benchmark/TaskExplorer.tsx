@@ -12,7 +12,7 @@
 //    - Split-pane Question & Multi-Model Answer Viewer (`GET /api/benchmarks/<id>/task/<task_id>`)
 //      with inline local media (`/api/benchmarks/<id>/media?path=...`), collapsible reference/rubric/tests,
 //      and side-by-side model responses & grading details.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import {
 	useBenchmarkTasks,
@@ -21,8 +21,7 @@ import {
 	type BenchmarkDetailFeedV2,
 	type BrowserBucketKey,
 	type DataMode,
-	type LocalizedDoc,
-	type OutcomeBucketKey,
+	type DetailOutcomeTaxonomy,
 	type PageBootstrap,
 	type ProtocolSpec,
 	type QaNotableTask,
@@ -32,26 +31,12 @@ import {
 	type TaskMediaItem,
 	type TaskModelResponse,
 } from '../dataClient';
+import { HighlightedTemplate, resolveDoc } from '../format';
 import { CheckIcon, CopyIcon, SearchIcon } from '../Icons';
 
 type StaticSubTab = 'walkthrough' | 'audited';
 type LiveSubTab = 'live_browser' | 'walkthrough';
 type VerdictCaseKey = 'pass' | 'fail' | 'hedge';
-
-function resolveDoc(doc: LocalizedDoc | undefined, lang: Lang): string {
-	if (!doc) return '';
-	if (typeof doc === 'string') return doc;
-	return doc[lang] || doc.zh || doc.en || '';
-}
-
-function mapTaxonomyToBrowserBucket(bucket: OutcomeBucketKey | null): BrowserBucketKey {
-	if (!bucket) return 'all';
-	if (bucket === 'solved') return 'solved';
-	if (bucket === 'unsolved_capability') return 'capability';
-	if (bucket === 'unsolved_task_defect') return 'defect';
-	if (bucket === 'unsolved_blocked') return 'blocked';
-	return 'all';
-}
 
 function formatStructured(val: unknown): string {
 	if (val == null) return '';
@@ -63,24 +48,26 @@ function formatStructured(val: unknown): string {
 	}
 }
 
-/** Highlight `{placeholder}` spans as `.qa-ph` pills without interpreting HTML. */
-function HighlightedTemplate({ text }: { text: string }) {
-	const parts = text.split(/(\{[A-Za-z_][A-Za-z0-9_.-]*\})/g);
-	return (
-		<pre className="qa-pre txp-pre">
-			<code>
-				{parts.map((part, i) =>
-					/^\{[A-Za-z_][A-Za-z0-9_.-]*\}$/.test(part) ? (
-						<span key={i} className="qa-ph">
-							⟨{part.slice(1, -1)}⟩
-						</span>
-					) : (
-						<Fragment key={i}>{part}</Fragment>
-					),
-				)}
-			</code>
-		</pre>
-	);
+function handleTablistKeyDown<T extends string>(
+	e: KeyboardEvent<HTMLElement>,
+	keys: readonly T[],
+	active: T,
+	onSelect: (next: T) => void,
+	idPrefix: string,
+) {
+	const idx = keys.indexOf(active);
+	if (idx < 0) return;
+	let nextIdx = -1;
+	if (e.key === 'ArrowRight') nextIdx = (idx + 1) % keys.length;
+	else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + keys.length) % keys.length;
+	else if (e.key === 'Home') nextIdx = 0;
+	else if (e.key === 'End') nextIdx = keys.length - 1;
+	if (nextIdx >= 0) {
+		e.preventDefault();
+		const nextKey = keys[nextIdx];
+		onSelect(nextKey);
+		document.getElementById(`${idPrefix}-tab-${nextKey}`)?.focus();
+	}
 }
 
 function BucketBadge({ bucket, lang }: { bucket: string; lang: Lang }) {
@@ -106,6 +93,10 @@ function VerdictBadge({ passed, lang }: { passed: boolean | null; lang: Lang }) 
 function MediaItemCard({ item, lang }: { item: TaskMediaItem; lang: Lang }) {
 	const ex = ui[lang].bench.explorer;
 	const [broken, setBroken] = useState(!item.exists);
+
+	useEffect(() => {
+		setBroken(!item.exists);
+	}, [item.url, item.exists]);
 
 	if (broken) {
 		return (
@@ -269,7 +260,7 @@ function WalkthroughView({
 						))}
 					</div>
 				</div>
-				<HighlightedTemplate text={inputShape} />
+				<HighlightedTemplate text={inputShape} className="qa-pre txp-pre" />
 			</div>
 
 			{/* 2. Expected Answer Format + Exact Judging Rule */}
@@ -317,13 +308,23 @@ function WalkthroughView({
 							<h3>{ex.verdictSwitcherTitle}</h3>
 							<span className="txp-synth-note">{ex.verdictSyntheticBadge}</span>
 						</div>
-						<div className="lb2-sub-tabs" role="tablist" aria-label={ex.verdictSwitcherTitle}>
+						<div
+							className="lb2-sub-tabs"
+							role="tablist"
+							aria-label={ex.verdictSwitcherTitle}
+							onKeyDown={(e) =>
+								handleTablistKeyDown(e, ['pass', 'fail', 'hedge'] as const, verdictCase, setVerdictCase, 'txp-verdict')
+							}
+						>
 							{(['pass', 'fail', 'hedge'] as const).map((k) => (
 								<button
 									key={k}
+									id={`txp-verdict-tab-${k}`}
 									type="button"
 									role="tab"
 									aria-selected={verdictCase === k}
+									aria-controls="txp-verdict-panel"
+									tabIndex={verdictCase === k ? 0 : -1}
 									className={`lb2-sub-tab txp-case-tab txp-case-${k}${verdictCase === k ? ' active' : ''}`}
 									onClick={() => setVerdictCase(k)}
 								>
@@ -334,7 +335,12 @@ function WalkthroughView({
 						</div>
 					</div>
 
-					<div className="txp-flow-grid" role="tabpanel">
+					<div
+						id="txp-verdict-panel"
+						className="txp-flow-grid"
+						role="tabpanel"
+						aria-labelledby={`txp-verdict-tab-${verdictCase}`}
+					>
 						<div className="txp-flow-step">
 							<span className="txp-step-label">01 · {ex.stepModelOutput}</span>
 							<pre className="txp-code-mini">{activeTrace.model_reply}</pre>
@@ -366,6 +372,7 @@ function StaticAuditedIndex({
 	id,
 	notableTasks,
 	evolution,
+	taxonomy,
 	lang,
 	bucket,
 	onBucketChange,
@@ -374,6 +381,7 @@ function StaticAuditedIndex({
 	id: string;
 	notableTasks: QaNotableTask[];
 	evolution: BenchmarkDetailFeedV2['evolution'] | null;
+	taxonomy: DetailOutcomeTaxonomy | null;
 	lang: Lang;
 	bucket: BrowserBucketKey;
 	onBucketChange: (b: BrowserBucketKey) => void;
@@ -384,8 +392,12 @@ function StaticAuditedIndex({
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [loadFull, setLoadFull] = useState(false);
 
-	const hasShard = Boolean(evolution?.tasks_file);
-	const { data: shardFeed, loading: shardLoading } = useBenchmarkTasks(boot, id, hasShard && loadFull, 0);
+	const inlineCount = evolution?.tasks_inline?.length ?? 0;
+	const totalEvolutionTasks = (evolution?.km?.events ?? 0) + (evolution?.km?.censored ?? 0);
+	const hasMoreRemoteRows = Boolean(
+		evolution?.tasks_file && (!evolution.tasks_inline || totalEvolutionTasks > inlineCount),
+	);
+	const { data: shardFeed, loading: shardLoading } = useBenchmarkTasks(boot, id, hasMoreRemoteRows && loadFull, 0);
 
 	// Merge pointer-only notable_tasks + evolution.tasks_inline + optional lazy shard rows
 	const allTasks = useMemo(() => {
@@ -467,7 +479,19 @@ function StaticAuditedIndex({
 			</div>
 
 			{filtered.length === 0 ? (
-				<p className="empty">{ex.noNotableTasks}</p>
+				<p className="empty">
+					{q.trim()
+						? ex.noSearchMatch
+						: bucket === 'capability' && (taxonomy?.unsolved_capability.pending_review ?? 0) > 0
+							? ex.pendingBucketHint(taxonomy!.unsolved_capability.pending_review)
+							: bucket === 'solved' && (taxonomy?.solved.tasks ?? 0) > 0
+								? ex.aggregateBucketHint(taxonomy!.solved.tasks, ex.bucketSolved)
+								: bucket === 'blocked' && (taxonomy?.unsolved_blocked.tasks ?? 0) > 0
+									? ex.aggregateBucketHint(taxonomy!.unsolved_blocked.tasks, ex.bucketBlocked)
+									: bucket === 'defect' && (taxonomy?.unsolved_task_defect.tasks ?? 0) > 0
+										? ex.aggregateBucketHint(taxonomy!.unsolved_task_defect.tasks, ex.bucketDefect)
+										: ex.noNotableTasks}
+				</p>
 			) : (
 				<ul className="txp-notable-list">
 					{filtered.map((item) => {
@@ -519,9 +543,9 @@ function StaticAuditedIndex({
 				</ul>
 			)}
 
-			{hasShard && !loadFull && (
+			{hasMoreRemoteRows && !loadFull && (
 				<button type="button" className="db-ctrl-btn" onClick={() => setLoadFull(true)} style={{ marginTop: '0.65rem' }}>
-					{ex.loadFullIndex(shardFeed?.total ?? allTasks.length)}
+					{ex.loadFullIndex(Math.max(totalEvolutionTasks, shardFeed?.total ?? allTasks.length))}
 				</button>
 			)}
 			{shardLoading && <p className="tonal-muted">{ex.loadingTasks}</p>}
@@ -531,11 +555,13 @@ function StaticAuditedIndex({
 
 function LiveConsoleBrowser({
 	id,
+	enabled,
 	lang,
 	bucket,
 	onBucketChange,
 }: {
 	id: string;
+	enabled: boolean;
 	lang: Lang;
 	bucket: BrowserBucketKey;
 	onBucketChange: (b: BrowserBucketKey) => void;
@@ -560,7 +586,7 @@ function LiveConsoleBrowser({
 		setPage(1);
 	}, [bucket]);
 
-	const { data: browser, loading: listLoading, error: listError } = useTasksBrowser(id, true, {
+	const { data: browser, loading: listLoading, error: listError } = useTasksBrowser(id, enabled, {
 		bucket,
 		q: debouncedQ,
 		page,
@@ -579,7 +605,7 @@ function LiveConsoleBrowser({
 		}
 	}, [browser?.rows, selectedTaskId]);
 
-	const { data: detail, loading: detailLoading, error: detailError } = useTaskDetail(id, selectedTaskId, true);
+	const { data: detail, loading: detailLoading, error: detailError } = useTaskDetail(id, selectedTaskId, enabled);
 
 	const filterOrder: { key: BrowserBucketKey; label: string }[] = [
 		{ key: 'all', label: ex.bucketAll },
@@ -694,7 +720,7 @@ function LiveConsoleBrowser({
 											{row.question_preview && <p className="txp-row-preview">{row.question_preview}</p>}
 											<div className="txp-row-foot">
 												{row.subtask && <span className="bd-badge">{row.subtask}</span>}
-												{row.has_media && <span className="bd-badge">media</span>}
+												{row.has_media && <span className="bd-badge">{ex.mediaBadge}</span>}
 												{row.model_verdicts.length > 0 && (
 													<span className="txp-verdict-dots">
 														{row.model_verdicts.slice(0, 6).map((v) => (
@@ -761,8 +787,8 @@ function LiveConsoleBrowser({
 										<h3>{ex.mediaHeading}</h3>
 									</div>
 									<div className="txp-media-grid">
-										{detail.media.map((m, idx) => (
-											<MediaItemCard key={`${m.path}-${idx}`} item={m} lang={lang} />
+										{detail.media.map((m) => (
+											<MediaItemCard key={`${detail.task_id}:${m.url}`} item={m} lang={lang} />
 										))}
 									</div>
 								</div>
@@ -810,7 +836,7 @@ function LiveConsoleBrowser({
 											<strong>{ex.errataNotesLabel}: </strong>
 											{detail.errata.map((e, i) => (
 												<code key={i} style={{ marginRight: '0.4rem' }}>
-													{e.id || e.category || e.disposition}
+													{e.id || e.category || e.defect_category || e.disposition}
 												</code>
 											))}
 										</span>
@@ -850,8 +876,11 @@ export function TaskExplorer({
 	qaShowcase,
 	protocols,
 	evolution,
+	taxonomy,
 	entryIds,
-	selectedTaxonomyBucket,
+	bucket,
+	onBucketChange,
+	bucketSelectSeq,
 	lang,
 	loading,
 }: {
@@ -861,31 +890,36 @@ export function TaskExplorer({
 	qaShowcase: QaShowcase | null;
 	protocols: ProtocolSpec[];
 	evolution: BenchmarkDetailFeedV2['evolution'] | null;
+	taxonomy: DetailOutcomeTaxonomy | null;
 	entryIds: string[];
-	selectedTaxonomyBucket: OutcomeBucketKey | null;
+	bucket: BrowserBucketKey;
+	onBucketChange: (b: BrowserBucketKey) => void;
+	bucketSelectSeq: number;
 	lang: Lang;
 	loading: boolean;
 }) {
 	const t = ui[lang];
 	const ex = t.bench.explorer;
-	const isLive = mode === 'live';
+	const [wasLive, setWasLive] = useState(mode === 'live');
+	useEffect(() => {
+		if (mode === 'live') setWasLive(true);
+	}, [mode]);
+	const showLive = mode === 'live' || (wasLive && mode === 'offline');
+	const isReconnecting = wasLive && mode === 'offline';
 
 	const [staticTab, setStaticTab] = useState<StaticSubTab>('walkthrough');
 	const [liveTab, setLiveTab] = useState<LiveSubTab>('live_browser');
-	const [bucket, setBucket] = useState<BrowserBucketKey>('all');
 	const [copiedCli, setCopiedCli] = useState(false);
 
-	// Sync external click from OutcomeTaxonomyBand directly into Explorer bucket & task tab
+	// Sync external click from OutcomeTaxonomyBand or URL ?bucket= directly into the task tab
 	useEffect(() => {
-		if (!selectedTaxonomyBucket) return;
-		const mapped = mapTaxonomyToBrowserBucket(selectedTaxonomyBucket);
-		setBucket(mapped);
-		if (isLive) {
+		if (bucketSelectSeq === 0) return;
+		if (showLive) {
 			setLiveTab('live_browser');
 		} else {
 			setStaticTab('audited');
 		}
-	}, [selectedTaxonomyBucket, isLive]);
+	}, [bucketSelectSeq, showLive]);
 
 	const selectTarget = entryIds[0] || id;
 	const platformCmd = `dynbench data pull --select ${selectTarget} && dynbench console`;
@@ -896,7 +930,12 @@ export function TaskExplorer({
 		window.setTimeout(() => setCopiedCli(false), 1500);
 	};
 
-	const notableCount = (qaShowcase?.notable_tasks?.length ?? 0) + (evolution?.tasks_inline?.length ?? 0);
+	const notableCount = useMemo(() => {
+		const ids = new Set<string>();
+		for (const item of qaShowcase?.notable_tasks ?? []) ids.add(item.task_id);
+		for (const row of evolution?.tasks_inline ?? []) ids.add(row.task_id);
+		return ids.size;
+	}, [qaShowcase?.notable_tasks, evolution?.tasks_inline]);
 
 	return (
 		<section id="explorer" className="bd-section txp-section" aria-labelledby="bd-explorer-title">
@@ -906,31 +945,51 @@ export function TaskExplorer({
 					<h2 id="bd-explorer-title" className="viz-title">
 						{ex.title}
 					</h2>
-					<p className="viz-sub">{isLive ? ex.subLive : ex.subStatic}</p>
+					<p className="viz-sub">{showLive ? ex.subLive : ex.subStatic}</p>
 				</div>
-				<span className={`bd-badge ${isLive ? 'bd-live' : 'bd-pointer'}`}>
-					{isLive ? ex.modeLiveBadge : ex.modeStaticBadge}
-				</span>
+				<div className="txp-inline-badges">
+					{isReconnecting && (
+						<span className="bd-badge txp-reconnecting" role="status">
+							{ex.modeReconnecting}
+						</span>
+					)}
+					<span className={`bd-badge ${showLive ? 'bd-live' : 'bd-pointer'}`}>
+						{showLive ? ex.modeLiveBadge : ex.modeStaticBadge}
+					</span>
+				</div>
 			</div>
 
 			{loading ? (
 				<p className="empty">{t.bench.loading}</p>
-			) : isLive ? (
+			) : showLive ? (
 				<>
-					<div className="ops-tabs txp-tabs" role="tablist" aria-label={ex.title}>
+					<div
+						className="ops-tabs txp-tabs"
+						role="tablist"
+						aria-label={ex.title}
+						onKeyDown={(e) =>
+							handleTablistKeyDown(e, ['live_browser', 'walkthrough'] as const, liveTab, setLiveTab, 'txp-live')
+						}
+					>
 						<button
+							id="txp-live-tab-live_browser"
 							type="button"
 							role="tab"
 							aria-selected={liveTab === 'live_browser'}
+							aria-controls="txp-live-panel"
+							tabIndex={liveTab === 'live_browser' ? 0 : -1}
 							className={`ops-tab-btn${liveTab === 'live_browser' ? ' active' : ''}`}
 							onClick={() => setLiveTab('live_browser')}
 						>
 							{ex.tabLiveBrowser}
 						</button>
 						<button
+							id="txp-live-tab-walkthrough"
 							type="button"
 							role="tab"
 							aria-selected={liveTab === 'walkthrough'}
+							aria-controls="txp-live-panel"
+							tabIndex={liveTab === 'walkthrough' ? 0 : -1}
 							className={`ops-tab-btn${liveTab === 'walkthrough' ? ' active' : ''}`}
 							onClick={() => setLiveTab('walkthrough')}
 						>
@@ -938,9 +997,15 @@ export function TaskExplorer({
 						</button>
 					</div>
 
-					<div role="tabpanel">
+					<div id="txp-live-panel" role="tabpanel" aria-labelledby={`txp-live-tab-${liveTab}`}>
 						{liveTab === 'live_browser' ? (
-							<LiveConsoleBrowser id={id} lang={lang} bucket={bucket} onBucketChange={setBucket} />
+							<LiveConsoleBrowser
+								id={id}
+								enabled={mode === 'live'}
+								lang={lang}
+								bucket={bucket}
+								onBucketChange={onBucketChange}
+							/>
 						) : (
 							<WalkthroughView
 								walkthrough={qaShowcase?.walkthrough ?? null}
@@ -952,20 +1017,33 @@ export function TaskExplorer({
 				</>
 			) : (
 				<>
-					<div className="ops-tabs txp-tabs" role="tablist" aria-label={ex.title}>
+					<div
+						className="ops-tabs txp-tabs"
+						role="tablist"
+						aria-label={ex.title}
+						onKeyDown={(e) =>
+							handleTablistKeyDown(e, ['walkthrough', 'audited'] as const, staticTab, setStaticTab, 'txp-static')
+						}
+					>
 						<button
+							id="txp-static-tab-walkthrough"
 							type="button"
 							role="tab"
 							aria-selected={staticTab === 'walkthrough'}
+							aria-controls="txp-static-panel"
+							tabIndex={staticTab === 'walkthrough' ? 0 : -1}
 							className={`ops-tab-btn${staticTab === 'walkthrough' ? ' active' : ''}`}
 							onClick={() => setStaticTab('walkthrough')}
 						>
 							{ex.tabWalkthrough}
 						</button>
 						<button
+							id="txp-static-tab-audited"
 							type="button"
 							role="tab"
 							aria-selected={staticTab === 'audited'}
+							aria-controls="txp-static-panel"
+							tabIndex={staticTab === 'audited' ? 0 : -1}
 							className={`ops-tab-btn${staticTab === 'audited' ? ' active' : ''}`}
 							onClick={() => setStaticTab('audited')}
 						>
@@ -974,7 +1052,7 @@ export function TaskExplorer({
 						</button>
 					</div>
 
-					<div role="tabpanel">
+					<div id="txp-static-panel" role="tabpanel" aria-labelledby={`txp-static-tab-${staticTab}`}>
 						{staticTab === 'walkthrough' ? (
 							<WalkthroughView
 								walkthrough={qaShowcase?.walkthrough ?? null}
@@ -987,9 +1065,10 @@ export function TaskExplorer({
 								id={id}
 								notableTasks={qaShowcase?.notable_tasks ?? []}
 								evolution={evolution}
+								taxonomy={taxonomy}
 								lang={lang}
 								bucket={bucket}
-								onBucketChange={setBucket}
+								onBucketChange={onBucketChange}
 							/>
 						)}
 					</div>

@@ -2,7 +2,7 @@ import { ui, type Lang } from '../../i18n/ui';
 import { numberFmt } from '../data';
 import type { AccelRow, EntryDetail, SotaTaskRow } from '../dataClient';
 import { LifecyclePips, reachedCount, type PipState } from '../shared/LifecyclePips';
-import { shortDate } from './head';
+import { shortDate } from '../format';
 
 /**
  * Per-entry lifecycle following §2.1 of the redesign spec: certified → onboarded, a verified non-global

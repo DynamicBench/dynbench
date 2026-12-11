@@ -14,9 +14,29 @@ function formatMedian(km: PipelineFeed['evolution']['km'], published: boolean, l
 	return '—';
 }
 
-export function EvolutionBand({ pipeline, lang }: { pipeline: PipelineFeed | null; lang: Lang }) {
+export function EvolutionBand({ pipeline, loading = false, lang }: { pipeline: PipelineFeed | null; loading?: boolean; lang: Lang }) {
 	const t = ui[lang];
 	const o = t.ops;
+
+	if (loading && !pipeline) {
+		return (
+			<section className="viz-surface evo-band evo-band-compact" aria-labelledby="evo-band-title" aria-busy="true">
+				<div className="evo-compact-row">
+					<div className="evo-compact-head">
+						<span className="db-eyebrow">{o.evoEyebrow}</span>
+						<h2 id="evo-band-title" className="viz-title">
+							{o.evoTitle}
+						</h2>
+					</div>
+					<div className="evo-compact-skel" aria-hidden="true">
+						<span className="db-skel-bar w-45" />
+						<span className="db-skel-bar w-60" />
+					</div>
+				</div>
+			</section>
+		);
+	}
+
 	const published = Boolean(pipeline?.sota_published);
 	const evo = pipeline?.evolution ?? {
 		open: 0,
@@ -29,6 +49,70 @@ export function EvolutionBand({ pipeline, lang }: { pipeline: PipelineFeed | nul
 		first_solvers: [],
 	};
 	const medianLabel = formatMedian(evo.km, published, lang);
+	const isEmptyPublished =
+		published &&
+		evo.open === 0 &&
+		evo.graduated === 0 &&
+		evo.recent_graduations.length === 0 &&
+		evo.first_solvers.length === 0;
+
+	if (isEmptyPublished) {
+		return (
+			<section className="viz-surface evo-band evo-band-compact" aria-labelledby="evo-band-title">
+				<div className="evo-compact-row">
+					<div className="evo-compact-head">
+						<span className="db-eyebrow">{o.evoEyebrow}</span>
+						<h2 id="evo-band-title" className="viz-title">
+							{o.evoTitle}
+						</h2>
+						<p className="evo-compact-note">{o.evoCompactEmpty}</p>
+					</div>
+					<div className="evo-compact-metrics">
+						<span className="evo-compact-pill">
+							<span>{o.evoOpen}</span>
+							<strong className="evo-val-open">{numberFmt(evo.open, lang)}</strong>
+						</span>
+						<span className="evo-compact-pill">
+							<span>{o.evoGraduated}</span>
+							<strong className="evo-val-grad">{numberFmt(evo.graduated, lang)}</strong>
+						</span>
+						{(evo.pending_candidates ?? 0) > 0 && (
+							<span className="evo-compact-pill">
+								<span>{o.evoPendingMeta(evo.pending_candidates!)}</span>
+							</span>
+						)}
+						{(evo.disputed > 0 || evo.retired > 0) && (
+							<span className="evo-compact-pill">
+								<span>{o.evoOther(evo.disputed, evo.retired)}</span>
+							</span>
+						)}
+						<span className="evo-compact-pill">
+							<span>{o.evoMedian}</span>
+							<strong className="evo-nowrap">{medianLabel}</strong>
+						</span>
+					</div>
+				</div>
+
+				<table className="visually-hidden">
+					<caption>{o.evoTitle}</caption>
+					<tbody>
+						<tr>
+							<th>{o.evoOpen}</th>
+							<td>{evo.open}</td>
+						</tr>
+						<tr>
+							<th>{o.evoGraduated}</th>
+							<td>{evo.graduated}</td>
+						</tr>
+						<tr>
+							<th>{o.evoMedian}</th>
+							<td>{medianLabel}</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+		);
+	}
 
 	return (
 		<section className="viz-surface evo-band" aria-labelledby="evo-band-title">
