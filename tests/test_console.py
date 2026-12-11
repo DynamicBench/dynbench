@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from dynbench.benchmarks import board
+from dynbench.benchmarks import board, feeds
 from dynbench.service.console import Console, describe_event, make_handler, redact, tail_lines
 
 PLAN = """# 产品与推进计划
@@ -302,13 +302,18 @@ class ConsoleApiTests(unittest.TestCase):
         idx = self.console.benchmarks_index("en")
         self.assertEqual(idx["schema"], "dynbench-benchmarks-index/v1")
         self.assertEqual(idx["stages"]["found"], "Found")
-        self.assertEqual([h["id"] for h in idx["hooks"]], ["data", "model", "harness", "container", "environment", "judge"])
-        self.assertTrue(all(h["adapter_count"] >= 3 for h in idx["hooks"]))
-        self.assertFalse(any("\u4e00" <= ch <= "\u9fff" for ch in json.dumps(idx["hooks"], ensure_ascii=False)))
+        # The 6-layer hooks catalog lives in the overview feed only; the index carries lifecycle masks instead.
+        self.assertNotIn("hooks", idx)
+        self.assertEqual(list(idx["lifecycle_labels"]), list(feeds.LIFECYCLE_STAGES))
+        self.assertFalse(any("\u4e00" <= ch <= "\u9fff" for ch in json.dumps(idx["lifecycle_labels"], ensure_ascii=False)))
         ov_en = self.console.site_overview("en")
         self.assertEqual([h["id"] for h in ov_en["hooks"]], ["data", "model", "harness", "container", "environment", "judge"])
+        self.assertTrue(all(h["adapter_count"] >= 3 for h in ov_en["hooks"]))
+        self.assertFalse(any("\u4e00" <= ch <= "\u9fff" for ch in json.dumps(ov_en["hooks"], ensure_ascii=False)))
         by_id = {it["id"]: it for it in idx["items"]}
         self.assertEqual(set(by_id), {"toy", "fresh", "web", "idea"})
+        self.assertEqual(by_id["toy"]["lc"] & 1, 1)  # certified -> onboarded stage bit
+        self.assertEqual(by_id["idea"]["lc"], 0)
         self.assertEqual(by_id["toy"]["certified_count"], 1)
         self.assertEqual(by_id["toy"]["rung"], "certified")
         self.assertEqual(by_id["web"]["rung"], "blocked")
@@ -323,7 +328,17 @@ class ConsoleApiTests(unittest.TestCase):
         self.assertEqual(by_id["fresh"]["workers"][0]["state"], "running")
 
         detail = self.console.benchmark_detail("toy")
-        self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v1")
+        self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v2")
+        self.assertEqual(detail["lifecycle"]["stages"]["onboarded"]["reached"], True)
+        self.assertEqual(detail["entry_ids"], ["toy-upstream"])
+        self.assertIn("dynbench bench certify toy-upstream", detail["cli"]["certify"])
+        pipeline_code, pipeline = self.console.route("/api/pipeline", {})
+        self.assertEqual(pipeline_code, 200)
+        self.assertEqual(pipeline["schema"], "dynbench-pipeline/v1")
+        self.assertFalse(pipeline["sota_published"])
+        self.assertEqual(pipeline["stages"][0]["benchmarks"], 1)
+        self.assertEqual(manifest["files"]["pipeline"]["path"], "/api/pipeline")
+        self.assertEqual(manifest["counts"]["lifecycle"]["benchmarks"][0], 1)
         self.assertEqual(detail["rung"], "certified")
         self.assertEqual([s["slot"] for s in detail["recipe"]["en"]], ["data", "model", "harness", "container", "environment", "judge"])
         self.assertIn("dynbench bench run --select toy-upstream", detail["run_cmd"])
@@ -522,7 +537,7 @@ class SiteSplitFeedsTests(unittest.TestCase):
             self.assertEqual(manifest["mode"], "static")
             self.assertEqual(manifest["languages"], ["zh", "en"])
             for key in ("overview.zh", "overview.en", "benchmarks-index.zh", "benchmarks-index.en",
-                        "leaderboard.zh", "leaderboard.en", "matrix", "plan"):
+                        "leaderboard.zh", "leaderboard.en", "matrix", "plan", "pipeline"):
                 self.assertIn(key, manifest["files"])
                 meta = manifest["files"][key]
                 self.assertTrue((out_dir / meta["path"]).is_file())
@@ -538,7 +553,7 @@ class SiteSplitFeedsTests(unittest.TestCase):
                 dpath = out_dir / "benchmarks" / f"{item['id']}.json"
                 self.assertTrue(dpath.is_file(), item["id"])
                 detail = json.loads(dpath.read_text(encoding="utf-8"))
-                self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v1")
+                self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v2")
                 self.assertEqual(detail["id"], item["id"])
 
             # Control is an internal experimental calibration suite, NEVER a public track or leaderboard release.

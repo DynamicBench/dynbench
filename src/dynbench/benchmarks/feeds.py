@@ -10,8 +10,11 @@ import hashlib
 import json
 import math
 import re
+import statistics
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 
 def _clean_prose(text: str) -> str:
@@ -45,14 +48,19 @@ def _public_model_label(name: str | None) -> str:
 
 try:  # package import
     from . import board
+    from . import ledgers
 except ImportError:  # loaded by file path from scripts/site/site_sync.py
     import importlib.util as _util
     from pathlib import Path as _Path
 
-    _spec = _util.spec_from_file_location("dynbench_board", _Path(__file__).with_name("board.py"))
-    _module = _util.module_from_spec(_spec)
-    _spec.loader.exec_module(_module)
-    board = _module
+    def _load_sibling(name: str):
+        _spec = _util.spec_from_file_location(f"dynbench_{name}", _Path(__file__).with_name(f"{name}.py"))
+        _module = _util.module_from_spec(_spec)
+        _spec.loader.exec_module(_module)
+        return _module
+
+    board = _load_sibling("board")
+    ledgers = _load_sibling("ledgers")
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -1928,6 +1936,753 @@ def build_overview(
     }
 
 
+# --- Lifecycle pipeline (docs/arch/site_data_contract.md §2) -------------------------------------------------
+# Six independent, per-catalog-entry stages describing what happened to a benchmark *after* onboarding. They are
+# deliberately separate from the Rung ladder (certified -> researched), which describes onboarding progress.
+
+PIPELINE_SCHEMA = "dynbench-pipeline/v1"
+DETAIL_SCHEMA_V2 = "dynbench-benchmark-detail/v2"
+TASK_INDEX_SCHEMA = "dynbench-benchmark-tasks/v1"
+PUBLIC_SOTA_SCHEMA = "dynbench-public-sota/v1"
+FEEDS_VERSION = "2"
+
+LIFECYCLE_STAGES = ("onboarded", "optimized", "evaluated", "audited", "archived", "sota_fail")
+LIFECYCLE_OPTIONAL = frozenset({"optimized"})
+LIFECYCLE_LABELS: dict[str, dict[str, str]] = {
+    "zh": {
+        "onboarded": "已接入",
+        "optimized": "已优化",
+        "evaluated": "已测试",
+        "audited": "已核查",
+        "archived": "已归档",
+        "sota_fail": "已提交 SOTA-Fail",
+    },
+    "en": {
+        "onboarded": "Onboarded",
+        "optimized": "Optimized",
+        "evaluated": "Evaluated",
+        "audited": "0%-FN Audited",
+        "archived": "Archived",
+        "sota_fail": "SOTA-Fail",
+    },
+}
+
+# Maintainer-committed public snapshot of the SOTA-Fail state machine (never written by agents or CI).
+PUBLIC_SOTA_DIR = Path("results/sota")
+PUBLIC_SOTA_STATES = ("active", "graduated", "disputed", "retired")  # candidate is never public (G4)
+PUBLIC_SOTA_TASK_KEYS = frozenset({
+    "canonical_key",
+    "benchmark_id",
+    "task_id",
+    "revision_hash",
+    "status",
+    "activated_at",
+    "graduated_at",
+    "first_solver",
+    "confirm_passes",
+    "failure_category",
+    "area",
+    "review_ref",
+})
+PUBLIC_SOTA_SOURCE_KEYS = ("state_schema", "panel_fingerprint", "panel_size", "min_attempts", "hf_bundle")
+SOTA_INLINE_LIMIT = 60
+
+# Detail pages are routed as /benchmarks/<family_id>/; these names collide with /api/benchmarks/index and friends.
+ROUTE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+RESERVED_ROUTE_IDS = frozenset({"index", "_", "pipeline"})
+
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _days_between(start: Any, end: Any) -> float | None:
+    a, b = _parse_iso(start), _parse_iso(end)
+    if a is None or b is None:
+        return None
+    return max(0.0, (b - a).total_seconds() / 86400.0)
+
+
+def _earliest(values: Iterable[Any]) -> str | None:
+    """The earliest parseable ISO timestamp among ``values`` (returned verbatim), or None."""
+    best: tuple[datetime, str] | None = None
+    for value in values:
+        moment = _parse_iso(value)
+        if moment is not None and (best is None or moment < best[0]):
+            best = (moment, value)
+    return best[1] if best else None
+
+
+def _latest(values: Iterable[Any]) -> str | None:
+    best: tuple[datetime, str] | None = None
+    for value in values:
+        moment = _parse_iso(value)
+        if moment is not None and (best is None or moment > best[0]):
+            best = (moment, value)
+    return best[1] if best else None
+
+
+def _fmt_speedup(value: float | None) -> str | None:
+    return None if value is None else f"{value:g}×"
+
+
+def _parse_speedup(sub: Any) -> float | None:
+    if not isinstance(sub, str) or not sub.endswith("×"):
+        return None
+    try:
+        return float(sub[:-1])
+    except ValueError:
+        return None
+
+
+def _stage_cell(reached: bool, at: Any = None, tasks: int = 0, *, sub: str | None = None,
+                optional: bool = False) -> dict:
+    """One ``StageCell``: ``{reached, at, tasks[, optional][, sub]}``; unreached cells carry no time or tasks."""
+    cell: dict[str, Any] = {
+        "reached": bool(reached),
+        "at": at if reached and isinstance(at, str) and at else None,
+        "tasks": max(0, int(tasks or 0)) if reached else 0,
+    }
+    if optional:
+        cell["optional"] = True
+    if reached and sub:
+        cell["sub"] = sub
+    return cell
+
+
+def _empty_lifecycle() -> dict[str, dict]:
+    return {s: _stage_cell(False, optional=s in LIFECYCLE_OPTIONAL) for s in LIFECYCLE_STAGES}
+
+
+def load_public_sota(root: Path | None = None) -> dict:
+    """The maintainer-committed public SOTA snapshot under ``results/sota/`` (G4).
+
+    Returns ``{"published": False, ...}`` when ``results/sota/summary.json`` does not exist. Task rows must use
+    only the whitelisted pointer keys; ``candidate`` rows are dropped (and counted) so they can never reach a
+    public feed; ``first_solver`` is passed through :func:`_public_model_label` (G6). Raises ``ValueError`` on a
+    malformed snapshot so a broken file never reaches the site.
+    """
+    base = Path(root if root is not None else REPO_ROOT) / PUBLIC_SOTA_DIR
+    out: dict[str, Any] = {
+        "schema": PUBLIC_SOTA_SCHEMA,
+        "published": False,
+        "generated_at": None,
+        "source": None,
+        "benchmarks": {},
+        "tasks": {},
+        "excluded_candidates": 0,
+    }
+    summary_path = base / "summary.json"
+    if not summary_path.is_file():
+        return out
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if not isinstance(summary, dict) or summary.get("schema") != PUBLIC_SOTA_SCHEMA:
+        found = summary.get("schema") if isinstance(summary, dict) else None
+        raise ValueError(f"{summary_path.name}: unsupported schema {found!r} (expected {PUBLIC_SOTA_SCHEMA!r})")
+    hits = ledgers.find_payload_keys(summary)
+    if hits:
+        raise ValueError(f"results/sota/summary.json carries forbidden raw-payload keys {hits}")
+    benchmarks = summary.get("benchmarks") if isinstance(summary.get("benchmarks"), dict) else {}
+    tasks: dict[str, list[dict]] = {}
+    excluded = 0
+    tdir = base / "tasks"
+    for path in sorted(tdir.glob("*.jsonl")) if tdir.is_dir() else []:
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            where = f"results/sota/tasks/{path.name}:{lineno}"
+            if not isinstance(row, dict):
+                raise ValueError(f"{where}: each line must be a JSON object")
+            extra = sorted(set(row) - PUBLIC_SOTA_TASK_KEYS)
+            if extra:
+                raise ValueError(f"{where}: keys {extra} are not in the public pointer whitelist")
+            status = row.get("status")
+            if status == "candidate":
+                excluded += 1
+                continue
+            if status not in PUBLIC_SOTA_STATES:
+                raise ValueError(f"{where}: status {status!r} is not one of {list(PUBLIC_SOTA_STATES)}")
+            clean = dict(row)
+            clean["benchmark_id"] = str(row.get("benchmark_id") or path.stem)
+            clean["first_solver"] = _public_model_label(row.get("first_solver")) or None
+            tasks.setdefault(clean["benchmark_id"], []).append(clean)
+    for rows in tasks.values():
+        rows.sort(key=lambda r: (str(r.get("activated_at") or ""), str(r.get("task_id") or "")))
+    source = summary.get("source") if isinstance(summary.get("source"), dict) else {}
+    out.update(
+        published=True,
+        generated_at=summary.get("generated_at"),
+        source={k: source.get(k) for k in PUBLIC_SOTA_SOURCE_KEYS},
+        benchmarks=benchmarks,
+        tasks=tasks,
+        excluded_candidates=excluded,
+    )
+    return out
+
+
+def _sota_entry(sota: dict | None, catalog_id: str) -> dict:
+    """Public snapshot slice of one catalog entry: ``{screening, audit, archive, tasks}``."""
+    sota = sota or {}
+    summary = (sota.get("benchmarks") or {}).get(catalog_id) or {}
+    return {
+        "screening": summary.get("screening") or {},
+        "audit": summary.get("audit") or {},
+        "archive": summary.get("archive") or {},
+        "tasks": list((sota.get("tasks") or {}).get(catalog_id) or []),
+    }
+
+
+def entry_lifecycle(
+    status_row: dict,
+    accel_recs: Iterable[dict] | None = None,
+    sota_entry: dict | None = None,
+    cov_row: dict | None = None,
+) -> dict[str, dict]:
+    """The six lifecycle ``StageCell``s of one catalog entry; every stage is judged independently.
+
+    1 onboarded  certified (fingerprint matches the files)            tasks = entry tasks, at = certified_at
+    2 optimized  >= 1 per-entry acceleration record with zero_leak_verified and an equivalence proof;
+                 global ``"*"`` records never count                   tasks = entry tasks, at = earliest verified_at
+    3 evaluated  tasks_tested > 0 (coverage, or public screening.scored); sub "screened" when panel-screened
+    4 audited    public audit.audited_at                              tasks = audit.verified
+    5 archived   public archive.archived_at                           tasks = public non-candidate task rows
+    6 sota_fail  >= 1 public active/graduated task                    tasks = active + graduated, at = earliest activation
+    """
+    row = status_row or {}
+    snap = sota_entry or {}
+    bid = row.get("benchmark_id")
+    tasks = int(row.get("tasks") or 0)
+    cells: dict[str, dict] = {}
+
+    cells["onboarded"] = _stage_cell(row.get("state") == "certified", row.get("certified_at"), tasks)
+
+    recs = [
+        r for r in (accel_recs or [])
+        if bid and bid in (r.get("benchmark_ids") or []) and ledgers.accel_counts_for_entry(r)
+    ]
+    best = max((x for x in (ledgers.speedup_x(r) for r in recs) if x is not None), default=None)
+    cells["optimized"] = _stage_cell(
+        bool(recs), _earliest(r.get("verified_at") for r in recs), tasks, sub=_fmt_speedup(best), optional=True
+    )
+
+    cov = cov_row if cov_row is not None else row
+    screening = snap.get("screening") or {}
+    scored = max(int(cov.get("tasks_tested") or 0), int(screening.get("scored") or 0))
+    if tasks:
+        scored = min(scored, tasks)
+    screened = int(screening.get("panel_screened") or 0) > 0
+    cells["evaluated"] = _stage_cell(scored > 0, screening.get("screened_at"), scored,
+                                     sub="screened" if screened else None)
+
+    audit = snap.get("audit") or {}
+    cells["audited"] = _stage_cell(bool(audit.get("audited_at")), audit.get("audited_at"),
+                                   int(audit.get("verified") or 0))
+
+    archive = snap.get("archive") or {}
+    rows = [r for r in snap.get("tasks") or [] if r.get("status") in PUBLIC_SOTA_STATES]
+    cells["archived"] = _stage_cell(bool(archive.get("archived_at")), archive.get("archived_at"), len(rows))
+
+    live = [r for r in rows if r.get("status") in ("active", "graduated")]
+    cells["sota_fail"] = _stage_cell(bool(live), _earliest(r.get("activated_at") for r in live), len(live))
+    return cells
+
+
+def family_lifecycle(entry_cells: list[dict[str, dict]]) -> dict[str, dict]:
+    """Family stages: reached if any entry reached; tasks summed over reached entries; earliest ``at``."""
+    out: dict[str, dict] = {}
+    for stage in LIFECYCLE_STAGES:
+        reached = [c[stage] for c in entry_cells if (c.get(stage) or {}).get("reached")]
+        sub = None
+        if stage == "optimized":
+            sub = _fmt_speedup(max((x for x in (_parse_speedup(c.get("sub")) for c in reached) if x is not None),
+                                   default=None))
+        else:
+            sub = next((c.get("sub") for c in reached if c.get("sub")), None)
+        out[stage] = _stage_cell(
+            bool(reached),
+            _earliest(c.get("at") for c in reached),
+            sum(int(c.get("tasks") or 0) for c in reached),
+            sub=sub,
+            optional=stage in LIFECYCLE_OPTIONAL,
+        )
+    return out
+
+
+def lifecycle_mask(cells: dict[str, dict] | None) -> int:
+    """Bit ``i`` set when ``LIFECYCLE_STAGES[i]`` is reached (the index ``lc`` field)."""
+    cells = cells or {}
+    return sum(1 << i for i, stage in enumerate(LIFECYCLE_STAGES) if (cells.get(stage) or {}).get("reached"))
+
+
+def lifecycle_furthest(cells: dict[str, dict] | None) -> str | None:
+    cells = cells or {}
+    reached = [stage for stage in LIFECYCLE_STAGES if (cells.get(stage) or {}).get("reached")]
+    return reached[-1] if reached else None
+
+
+def _entry_lifecycles(
+    status: list[dict],
+    accel: list[dict] | None,
+    sota: dict | None,
+    coverage: dict | None = None,
+) -> dict[str, dict[str, dict]]:
+    cov_rows = (coverage or {}).get("benchmarks") if isinstance(coverage, dict) else None
+    out: dict[str, dict[str, dict]] = {}
+    for row in status:
+        cid = row["benchmark_id"]
+        cov_row = cov_rows.get(cid) if isinstance(cov_rows, dict) else None
+        out[cid] = entry_lifecycle(row, accel or [], _sota_entry(sota, cid), cov_row if isinstance(cov_row, dict) else None)
+    return out
+
+
+def _family_entry_ids(item: dict, entry_cells: dict[str, dict]) -> list[str]:
+    """Catalog ids that count toward a family's lifecycle: integrated families only (tracker items reuse ids)."""
+    if item.get("stage") != "onboarded":
+        return []
+    return [i for i in item.get("entry_ids") or [] if i in entry_cells]
+
+
+def km_survival(rows: list[dict], *, now: str, max_points: int = 64) -> dict:
+    """Kaplan–Meier survival of public SOTA-Fail tasks until a model solves them (graduation).
+
+    A graduated task is an event at ``graduated_at - activated_at`` days; an active or disputed task is
+    right-censored at ``now - activated_at`` (``now`` is the build time, so builds are reproducible); retired
+    and candidate tasks are left out. ``S(t) = prod_{t_j <= t} (1 - d_j / n_j)`` with ``n_j`` the tasks still at
+    risk at ``t_j`` (censored-at-``t_j`` tasks count as at risk). The median is the smallest event time with
+    ``S <= 0.5``, or None when the curve never drops that far (show "not reached, > max_days").
+    """
+    obs: list[tuple[float, bool]] = []
+    for row in rows or []:
+        status = row.get("status")
+        if status not in ("active", "graduated", "disputed"):
+            continue
+        event = status == "graduated" and _parse_iso(row.get("graduated_at")) is not None
+        days = _days_between(row.get("activated_at"), row.get("graduated_at") if event else now)
+        if days is None:
+            continue
+        obs.append((round(days, 4), event))
+    events = sum(1 for _, e in obs if e)
+    result: dict[str, Any] = {
+        "points": [],
+        "median_days": None,
+        "censored": len(obs) - events,
+        "events": events,
+        "max_days": round(max(d for d, _ in obs), 1) if obs else None,
+    }
+    if not obs:
+        return result
+    surv = 1.0
+    points: list[list[float]] = [[0.0, 1.0]]
+    median = None
+    for t in sorted({d for d, e in obs if e}):
+        at_risk = sum(1 for d, _ in obs if d >= t)
+        died = sum(1 for d, e in obs if e and d == t)
+        surv *= 1.0 - died / at_risk
+        points.append([round(t, 1), round(surv, 4)])
+        if median is None and surv <= 0.5 + 1e-12:
+            median = round(t, 1)
+    if result["max_days"] is not None and result["max_days"] > points[-1][0]:
+        points.append([result["max_days"], round(surv, 4)])
+    if len(points) > max_points >= 2:
+        keep = sorted({round(i * (len(points) - 1) / (max_points - 1)) for i in range(max_points)})
+        points = [points[i] for i in keep]
+    result["points"] = points
+    result["median_days"] = median
+    return result
+
+
+def _sota_task_row(row: dict, *, now: str) -> dict:
+    """Public ``SotaTaskRow`` (pointer fields only) with survival days relative to the build time."""
+    graduated = row.get("graduated_at") if row.get("status") == "graduated" else None
+    days = _days_between(row.get("activated_at"), graduated or now)
+    return {
+        "task_id": str(row.get("task_id") or ""),
+        "catalog_id": str(row.get("benchmark_id") or ""),
+        "revision_short": str(row.get("revision_hash") or "")[:12],
+        "status": row.get("status"),
+        "activated_at": row.get("activated_at"),
+        "graduated_at": graduated,
+        "survival_days": round(days, 1) if days is not None else 0.0,
+        "first_solver": _public_model_label(row.get("first_solver")) or None,
+        "confirm_passes": row.get("confirm_passes") if isinstance(row.get("confirm_passes"), int) else None,
+        "failure_category": row.get("failure_category") or None,
+    }
+
+
+def _commit_ref(sha: Any, repo_url: str) -> dict | None:
+    sha = str(sha or "")
+    if not _COMMIT_SHA_RE.match(sha):
+        return None  # e.g. "upstream-unfixed"
+    return {"sha": sha, "short": sha[:7], "url": f"{repo_url.rstrip('/')}/commit/{sha}" if repo_url else None}
+
+
+def _errata_row(rec: dict, repo_url: str) -> dict:
+    row: dict[str, Any] = {
+        "id": str(rec["id"]),
+        "catalog_ids": [str(i) for i in rec.get("benchmark_ids") or []],
+        "kind": ledgers.errata_kind(rec.get("defect_category")),
+        "category": str(rec.get("defect_category") or ""),
+        "severity": str(rec.get("severity") or ""),
+        "fixed_at": rec.get("fixed_at"),
+        "fix_commit": _commit_ref(rec.get("fix_commit_sha"), repo_url),
+        "root_cause": str(rec.get("root_cause") or ""),
+        "resolution": str(rec.get("resolution") or ""),
+        "verification_evidence": str(rec.get("verification_evidence") or ""),
+    }
+    if rec.get("task_refs"):
+        row["task_refs"] = [{"task_id": r["task_id"], "disposition": r["disposition"]} for r in rec["task_refs"]]
+    return row
+
+
+def _accel_row(rec: dict, repo_url: str) -> dict:
+    return {
+        "id": str(rec["id"]),
+        "title": str(rec.get("title") or ""),
+        "category": str(rec.get("optimization_category") or ""),
+        "catalog_ids": [str(i) for i in rec.get("benchmark_ids") or []],
+        "verified_at": rec.get("verified_at"),
+        "speedup_x": ledgers.speedup_x(rec),
+        "measured_speedup": str(rec.get("measured_speedup") or ""),
+        "baseline_summary": str(rec.get("baseline_summary") or ""),
+        "optimization_summary": str(rec.get("optimization_summary") or ""),
+        "equivalence_proof": str(rec.get("equivalence_proof") or ""),
+        "zero_leak_verified": rec.get("zero_leak_verified") is True,
+        "commits": [c for c in (_commit_ref(s, repo_url) for s in rec.get("commit_shas") or []) if c],
+    }
+
+
+def _repo_url(root: Path | None = None) -> str:
+    try:
+        inv = json.loads((Path(root if root is not None else REPO_ROOT) / "configs/inventory.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return str(inv.get("repo") or "")
+
+
+def _build_cli(entry_ids: list[str], raw_entries: list[dict]) -> dict | None:
+    """Copyable local-reproduction commands (spec §5.5); keys are language independent."""
+    if not entry_ids:
+        return None
+    sel = " ".join(entry_ids)
+    needs_judge = any(
+        bool(e.get("roles") and "judge" in e["roles"]) or e.get("task_kind") == "judge-qa" for e in raw_entries
+    )
+    run = (f"dynbench bench run --select {sel} --config .local/models.toml --models <config_id> "
+           f"--limit 2 --journal .local/run.jsonl")
+    if needs_judge:
+        run += " --role judge=<config_id>"
+    return {
+        "pull": f"dynbench data pull --select {sel}",
+        "run": run,
+        "certify": "\n".join(f"dynbench bench certify {i}" for i in entry_ids),
+    }
+
+
+def _screening_block(own_status: list[dict], entry_ids: list[str], sota: dict | None) -> dict:
+    """Screening funnel of a family: coverage summary (anonymised, G6) or the public SOTA snapshot when present."""
+    per: dict[str, dict[str, int]] = {}
+    for row in own_status:
+        for m in row.get("tested_models") or []:
+            label = _public_model_label(m.get("model")) if isinstance(m, dict) else ""
+            if not label:
+                continue
+            agg = per.setdefault(label, {"tasks": 0, "passed": 0})
+            agg["tasks"] += int(m.get("tasks") or 0)
+            agg["passed"] += int(m.get("passed") or 0)
+    per_model = [{"model": k, "tasks": v["tasks"], "passed": v["passed"]} for k, v in sorted(per.items())]
+    rated = [m for m in per_model if m["tasks"] > 0]
+    rates = [m["passed"] / m["tasks"] for m in rated]
+    best = max(rated, key=lambda m: (m["passed"] / m["tasks"], m["tasks"]), default=None)
+    sota_rows = [r for cid in entry_ids for r in ((sota or {}).get("tasks") or {}).get(cid) or []]
+    block: dict[str, Any] = {
+        "tasks_total": sum(int(r.get("tasks") or 0) for r in own_status),
+        "scored": sum(int(r.get("tasks_tested") or 0) for r in own_status),
+        "panel_screened": None,
+        "common_fail": None,
+        "verified": None,
+        "suspect": None,
+        "excluded": None,
+        "sota_open": sum(1 for r in sota_rows if r.get("status") == "active"),
+        "sota_graduated": sum(1 for r in sota_rows if r.get("status") == "graduated"),
+        "outcomes": {
+            "passed": sum(m["passed"] for m in per_model),
+            "failed": sum(max(0, m["tasks"] - m["passed"]) for m in per_model),
+            "unscored": None,  # the coverage summary keeps scored rows only
+            "unit": "task×model",
+        },
+        "coverage": {
+            "models": len(per_model),
+            "median_rate": round(statistics.median(rates), 4) if rates else None,
+            "best_rate": round(best["passed"] / best["tasks"], 4) if best else None,
+            "best_ci95": _wilson_ci95(best["passed"], best["tasks"]) if best else None,
+            "per_model": per_model,
+        },
+        "source": "coverage",
+    }
+    snaps = [((sota or {}).get("benchmarks") or {}).get(cid) or {} for cid in entry_ids]
+    screens = [s.get("screening") for s in snaps if isinstance(s.get("screening"), dict)]
+    if (sota or {}).get("published") and screens:
+        audits = [s.get("audit") for s in snaps if isinstance(s.get("audit"), dict)]
+
+        def total(rows: list[dict], key: str) -> int | None:
+            vals = [r.get(key) for r in rows if isinstance(r.get(key), int)]
+            return sum(vals) if vals else None
+
+        block.update(
+            scored=max(block["scored"], total(screens, "scored") or 0),
+            panel_screened=total(screens, "panel_screened"),
+            common_fail=total(screens, "common_fail"),
+            verified=total(audits, "verified"),
+            suspect=total(audits, "suspect"),
+            excluded=total(audits, "excluded"),
+            outcomes={
+                "passed": total(screens, "passed") or 0,
+                "failed": total(screens, "failed") or 0,
+                "unscored": total(screens, "unscored"),
+                "unit": "task×model×attempt",
+            },
+            source="public-sota",
+        )
+    return block
+
+
+def _identity_block(
+    tier: str,
+    license_: str | None,
+    license_class: str,
+    raw_own: list[dict],
+    cat_rows: list[dict],
+    *,
+    fallback_upstream: str | None = None,
+    fallback_location: str | None = None,
+) -> dict:
+    first_raw = raw_own[0] if raw_own else {}
+    tracked = first_raw.get("_upstream") or {}
+    cat = cat_rows[0] if cat_rows else {}
+    revision = cat.get("revision") if isinstance(cat.get("revision"), str) else None
+    location = tracked.get("location") or fallback_location or (cat.get("upstream") if isinstance(cat.get("upstream"), str) else None)
+    url = (_normalize_upstream(cat.get("upstream")) or _normalize_upstream(tracked.get("location"))
+           or _normalize_upstream(fallback_upstream) or _normalize_upstream(fallback_location))
+    upstream = {
+        "url": url,
+        "location": location,
+        "revision": revision,
+        "revision_short": revision[:12] if revision else None,
+        "observer": tracked.get("observer"),
+        "adapter": tracked.get("adapter"),
+    }
+    selection = None
+    if cat_rows:
+        tasks = [c.get("tasks") for c in cat_rows]
+        ups = [c.get("upstream_rows") for c in cat_rows]
+        n_tasks = sum(tasks) if all(isinstance(t, int) for t in tasks) else None
+        n_up = sum(ups) if all(isinstance(u, int) and not isinstance(u, bool) for u in ups) else None
+        rule = next((c.get("selection") for c in cat_rows if isinstance(c.get("selection"), str) and c["selection"]), None)
+        selection = {
+            "upstream_tasks": n_up,
+            "tasks": n_tasks,
+            "dropped": (n_up - n_tasks) if n_up is not None and n_tasks is not None and n_up >= n_tasks else None,
+            "rule": _clip(rule, 600) if rule else None,
+        }
+    return {
+        "tier": tier,
+        "license": license_,
+        "license_class": license_class,
+        "pointer_only": license_class not in ("permissive", "project"),
+        "upstream": upstream if any(v for v in upstream.values()) else None,
+        "selection": selection,
+    }
+
+
+def _ledger_block(entry_ids: list[str], accel: list[dict], errata: list[dict], repo_url: str) -> dict:
+    ids = set(entry_ids)
+    return {
+        "errata": [_errata_row(r, repo_url) for r in errata if ids & set(r.get("benchmark_ids") or [])],
+        "acceleration": [_accel_row(r, repo_url) for r in accel if ids & set(r.get("benchmark_ids") or [])],
+        "global_acceleration": [
+            {"id": r["id"], "title": r.get("title"), "measured_speedup": r.get("measured_speedup"),
+             "verified_at": r.get("verified_at")}
+            for r in accel if ledgers.GLOBAL_TARGET in (r.get("benchmark_ids") or [])
+        ],
+    }
+
+
+def _evolution_block(entry_ids: list[str], sota: dict | None, *, now: str) -> dict:
+    rows = [r for cid in entry_ids for r in ((sota or {}).get("tasks") or {}).get(cid) or []]
+    inline = [_sota_task_row(r, now=now) for r in rows] if 0 < len(rows) <= SOTA_INLINE_LIMIT else None
+    return {
+        "published": bool((sota or {}).get("published")),
+        "km": km_survival(rows, now=now) if rows else None,
+        "tasks_inline": inline,
+        "tasks_file": None,  # <id>.tasks.json shards arrive with the publish-site pipeline (P5)
+    }
+
+
+def validate_route_ids(items: Iterable[dict]) -> list[str]:
+    """Problems with detail-page route ids: pattern, reserved words and duplicates (empty when fine)."""
+    problems: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        rid = str(item.get("id") or "")
+        if not ROUTE_ID_RE.match(rid):
+            problems.append(f"{rid!r} does not match {ROUTE_ID_RE.pattern}")
+        if rid in RESERVED_ROUTE_IDS:
+            problems.append(f"{rid!r} is a reserved route name ({', '.join(sorted(RESERVED_ROUTE_IDS))})")
+        if rid in seen:
+            problems.append(f"{rid!r} is listed twice")
+        seen.add(rid)
+    return problems
+
+
+def build_pipeline(
+    status: list[dict],
+    index_items: list[dict],
+    accel: list[dict],
+    errata: list[dict],
+    sota: dict | None,
+    coverage: dict | None = None,
+    *,
+    generated_at: str,
+) -> dict:
+    """Language-independent lifecycle summary (``pipeline.json``, <= 20 KB); labels come from the site's ui.ts."""
+    entry_cells = _entry_lifecycles(status, accel, sota, coverage)
+    fam_cells: dict[str, dict[str, dict]] = {}
+    fam_meta: dict[str, dict] = {}
+    family_of: dict[str, str] = {}
+    for item in index_items:
+        ids = _family_entry_ids(item, entry_cells)
+        if not ids:
+            continue
+        fam_cells[item["id"]] = family_lifecycle([entry_cells[i] for i in ids])
+        fam_meta[item["id"]] = item
+        for cid in ids:
+            family_of.setdefault(cid, item["id"])
+
+    sota = sota or {}
+    all_rows = [r for rows in (sota.get("tasks") or {}).values() for r in rows]
+    by_status = Counter(str(r.get("status")) for r in all_rows)
+    global_accel = [r for r in accel if ledgers.GLOBAL_TARGET in (r.get("benchmark_ids") or [])]
+
+    stages: list[dict] = []
+    for stage in LIFECYCLE_STAGES:
+        reached = [cid for cid, cells in entry_cells.items() if cells[stage]["reached"]]
+        row: dict[str, Any] = {
+            "id": stage,
+            "benchmarks": sum(1 for cells in fam_cells.values() if cells[stage]["reached"]),
+            "entries": len(reached),
+            "tasks": sum(entry_cells[cid][stage]["tasks"] for cid in reached),
+        }
+        if stage in LIFECYCLE_OPTIONAL:
+            row["optional"] = True
+        sub: dict[str, int] = {}
+        if stage == "onboarded":
+            sub = {"onboarded_total": len(status), "families_total": len(fam_cells)}
+        elif stage == "optimized":
+            sub = {"global_accel": len(global_accel)}
+        elif stage == "evaluated":
+            sub = {"screened": sum(1 for cid in reached if entry_cells[cid][stage].get("sub") == "screened")}
+        elif stage == "sota_fail":
+            sub = {"open": by_status.get("active", 0), "graduated": by_status.get("graduated", 0)}
+        if sub:
+            row["sub"] = sub
+        stages.append(row)
+
+    def tally(key_of) -> dict[str, list[int]]:
+        out: dict[str, list[int]] = {}
+        for fid, cells in fam_cells.items():
+            key = key_of(fam_meta[fid])
+            counts = out.setdefault(key, [0] * len(LIFECYCLE_STAGES))
+            for i, stage in enumerate(LIFECYCLE_STAGES):
+                counts[i] += 1 if cells[stage]["reached"] else 0
+        return out
+
+    by_tier = {t: [0] * len(LIFECYCLE_STAGES) for t in TIER_ORDER}
+    by_tier.update(tally(lambda it: it.get("tier") or "T2"))
+    by_area = dict(sorted(tally(lambda it: it.get("area") or "knowledge").items()))
+
+    def days_of(r: dict) -> float:
+        end = r.get("graduated_at") if r.get("status") == "graduated" else generated_at
+        return round(_days_between(r.get("activated_at"), end) or 0.0, 1)
+
+    open_rows = [r for r in all_rows if r.get("status") == "active"]
+    longest = max(open_rows, key=days_of, default=None)
+    graduated = [r for r in all_rows if r.get("status") == "graduated" and _parse_iso(r.get("graduated_at"))]
+    graduated.sort(key=lambda r: (_parse_iso(r["graduated_at"]), str(r.get("task_id"))), reverse=True)
+    solvers = Counter(r.get("first_solver") for r in graduated if r.get("first_solver"))
+
+    errata_kinds = Counter(ledgers.errata_kind(r.get("defect_category")) for r in errata)
+    speedups = [x for x in (ledgers.speedup_x(r) for r in accel) if x is not None]
+    return {
+        "schema": PIPELINE_SCHEMA,
+        "generated_at": generated_at,
+        "sota_published": bool(sota.get("published")),
+        "stages": stages,
+        "by_tier": by_tier,
+        "by_area": by_area,
+        "evolution": {
+            "open": by_status.get("active", 0),
+            "graduated": by_status.get("graduated", 0),
+            "disputed": by_status.get("disputed", 0),
+            "retired": by_status.get("retired", 0),
+            "km": km_survival(all_rows, now=generated_at),
+            "longest_open": {
+                "family": family_of.get(str(longest.get("benchmark_id")), str(longest.get("benchmark_id"))),
+                "task_id": str(longest.get("task_id") or ""),
+                "days": days_of(longest),
+            } if longest else None,
+            "recent_graduations": [
+                {
+                    "family": family_of.get(str(r.get("benchmark_id")), str(r.get("benchmark_id"))),
+                    "task_id": str(r.get("task_id") or ""),
+                    "at": r.get("graduated_at"),
+                    "days": days_of(r),
+                    "solver": r.get("first_solver") or "",
+                }
+                for r in graduated[:5]
+            ],
+            "first_solvers": [
+                {"model": m, "count": n} for m, n in sorted(solvers.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
+            ],
+        },
+        "ledger": {
+            "errata": {
+                "total": len(errata),
+                "dynbench_fix": errata_kinds.get("dynbench_fix", 0),
+                "upstream_defect": errata_kinds.get("upstream_defect", 0),
+                "environment": errata_kinds.get("environment", 0),
+                "latest_at": _latest(r.get("fixed_at") for r in errata),
+            },
+            "acceleration": {
+                "total": len(accel),
+                "global": len(global_accel),
+                "max_speedup_x": max(speedups) if speedups else None,
+                "latest_at": _latest(r.get("verified_at") for r in accel),
+            },
+        },
+    }
+
+
+def pipeline_lifecycle_counts(pipeline: dict) -> dict:
+    """``manifest.counts.lifecycle``: per-stage family and task counts in ``LIFECYCLE_STAGES`` order."""
+    stages = {s["id"]: s for s in pipeline.get("stages") or []}
+    return {
+        "benchmarks": [int((stages.get(s) or {}).get("benchmarks") or 0) for s in LIFECYCLE_STAGES],
+        "tasks": [int((stages.get(s) or {}).get("tasks") or 0) for s in LIFECYCLE_STAGES],
+    }
+
+
 def build_benchmarks_index(
     status: list[dict],
     lifecycle: dict,
@@ -1939,12 +2694,29 @@ def build_benchmarks_index(
     workers: dict[str, list[dict]] | None = None,
     entries: list[dict] | None = None,
     capabilities: dict | None = None,
+    accel: list[dict] | None = None,
+    sota: dict | None = None,
 ) -> dict:
-    """Lightweight index of ALL benchmarks (onboarded + tracked) for fast scale-up to 1,000+ items."""
+    """Lightweight index of ALL benchmarks (onboarded + tracked) for fast scale-up to 1,000+ items.
+
+    Each item carries ``lc`` (lifecycle bitmask, bit i = ``LIFECYCLE_STAGES[i]`` reached) and, when non-zero,
+    ``sf: [open, graduated]`` public SOTA-Fail counts. ``capabilities`` is accepted for call compatibility; the
+    6-layer hooks catalog lives in the overview feed only.
+    """
     by_id = {r["benchmark_id"]: r for r in status}
     raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
     workers = workers or {}
-    hooks_list = build_hooks_catalog(entries, capabilities, lang, inv_groups=inv_groups)
+    entry_cells = _entry_lifecycles(status, accel, sota)
+    sota_tasks = (sota or {}).get("tasks") or {}
+
+    def lifecycle_fields(item: dict) -> dict:
+        ids = _family_entry_ids(item, entry_cells)
+        out: dict[str, Any] = {"lc": lifecycle_mask(family_lifecycle([entry_cells[i] for i in ids])) if ids else 0}
+        rows = [r for i in ids for r in sota_tasks.get(i) or []]
+        sf = [sum(1 for r in rows if r.get("status") == "active"), sum(1 for r in rows if r.get("status") == "graduated")]
+        if any(sf):
+            out["sf"] = sf
+        return out
 
     def pick(ids: list[str] | None) -> list[dict]:
         return [by_id[i] for i in (ids or []) if i in by_id]
@@ -2000,6 +2772,7 @@ def build_benchmarks_index(
             }
             if blocker_reason:
                 item["blocker_reason"] = blocker_reason
+            item.update(lifecycle_fields(item))
             refs = worker_refs(b["id"], *(b.get("catalog") or []))
             if refs:
                 item["workers"] = refs
@@ -2033,6 +2806,7 @@ def build_benchmarks_index(
         }
         if blocker_reason:
             item["blocker_reason"] = blocker_reason
+        item.update(lifecycle_fields(item))
         refs = worker_refs(raw["id"], *(raw.get("catalog") or []))
         if refs:
             item["workers"] = refs
@@ -2058,6 +2832,7 @@ def build_benchmarks_index(
         "ops_health": ops_health,
         "rung_labels": RUNG_LABELS.get(lang, RUNG_LABELS["zh"]),
         "blocker_labels": BLOCKER_LABELS.get(lang, BLOCKER_LABELS["zh"]),
+        "lifecycle_labels": LIFECYCLE_LABELS.get(lang, LIFECYCLE_LABELS["zh"]),
         "stages": lifecycle.get("stages") or {},
         "tiers": lifecycle.get("tiers") or {},
         "access": lifecycle.get("access") or {},
@@ -2077,7 +2852,6 @@ def build_benchmarks_index(
             "coverage": [sum(1 for r in status if r.get("coverage") == c) for c in ("none", "partial", "full")],
             "dispatch": dispatch_counts,
         },
-        "hooks": hooks_list,
         "items": items,
     }
 
@@ -2146,14 +2920,63 @@ def build_benchmark_details(
     workers: dict[str, list[dict]] | None = None,
     entries: list[dict] | None = None,
     capabilities: dict | None = None,
+    accel: list[dict] | None = None,
+    errata: list[dict] | None = None,
+    sota: dict | None = None,
+    generated_at: str | None = None,
+    repo_head: str | None = None,
+    repo_url: str | None = None,
 ) -> dict[str, dict]:
-    """Per-benchmark detail payloads (``benchmarks/<id>.json``), lang-neutral technical fields + localized notes."""
+    """Per-benchmark detail payloads (``benchmarks/<id>.json``), lang-neutral technical fields + localized notes.
+
+    Schema v2 is a strict superset of v1: every v1 field is kept and ``entry_ids``, ``identity``, ``lifecycle``,
+    ``cli``, ``screening``, ``evolution``, ``ledger`` and ``provenance`` are added.
+    """
     status_by_id = {r["benchmark_id"]: r for r in status}
     cat_by_id = {c["benchmark_id"]: c for c in catalog}
     raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
     hooks_zh = build_hooks_catalog(entries, capabilities, "zh", inv_groups=inv_groups_zh)
     hooks_en = build_hooks_catalog(entries, capabilities, "en", inv_groups=inv_groups_en)
     workers = workers or {}
+    accel = list(accel or [])
+    errata = list(errata or [])
+    now = generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    repo = repo_url if repo_url is not None else _repo_url()
+    entry_cells = _entry_lifecycles(status, accel, sota)
+    provenance = {"generated_at": now, "repo_head": repo_head, "feeds_version": FEEDS_VERSION}
+
+    def v2_fields(
+        *,
+        integrated: bool,
+        ids: list[str],
+        tier: str,
+        license_: str | None,
+        license_class: str,
+        own_status: list[dict],
+        raw_own: list[dict],
+        fallback_upstream: str | None = None,
+        fallback_location: str | None = None,
+    ) -> dict:
+        counted = [i for i in ids if i in entry_cells] if integrated else []
+        # A tracker item may point at catalog entries of an integrated family (a planned variant); it gets its own
+        # identity and no lifecycle, screening or ledger from them, so nothing is shown or counted twice.
+        own_ids = ids if integrated else []
+        stages = family_lifecycle([entry_cells[i] for i in counted]) if counted else _empty_lifecycle()
+        return {
+            "schema": DETAIL_SCHEMA_V2,
+            "entry_ids": ids,
+            "identity": _identity_block(
+                tier, license_, license_class, raw_own if integrated else [],
+                [cat_by_id[i] for i in own_ids if i in cat_by_id],
+                fallback_upstream=fallback_upstream, fallback_location=fallback_location,
+            ),
+            "lifecycle": {"stages": stages, "furthest": lifecycle_furthest(stages), "mask": lifecycle_mask(stages)},
+            "cli": _build_cli(ids, raw_own) if integrated else None,
+            "screening": _screening_block(own_status if integrated else [], own_ids, sota),
+            "evolution": _evolution_block(counted, sota, now=now),
+            "ledger": _ledger_block(own_ids, accel, errata, repo),
+            "provenance": provenance,
+        }
 
     def pick_entries(ids: list[str] | None) -> list[dict]:
         return [_entry_detail(status_by_id[i], cat_by_id.get(i)) for i in (ids or []) if i in status_by_id]
@@ -2239,6 +3062,16 @@ def build_benchmark_details(
                 "entries": own,
                 "workers": worker_refs(bid, *(b_zh.get("catalog") or [])),
             }
+            details[bid].update(v2_fields(
+                integrated=True,
+                ids=[e["id"] for e in own],
+                tier=_tier_of(b_zh, "T1"),
+                license_=own[0]["license"] if own else None,
+                license_class=_primary_license_class(own),
+                own_status=own_status,
+                raw_own=raw_own,
+                fallback_upstream=b_zh.get("upstream"),
+            ))
 
     for i_zh in lifecycle_zh.get("items") or []:
         bid = i_zh["id"]
@@ -2281,6 +3114,18 @@ def build_benchmark_details(
             "entries": own,
             "workers": worker_refs(bid, *(i_zh.get("catalog") or [])),
         }
+        lic = i_zh.get("license")
+        details[bid].update(v2_fields(
+            integrated=False,
+            ids=[e["id"] for e in own],
+            tier=_tier_of(i_zh, "T2"),
+            license_=lic,
+            license_class=board.license_bucket(lic) if lic else (_primary_license_class(own) if own else "unknown"),
+            own_status=pick_status(i_zh.get("catalog")),
+            raw_own=pick_raw(i_zh.get("catalog")),
+            fallback_upstream=i_zh.get("upstream"),
+            fallback_location=i_zh.get("location"),
+        ))
 
     return details
 

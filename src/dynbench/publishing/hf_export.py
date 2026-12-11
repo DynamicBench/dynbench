@@ -24,27 +24,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..benchmarks import board, feeds
+from ..benchmarks import board, feeds, ledgers
 from ..core.io import file_digest
 
 BUNDLE_MANIFEST_SCHEMA = "dynbench-hf-bundle/v1"
-ERRATA_SCHEMA = "dynbench-errata/v1"
-ACCELERATION_SCHEMA = "dynbench-acceleration/v1"
+# Ledger schemas, paths and the raw-payload key guard live in benchmarks/ledgers.py, shared with the site feeds.
+ERRATA_SCHEMA = ledgers.ERRATA_SCHEMA
+ACCELERATION_SCHEMA = ledgers.ACCELERATION_SCHEMA
 _SOTA_VALID_STATES = frozenset({"candidate", "active", "graduated", "disputed", "retired"})
 
-DEFAULT_ERRATA_REL = Path("configs/benchmarks/errata.json")
-DEFAULT_ACCELERATION_REL = Path("configs/benchmarks/acceleration.json")
+DEFAULT_ERRATA_REL = ledgers.DEFAULT_ERRATA_REL
+DEFAULT_ACCELERATION_REL = ledgers.DEFAULT_ACCELERATION_REL
 
-_FORBIDDEN_PAYLOAD_KEYS = frozenset({
-    "prompt",
-    "question",
-    "reference_answer",
-    "gold_answer",
-    "raw_response",
-    "answer_text",
-    "raw_payload",
-    "expected_output",
-})
+_FORBIDDEN_PAYLOAD_KEYS = ledgers.FORBIDDEN_PAYLOAD_KEYS
 
 _LEAK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("local home path", re.compile(r"/home/|/Users/|~/dev|/mnt/Data/")),
@@ -133,17 +125,7 @@ def scan_text_for_leaks(text: str, *, root: Path | None = None) -> list[str]:
     return sorted(set(found))
 
 
-def _check_payload_keys(obj: Any, *, table: str) -> None:
-    if isinstance(obj, dict):
-        for key, value in obj.items():
-            if str(key) in _FORBIDDEN_PAYLOAD_KEYS:
-                raise ValueError(
-                    f"Privacy/leak check failed for table {table!r}: forbidden raw-payload key {key!r}"
-                )
-            _check_payload_keys(value, table=table)
-    elif isinstance(obj, list):
-        for item in obj:
-            _check_payload_keys(item, table=table)
+_check_payload_keys = ledgers.check_payload_keys
 
 
 def _check_rows_and_text(label: str, rows: list[dict[str, Any]], jsonl_text: str, *, root: Path) -> None:
@@ -370,15 +352,8 @@ def _build_benchmarks_status_rows(root: Path) -> tuple[list[dict[str, Any]], dic
 
 
 def _build_errata_rows(errata_path: Path) -> list[dict[str, Any]]:
-    if not errata_path.is_file():
-        raise ValueError(f"Errata ledger not found: {errata_path}")
-    data = json.loads(errata_path.read_text(encoding="utf-8"))
-    if data.get("schema") != ERRATA_SCHEMA:
-        raise ValueError(f"Unsupported errata schema: {data.get('schema')!r} (expected {ERRATA_SCHEMA!r})")
     rows: list[dict[str, Any]] = []
-    for rec in data.get("records") or []:
-        if rec.get("pointer_only") is not True:
-            raise ValueError(f"Errata record {rec.get('id')!r} must declare pointer_only: true")
+    for rec in ledgers.read_errata_file(errata_path):
         rows.append({
             "id": str(rec["id"]),
             "benchmark_ids_json": json.dumps(list(rec["benchmark_ids"]), ensure_ascii=False),
@@ -396,17 +371,8 @@ def _build_errata_rows(errata_path: Path) -> list[dict[str, Any]]:
 
 
 def _build_acceleration_rows(accel_path: Path) -> list[dict[str, Any]]:
-    if not accel_path.is_file():
-        raise ValueError(f"Acceleration ledger not found: {accel_path}")
-    data = json.loads(accel_path.read_text(encoding="utf-8"))
-    if data.get("schema") != ACCELERATION_SCHEMA:
-        raise ValueError(
-            f"Unsupported acceleration schema: {data.get('schema')!r} (expected {ACCELERATION_SCHEMA!r})"
-        )
     rows: list[dict[str, Any]] = []
-    for rec in data.get("records") or []:
-        if rec.get("pointer_only") is not True:
-            raise ValueError(f"Acceleration record {rec.get('id')!r} must declare pointer_only: true")
+    for rec in ledgers.read_acceleration_file(accel_path):
         rows.append({
             "id": str(rec["id"]),
             "title": str(rec["title"]),
