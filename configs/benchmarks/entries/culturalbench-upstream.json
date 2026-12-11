@@ -1,0 +1,45 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "culturalbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/culturalbench-upstream/source.json",
+    "tasks": "data/benchmarks/culturalbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/culturalbench-upstream/fetch.py",
+      "sha256": "442670bceae184afd88e9fe1f0d4446dcfe015f42e6bb6611ac62da3ec1120ec"
+    },
+    "default_limit": 10,
+    "composition": {
+      "inputs": {
+        "template": "{question}\n\nOptions:\nA. {option_a}\nB. {option_b}\nC. {option_c}\nD. {option_d}\n\nReply with the single option letter (A, B, C, or D) on the last line in the format:\nFINAL: <letter>"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "knowledge",
+      "cultural",
+      "mcq",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "culturalbench",
+    "location": "hf://datasets/kellycyy/CulturalBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-4.0"
+  }
+}

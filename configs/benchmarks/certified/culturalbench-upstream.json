@@ -1,0 +1,78 @@
+{
+  "benchmark_id": "culturalbench-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/culturalbench-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 1227,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "controls": 4908,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/kellycyy/CulturalBench",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "permissive",
+        "license": "CC-BY-4.0"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 2,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "9c5a9966816b185b828c2abe50ac6c9a3af8ec51af9059c971761889e57ce29f",
+    "source": "40f61eba299a4d58d6f6ddc1fa5058e3a98a1eac31ac467aa4e44e8c6c4a0eab",
+    "tasks": "442670bceae184afd88e9fe1f0d4446dcfe015f42e6bb6611ac62da3ec1120ec"
+  },
+  "run": {
+    "certified_at": "2026-12-11T14:25:58Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}
