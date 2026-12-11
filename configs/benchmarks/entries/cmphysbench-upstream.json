@@ -1,0 +1,77 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "cmphysbench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/cmphysbench-upstream/source.json",
+    "tasks": "data/benchmarks/cmphysbench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/cmphysbench-upstream/fetch.py",
+      "sha256": "be2cdb7936a68cdbc092d1182c5f3505f4397443e84e7c03635c8e1c77b9482e"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "cmphysbench:001",
+      "cmphysbench:093"
+    ],
+    "composition": {
+      "inputs": {
+        "system": "You are a condensed matter physics expert. Please read the following question and provide a step-by-step solution using only the given symbols. Do not introduce any new symbols that are not provided in the problem statement. Your final answer must be presented as a readable LaTeX formula, enclosed in a \\boxed{} environment.",
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/cmphysbench-upstream/judge_prompt.txt",
+          "sha256": "46608a6f9739d9977935224cf836ca40d57e2ddbe5d5a2ed47a708033f44b75a"
+        },
+        "fields": {
+          "question": "payload.question",
+          "target": "reference.answer"
+        },
+        "max_tokens": 4096,
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "CORRECT"
+          ],
+          "fail": [
+            "INCORRECT"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "science",
+      "physics",
+      "judge",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "needs": [
+          "text"
+        ],
+        "note": "CMPhysBench symbolic and physical equivalence judge comparing final LaTeX answers against reference expressions"
+      }
+    }
+  },
+  "upstream": {
+    "family": "cmphysbench",
+    "location": "hf://datasets/weidawang/CMPhysBench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}
