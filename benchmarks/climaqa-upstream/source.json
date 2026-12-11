@@ -1,0 +1,53 @@
+{
+  "benchmark_id": "climaqa-upstream",
+  "location": "hf://datasets/Rose-STL-Lab/ClimaQA",
+  "revision": "3f084a0202c6260e588fb5b681d2e4ec859a3845",
+  "license": "Apache-2.0",
+  "official_eval_repo": {
+    "url": "https://github.com/Rose-STL-Lab/genie-climaqa",
+    "revision": "dc76031860ab2c43a6f916555db3fefa4aff750c"
+  },
+  "upstream_files": {
+    "mcq": {
+      "path": "climaqa_gold/mcq/mcq_benchmark.csv",
+      "sha256": "c05a8babb0fe56d3322344a14e8146a77c84a9882fbaf68a0a6ffd0a74dd3986",
+      "raw_rows": 292,
+      "rows": 245,
+      "dropped": 47,
+      "drop_reason": "Validation == False (filtered per official evaluation/mcq_evaluation.ipynb)"
+    },
+    "cloze": {
+      "path": "climaqa_gold/cloze/cloze_benchmark.csv",
+      "sha256": "dc3061990b92b1252df55e51b1fb0fddacca50caec6f0829c771c3b13730f93a",
+      "raw_rows": 160,
+      "rows": 156,
+      "dropped": 4,
+      "drop_reason": "self-leaking cloze rows (upstream indices 25, 45, 97, 155) where the exact >=12-char target word appears verbatim unmasked in the question"
+    },
+    "ffq": {
+      "path": "climaqa_gold/ffq/ffq_benchmark.csv",
+      "sha256": "68b9b8d1544f355fbe4796488e1d65dc30ae23e05c75fe7ba801f3b0dd5a42af",
+      "raw_rows": 181,
+      "rows": 161,
+      "dropped": 20,
+      "drop_reason": "Validation == False (filtered per official evaluation/freeform_evaluation.ipynb)"
+    }
+  },
+  "selection": {
+    "rule": "all expert-validated ClimaQA-Gold tasks across MCQ (Validation == True, 245/292), Cloze (156/160 excluding 4 self-leaking rows), and FFQ (Validation == True, 161/181), matching official Rose-STL-Lab/genie-climaqa evaluation notebooks",
+    "mcq_rows": 245,
+    "cloze_rows": 156,
+    "ffq_rows": 161,
+    "raw_rows": 633,
+    "rows": 562,
+    "dropped": 71
+  },
+  "grading_alignment": {
+    "mcq": "Official Rose-STL-Lab/genie-climaqa MCQ exact option-letter accuracy via per-task reference.composition override (extract: final-line, grader: choice)",
+    "cloze": "Official Rose-STL-Lab/genie-climaqa Cloze EM via per-task reference.composition override (extract: final-line, grader: exact with case-insensitive punctuation/dash normalization and notation aliases)",
+    "ffq": "Official Rose-STL-Lab/genie-climaqa FAScore (evaluation/qa/metrics/fa_score.py) SUPPORTS/REFUTES factual alignment LLM judge (benchmarks/climaqa-upstream/judge_ffq.txt)"
+  },
+  "built_by": "benchmarks/climaqa-upstream/fetch.py",
+  "tasks_count": 562,
+  "tasks_sha256": "b73d949c44342af13747d22aea5eb30923310b889309c76806283aa3e47eb000"
+}

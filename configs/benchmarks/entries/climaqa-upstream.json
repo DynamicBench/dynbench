@@ -1,0 +1,80 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "climaqa-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/climaqa-upstream/source.json",
+    "tasks": "data/benchmarks/climaqa-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/climaqa-upstream/fetch.py",
+      "sha256": "b73d949c44342af13747d22aea5eb30923310b889309c76806283aa3e47eb000"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "climaqa:ffq-000",
+      "climaqa:mcq-001",
+      "climaqa:cloze-001"
+    ],
+    "composition": {
+      "inputs": {
+        "system_field": "payload.system_prompt",
+        "template": "{question}"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "whole"
+      },
+      "grader": {
+        "type": "judge",
+        "template": {
+          "source": "file:benchmarks/climaqa-upstream/judge_ffq.txt",
+          "sha256": "578f45a84674230858baa8a97d3cac3750221a371d2a317a298803b34dc2b082"
+        },
+        "fields": {
+          "question": "payload.question",
+          "target": "reference.answer"
+        },
+        "max_tokens": 1024,
+        "verdict": {
+          "format": "json",
+          "field": "verdict",
+          "pass": [
+            "SUPPORTS"
+          ],
+          "fail": [
+            "REFUTES"
+          ]
+        }
+      }
+    },
+    "tags": [
+      "upstream",
+      "knowledge",
+      "science",
+      "climate",
+      "judge",
+      "composed",
+      "text"
+    ],
+    "roles": {
+      "judge": {
+        "protocol": "single-request text",
+        "needs": [
+          "text"
+        ],
+        "note": "Official ClimaQA-Gold FAScore climate-science factual alignment judge (SUPPORTS/REFUTES) for FFQ; MCQ (choice) and Cloze (exact) grade deterministically without judge calls"
+      }
+    }
+  },
+  "upstream": {
+    "family": "climaqa",
+    "location": "hf://datasets/Rose-STL-Lab/ClimaQA",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "Apache-2.0"
+  }
+}
