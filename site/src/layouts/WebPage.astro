@@ -10,11 +10,13 @@ interface Props {
 	/** Page path under the language prefix, e.g. 'leaderboard/'. */
 	path: string;
 	title?: string;
+	/** Page-specific meta / og description (defaults to the site description). */
+	description?: string;
 }
 
 const { lang, path, title } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const description = ui[lang].description;
+const description = Astro.props.description || ui[lang].description;
 const fullTitle = title ? `${title} · DynBench` : 'DynBench';
 const alternates = (['zh', 'en'] as Lang[]).map((l) => ({ lang: HTML_LANG[l], href: `${base}/${PREFIX[l]}${path}` }));
 ---

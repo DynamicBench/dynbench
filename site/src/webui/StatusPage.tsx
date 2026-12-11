@@ -1,29 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FocusEvent, type MouseEvent } from 'react';
 import { ui, type Lang } from '../i18n/ui';
-import { numberFmt } from './data';
-import {
-	useBenchmarkDetail,
-	useBenchmarksIndexData,
-	type BenchmarkDetailFeed,
-	type BenchmarkIndexItem,
-	type OpsAreaConfig,
-	type OpsConfig,
-	type OpsRungConfig,
-	type OpsTierConfig,
-	type PageBootstrap,
-} from './dataClient';
-import { CheckIcon, CloseIcon, CopyIcon, SearchIcon } from './Icons';
+import { BENCH_ID_RE, benchmarkHref, numberFmt } from './data';
+import { useBenchmarksIndexData, type BenchmarkIndexItem, type OpsConfig, type PageBootstrap } from './dataClient';
+import { SearchIcon } from './Icons';
 import { PeekingMascot } from './PeekingMascot';
-import { MiniSignatureRail } from './SignatureRail';
-
-const LAYER_COLORS: Record<string, string> = {
-	data: '#2F5A82',
-	model: '#B84F58',
-	harness: '#1D7274',
-	container: '#B97D14',
-	environment: '#665886',
-	judge: '#1F845A',
-};
 
 function shortDate(iso?: string | null): string {
 	if (!iso) return '—';
@@ -45,171 +25,9 @@ function formatBlocker(b: unknown, lang: Lang): string | null {
 	return null;
 }
 
-function RecipeDrawer({
-	item,
-	detail,
-	loading,
-	lang,
-	rungMap,
-	areaMap,
-	tierMap,
-	onClose,
-}: {
-	item: BenchmarkIndexItem;
-	detail: BenchmarkDetailFeed | null;
-	loading: boolean;
-	lang: Lang;
-	rungMap: Record<string, OpsRungConfig>;
-	areaMap: Record<string, OpsAreaConfig>;
-	tierMap: Record<string, OpsTierConfig>;
-	onClose: () => void;
-}) {
-	const t = ui[lang];
-	const [copied, setCopied] = useState(false);
-
-	const rungId = detail?.rung || item.rung || 'researched';
-	const rungLabel = rungMap[rungId]?.label || rungId;
-	const blockerText = formatBlocker(detail?.blocker_reason, lang) || formatBlocker(item.blocker_reason, lang);
-	const recipeSlots = detail?.recipe ? detail.recipe[lang] || detail.recipe.zh : null;
-	const runCmd = detail?.run_cmd || null;
-	const noteText =
-		detail?.note && typeof detail.note === 'object'
-			? detail.note[lang] || detail.note.zh || detail.note.en || ''
-			: typeof detail?.note === 'string'
-				? detail.note
-				: item.note_short;
-
-	const copyCmd = () => {
-		if (!runCmd) return;
-		navigator.clipboard?.writeText(runCmd);
-		setCopied(true);
-		window.setTimeout(() => setCopied(false), 1500);
-	};
-
-	const testedModels = useMemo(() => {
-		if (!detail?.entries) return [];
-		const agg = new Map<string, { passed: number; tasks: number }>();
-		for (const e of detail.entries) {
-			for (const m of e.tested_models || []) {
-				const prev = agg.get(m.model) || { passed: 0, tasks: 0 };
-				agg.set(m.model, { passed: prev.passed + (m.passed || 0), tasks: prev.tasks + (m.tasks || 0) });
-			}
-		}
-		return Array.from(agg.entries()).map(([model, v]) => ({ model, ...v }));
-	}, [detail]);
-
-	return (
-		<aside className="tonal-drawer" aria-label={t.ops.drawerTitle}>
-			<div className="tonal-drawer-head">
-				<div>
-					<div className="drawer-tags">
-						<span className="db-tier-chip">{tierMap[item.tier || 'T2']?.label || item.tier || 'T2'}</span>
-						<span className={`ops-rung-pill ops-rung-${rungId}`}>{rungLabel}</span>
-					</div>
-					<h3 className="tonal-drawer-title">{item.name}</h3>
-					<div className="tonal-drawer-sub">
-						<code>{item.id}</code> · {areaMap[item.area]?.label || t.areas[item.area] || item.area}
-						{item.tasks
-							? ` · ${item.tested > 0 ? (item.tested < item.tasks ? (lang === 'zh' ? `已测 ${item.tested}/${numberFmt(item.tasks, lang)} 题` : `${item.tested}/${numberFmt(item.tasks, lang)} scored`) : lang === 'zh' ? `已测 ${numberFmt(item.tasks, lang)} 题` : `${numberFmt(item.tasks, lang)} scored`) : lang === 'zh' ? `共 ${numberFmt(item.tasks, lang)} 题` : `${numberFmt(item.tasks, lang)} tasks`}`
-							: ''}
-					</div>
-				</div>
-				<button type="button" className="db-icon-btn" onClick={onClose} aria-label={t.ops.drawerClose}>
-					<CloseIcon size={15} />
-				</button>
-			</div>
-
-			{blockerText && (
-				<div className="drawer-blocker">
-					<strong>{t.ops.drawerBlocker}</strong> · {blockerText}
-				</div>
-			)}
-
-			{noteText && <p className="tonal-muted" style={{ marginTop: '0.65rem' }}>{noteText}</p>}
-
-			{/* Unified Mini 6-Slot Signature Rail Visualization */}
-			<div className="tonal-drawer-block">
-				<div className="tonal-label">{t.ops.drawerRecipe}</div>
-				{loading ? (
-					<p className="tonal-muted">{t.status.loadingDetail}</p>
-				) : recipeSlots && recipeSlots.length > 0 ? (
-					<>
-						<MiniSignatureRail slots={recipeSlots} lang={lang} />
-						<div className="mini-slot-list">
-							{recipeSlots
-								.filter((s) => s.active)
-								.map((s) => (
-									<div key={s.id} className="mini-slot-row">
-										<span className="mini-slot-step" style={{ color: LAYER_COLORS[s.id] || 'var(--db-primary)' }}>
-											{s.step}
-										</span>
-										<strong>{s.title}</strong>
-										<span>{s.adapters.map((a) => a.name).join(' · ')}</span>
-									</div>
-								))}
-						</div>
-					</>
-				) : (
-					<p className="tonal-muted">{t.ops.drawerNotOnboarded}</p>
-				)}
-			</div>
-
-			{runCmd && (
-				<div className="tonal-drawer-block">
-					<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-						<span className="tonal-label">{t.ops.drawerRunCmd}</span>
-						<button type="button" className="sig-inline-action" onClick={copyCmd}>
-							{copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-							<span>{copied ? t.start.copied : t.start.copy}</span>
-						</button>
-					</div>
-					<pre className="db-cmd-pre">{runCmd}</pre>
-				</div>
-			)}
-
-			{testedModels.length > 0 && (
-				<div className="tonal-drawer-block">
-					<div className="tonal-label">{t.ops.drawerModels}</div>
-					<div className="hbar-list" style={{ marginTop: '0.5rem' }}>
-						{testedModels.map((m) => {
-							const rate = m.tasks > 0 ? (m.passed / m.tasks) * 100 : 0;
-							return (
-								<div key={m.model} className="hbar-row">
-									<div className="hbar-top">
-										<code style={{ fontSize: '0.78rem' }}>{m.model}</code>
-										<span className="hbar-val">
-											{m.passed} / {m.tasks}
-										</span>
-									</div>
-									<div className="db-bar-track">
-										<div className="db-bar-fill" style={{ width: `${Math.max(4, rate)}%` }} />
-									</div>
-								</div>
-							);
-						})}
-					</div>
-				</div>
-			)}
-
-			<details className="tonal-fold">
-				<summary>{t.ops.drawerSecondary}</summary>
-				<div className="tonal-fold-body">
-					<div>
-						{t.status.col.stage}: <strong>{item.stage}</strong> · {t.status.col.level}: <strong>L{Math.max(0, item.level)}</strong> ·{' '}
-						{t.status.col.coverage}: <strong>{item.coverage}</strong>
-					</div>
-					{detail?.upstream && (
-						<div>
-							{t.ops.drawerUpstream}:{' '}
-							<a href={detail.upstream} target="_blank" rel="noreferrer">
-								{detail.upstream}
-							</a>
-						</div>
-					)}
-				</div>
-			</details>
-		</aside>
-	);
+/** True for plain left clicks that should be handled in-page (modifier / middle clicks open new tabs natively). */
+function isPlainClick(e: MouseEvent): boolean {
+	return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }
 
 export function StatusPage({ boot }: { boot: PageBootstrap }) {
@@ -223,48 +41,30 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 	const [areaFilter, setAreaFilter] = useState<string>('all');
 	const [healthFilter, setHealthFilter] = useState<'none' | 'unscored' | 'stale'>('none');
 	const [viewMode, setViewMode] = useState<'matrix' | 'table'>('matrix');
-	const [selectedId, setSelectedId] = useState<string | null>(null);
-	const [drawerDismissed, setDrawerDismissed] = useState<boolean>(false);
-	const [overlayOpen, setOverlayOpen] = useState<boolean>(false);
 	const [hoverTip, setHoverTip] = useState<{ item: BenchmarkIndexItem; x: number; y: number; below: boolean } | null>(null);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
 		const params = new URLSearchParams(window.location.search);
+		// Legacy `?bench=<id>` / `?id=<id>` links (the retired recipe drawer) now live at /benchmarks/<id>/.
+		const bench = params.get('bench') || params.get('id');
+		if (bench && BENCH_ID_RE.test(bench)) {
+			window.location.replace(`${benchmarkHref(bench, lang)}${window.location.hash}`);
+			return;
+		}
 		const area = params.get('area');
 		const tier = params.get('tier');
-		const bench = params.get('bench') || params.get('id');
 		if (area) setAreaFilter(area);
 		if (tier && ['T0', 'T1', 'T2', 'T3', 'S0'].includes(tier)) setTierFilter(tier);
-		if (bench) {
-			setSelectedId(bench);
-			setOverlayOpen(true);
-		}
-	}, []);
+	}, [lang]);
 
-	useEffect(() => {
-		if (!overlayOpen) return;
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') setOverlayOpen(false);
-		};
-		document.addEventListener('keydown', onKey);
-		return () => document.removeEventListener('keydown', onKey);
-	}, [overlayOpen]);
-
-	const selectTile = (id: string) => {
-		setHoverTip(null);
-		setSelectedId(id);
-		setDrawerDismissed(false);
-		setOverlayOpen(true);
-	};
-
-	const showTip = (item: BenchmarkIndexItem, el: HTMLElement) => {
+	const showTip = useCallback((item: BenchmarkIndexItem, el: HTMLElement) => {
 		const rect = el.getBoundingClientRect();
 		const clampedX = Math.max(130, Math.min(window.innerWidth - 130, rect.left + rect.width / 2));
 		const below = rect.top <= 240;
 		const topY = below ? rect.bottom + 10 : rect.top - 10;
 		setHoverTip({ item, x: clampedX, y: topY, below });
-	};
+	}, []);
 
 	const opsConfig: OpsConfig = useMemo(() => {
 		if (index?.ops_config) return index.ops_config;
@@ -272,7 +72,6 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 	}, [index]);
 
 	const rungMap = useMemo(() => Object.fromEntries(opsConfig.rungs.map((r) => [r.id, r])), [opsConfig]);
-	const tierMap = useMemo(() => Object.fromEntries(opsConfig.tiers.map((tr) => [tr.id, tr])), [opsConfig]);
 	const areaMap = useMemo(() => Object.fromEntries(opsConfig.areas.map((a) => [a.id, a])), [opsConfig]);
 	const rungRank = useMemo(() => Object.fromEntries(opsConfig.rungs.map((r, i) => [r.id, i])), [opsConfig]);
 
@@ -290,9 +89,22 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		[items, prominentTierIds, rungRank],
 	);
 
-	const effectiveSelectedId = drawerDismissed ? null : selectedId || prominentItems[0]?.id || items[0]?.id || null;
-	const selectedItem = useMemo(() => items.find((i) => i.id === effectiveSelectedId) || null, [items, effectiveSelectedId]);
-	const { data: selectedDetail, loading: detailLoading } = useBenchmarkDetail(boot, selectedItem?.id || null);
+	const itemById = useMemo(() => new Map(items.map((it) => [it.id, it])), [items]);
+
+	// One delegated hover / focus handler for all ~1,160 tile links (no per-tile closures to re-create).
+	const tileFromEvent = (target: EventTarget | null): [BenchmarkIndexItem, HTMLElement] | null => {
+		const el = (target as HTMLElement | null)?.closest?.('[data-bid]') as HTMLElement | null;
+		const it = el ? itemById.get(el.dataset.bid || '') : undefined;
+		return el && it ? [it, el] : null;
+	};
+	const onTileOver = (e: MouseEvent | FocusEvent) => {
+		const hit = tileFromEvent(e.target);
+		if (hit) showTip(hit[0], hit[1]);
+	};
+	const onTileOut = (e: MouseEvent | FocusEvent) => {
+		if (tileFromEvent(e.target)) setHoverTip(null);
+	};
+	const tileEvents = { onMouseOver: onTileOver, onMouseOut: onTileOut, onFocus: onTileOver, onBlur: onTileOut };
 
 	const matchesFilter = useMemo(() => {
 		const q = search.trim().toLowerCase();
@@ -434,22 +246,17 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 							return <div key={r.id} className={`db-rung-seg db-rung-seg-${r.id}`} style={{ width: `${(n / t0Total) * 100}%` }} />;
 						})}
 					</div>
-					<div className="ops-t0-tiles">
+					<div className="ops-t0-tiles" {...tileEvents}>
 						{prominentItems.map((it) => {
 							const r = it.rung || 'researched';
 							const matched = !hasActiveFilter || matchesFilter(it);
-							const isSel = selectedItem?.id === it.id;
 							return (
-									<button
+								<a
 									key={it.id}
-									type="button"
+									href={benchmarkHref(it.id, lang)}
+									data-bid={it.id}
 									aria-label={`${it.name} ${rungMap[r]?.label || r}`}
-									className={`ops-tile ops-tile-t0 ops-tile-${r}${isSel ? ' selected' : ''}${!matched ? ' dimmed' : ''}`}
-									onClick={() => selectTile(it.id)}
-									onMouseEnter={(e) => showTip(it, e.currentTarget)}
-									onMouseLeave={() => setHoverTip(null)}
-									onFocus={(e) => showTip(it, e.currentTarget)}
-									onBlur={() => setHoverTip(null)}
+									className={`ops-tile ops-tile-t0 ops-tile-${r}${!matched ? ' dimmed' : ''}`}
 								/>
 							);
 						})}
@@ -523,11 +330,11 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 				</div>
 			</div>
 
-			{/* Full Visual Matrix + Sticky Borderless Recipe Drawer */}
-			<div className="ops-workspace">
+			{/* Full Visual Matrix (tiles and rows link to /benchmarks/<id>/) */}
+			<div className="ops-workspace ops-workspace-full">
 				<div>
 					{viewMode === 'matrix' ? (
-						<div className="ops-area-list">
+						<div className="ops-area-list" {...tileEvents}>
 							{areaRows.map((row) => (
 								<div key={row.id} className="ops-area-clean">
 									<div className="ops-area-head">
@@ -540,19 +347,14 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 										{row.items.map((it) => {
 											const r = it.rung || 'researched';
 											const matched = !hasActiveFilter || matchesFilter(it);
-											const isSel = selectedItem?.id === it.id;
 											const isProm = prominentTierIds.has(it.tier || '');
 											return (
-												<button
+												<a
 													key={it.id}
-													type="button"
+													href={benchmarkHref(it.id, lang)}
+													data-bid={it.id}
 													aria-label={`${it.name} ${rungMap[r]?.label || r}`}
-													className={`ops-tile ops-tile-${r}${isProm ? ' ops-tile-t0' : ''}${isSel ? ' selected' : ''}${!matched ? ' dimmed' : ''}`}
-													onClick={() => selectTile(it.id)}
-													onMouseEnter={(e) => showTip(it, e.currentTarget)}
-													onMouseLeave={() => setHoverTip(null)}
-													onFocus={(e) => showTip(it, e.currentTarget)}
-													onBlur={() => setHoverTip(null)}
+													className={`ops-tile ops-tile-${r}${isProm ? ' ops-tile-t0' : ''}${!matched ? ' dimmed' : ''}`}
 												/>
 											);
 										})}
@@ -576,14 +378,20 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 									<tbody>
 										{matchedItems.slice(0, 120).map((it) => {
 											const r = it.rung || 'researched';
+											const href = benchmarkHref(it.id, lang);
 											return (
 												<tr
 													key={it.id}
-													onClick={() => selectTile(it.id)}
-													style={{ cursor: 'pointer', background: selectedItem?.id === it.id ? 'var(--db-primary-soft)' : undefined }}
+													className="ops-table-row"
+													onClick={(e) => {
+														if ((e.target as HTMLElement).closest('a') || !isPlainClick(e)) return;
+														window.location.assign(href);
+													}}
 												>
 													<td>
-														<strong>{it.name}</strong>
+														<a className="ops-row-link" href={href} aria-label={t.ops.openDetail(it.name)}>
+															{it.name}
+														</a>
 													</td>
 													<td>
 														<span className="db-tier-chip">{it.tier || 'T2'}</span>
@@ -603,33 +411,6 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 					)}
 				</div>
 
-				{selectedItem && (
-					<>
-						{overlayOpen && (
-							<div
-								className="ops-drawer-backdrop"
-								aria-hidden="true"
-								onClick={() => setOverlayOpen(false)}
-							/>
-						)}
-						<div className={`ops-drawer-shell${overlayOpen ? ' overlay-open' : ''}`}>
-							<RecipeDrawer
-								item={selectedItem}
-								detail={selectedDetail}
-								loading={detailLoading}
-								lang={lang}
-								rungMap={rungMap}
-								areaMap={areaMap}
-								tierMap={tierMap}
-								onClose={() => {
-									setOverlayOpen(false);
-									setSelectedId(null);
-									setDrawerDismissed(true);
-								}}
-							/>
-						</div>
-					</>
-				)}
 			</div>
 
 			{/* Instant Floating Hover Tooltip for Matrix Tiles */}

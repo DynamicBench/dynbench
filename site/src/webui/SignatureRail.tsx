@@ -1191,12 +1191,17 @@ export function SignatureRail({
 	);
 }
 
-/** Compact 6-slot mini horizontal rail reused inside the Status Page Recipe Drawer. */
-export function MiniSignatureRail({ slots, lang }: { slots: RecipeSlot[]; lang: Lang }) {
+/** Geometry of the compact rail: `sm` (legacy drawer / tooltip size) and `lg` (detail-page recipe section). */
+const MINI_GEOMETRY = {
+	sm: { w: 408, h: 82, xs: [44, 108, 172, 236, 300, 364], y: 40, r: 15, step: 9, label: 9.5, labelDy: 30, sub: 0, lift: 23 },
+	lg: { w: 760, h: 128, xs: [70, 194, 318, 442, 566, 690], y: 46, r: 22, step: 11, label: 12.5, labelDy: 42, sub: 10.5, lift: 30 },
+} as const;
+
+/** Compact 6-slot horizontal rail (canonical order: 数据 / 模型 / Harness / 容器底座 / 任务环境 / 评分器). */
+export function MiniSignatureRail({ slots, lang, size = 'sm' }: { slots: RecipeSlot[]; lang: Lang; size?: 'sm' | 'lg' }) {
+	const g = MINI_GEOMETRY[size];
 	const slotById = Object.fromEntries(slots.map((s) => [s.id, s]));
-	const xs = [44, 108, 172, 236, 300, 364];
-	const y = 40;
-	const r = 15;
+	const { xs, y, r } = g;
 	const activeIdx = LAYERS.map((l, i) => (slotById[l.id]?.active ? i : -1)).filter((i) => i >= 0);
 
 	const segs: string[] = [];
@@ -1209,14 +1214,15 @@ export function MiniSignatureRail({ slots, lang }: { slots: RecipeSlot[]; lang: 
 			segs.push(`M ${x1} ${y} L ${x2} ${y}`);
 		} else {
 			const mid = (x1 + x2) / 2;
-			segs.push(`M ${x1} ${y} C ${x1 + 12} ${y}, ${mid - 18} ${y - 23}, ${mid} ${y - 23} C ${mid + 18} ${y - 23}, ${x2 - 12} ${y}, ${x2} ${y}`);
+			const top = y - g.lift;
+			segs.push(`M ${x1} ${y} C ${x1 + 12} ${y}, ${mid - 18} ${top}, ${mid} ${top} C ${mid + 18} ${top}, ${x2 - 12} ${y}, ${x2} ${y}`);
 		}
 	}
 
 	return (
-		<svg viewBox="0 0 408 82" className="mini-sig-svg" role="img" aria-label={lang === 'zh' ? '六层执行轨道' : 'Six-layer execution rail'}>
-			<line x1={20} y1={y} x2={388} y2={y} stroke="var(--db-rule)" strokeWidth={1} strokeDasharray="2 3" />
-			<g fill="none" stroke="var(--db-ink-strong)" strokeWidth={1.8} strokeLinecap="round">
+		<svg viewBox={`0 0 ${g.w} ${g.h}`} className={`mini-sig-svg mini-sig-${size}`} role="img" aria-label={lang === 'zh' ? '六层执行轨道' : 'Six-layer execution rail'}>
+			<line x1={20} y1={y} x2={g.w - 20} y2={y} stroke="var(--db-rule)" strokeWidth={1} strokeDasharray="2 3" />
+			<g fill="none" stroke="var(--db-ink-strong)" strokeWidth={size === 'lg' ? 2.2 : 1.8} strokeLinecap="round">
 				{segs.map((d, i) => (
 					<path key={i} d={d} />
 				))}
@@ -1231,16 +1237,21 @@ export function MiniSignatureRail({ slots, lang }: { slots: RecipeSlot[]; lang: 
 					<g key={layer.id}>
 						<title>{`${lang === 'zh' ? layer.zh : layer.en}${shortName ? ` · ${shortName}` : ''}`}</title>
 						{active ? (
-							<rect x={cx - r} y={y - r} width={r * 2} height={r * 2} rx={6} fill={layer.color} stroke="var(--db-ink-strong)" strokeWidth={1.1} />
+							<rect x={cx - r} y={y - r} width={r * 2} height={r * 2} rx={size === 'lg' ? 9 : 6} fill={layer.color} stroke="var(--db-ink-strong)" strokeWidth={1.1} />
 						) : (
-							<rect x={cx - r} y={y - r} width={r * 2} height={r * 2} rx={6} fill="var(--ui-bg)" stroke="var(--db-line)" strokeWidth={1.2} strokeDasharray="3 2" />
+							<rect x={cx - r} y={y - r} width={r * 2} height={r * 2} rx={size === 'lg' ? 9 : 6} fill="var(--ui-bg)" stroke="var(--db-line)" strokeWidth={1.2} strokeDasharray="3 2" />
 						)}
-						<text x={cx} y={y + 3.5} textAnchor="middle" fontSize="9" fontWeight="700" fontFamily="var(--db-mono)" fill={active ? '#FFFFFF' : 'var(--db-muted)'}>
+						<text x={cx} y={y + g.step * 0.38} textAnchor="middle" fontSize={g.step} fontWeight="700" fontFamily="var(--db-mono)" fill={active ? '#FFFFFF' : 'var(--db-muted)'}>
 							{layer.step}
 						</text>
-						<text x={cx} y={y + 30} textAnchor="middle" fontSize="9.5" fontWeight="600" fill={active ? 'var(--db-ink-strong)' : 'var(--db-muted)'}>
+						<text x={cx} y={y + g.labelDy} textAnchor="middle" fontSize={g.label} fontWeight="600" fill={active ? 'var(--db-ink-strong)' : 'var(--db-muted)'}>
 							{lang === 'zh' ? layer.zh : layer.en}
 						</text>
+						{g.sub > 0 && shortName && (
+							<text x={cx} y={y + g.labelDy + 17} textAnchor="middle" fontSize={g.sub} fontWeight="500" fill="var(--db-muted)">
+								{shortName.length > 18 ? `${shortName.slice(0, 17)}…` : shortName}
+							</text>
+						)}
 					</g>
 				);
 			})}

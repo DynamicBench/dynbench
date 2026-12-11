@@ -3659,3 +3659,113 @@ pre {
 		gap: 0.15rem;
 	}
 }
+
+/* ==================== LIFECYCLE PIPELINE (v4) ==================== */
+/*
+ * Six-stage post-onboarding lifecycle. One monochrome slate-blue progression (01–05 deepen via color-mix)
+ * plus the brand rose for 06 SOTA-Fail, so the lifecycle never competes with the six categorical layer
+ * colors that stay inside the Signature Rail. Tokens only, no hard-coded colors: dark mode follows palette.css.
+ */
+:root {
+	--lc-1: color-mix(in srgb, var(--db-secondary) 45%, var(--db-n3));
+	--lc-2: color-mix(in srgb, var(--db-secondary) 60%, var(--db-n3));
+	--lc-3: color-mix(in srgb, var(--db-secondary) 72%, var(--db-n3));
+	--lc-4: color-mix(in srgb, var(--db-secondary) 86%, var(--db-n3));
+	--lc-5: var(--db-secondary);
+	--lc-6: var(--db-primary);
+	--lc-off: var(--db-n4);
+	--evo-open: var(--db-primary);
+	--evo-graduated: var(--db-status-green);
+	--evo-disputed: var(--db-status-amber);
+	--evo-retired: var(--db-status-gray);
+	/* Six-layer categorical colors (formerly the LAYER_COLORS constant in StatusPage.tsx). */
+	--db-layer-data: #2f5a82;
+	--db-layer-model: #b84f58;
+	--db-layer-harness: #1d7274;
+	--db-layer-container: #b97d14;
+	--db-layer-environment: #665886;
+	--db-layer-judge: #1f845a;
+}
+
+:root[data-theme='dark'] {
+	--db-layer-data: #83acd2;
+	--db-layer-model: #df7d85;
+	--db-layer-harness: #5fb8b9;
+	--db-layer-container: #e2b14c;
+	--db-layer-environment: #a99bd0;
+	--db-layer-judge: #4ec492;
+}
+
+.lc-s1 { --lc-tone: var(--lc-1); }
+.lc-s2 { --lc-tone: var(--lc-2); }
+.lc-s3 { --lc-tone: var(--lc-3); }
+.lc-s4 { --lc-tone: var(--lc-4); }
+.lc-s5 { --lc-tone: var(--lc-5); }
+.lc-s6 { --lc-tone: var(--lc-6); }
+
+.lc-pips {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	vertical-align: middle;
+}
+
+.lc-pip {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1.5px var(--lc-off);
+}
+
+.lc-pips-md .lc-pip {
+	width: 9px;
+	height: 9px;
+}
+
+.lc-pip.on {
+	background: var(--lc-tone);
+	box-shadow: none;
+}
+
+.lc-pip.skip,
+.lc-pip.unpublished {
+	box-shadow: none;
+	outline: 1.5px dashed var(--lc-off);
+	outline-offset: -1.5px;
+}
+
+/* Overview tiles are real links to /benchmarks/<id>/ (middle-click and ⌘-click open new tabs). */
+a.ops-tile {
+	display: inline-block;
+	text-decoration: none;
+}
+
+a.ops-tile:focus-visible {
+	outline: 2px solid var(--db-ink-strong);
+	outline-offset: 1px;
+	z-index: 3;
+}
+
+.ops-workspace.ops-workspace-full {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.ops-row-link,
+.ops-row-link:visited {
+	color: var(--db-ink-strong);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.ops-row-link:hover {
+	color: var(--db-primary);
+}
+
+.ops-table-row {
+	cursor: pointer;
+}
+
+.ops-table-row:hover {
+	background: var(--db-tonal-hover);
+}

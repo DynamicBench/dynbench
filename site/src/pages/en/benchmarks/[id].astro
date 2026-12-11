@@ -1,0 +1,10 @@
+---
+// One page per benchmark family (all tracked ids); the page itself is in src/webui/pages/Benchmark.astro.
+import Page from '../../../webui/pages/Benchmark.astro';
+import { benchmarkStaticPaths } from '../../../webui/benchmarkRoutes';
+
+export const getStaticPaths = benchmarkStaticPaths;
+const { id } = Astro.props as { id: string };
+---
+
+<Page lang="en" id={id} />

@@ -1,0 +1,605 @@
+/*
+ * /benchmarks/<id>/ detail page (bd-*). Imported only by BenchmarkDetailPage so the overview never loads it.
+ * Same v3 editorial language as redesign.css: tonal surfaces instead of borders, one brand accent,
+ * monochrome slate-blue lifecycle progression (tokens --lc-* live in redesign.css v4).
+ */
+
+.bd-page {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	padding-bottom: 2.5rem;
+}
+
+/* ---------- Header ---------- */
+.bd-head {
+	padding: 1.6rem 0 0.4rem;
+}
+
+.bd-topline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-bottom: 1.1rem;
+}
+
+.bd-crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.8rem;
+	color: var(--db-muted);
+}
+
+.bd-crumbs a {
+	color: var(--db-muted);
+	text-decoration: none;
+}
+
+.bd-crumbs a:hover {
+	color: var(--db-primary);
+}
+
+.bd-crumbs [aria-current='page'] {
+	color: var(--db-ink-strong);
+	font-weight: 620;
+}
+
+.bd-back,
+.bd-back:visited {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--db-primary);
+	text-decoration: none;
+}
+
+.bd-back:hover {
+	text-decoration: underline;
+}
+
+.bd-head-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+	gap: 1.25rem 2rem;
+	align-items: start;
+}
+
+.bd-head-grid > .bd-head-main:only-child {
+	grid-column: 1 / -1;
+}
+
+.bd-badges {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	margin-bottom: 0.65rem;
+}
+
+.bd-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.2rem 0.62rem;
+	border-radius: 999px;
+	font-size: 0.74rem;
+	font-weight: 640;
+	background: var(--db-tonal);
+	color: var(--db-ink);
+}
+
+.bd-license-permissive,
+.bd-license-project {
+	background: var(--db-status-green-bg);
+	color: var(--db-status-green);
+}
+
+.bd-license-non-commercial,
+.bd-license-none-declared {
+	background: var(--db-status-amber-bg);
+	color: var(--db-status-amber);
+}
+
+.bd-pointer {
+	background: var(--db-secondary-soft);
+	color: var(--db-secondary);
+}
+
+.bd-live {
+	background: var(--db-primary-soft);
+	color: var(--db-primary);
+}
+
+.bd-title {
+	overflow-wrap: anywhere;
+}
+
+.bd-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.9rem;
+	margin-top: 0.6rem;
+	font-family: var(--db-mono);
+	font-size: 0.8rem;
+	color: var(--db-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.bd-meta code {
+	color: var(--db-ink-strong);
+	background: transparent;
+	padding: 0;
+}
+
+.bd-note {
+	max-width: 72ch;
+}
+
+.bd-blocker {
+	max-width: 72ch;
+}
+
+.bd-pin {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.95rem 1.1rem;
+	border-radius: 14px;
+	background: var(--db-tonal);
+	min-width: 0;
+}
+
+.bd-pin-url {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--db-ink-strong);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.bd-pin-url:hover {
+	color: var(--db-primary);
+}
+
+.bd-pin-rev {
+	font-family: var(--db-mono);
+	font-size: 0.76rem;
+	color: var(--db-muted);
+	background: transparent;
+	padding: 0;
+}
+
+/* ---------- Sticky section nav ---------- */
+.bd-nav {
+	position: sticky;
+	top: 3.6rem;
+	z-index: 20;
+	display: flex;
+	gap: 0.25rem;
+	padding: 0.4rem 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+	background: color-mix(in srgb, var(--ui-bg) 92%, transparent);
+	backdrop-filter: blur(8px);
+	border-bottom: 1px solid var(--db-rule);
+}
+
+.bd-nav::-webkit-scrollbar {
+	display: none;
+}
+
+.bd-nav a {
+	flex-shrink: 0;
+	padding: 0.32rem 0.75rem;
+	border-radius: 8px;
+	font-size: 0.8rem;
+	font-weight: 580;
+	color: var(--db-muted);
+	text-decoration: none;
+	transition: background 0.14s ease, color 0.14s ease;
+}
+
+.bd-nav a:hover {
+	background: var(--db-tonal);
+	color: var(--db-ink-strong);
+}
+
+.bd-nav a.active {
+	background: var(--db-primary-soft);
+	color: var(--db-primary);
+	font-weight: 660;
+}
+
+/* ---------- Sections ---------- */
+.bd-section {
+	padding: 1.35rem 1.5rem;
+	border-radius: 18px;
+	background: var(--db-tonal);
+	scroll-margin-top: 6.5rem;
+}
+
+.bd-section-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-bottom: 1rem;
+}
+
+.bd-section-head .viz-sub {
+	max-width: 70ch;
+}
+
+.bd-count {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-family: var(--db-mono);
+	font-size: 0.78rem;
+	color: var(--db-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.bd-footnote {
+	margin-top: 0.85rem;
+	font-size: 0.78rem;
+	color: var(--db-muted);
+}
+
+/* ---------- Lifecycle rail (detail) ---------- */
+.lc-track {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.lc-node {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding: 0 0.6rem 0 0;
+	--lc-tone: var(--lc-off);
+}
+
+.lc-node + .lc-node::before {
+	content: '';
+	position: absolute;
+	top: 0.95rem;
+	left: calc(-100% + 2.2rem);
+	right: calc(100% + 0.25rem);
+	border-top: 1.5px dashed var(--lc-off);
+}
+
+.lc-node.on + .lc-node.on::before {
+	border-top-style: solid;
+	border-top-color: var(--lc-tone);
+}
+
+.lc-node-mark {
+	width: 1.9rem;
+	height: 1.9rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	font: 700 0.72rem/1 var(--db-mono);
+	color: var(--db-muted);
+	box-shadow: inset 0 0 0 1.5px var(--lc-off);
+	background: var(--ui-bg);
+	margin-bottom: 0.35rem;
+}
+
+.lc-node.on .lc-node-mark {
+	background: var(--lc-tone);
+	box-shadow: none;
+	color: #fff;
+	font-size: 0.85rem;
+}
+
+.lc-node.skip .lc-node-mark,
+.lc-node.unpublished .lc-node-mark {
+	box-shadow: none;
+	outline: 1.5px dashed var(--lc-off);
+	outline-offset: -1.5px;
+}
+
+.lc-node[aria-current='step'] .lc-node-mark {
+	outline: 3px solid color-mix(in srgb, var(--lc-tone) 28%, transparent);
+	outline-offset: 2px;
+}
+
+.lc-node-label {
+	font-family: var(--db-font);
+	font-weight: 760;
+	font-size: 0.86rem;
+	color: var(--db-ink-strong);
+}
+
+.lc-node:not(.on) .lc-node-label {
+	color: var(--db-muted);
+}
+
+.lc-optional {
+	margin-left: 0.35rem;
+	font-style: normal;
+	font-size: 0.68rem;
+	font-weight: 600;
+	color: var(--db-muted);
+}
+
+.lc-node-status,
+.lc-node-tasks {
+	font: 500 0.76rem/1.35 var(--db-mono);
+	color: var(--db-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.lc-node.on .lc-node-status {
+	color: var(--db-ink);
+}
+
+/* ---------- Recipe ---------- */
+.mini-sig-svg.mini-sig-lg {
+	max-width: 760px;
+	margin: 0.25rem auto 1rem;
+}
+
+.bd-slots {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.6rem;
+}
+
+.bd-slot {
+	display: flex;
+	gap: 0.75rem;
+	padding: 0.8rem 0.95rem;
+	border-radius: 12px;
+	background: var(--ui-bg);
+	min-width: 0;
+}
+
+.bd-slot.inactive {
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--db-rule);
+}
+
+.bd-slot-step {
+	flex-shrink: 0;
+	font: 700 0.74rem/1.6 var(--db-mono);
+	color: var(--layer);
+}
+
+.bd-slot.inactive .bd-slot-step {
+	color: var(--db-muted);
+}
+
+.bd-slot-body {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.bd-slot-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.3rem 0.6rem;
+}
+
+.bd-slot-title {
+	font-weight: 720;
+	font-size: 0.88rem;
+	color: var(--db-ink-strong);
+	text-decoration: none;
+}
+
+.bd-slot-title:hover {
+	color: var(--db-primary);
+}
+
+.bd-slot-hook {
+	font-size: 0.7rem;
+	color: var(--db-muted);
+	background: transparent;
+	padding: 0;
+	overflow-wrap: anywhere;
+}
+
+.bd-adapter {
+	font-size: 0.8rem;
+	color: var(--db-ink);
+}
+
+.bd-adapter strong {
+	display: block;
+	color: var(--db-ink-strong);
+	font-weight: 640;
+}
+
+.bd-adapter code {
+	display: block;
+	margin-top: 0.15rem;
+	font-size: 0.72rem;
+	color: var(--db-muted);
+	background: transparent;
+	padding: 0;
+	overflow-wrap: anywhere;
+}
+
+.bd-adapter p,
+.bd-slot-unused {
+	margin: 0.25rem 0 0;
+	font-size: 0.78rem;
+	line-height: 1.5;
+	color: var(--db-muted);
+}
+
+/* ---------- CLI ---------- */
+.bd-cli-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.bd-cli-pre {
+	margin-top: 0.65rem;
+	font-size: 0.8rem;
+}
+
+/* ---------- Entries ---------- */
+.bd-entries td {
+	vertical-align: middle;
+}
+
+.bd-entries code {
+	font-size: 0.78rem;
+	background: transparent;
+	padding: 0;
+	color: var(--db-ink-strong);
+}
+
+.bd-num {
+	font-family: var(--db-mono);
+	font-size: 0.78rem;
+	white-space: nowrap;
+}
+
+.bd-state {
+	display: inline-flex;
+	padding: 0.14rem 0.55rem;
+	border-radius: 999px;
+	font-size: 0.72rem;
+	font-weight: 660;
+	background: var(--db-status-gray-bg);
+	color: var(--db-status-gray);
+	white-space: nowrap;
+}
+
+.bd-state-certified {
+	background: var(--db-status-green-bg);
+	color: var(--db-status-green);
+}
+
+.bd-state-stale,
+.bd-state-incomplete {
+	background: var(--db-status-amber-bg);
+	color: var(--db-status-amber);
+}
+
+.bd-state-failed {
+	background: var(--db-status-red-bg);
+	color: var(--db-status-red);
+}
+
+/* ---------- Provenance ---------- */
+.bd-provenance {
+	padding: 0.4rem 0 0;
+	border-top: 1px solid var(--db-rule);
+}
+
+.bd-pledge {
+	font-size: 0.78rem;
+	color: var(--db-muted);
+	margin-top: 0.8rem;
+}
+
+.bd-prov-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem 1.1rem;
+	margin-top: 0.4rem;
+	font-size: 0.76rem;
+	color: var(--db-muted);
+}
+
+.bd-prov-meta a {
+	color: var(--db-ink);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.bd-prov-meta a:hover {
+	color: var(--db-primary);
+}
+
+.bd-prov-meta code {
+	font-size: 0.74rem;
+	background: transparent;
+	padding: 0;
+}
+
+/* ---------- Responsive & motion ---------- */
+@media (max-width: 860px) {
+	.bd-head-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.bd-slots {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 760px) {
+	.bd-nav {
+		position: relative;
+		top: auto;
+	}
+
+	.bd-section {
+		padding: 1.1rem 1rem;
+	}
+
+	.lc-track {
+		grid-template-columns: 1fr;
+		gap: 0.65rem;
+	}
+
+	.lc-node {
+		display: grid;
+		grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+		grid-template-areas: 'mark label status' 'mark tasks tasks';
+		align-items: center;
+		column-gap: 0.6rem;
+		padding: 0;
+	}
+
+	.lc-node + .lc-node::before {
+		display: none;
+	}
+
+	.lc-node-mark {
+		grid-area: mark;
+		margin: 0;
+	}
+
+	.lc-node-label {
+		grid-area: label;
+	}
+
+	.lc-node-status {
+		grid-area: status;
+	}
+
+	.lc-node-tasks {
+		grid-area: tasks;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bd-nav a {
+		transition: none;
+	}
+}

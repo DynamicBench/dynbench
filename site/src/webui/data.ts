@@ -13,6 +13,10 @@ const base = () => import.meta.env.BASE_URL.replace(/\/$/, '');
 export const link = (path = '', lang: Lang = 'zh') => `${base()}/${PREFIX[lang]}${path}`;
 /** A file in public/, the same for every language. */
 export const asset = (path: string) => `${base()}/${path}`;
+/** Family ids that may become `/benchmarks/<id>/` routes (validated again by site_sync and benchmarkRoutes). */
+export const BENCH_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
+/** Shareable per-benchmark detail page of one family. */
+export const benchmarkHref = (id: string, lang: Lang = 'zh') => link(`benchmarks/${encodeURIComponent(id)}/`, lang);
 export const numberFmt = (n: number, lang: Lang = 'zh') => n.toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
 
 /** Area of a benchmark for grouping: the coarse area site_sync gives entries and tracker items. */
