@@ -295,13 +295,14 @@ def prepare_triton_driver_seed_mount(
 
 def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: int, *,
                memory_mb: int = 2048, pids_limit: int = 64, cpus: float = 1.0, gpus: bool = False,
-               tmpfs_mb: int | None = None, compile_cpus: float | None = None,
+               tmp_exec: bool = False, tmpfs_mb: int | None = None, compile_cpus: float | None = None,
                ro_mounts: Sequence[Sequence[str]] | None = None,
                extra_env: Mapping[str, str] | None = None) -> dict:
     mem = max(512, min(16384, int(memory_mb)))
     pids = max(16, min(512, int(pids_limit)))
     cpu = _resolve_compile_cpus(ctx, cpus, compile_cpus=compile_cpus)
-    tmp_mb = _resolve_tmpfs_mb(ctx, tmpfs_mb, default_mb=(2048 if gpus else 256))
+    eff_tmp_exec = bool(tmp_exec or gpus)
+    tmp_mb = _resolve_tmpfs_mb(ctx, tmpfs_mb, default_mb=(2048 if gpus else (512 if eff_tmp_exec else 256)))
     opts = ctx.options if hasattr(ctx, "options") else {}
     pool = opts.get("container_pool")
     gpu_allocator = opts.get("gpu_allocator")
@@ -327,7 +328,7 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
         from ..core.layer_contracts import ContainerBaseSpec
         base_spec = ContainerBaseSpec(
             image=image_ref, network="none", cpus=cpu, memory_mb=mem, pids_limit=pids,
-            read_only_root=True, gpus=bool(gpus), tmp_exec=bool(gpus), tmpfs_mb=tmp_mb,
+            read_only_root=True, gpus=bool(gpus), tmp_exec=eff_tmp_exec, tmpfs_mb=tmp_mb,
         )
         with (grade_limiter.acquire() if grade_limiter is not None else contextlib.nullcontext()):
             if isinstance(pool, ContainerPool):
@@ -360,7 +361,7 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
     spec = HarnessSpec("script-grader/v1", image_ref, ("--",), network="none", result_mode="file",
                        max_seconds=timeout + 30, cpus=cpu, memory_mb=mem, pids_limit=pids, read_only_root=True,
                        cap_add=("SETUID", "SETGID", "DAC_READ_SEARCH"), private_input=True, transfer="copy",
-                       tmp_exec=bool(gpus), gpus=bool(gpus), tmpfs_mb=tmp_mb)
+                       tmp_exec=eff_tmp_exec, gpus=bool(gpus), tmpfs_mb=tmp_mb)
     with (grade_limiter.acquire() if grade_limiter is not None else contextlib.nullcontext()):
         if isinstance(ctx.runner, DockerRunner):
             run_kwargs: dict = {

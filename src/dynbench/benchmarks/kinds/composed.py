@@ -1102,6 +1102,7 @@ class Composed(TaskKind):
                     memory_mb=int(grader.get("memory_mb", 2048)),
                     pids_limit=int(grader.get("pids_limit", 64)),
                     cpus=float(grader.get("cpus", 1.0)),
+                    tmp_exec=bool(grader.get("tmp_exec", False)),
                     tmpfs_mb=int(grader["tmpfs_mb"]) if grader.get("tmpfs_mb") is not None else None,
                 )}
             except (ValueError, OSError, RuntimeError) as error:

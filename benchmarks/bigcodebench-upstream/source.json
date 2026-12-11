@@ -7,18 +7,18 @@
   "asset_file": "data/v0.1.4-00000-of-00001.parquet",
   "asset_sha256": "d9a4965821c9507ebdfb551c288656b2d5fe553234f5183044333ca8a4018267",
   "selection": {
-    "rule": "All 1,140 tasks from official BigCodeBench v0.1.4 (instruct_prompt, code_prompt + canonical_solution, test); zero rows dropped.",
+    "rule": "All 1,140 tasks from official BigCodeBench-Complete v0.1.4 (complete_prompt with full Requirements/Example docstrings and zero solution body, code_prompt + canonical_solution, test); zero rows dropped.",
     "rows": 1140,
     "dropped": 0
   },
   "built_by": "benchmarks/bigcodebench-upstream/fetch.py",
   "grader": {
     "script": "benchmarks/bigcodebench-upstream/grader.py",
-    "script_sha256": "79460d9591b5da646977eb097a92066d3b23f4a48208b88697adc43a2d4830cd",
+    "script_sha256": "77f3b6058ef11d9b13ca0f8e03c0c29c310941d9ae0d1c568441230dfc5af780",
     "image_context": "benchmarks/bigcodebench-upstream/grader",
     "upstream_eval_reference": "bigcode-project/bigcodebench@09dd993f46c3fbf3a799465bb96d524edcb0b199",
-    "metric": "pass@1 (unittest TestCases in isolated --network none --read-only Docker container)"
+    "metric": "pass@1 (Python 3.10 unittest TestCases in isolated --network none --read-only Docker container)"
   },
   "tasks_count": 1140,
-  "tasks_sha256": "860e9c23e4d78ace43544162843ff453503ec900a157af6739a4ae4969d8ee2e"
+  "tasks_sha256": "f2220214d84a252815f9f9e9f8c1a2490b0a9368e90e0e6e51ba56504f72c930"
 }

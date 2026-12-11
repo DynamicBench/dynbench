@@ -73,17 +73,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "96c2299f377eb4ed9e63c22cc386d34a840f4b88c81c1f98dc4e7165b32d6f4c",
-    "source": "0e8d0c86baf7ff7ece7a934b88ebe39da3a5d8e69c2a9a3506a02fc06240d52d",
-    "tasks": "860e9c23e4d78ace43544162843ff453503ec900a157af6739a4ae4969d8ee2e"
+    "entry": "0892b6416e0f1caf0e25e2a6bc658819dd20d17730daae29354f4d5082085358",
+    "source": "0da0c877bb4dbeb1f1176a0c28608f5e544d37db1370bfad0c993d819b6896e4",
+    "tasks": "f2220214d84a252815f9f9e9f8c1a2490b0a9368e90e0e6e51ba56504f72c930"
   },
   "run": {
-    "certified_at": "2026-12-02T19:34:24Z",
+    "certified_at": "2026-12-11T00:01:18Z",
     "controls_limit": 10,
     "judge": null,
     "limit": 2,
     "models": [
-      "muse-spark"
+      "gpt-6.2-astra"
     ]
   },
   "schema": "dynbench-certify/v1",
