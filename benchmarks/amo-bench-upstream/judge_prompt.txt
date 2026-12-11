@@ -1,0 +1,19 @@
+For the following Olympiad math problem from AMO-Bench, you are given the problem statement, the reference answer, and the student's answer.
+Determine whether the student's final answer is mathematically equivalent to the reference answer.
+
+Grading rules:
+- Mark the student's answer as CORRECT if and only if its final answer (e.g. following "### The final answer is:" if present) is mathematically and semantically equivalent to the reference answer, covering all required cases, conditions, families, or verification test cases specified in the reference answer.
+- If the answer involves a decimal approximation, it must be accurate to at least four decimal places.
+- Mark the student's answer as INCORRECT if it is not equivalent to the reference answer, misses required cases or conditions, is empty or refuses to answer, or hedges between multiple contradictory candidate answers.
+
+### Problem
+{question}
+
+### Reference Answer
+{target}
+
+### Student Answer
+{predicted_answer}
+
+Think carefully step-by-step about whether the student's answer is equivalent to the reference answer, then respond with valid JSON only:
+{{"verdict": "CORRECT" | "INCORRECT", "reason": "<one concise sentence>"}}
