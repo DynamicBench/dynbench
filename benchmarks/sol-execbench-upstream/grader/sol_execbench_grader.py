@@ -16,9 +16,10 @@ Ports the official ``NVIDIA/SOL-ExecBench@a9fa0804c793d438e70850c33fe34426e66d53
     the grader.
   - Untrusted candidate code executes in a separate isolated subprocess (``close_fds=True``)
     that regenerates inputs from the same fixed seed (avoiding CUDA IPC pickle errors), redirects
-    fd 1 -> stderr so candidate stdout can never spoof results, and returns outputs strictly as
-    JSON + ``float32``/native ``.npy`` files (``allow_pickle=False`` — zero pickle deserialization
-    of candidate outputs).
+    fd 1 -> stderr so candidate stdout can never spoof results, and streams outputs one workload at
+    a time in lockstep over a one-way pipe as chunked ``float32`` buffers compared incrementally
+    against compact native-dtype CPU reference tensors (zero pickle deserialization, zero full-tensor
+    CPU float32 copies, and zero ``/tmp`` tensor dumps).
 - Honest performance tiers: ``gpu-timed`` (CUDA events on GPU hosts), ``cpu-functional`` (numeric
   CPU PyTorch check), or ``syntax-only-no-gpu`` (``passed: None`` when CUDA/Triton kernel cannot
   execute on a CPU-only host).
@@ -466,57 +467,172 @@ def _to_float32_tensor(t):
     return t.detach().cpu().to(torch.float32)
 
 
+def _prepare_stream_tensor(t):
+    """Return a contiguous tensor in compact native dtype (no device move, no float32 inflation)."""
+    import torch
+
+    if not isinstance(t, torch.Tensor):
+        return torch.as_tensor(t, dtype=torch.float32)
+    td = t.detach()
+    fp4_type = getattr(torch, "float4_e2m1fn_x2", None)
+    if fp4_type is not None and td.dtype == fp4_type:
+        return td.contiguous().view(torch.uint8)
+    return td if td.is_contiguous() else td.contiguous()
+
+
+def _to_compact_cpu_tensor(t):
+    """Move tensor to CPU in compact native dtype (<=4 bytes/elem) without full float32 inflation."""
+    import torch
+
+    if not isinstance(t, torch.Tensor):
+        return torch.as_tensor(t, dtype=torch.float32)
+    td = t.detach()
+    fp4_type = getattr(torch, "float4_e2m1fn_x2", None)
+    if fp4_type is not None and td.dtype == fp4_type:
+        return td.contiguous().view(torch.uint8).cpu()
+    if td.dtype in (torch.float64, torch.int64):
+        # Downcast 8-byte dtypes to float32 in bounded chunks (exact parity with _to_float32_tensor at half RAM).
+        shape = tuple(td.shape)
+        flat = td.contiguous().reshape(-1)
+        numel = int(flat.numel())
+        out = torch.empty(numel, dtype=torch.float32)
+        for start in range(0, numel, _STREAM_CHUNK_ELEMS):
+            end = min(start + _STREAM_CHUNK_ELEMS, numel)
+            out[start:end] = flat[start:end].to(torch.float32).cpu()
+        return out.reshape(shape)
+    return td.contiguous().cpu()
+
+
+def _chunk_to_f32_numpy(chunk):
+    """Convert one bounded tensor chunk (<=_STREAM_CHUNK_ELEMS) to contiguous CPU float32 numpy array."""
+    import numpy as np
+    import torch
+
+    c = chunk.detach()
+    if c.dtype != torch.float32:
+        c = c.to(torch.float32)
+    if c.device.type != "cpu":
+        c = c.cpu()
+    return np.ascontiguousarray(c.numpy(), dtype=np.float32)
+
+
+class _StreamingCorrectnessChecker:
+    """Chunked exact-FP32 implementation of official NVIDIA/SOL-ExecBench correctness.py semantics."""
+
+    def __init__(self, ref_tensor, tolerance: dict[str, Any]):
+        self._ref_flat = _prepare_stream_tensor(ref_tensor).reshape(-1)
+        self.total_numel = int(self._ref_flat.numel())
+        self.offset = 0
+        self.allow_neg_inf = bool(tolerance.get("allow_negative_inf", False))
+        self.max_atol = float(tolerance.get("max_atol", 1e-2))
+        self.max_rtol = float(tolerance.get("max_rtol", 1e-2))
+        self.req_ratio = float(tolerance.get("required_match_ratio", tolerance.get("required_matched_ratio", 0.99)))
+        self.max_cap = tolerance.get("max_error_cap")
+        self.has_nonfinite = False
+        self.ref_norm = 0.0
+        self.sol_nonzero = False
+        self.valid_numel = 0
+        self.exceeds_count = 0
+        self.max_abs = 0.0
+
+    def update(self, sol_f32_chunk) -> bool:
+        """Process one 1-D CPU float32 candidate chunk; returns False on fail-fast non-finite detection."""
+        import torch
+
+        n = int(sol_f32_chunk.numel())
+        if n == 0:
+            return True
+        end = self.offset + n
+        if end > self.total_numel:
+            raise _IPCProtocolError(f"stream overflow: received {end} > {self.total_numel} elements")
+        y_c = self._ref_flat[self.offset:end]
+        self.offset = end
+        if y_c.dtype != torch.float32:
+            y_c = y_c.to(torch.float32)
+        if y_c.device.type != "cpu":
+            y_c = y_c.cpu()
+        x_c = sol_f32_chunk
+
+        ref_nf = ~torch.isfinite(y_c)
+        sol_nf = ~torch.isfinite(x_c)
+        both_ninf = None
+        if self.allow_neg_inf:
+            both_ninf = (y_c == float("-inf")) & (x_c == float("-inf"))
+            ref_nf = ref_nf & ~both_ninf
+            sol_nf = sol_nf & ~both_ninf
+        if bool(ref_nf.any().item() or sol_nf.any().item()):
+            self.has_nonfinite = True
+            return False
+
+        # All-zeros degenerate check stats (matches official correctness.py check_tensor_sanity).
+        chunk_ref_norm = float(torch.linalg.vector_norm(y_c).item())
+        self.ref_norm = math.hypot(self.ref_norm, chunk_ref_norm)
+        if not self.sol_nonzero and bool(torch.any(x_c != 0.0).item()):
+            self.sol_nonzero = True
+
+        if self.allow_neg_inf and both_ninf is not None:
+            mask = ~both_ninf
+            x_c = x_c[mask]
+            y_c = y_c[mask]
+
+        n_valid = int(x_c.numel())
+        if n_valid == 0:
+            return True
+
+        self.valid_numel += n_valid
+        abs_err = torch.abs(x_c - y_c)
+        chunk_max = float(abs_err.max().item())
+        if math.isnan(chunk_max) or chunk_max > self.max_abs:
+            self.max_abs = chunk_max
+        tol_bound = self.max_atol + self.max_rtol * torch.abs(y_c)
+        exceeds_mask = (abs_err > tol_bound) | ~torch.isfinite(abs_err)
+        self.exceeds_count += int(exceeds_mask.sum().item())
+        return True
+
+    def finalize(self) -> tuple[bool, float, str]:
+        if self.has_nonfinite:
+            return False, float("inf"), "non-finite values (NaN or Inf)"
+        if self.offset != self.total_numel:
+            raise _IPCProtocolError(f"incomplete tensor stream: read {self.offset}/{self.total_numel} elements")
+        if self.ref_norm > 0.0 and not self.sol_nonzero:
+            return False, self.ref_norm, "degenerate all-zeros output for non-zero reference"
+        if self.valid_numel == 0:
+            return True, 0.0, "ok"
+
+        matched_ratio = max(0.0, min(1.0, 1.0 - float(self.exceeds_count) / float(self.valid_numel)))
+        if matched_ratio < self.req_ratio:
+            return False, self.max_abs, (
+                f"matched_ratio={matched_ratio:.4f} < {self.req_ratio} "
+                f"(max_abs_err={self.max_abs:.6g}, atol={self.max_atol}, rtol={self.max_rtol})"
+            )
+        if self.max_cap is not None and self.max_abs > float(self.max_cap):
+            return False, self.max_abs, f"max_abs_err={self.max_abs:.6g} > max_error_cap={self.max_cap}"
+        return True, self.max_abs, "ok"
+
+
 def check_sol_correctness(sol_tensor, ref_tensor, tolerance: dict[str, Any]) -> tuple[bool, float, str]:
     """Official NVIDIA/SOL-ExecBench correctness.py semantics (sanity + matched_ratio + max_error_cap)."""
     import torch
 
-    x = _to_float32_tensor(sol_tensor)
-    y = _to_float32_tensor(ref_tensor)
+    x = _prepare_stream_tensor(sol_tensor)
+    y = _prepare_stream_tensor(ref_tensor)
 
     if x.shape != y.shape:
         return False, float("inf"), f"shape mismatch: got {tuple(x.shape)} vs expected {tuple(y.shape)}"
 
-    allow_neg_inf = bool(tolerance.get("allow_negative_inf", False))
-    ref_nf = ~torch.isfinite(y)
-    sol_nf = ~torch.isfinite(x)
-    if allow_neg_inf:
-        both_ninf = (y == float("-inf")) & (x == float("-inf"))
-        ref_nf = ref_nf & ~both_ninf
-        sol_nf = sol_nf & ~both_ninf
-    if bool(ref_nf.any().item() or sol_nf.any().item()):
-        return False, float("inf"), "non-finite values (NaN or Inf)"
-
-    # All-zeros degenerate check (official correctness.py check_tensor_sanity).
-    ref_norm = float(torch.linalg.vector_norm(y.reshape(-1)).item())
-    sol_norm = float(torch.linalg.vector_norm(x.reshape(-1)).item())
-    if ref_norm > 0.0 and sol_norm == 0.0:
-        return False, ref_norm, "degenerate all-zeros output for non-zero reference"
-
-    if allow_neg_inf:
-        both_ninf = (y == float("-inf")) & (x == float("-inf"))
-        mask = ~both_ninf
-        x = x[mask]
-        y = y[mask]
-
-    if x.numel() == 0:
-        return True, 0.0, "ok"
-
-    max_atol = float(tolerance.get("max_atol", 1e-2))
-    max_rtol = float(tolerance.get("max_rtol", 1e-2))
-    req_ratio = float(tolerance.get("required_match_ratio", tolerance.get("required_matched_ratio", 0.99)))
-    max_cap = tolerance.get("max_error_cap")
-
-    abs_err = torch.abs(x - y)
-    max_abs = float(abs_err.max().item())
-    tol_bound = max_atol + max_rtol * torch.abs(y)
-    exceeds_mask = (abs_err > tol_bound) | ~torch.isfinite(abs_err)
-    matched_ratio = max(0.0, min(1.0, 1.0 - float(exceeds_mask.sum().item()) / float(abs_err.numel())))
-
-    if matched_ratio < req_ratio:
-        return False, max_abs, f"matched_ratio={matched_ratio:.4f} < {req_ratio} (max_abs_err={max_abs:.6g}, atol={max_atol}, rtol={max_rtol})"
-    if max_cap is not None and max_abs > float(max_cap):
-        return False, max_abs, f"max_abs_err={max_abs:.6g} > max_error_cap={max_cap}"
-    return True, max_abs, "ok"
+    checker = _StreamingCorrectnessChecker(y, tolerance)
+    x_flat = x.reshape(-1)
+    numel = int(x_flat.numel())
+    for start in range(0, numel, _STREAM_CHUNK_ELEMS):
+        end = min(start + _STREAM_CHUNK_ELEMS, numel)
+        xc = x_flat[start:end]
+        if xc.dtype != torch.float32:
+            xc = xc.to(torch.float32)
+        if xc.device.type != "cpu":
+            xc = xc.cpu()
+        if not checker.update(xc):
+            break
+    return checker.finalize()
 
 
 def _clone_inputs(items: list[Any]) -> list[Any]:
@@ -603,7 +719,7 @@ def _run_and_time(fn, inputs: list[Any], *, warmup: int, repeats: int, use_cuda:
 
 
 _CHILD_RUNNER = r'''
-import errno, importlib.util, inspect, json, linecache, os, struct, sys
+import errno, gc, importlib.util, inspect, json, linecache, os, struct, sys
 from pathlib import Path
 
 # Redirect stdout (fd 1) -> stderr (fd 2) so candidate prints/logs can never corrupt IPC.
@@ -614,6 +730,7 @@ req_path = Path(sys.argv[1])
 resp_path = Path(sys.argv[2])
 grader_dir = sys.argv[3]
 ipc_fd = int(sys.argv[4])
+ctrl_fd = int(sys.argv[5])
 sys.path.insert(0, grader_dir)
 
 work_dir = resp_path.parent
@@ -741,11 +858,14 @@ try:
 except (TypeError, ValueError):
     use_dps = False
 
-out_records = []
-stream_tensors = []
-total_ms = 0.0
-
 for idx, wl in enumerate(workloads):
+    # Wait for parent lockstep GO byte so parent & child never contend on GPU or hold multiple workloads in RAM.
+    try:
+        cmd = os.read(ctrl_fd, 1)
+    except OSError:
+        sys.exit(0)
+    if not cmd:
+        sys.exit(0)
     try:
         inputs = G.gen_workload_inputs(definition, wl, device, ref_ns, seed=42 + idx)
         dps_outs = G.allocate_workload_outputs(definition, wl, device) if use_dps else None
@@ -754,38 +874,54 @@ for idx, wl in enumerate(workloads):
                 fn, inputs, warmup=warmup, repeats=repeats, use_cuda=use_cuda, dps_outputs=dps_outs
             )
         norm_outs = raw_out if use_dps else G.normalize_outputs(raw_out, output_names)
+        del inputs, raw_out, dps_outs
+        prepared = []
         descs = []
         for t in norm_outs:
-            ft = G._to_float32_tensor(t)
-            descs.append({"shape": [int(d) for d in ft.shape]})
-            stream_tensors.append(ft)
-        out_records.append(descs)
-        total_ms += elapsed_ms
-        del inputs, raw_out, norm_outs, dps_outs
+            pt = G._prepare_stream_tensor(t)
+            descs.append({"shape": [int(d) for d in pt.shape]})
+            prepared.append(pt)
+        del norm_outs
     except Exception as exc:
         _reply({"ok": False, "tier": "runtime-error", "reason": f"workload[{idx}] runtime error: {type(exc).__name__}: {exc}"})
         sys.exit(0)
 
-try:
-    meta_bytes = json.dumps(
-        {"ok": True, "outputs": out_records, "elapsed_ms": total_ms, "cuda_used": use_cuda, "dps": use_dps},
-        allow_nan=False,
-    ).encode("utf-8")
-    _write_all(ipc_fd, _IPC_MAGIC + struct.pack(">I", len(meta_bytes)))
-    _write_all(ipc_fd, meta_bytes)
-    for ft in stream_tensors:
-        arr = np.ascontiguousarray(ft.numpy(), dtype=np.float32)
-        numel = int(arr.size)
-        _write_all(ipc_fd, _TENSOR_MAGIC + struct.pack(">Q", numel * 4))
-        flat = arr.ravel()
-        for start in range(0, numel, _STREAM_CHUNK_ELEMS):
-            _write_all(ipc_fd, np.ascontiguousarray(flat[start:start + _STREAM_CHUNK_ELEMS], dtype=np.float32))
-except BrokenPipeError:
-    sys.exit(0)
-except OSError as exc:
-    if getattr(exc, "errno", None) == errno.EPIPE:
+    try:
+        meta_bytes = json.dumps(
+            {
+                "ok": True,
+                "wl_idx": idx,
+                "outputs": descs,
+                "elapsed_ms": elapsed_ms,
+                "cuda_used": use_cuda,
+                "dps": use_dps,
+            },
+            allow_nan=False,
+        ).encode("utf-8")
+        _write_all(ipc_fd, _IPC_MAGIC + struct.pack(">I", len(meta_bytes)))
+        _write_all(ipc_fd, meta_bytes)
+        for out_i in range(len(prepared)):
+            pt = prepared[out_i]
+            prepared[out_i] = None
+            flat = pt.reshape(-1)
+            numel = int(flat.numel())
+            _write_all(ipc_fd, _TENSOR_MAGIC + struct.pack(">Q", numel * 4))
+            for start in range(0, numel, _STREAM_CHUNK_ELEMS):
+                chunk = flat[start:start + _STREAM_CHUNK_ELEMS]
+                arr = G._chunk_to_f32_numpy(chunk)
+                _write_all(ipc_fd, arr)
+                del chunk, arr
+            del flat, pt
+        del prepared
+        gc.collect()
+        if use_cuda:
+            torch.cuda.empty_cache()
+    except BrokenPipeError:
         sys.exit(0)
-    _ipc_fail_exit(exc)
+    except OSError as exc:
+        if getattr(exc, "errno", None) == errno.EPIPE:
+            sys.exit(0)
+        _ipc_fail_exit(exc)
 '''
 
 
@@ -851,8 +987,15 @@ def _read_log_tail(log_path: Path, limit: int = 300) -> str:
         return ""
 
 
-def _read_stream_f32_tensor(reader: _PipeReader, shape: list[int]):
+def _read_and_check_stream_f32_tensor(
+    reader: _PipeReader,
+    shape: list[int],
+    ref_tensor,
+    tolerance: dict[str, Any],
+) -> tuple[bool, float, str]:
+    """Stream float32 tensor chunks from child pipe and check exact FP32 correctness with bounded RAM."""
     import numpy as np
+    import torch
 
     if not isinstance(shape, list) or len(shape) > 32 or any(type(d) is not int or d < 0 for d in shape):
         raise _IPCProtocolError(f"invalid stream shape: {shape!r}")
@@ -865,14 +1008,21 @@ def _read_stream_f32_tensor(reader: _PipeReader, shape: list[int]):
         numel *= d
     if total_nbytes != numel * 4:
         raise _IPCProtocolError(f"stream byte count mismatch: got {total_nbytes}, expected {numel * 4}")
-    out_arr = np.empty(numel, dtype=np.float32)
+    if tuple(shape) != tuple(ref_tensor.shape):
+        return False, float("inf"), f"shape mismatch: got {tuple(shape)} vs expected {tuple(ref_tensor.shape)}"
+
+    checker = _StreamingCorrectnessChecker(ref_tensor, tolerance)
     start = 0
     while start < numel:
         n_elems = min(_STREAM_CHUNK_ELEMS, numel - start)
         raw = reader.read_exact(n_elems * 4)
-        out_arr[start:start + n_elems] = np.frombuffer(raw, dtype=np.float32)
+        chunk = torch.from_numpy(np.frombuffer(raw, dtype=np.float32))
+        ok_chunk = checker.update(chunk)
+        del chunk, raw
+        if not ok_chunk:
+            break
         start += n_elems
-    return out_arr.reshape(tuple(shape))
+    return checker.finalize()
 
 
 def _load_safe_npy(base_dir: Path, fname: str):
@@ -943,21 +1093,8 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
         return {"passed": None, "score": None, "error": "reference missing callable 'run'"}
     ref_fn = ref_ns["run"]
 
-    exp_outputs: list[list[Any]] = []
-    base_ms_total = 0.0
-    for idx, wl in enumerate(workloads):
-        inputs = gen_workload_inputs(definition, wl, device, ref_ns, seed=42 + idx)
-        with torch.no_grad():
-            raw_out, b_ms = _run_and_time(ref_fn, inputs, warmup=warmup, repeats=repeats, use_cuda=container_cuda)
-        norm_outs = normalize_outputs(raw_out, output_names)
-        exp_outputs.append([_to_float32_tensor(t) for t in norm_outs])
-        base_ms_total += b_ms
-        del inputs, raw_out, norm_outs
-    gc.collect()
-    if container_cuda:
-        torch.cuda.empty_cache()
-
-    # Run candidate in isolated subprocess (one-way streaming pipe IPC, zero pickle, zero /tmp .npy dumps).
+    # Run candidate in isolated subprocess (lockstep per-workload streaming pipe IPC,
+    # compact native-dtype CPU reference storage, bounded-RAM chunked FP32 comparison, zero pickle, zero /tmp dumps).
     grader_dir = str(Path(__file__).resolve().parent)
     child_timeout = max(20, int(policy.get("child_timeout", 180)))
     try:
@@ -966,12 +1103,31 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
         msg = f"grader IPC tempdir error: {type(exc).__name__}: {exc}"
         return {"passed": None, "score": None, "error": msg, "detail": {"perf_tier": "grader-error", "reason": msg}}
 
+    base_ms_total = 0.0
+    cand_ms_total = 0.0
+    cand_cuda_used = True
+    cand_dps = False
+    max_err = 0.0
+
+    def _run_ref_workload(wl_idx: int, wl: dict[str, Any]) -> tuple[list[Any], float]:
+        inputs = gen_workload_inputs(definition, wl, device, ref_ns, seed=42 + wl_idx)
+        with torch.no_grad():
+            raw_out, b_ms = _run_and_time(ref_fn, inputs, warmup=warmup, repeats=repeats, use_cuda=container_cuda)
+        norm_outs = normalize_outputs(raw_out, output_names)
+        ref_compact = [_to_compact_cpu_tensor(t) for t in norm_outs]
+        del inputs, raw_out, norm_outs
+        gc.collect()
+        if container_cuda:
+            torch.cuda.empty_cache()
+        return ref_compact, b_ms
+
     with td_obj as td:
         base_dir = Path(td)
         req_p = base_dir / "req.json"
         resp_p = base_dir / "resp.json"
         runner_p = base_dir / "runner.py"
         log_p = base_dir / "child.log"
+        ipc_r = ipc_w = ctrl_r = ctrl_w = -1
         try:
             runner_p.write_text(_CHILD_RUNNER, encoding="utf-8")
             req_p.write_text(
@@ -989,34 +1145,50 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
                 encoding="utf-8",
             )
             ipc_r, ipc_w = os.pipe()
+            ctrl_r, ctrl_w = os.pipe()
         except OSError as exc:
+            for fd in (ipc_r, ipc_w, ctrl_r, ctrl_w):
+                if fd >= 0:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
             msg = f"grader IPC setup error: {type(exc).__name__}: {exc}"
             return {"passed": None, "score": None, "error": msg, "detail": {"perf_tier": "grader-error", "reason": msg}}
 
         reader = _PipeReader(ipc_r, deadline=time.monotonic() + child_timeout)
         proc: subprocess.Popen | None = None
+
+        def _close_ctrl() -> None:
+            nonlocal ctrl_w
+            if ctrl_w >= 0:
+                fd = ctrl_w
+                ctrl_w = -1
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+
         try:
             with log_p.open("wb") as log_fh:
                 proc = subprocess.Popen(
-                    [sys.executable, str(runner_p), str(req_p), str(resp_p), grader_dir, str(ipc_w)],
+                    [sys.executable, str(runner_p), str(req_p), str(resp_p), grader_dir, str(ipc_w), str(ctrl_r)],
                     stdout=log_fh,
                     stderr=subprocess.STDOUT,
                     close_fds=True,
-                    pass_fds=(ipc_w,),
+                    pass_fds=(ipc_w, ctrl_r),
                 )
         except OSError as exc:
             reader.close()
-            try:
-                os.close(ipc_w)
-            except OSError:
-                pass
+            _close_ctrl()
             msg = f"grader IPC spawn error: {type(exc).__name__}: {exc}"
             return {"passed": None, "score": None, "error": msg, "detail": {"perf_tier": "grader-error", "reason": msg}}
         finally:
-            try:
-                os.close(ipc_w)
-            except OSError:
-                pass
+            for fd in (ipc_w, ctrl_r):
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
 
         def _reap(grace_s: float = 5.0) -> int | None:
             if proc is None:
@@ -1029,85 +1201,121 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
                     proc.wait()
             return proc.returncode
 
+        child_time_remaining = float(child_timeout)
         try:
-            magic = reader.read_exact(8, allow_empty_eof=True)
-            if not magic:
-                reader.close()
-                rem = max(0.2, reader.deadline - time.monotonic())
-                try:
-                    proc.wait(timeout=rem)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
-                    return {
-                        "passed": False,
-                        "score": 0.0,
-                        "detail": {"perf_tier": "timeout", "reason": f"candidate timed out after {child_timeout}s"},
-                    }
-                tail = _read_log_tail(log_p)
-                if not resp_p.is_file():
-                    if _is_grader_ipc_exit(proc.returncode, tail):
-                        msg = f"grader IPC failure ({proc.returncode}): {tail}"
+            for wl_idx, wl in enumerate(workloads):
+                ref_outs, b_ms = _run_ref_workload(wl_idx, wl)
+                base_ms_total += b_ms
+
+                if child_time_remaining <= 0.0:
+                    raise _IPCTimeoutError("candidate timeout budget exhausted")
+                t_child_start = time.monotonic()
+                reader.deadline = t_child_start + child_time_remaining
+
+                # Release child to run workload[wl_idx] exclusively on GPU and stream outputs.
+                if ctrl_w >= 0:
+                    try:
+                        os.write(ctrl_w, b"R")
+                    except BrokenPipeError:
+                        pass
+                    except OSError as exc:
+                        if getattr(exc, "errno", None) != errno.EPIPE:
+                            raise
+
+                magic = reader.read_exact(8, allow_empty_eof=True)
+                if not magic:
+                    reader.close()
+                    _close_ctrl()
+                    rem = max(0.2, reader.deadline - time.monotonic())
+                    try:
+                        proc.wait(timeout=rem)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait()
+                        return {
+                            "passed": False,
+                            "score": 0.0,
+                            "detail": {"perf_tier": "timeout", "reason": f"candidate timed out after {child_timeout}s"},
+                        }
+                    tail = _read_log_tail(log_p)
+                    if not resp_p.is_file():
+                        if _is_grader_ipc_exit(proc.returncode, tail):
+                            msg = f"grader IPC failure ({proc.returncode}): {tail}"
+                            return {"passed": None, "score": None, "error": msg, "detail": {"perf_tier": "grader-error", "reason": msg}}
+                        return {
+                            "passed": False,
+                            "score": 0.0,
+                            "detail": {"perf_tier": "crash", "reason": f"candidate exited ({proc.returncode}): {tail}"},
+                        }
+                    try:
+                        cand_res = json.loads(resp_p.read_text(encoding="utf-8"))
+                    except OSError as exc:
+                        msg = f"grader IPC response read error: {type(exc).__name__}: {exc}"
                         return {"passed": None, "score": None, "error": msg, "detail": {"perf_tier": "grader-error", "reason": msg}}
-                    return {
-                        "passed": False,
-                        "score": 0.0,
-                        "detail": {"perf_tier": "crash", "reason": f"candidate exited ({proc.returncode}): {tail}"},
-                    }
-                try:
-                    cand_res = json.loads(resp_p.read_text(encoding="utf-8"))
-                except OSError as exc:
-                    msg = f"grader IPC response read error: {type(exc).__name__}: {exc}"
-                    return {"passed": None, "score": None, "error": msg, "detail": {"perf_tier": "grader-error", "reason": msg}}
-                except Exception as exc:
-                    return {
-                        "passed": False,
-                        "score": 0.0,
-                        "detail": {"perf_tier": "invalid-response", "reason": f"non-JSON child output: {type(exc).__name__}"},
-                    }
-                if not isinstance(cand_res, dict) or not cand_res.get("ok"):
-                    tier = str((cand_res or {}).get("tier") or "runtime-error") if isinstance(cand_res, dict) else "invalid-response"
-                    reason = str((cand_res or {}).get("reason") or "candidate failed") if isinstance(cand_res, dict) else "child output must be a JSON object"
-                    if tier == "grader-error":
-                        return {"passed": None, "score": None, "error": reason, "detail": {"perf_tier": "grader-error", "reason": reason}}
-                    return {"passed": False, "score": 0.0, "detail": {"perf_tier": tier, "reason": reason}}
-                # Legacy .npy fallback path (for any test writing resp.json directly)
-                cand_files_list = cand_res.get("outputs") or []
-                if len(cand_files_list) != len(exp_outputs):
-                    return {"passed": False, "score": 0.0, "detail": {"perf_tier": "wrong-output", "reason": "workload output count mismatch"}}
-                max_err = 0.0
-                for wl_idx, (files, exp_list, wl) in enumerate(zip(cand_files_list, exp_outputs, workloads)):
-                    if len(files) != len(exp_list):
-                        return {"passed": False, "score": 0.0, "detail": {"perf_tier": "wrong-output", "reason": f"workload[{wl_idx}] output arity mismatch"}}
-                    tol = wl.get("tolerance") or {}
-                    for out_idx, (fname, exp_t) in enumerate(zip(files, exp_list)):
-                        try:
-                            got_arr = _load_safe_npy(base_dir, fname)
-                        except ValueError as exc:
-                            return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": str(exc)}}
-                        ok, err, msg = check_sol_correctness(torch.from_numpy(got_arr), exp_t, tol)
-                        del got_arr
-                        if math.isfinite(err):
-                            max_err = max(max_err, err)
-                        if not ok:
-                            return {
-                                "passed": False,
-                                "score": 0.0,
-                                "detail": {
-                                    "max_abs_err": err if math.isfinite(err) else None,
-                                    "perf_tier": "wrong-output",
-                                    "reason": f"workload[{wl_idx}].out[{out_idx}]: {msg}",
-                                },
-                            }
-            else:
+                    except Exception as exc:
+                        return {
+                            "passed": False,
+                            "score": 0.0,
+                            "detail": {"perf_tier": "invalid-response", "reason": f"non-JSON child output: {type(exc).__name__}"},
+                        }
+                    if not isinstance(cand_res, dict) or not cand_res.get("ok"):
+                        tier = str((cand_res or {}).get("tier") or "runtime-error") if isinstance(cand_res, dict) else "invalid-response"
+                        reason = str((cand_res or {}).get("reason") or "candidate failed") if isinstance(cand_res, dict) else "child output must be a JSON object"
+                        if tier == "grader-error":
+                            return {"passed": None, "score": None, "error": reason, "detail": {"perf_tier": "grader-error", "reason": reason}}
+                        return {"passed": False, "score": 0.0, "detail": {"perf_tier": tier, "reason": reason}}
+                    # Legacy .npy fallback path (for any test writing resp.json directly on wl_idx == 0).
+                    if wl_idx != 0:
+                        return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": "unexpected EOF on subsequent workload"}}
+                    cand_files_list = cand_res.get("outputs") or []
+                    if len(cand_files_list) != len(workloads):
+                        return {"passed": False, "score": 0.0, "detail": {"perf_tier": "wrong-output", "reason": "workload output count mismatch"}}
+                    for leg_idx, (files, leg_wl) in enumerate(zip(cand_files_list, workloads)):
+                        if leg_idx == 0:
+                            exp_list = ref_outs
+                        else:
+                            exp_list, leg_b_ms = _run_ref_workload(leg_idx, leg_wl)
+                            base_ms_total += leg_b_ms
+                        if len(files) != len(exp_list):
+                            return {"passed": False, "score": 0.0, "detail": {"perf_tier": "wrong-output", "reason": f"workload[{leg_idx}] output arity mismatch"}}
+                        tol = leg_wl.get("tolerance") or {}
+                        for out_idx, fname in enumerate(files):
+                            exp_t = exp_list[out_idx]
+                            exp_list[out_idx] = None
+                            try:
+                                got_arr = _load_safe_npy(base_dir, fname)
+                            except ValueError as exc:
+                                return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": str(exc)}}
+                            ok, err, msg = check_sol_correctness(torch.from_numpy(got_arr), exp_t, tol)
+                            del got_arr, exp_t
+                            if math.isfinite(err):
+                                max_err = max(max_err, err)
+                            if not ok:
+                                return {
+                                    "passed": False,
+                                    "score": 0.0,
+                                    "detail": {
+                                        "max_abs_err": err if math.isfinite(err) else None,
+                                        "perf_tier": "wrong-output",
+                                        "reason": f"workload[{leg_idx}].out[{out_idx}]: {msg}",
+                                    },
+                                }
+                        del exp_list
+                    cand_ms_total = float(cand_res.get("elapsed_ms") or 0.0)
+                    cand_cuda_used = bool(cand_res.get("cuda_used"))
+                    cand_dps = bool(cand_res.get("dps"))
+                    break
+
                 if bytes(magic) != _IPC_MAGIC:
                     reader.close()
+                    _close_ctrl()
                     proc.kill()
                     proc.wait()
                     return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": "invalid IPC stream magic header"}}
                 (meta_len,) = struct.unpack(">I", reader.read_exact(4))
                 if meta_len <= 0 or meta_len > _MAX_META_BYTES:
                     reader.close()
+                    _close_ctrl()
                     proc.kill()
                     proc.wait()
                     return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": f"invalid IPC metadata length: {meta_len}"}}
@@ -1116,11 +1324,13 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
                     cand_res = json.loads(meta_raw.decode("utf-8"))
                 except Exception as exc:
                     reader.close()
+                    _close_ctrl()
                     proc.kill()
                     proc.wait()
                     return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": f"non-JSON IPC metadata: {type(exc).__name__}"}}
                 if not isinstance(cand_res, dict) or not cand_res.get("ok"):
                     reader.close()
+                    _close_ctrl()
                     _reap(5.0)
                     tier = str((cand_res or {}).get("tier") or "runtime-error") if isinstance(cand_res, dict) else "invalid-response"
                     reason = str((cand_res or {}).get("reason") or "candidate failed") if isinstance(cand_res, dict) else "IPC metadata must be a JSON object"
@@ -1128,64 +1338,78 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
                         return {"passed": None, "score": None, "error": reason, "detail": {"perf_tier": "grader-error", "reason": reason}}
                     return {"passed": False, "score": 0.0, "detail": {"perf_tier": tier, "reason": reason}}
 
-                cand_descs_list = cand_res.get("outputs") or []
-                if len(cand_descs_list) != len(exp_outputs):
+                if cand_res.get("wl_idx") != wl_idx:
                     reader.close()
+                    _close_ctrl()
                     _reap(5.0)
-                    return {"passed": False, "score": 0.0, "detail": {"perf_tier": "wrong-output", "reason": "workload output count mismatch"}}
+                    return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": f"workload index mismatch: got {cand_res.get('wl_idx')!r}, expected {wl_idx}"}}
 
-                max_err = 0.0
-                for wl_idx, (descs, exp_list, wl) in enumerate(zip(cand_descs_list, exp_outputs, workloads)):
-                    if len(descs) != len(exp_list):
+                descs = cand_res.get("outputs") or []
+                if len(descs) != len(ref_outs):
+                    reader.close()
+                    _close_ctrl()
+                    _reap(5.0)
+                    return {"passed": False, "score": 0.0, "detail": {"perf_tier": "wrong-output", "reason": f"workload[{wl_idx}] output arity mismatch"}}
+
+                tol = wl.get("tolerance") or {}
+                for out_idx, desc in enumerate(descs):
+                    exp_t = ref_outs[out_idx]
+                    ref_outs[out_idx] = None
+                    if not isinstance(desc, dict) or "shape" not in desc:
                         reader.close()
+                        _close_ctrl()
                         _reap(5.0)
-                        return {"passed": False, "score": 0.0, "detail": {"perf_tier": "wrong-output", "reason": f"workload[{wl_idx}] output arity mismatch"}}
-                    tol = wl.get("tolerance") or {}
-                    for out_idx, (desc, exp_t) in enumerate(zip(descs, exp_list)):
-                        if not isinstance(desc, dict) or "shape" not in desc:
-                            reader.close()
-                            _reap(5.0)
-                            return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": "malformed stream descriptor"}}
-                        got_shape = tuple(desc["shape"])
-                        if got_shape != tuple(exp_t.shape):
-                            reader.close()
-                            _reap(5.0)
-                            return {
-                                "passed": False,
-                                "score": 0.0,
-                                "detail": {
-                                    "max_abs_err": None,
-                                    "perf_tier": "wrong-output",
-                                    "reason": f"workload[{wl_idx}].out[{out_idx}]: shape mismatch: got {got_shape} vs expected {tuple(exp_t.shape)}",
-                                },
-                            }
-                        got_arr = _read_stream_f32_tensor(reader, desc["shape"])
-                        ok, err, msg = check_sol_correctness(torch.from_numpy(got_arr), exp_t, tol)
-                        del got_arr
-                        if math.isfinite(err):
-                            max_err = max(max_err, err)
-                        if not ok:
-                            reader.close()
-                            _reap(5.0)
-                            return {
-                                "passed": False,
-                                "score": 0.0,
-                                "detail": {
-                                    "max_abs_err": err if math.isfinite(err) else None,
-                                    "perf_tier": "wrong-output",
-                                    "reason": f"workload[{wl_idx}].out[{out_idx}]: {msg}",
-                                },
-                            }
-                reader.close()
-                _reap(5.0)
+                        return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": "malformed stream descriptor"}}
+                    got_shape = tuple(desc["shape"])
+                    if got_shape != tuple(exp_t.shape):
+                        reader.close()
+                        _close_ctrl()
+                        _reap(5.0)
+                        return {
+                            "passed": False,
+                            "score": 0.0,
+                            "detail": {
+                                "max_abs_err": None,
+                                "perf_tier": "wrong-output",
+                                "reason": f"workload[{wl_idx}].out[{out_idx}]: shape mismatch: got {got_shape} vs expected {tuple(exp_t.shape)}",
+                            },
+                        }
+                    ok, err, msg = _read_and_check_stream_f32_tensor(reader, desc["shape"], exp_t, tol)
+                    del exp_t
+                    if math.isfinite(err):
+                        max_err = max(max_err, err)
+                    if not ok:
+                        reader.close()
+                        _close_ctrl()
+                        _reap(5.0)
+                        return {
+                            "passed": False,
+                            "score": 0.0,
+                            "detail": {
+                                "max_abs_err": err if math.isfinite(err) else None,
+                                "perf_tier": "wrong-output",
+                                "reason": f"workload[{wl_idx}].out[{out_idx}]: {msg}",
+                            },
+                        }
+                del ref_outs
+                gc.collect()
+                cand_ms_total += float(cand_res.get("elapsed_ms") or 0.0)
+                cand_cuda_used = cand_cuda_used and bool(cand_res.get("cuda_used"))
+                cand_dps = bool(cand_res.get("dps"))
+                child_time_remaining = max(0.0, child_time_remaining - (time.monotonic() - t_child_start))
+            _close_ctrl()
+            reader.close()
+            _reap(5.0)
         except _IPCTimeoutError:
             reader.close()
+            _close_ctrl()
             if proc is not None and proc.poll() is None:
                 proc.kill()
                 proc.wait()
             return {"passed": False, "score": 0.0, "detail": {"perf_tier": "timeout", "reason": f"candidate timed out after {child_timeout}s"}}
         except _IPCProtocolError as exc:
             reader.close()
+            _close_ctrl()
             rc = _reap(2.0)
             tail = _read_log_tail(log_p)
             if _is_grader_ipc_exit(rc, tail):
@@ -1194,12 +1418,15 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
             return {"passed": False, "score": 0.0, "detail": {"perf_tier": "invalid-response", "reason": f"invalid binary tensor IPC: {exc}"}}
         except OSError as exc:
             reader.close()
+            _close_ctrl()
             _reap(2.0)
             msg = f"grader IPC OS error: {type(exc).__name__}: {exc}"
             return {"passed": None, "score": None, "error": msg, "detail": {"perf_tier": "grader-error", "reason": msg}}
+        finally:
+            reader.close()
+            _close_ctrl()
 
-    cand_ms_total = float(cand_res.get("elapsed_ms") or 0.0)
-    is_gpu_timed = bool(container_cuda and cand_res.get("cuda_used"))
+    is_gpu_timed = bool(container_cuda and cand_cuda_used)
     speedup = round(base_ms_total / max(cand_ms_total, 1e-9), 4)
     fast_p = bool(speedup >= max(1.0, target_speedup))
     perf_tier = "gpu-timed" if is_gpu_timed else "cpu-functional"
@@ -1216,7 +1443,7 @@ def grade(answer: str, reference: dict[str, Any], task: dict[str, Any]) -> dict[
             "max_abs_err": round(max_err, 8),
             "cases_passed": len(workloads),
             "workloads_total": len(all_workloads),
-            "dps": bool(cand_res.get("dps")),
+            "dps": cand_dps,
             "perf_tier": perf_tier,
             "hardware_backend": "cuda" if is_gpu_timed else policy.get("hardware_backend", "cpu-docker"),
         },
