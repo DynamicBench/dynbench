@@ -325,6 +325,76 @@
       "resolution": "Preserved unmodified upstream google-deepmind/bbeh@80d12ca9 pointer-only task set (4,520 rows, 0 dropped) for official parity and recorded these 8 upstream-defective bbeh_boardgame_qa task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect.",
       "verification_evidence": "Full 4-point 0%-FN forensic audit across all 49 Dual-Gate failures in bbeh-upstream confirmed 41/49 were grader alignment FNs (fixed in commit 4ecd7a6c38790fbe33f7acc6ba8764b2c644fc03) and all 8/8 remaining bbeh_boardgame_qa failures are proven upstream generator/label defects with unanimous 3-model agreement against gold (0/49 genuine SOTA-Fails).",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-osworld-g-refusal-prompt-alignment",
+      "benchmark_ids": [
+        "osworld-g-upstream"
+      ],
+      "defect_category": "prompt_alignment",
+      "severity": "high",
+      "fix_commit_sha": "0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223",
+      "fixed_at": "2026-12-11T09:54:32Z",
+      "root_cause": "OSWORLDG-P0-REFUSAL-PROMPT-UNDERSPEC: configs/benchmarks/entries/osworld-g-upstream.json previously instructed models to reply REFUSE only when the requested UI element does not exist on the screenshot, omitting official xlang-ai/OSWorld-G refusal semantics for existing elements that are visibly disabled/greyed-out, already in the requested state or maxed out, obstructed/inaccessible, or genuinely ambiguous across indistinguishable targets. This caused 9/25 audited Dual-Gate false negatives (osworld-g:1YgyNsIUQY-2, 2r2EGLJKi7-2, 2r2EGLJKi7-3, 35h7FwTKtF-2, 5KLFDjQGy6-3, 5KLFDjQGy6-4, 5LWu2cxt31-2, 6t8bUw46XQ-2, clHADy1fZ1-2) despite 100% sound pixel/polygon geometry in grader.py.",
+      "resolution": "Updated the prompt template in configs/benchmarks/entries/osworld-g-upstream.json to explicitly specify official OSWorld-G refusal semantics (non-existent, disabled/greyed-out, already satisfied/maxed out, obstructed/inaccessible, or genuinely ambiguous targets) while keeping benchmarks/osworld-g-upstream/grader.py geometry and output format unchanged.",
+      "verification_evidence": "Unit tests in tests/test_osworld_g_and_facts_alignment.py verify refusal-semantics coverage and untouched grader SHA-256; live re-certification passed 21/21 controls and 2/2 smoke on gpt-6.2-astra in configs/benchmarks/certified/osworld-g-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-osworld-g-upstream-dataset-defects",
+      "benchmark_ids": [
+        "osworld-g-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T09:54:32Z",
+      "root_cause": "Sixteen of 25 audited Dual-Gate failures in xlang-ai/OSWorld-G@daa6bd8e stem from upstream dataset/annotation defects across three visually verified classes: (1) OSWORLDG-UPSTREAM-WRONG-GT on 9 tasks with wrong gold boxes or non-editable/non-matching screenshots (osworld-g:2TeQ48aM48-3, 6fWi5QcVFq-0, 7JW3IENVKW-0, KHXS7B1U44-0, Dd5jH9nufm-0, Dd5jH9nufm-1, ZYlLS6Wqmr-2, l8sf22rM6n-1, yovSxyKnIa-0); (2) OSWORLDG-UPSTREAM-MULTI-VALID-TARGET on 4 tasks where gold annotates only one of multiple valid UI controls for the same action (osworld-g:FfjmOj9Bbr-0, U4krDP46q7-0, lXE8wTWQhO-0, vkfGjTZ2ZI-1); and (3) OSWORLDG-UPSTREAM-SUBPIXEL-BOX-FN on 3 tasks with float-valued hairline/slider boxes (1.53px-8.5px wide) where integer pixel clicks miss fractional boundaries by 0.03px-0.56px (osworld-g:E1p7kJp3uQ-0, IIUBVIO06D-3, VFRAT6TTNZ-2).",
+      "resolution": "Preserved unmodified upstream xlang-ai/OSWorld-G@daa6bd8e pointer-only task set (564 rows, 0 dropped) and official geometry in benchmarks/osworld-g-upstream/grader.py for parity, and recorded all 16 upstream-defective task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect (0/25 confirmed SOTA-Fails).",
+      "verification_evidence": "4x-zoomed native-resolution visual forensic audit across all 25/25 Dual-Gate candidates in osworld-g-upstream confirmed zero coordinate-scaling defects in grader.py, 9 refusal-prompt alignment FNs (fixed in commit 0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223), and 16 proven upstream annotation/multi-target/subpixel defects.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-facts-grounding-full-prompt-judge-alignment",
+      "benchmark_ids": [
+        "facts-grounding-upstream"
+      ],
+      "defect_category": "grader_alignment",
+      "severity": "high",
+      "fix_commit_sha": "0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223",
+      "fixed_at": "2026-12-11T09:54:32Z",
+      "root_cause": "FACTS-P0-JUDGE-INPUT-MISMATCH: configs/benchmarks/entries/facts-grounding-upstream.json and benchmarks/facts-grounding-upstream/judge_prompt.txt passed separate upstream CSV columns reference.user_request and reference.context_document to the judge instead of payload.question (the exact full_prompt shown to the evaluated model). Because upstream google/FACTS-grounding-public examples.csv contains rows where user_request diverges from full_prompt (17/860 rows) or context_document omits large sections present in full_prompt (21/860 rows, including 12/860 missing >500 chars), faithful model responses grounded in full_prompt were falsely marked Inaccurate (e.g. facts-grounding:0325 and facts-grounding:0448).",
+      "resolution": "Updated configs/benchmarks/entries/facts-grounding-upstream.json to pass fields={full_prompt: payload.question} to benchmarks/facts-grounding-upstream/judge_prompt.txt, rewrote judge_prompt.txt to verify claims strictly against the exact model-visible Prompt while keeping JSON Accurate/Inaccurate verdict parsing unchanged, and updated template SHA-256 pins in entry and benchmarks/facts-grounding-upstream/source.json.",
+      "verification_evidence": "Offline regression tests in tests/test_osworld_g_and_facts_alignment.py verify exact payload.question forwarding even when reference.user_request/context_document diverge and when full_prompt contains literal braces; live re-certification passed 8/8 calibration controls across all 4 certify_tasks and 2/2 smoke (gpt-6.2-astra judged by gpt-6.2-sol) in configs/benchmarks/certified/facts-grounding-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-facts-grounding-upstream-csv-column-mismatch",
+      "benchmark_ids": [
+        "facts-grounding-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "medium",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T09:54:32Z",
+      "root_cause": "FACTS-UPSTREAM-CSV-COLUMN-MISMATCH: upstream google/FACTS-grounding-public@11b69613 examples.csv exhibits column inconsistency between full_prompt and the companion user_request/context_document columns: 17/860 rows have user_request absent from full_prompt (e.g. facts-grounding:0325 where user_request asks an unrelated question not present in full_prompt) and 21/860 rows have context_document mismatched against full_prompt (e.g. facts-grounding:0448 where context_document is 1,200 chars shorter than full_prompt, omitting Steps 6-11).",
+      "resolution": "Preserved unmodified upstream google/FACTS-grounding-public@11b69613 pointer-only dataset (860 rows, 0 dropped), aligned DynBench judge grading to payload.question (full_prompt) in commit 0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223, and excluded the affected Dual-Gate rows (facts-grounding:0325, facts-grounding:0448) from SOTA-Fail admission.",
+      "verification_evidence": "Full 860-row structural scan of pinned examples.csv and 4-point forensic audit of all 4 Dual-Gate failures in facts-grounding-upstream confirmed 0/4 genuine SOTA-Fails (2 upstream CSV column mismatches and 2 overstrict judge FNs on unanswerable/partial-refusal clauses).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-kernelbench-l3-48-mamba2-randn-overflow",
+      "benchmark_ids": [
+        "kernelbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T09:54:32Z",
+      "root_cause": "KB-UPSTREAM-MAMBA2-RANDN-A-OVERFLOW: upstream KernelBench task kernelbench:L3_48_Mamba2ReturnY initializes state-space decay parameter self.A with unconstrained standard normal torch.randn(2048, 128, 8) instead of negative decay values, causing exp(segsum) intermediates to explode to 1.01e+22. In this ill-conditioned regime, the upstream FP32 reference itself fails its own rtol=1e-3 tolerance against an exact FP64 reference (max_abs=1.02e+10, fail_frac=3.4e-5), falsely rejecting numerically more accurate candidate kernels.",
+      "resolution": "Preserved unmodified upstream KernelBench pointer-only reference implementation and tolerance for official parity, and disputed kernelbench:L3_48_Mamba2ReturnY in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
+      "verification_evidence": "Live RTX 4090 FP64 verification (allow_tf32=False) proved upstream ref_fp32 fails rtol=1e-3 against exact ref_fp64 (max_abs=1.02e+10, fail_frac=3.4e-5), while both audited frontier candidates achieved strictly lower error against exact FP64 than ref_fp32 (max_abs=3.76e+09 / 5.37e+09; fail_frac=3.1e-5 / 2.7e-5).",
+      "pointer_only": true
     }
   ]
 }
