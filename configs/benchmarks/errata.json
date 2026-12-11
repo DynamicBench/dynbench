@@ -227,6 +227,34 @@
       "resolution": "Preserved unmodified upstream pointer-only LiveCodeBench v6 shard pins for official parity and disputed all 28 upstream-defective tasks in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER (0/42 confirmed SOTA-Fails across 1,055 tasks).",
       "verification_evidence": "Strict 4-point adversarial 0%-FN audit across all 42 Dual-Gate candidates in livecodebench-upstream confirming 14 grader false negatives and 28 upstream dataset defects (special-judge constructive outputs, constraint-violating synthetic tests, mathematically disproven ground truths, and missing interactors).",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bigcodebench-py310-deps-complete-prompt",
+      "benchmark_ids": [
+        "bigcodebench-upstream"
+      ],
+      "defect_category": "grader_and_prompt_alignment",
+      "severity": "critical",
+      "fix_commit_sha": "3390574eaf9458b14608275b5db579ac21688910",
+      "fixed_at": "2026-12-11T00:01:18Z",
+      "root_cause": "Two compounded P0 defects caused systematic false negatives across bigcodebench-upstream: (1) benchmarks/bigcodebench-upstream/grader/Dockerfile ran Python 3.12 (removing unittest assertAlmostEquals/assertEquals/assertDictContainsSubset on 6 tasks), omitted tensorflow-cpu/keras/python3-tk (5 tasks), pinned incompatible numpy/scipy/matplotlib/seaborn/scikit-learn/wordcloud versions (9 tasks), mounted /tmp noexec blocking temporary script execution (459, 460), capped pids_limit=128 without TensorFlow thread caps (289, 417, 418, 419), and used sub_timeout=105s vs official TIMEOUT_LIMIT=240s (461); (2) benchmarks/bigcodebench-upstream/fetch.py selected instruct_prompt (stripping Requirements on 100% and Example on 99.2% of audited failures) while grading against complete_prompt unit tests.",
+      "resolution": "Rebuilt benchmarks/bigcodebench-upstream/grader/Dockerfile on digest-pinned multi-arch python:3.10-slim with official BigCodeBench evaluation pins (numpy==1.21.6, scipy==1.8.1, matplotlib==3.7.0, seaborn==0.13.2, scikit-learn==1.3.1, wordcloud==1.9.3, tensorflow-cpu==2.11.0, keras==2.11.0, python3-tk/libtk8.6) and TF_NUM_INTRAOP_THREADS=1/TF_NUM_INTEROP_THREADS=1; wired optional tmp_exec in run_script() and composed.py with tmp_exec=true, pids_limit=256, and timeout=270 (sub_timeout=240s) while keeping --network none --read-only and UID 52003 isolation; switched fetch.py to official BigCodeBench-Complete complete_prompt with zero solution leakage and updated entry/source SHA-256 pins.",
+      "verification_evidence": "Full 1,140-task official gold canonical_solution sweep in rebuilt Python 3.10 Docker image (sha256:ae6f8016d2f3bff707f47763647fbc5ec42e2f32438e2abe3f1261fe67cd6a79) passed 1,134/1,140 (100% of all offline-capable tasks, 0 unscored); live re-certification passed 30/30 controls and 2/2 smoke on gpt-6.2-astra in configs/benchmarks/certified/bigcodebench-upstream.json; offline unit tests added in tests/test_bigcodebench_upstream.py.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bigcodebench-offline-network-tasks",
+      "benchmark_ids": [
+        "bigcodebench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "medium",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T00:01:18Z",
+      "root_cause": "Six of 1,140 upstream BigCodeBench v0.1.4 tasks require live external internet or DNS access during unit test execution and therefore deterministically fail under DynBench's offline --network none isolation even on official gold canonical_solutions: BigCodeBench/101 (live HTTP CSV download), BigCodeBench/176 (live reverse DNS lookup of public DNS addresses), BigCodeBench/314 (live TCP/SSL socket DNS resolution), BigCodeBench/590 (live HTTPS fetch), BigCodeBench/1005 (live remote ZIP download), and BigCodeBench/1012 (live Google Drive HTTPS download).",
+      "resolution": "Preserved unmodified upstream pointer-only BigCodeBench v0.1.4 task set (zero rows dropped) and --network none grader isolation; recorded these 6 upstream offline-incompatible task IDs in pointer-only errata so SOTA-Fail screening excludes them as environment/network-incompatible.",
+      "verification_evidence": "Full 1,140-task official gold canonical_solution sweep in Python 3.10 --network none --read-only Docker image confirmed exactly these 6 tasks fail with DNS/network errors while all remaining 1,134/1,134 offline-capable tasks pass.",
+      "pointer_only": true
     }
   ]
 }
