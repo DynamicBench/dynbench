@@ -234,12 +234,12 @@ interface LayerStyle {
 }
 
 const LAYERS: LayerStyle[] = [
-	{ id: 'data', step: '01', zh: '数据', en: 'Data', color: '#2F5A82' },
-	{ id: 'model', step: '02', zh: '模型', en: 'Model', color: '#B84F58' },
-	{ id: 'harness', step: '03', zh: 'Harness', en: 'Harness', color: '#1D7274' },
-	{ id: 'container', step: '04', zh: '容器底座', en: 'Base', color: '#B97D14' },
-	{ id: 'environment', step: '05', zh: '任务环境', en: 'Task Env', color: '#665886' },
-	{ id: 'judge', step: '06', zh: '评分器', en: 'Judge', color: '#1F845A' },
+	{ id: 'data', step: '01', zh: '数据', en: 'Data', color: 'var(--db-layer-data)' },
+	{ id: 'model', step: '02', zh: '模型', en: 'Model', color: 'var(--db-layer-model)' },
+	{ id: 'harness', step: '03', zh: 'Harness', en: 'Harness', color: 'var(--db-layer-harness)' },
+	{ id: 'container', step: '04', zh: '容器底座', en: 'Base', color: 'var(--db-layer-container)' },
+	{ id: 'environment', step: '05', zh: '任务环境', en: 'Task Env', color: 'var(--db-layer-environment)' },
+	{ id: 'judge', step: '06', zh: '评分器', en: 'Judge', color: 'var(--db-layer-judge)' },
 ];
 
 const SHORT_ADAPTER_ZH: Record<string, string> = {
