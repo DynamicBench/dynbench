@@ -1,0 +1,44 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "beyond-aime-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/beyond-aime-upstream/source.json",
+    "tasks": "data/benchmarks/beyond-aime-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/beyond-aime-upstream/fetch.py",
+      "license_policy": "permissive",
+      "sha256": "689c9e5689928b1e2abee161f5d0c95b8578856902391566b4cafe1e1d60beed"
+    },
+    "default_limit": 10,
+    "composition": {
+      "inputs": {
+        "template": "{question}\n\nSolve the problem carefully. Every BeyondAIME answer is a positive integer. Put your final integer answer inside \\boxed{{}}."
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "boxed"
+      },
+      "grader": {
+        "type": "number"
+      }
+    },
+    "tags": [
+      "upstream",
+      "math",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "beyond-aime",
+    "location": "hf://datasets/ByteDance-Seed/BeyondAIME",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC0-1.0"
+  }
+}
