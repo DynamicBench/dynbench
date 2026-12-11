@@ -1,0 +1,49 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "assaybench-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/assaybench-upstream/source.json",
+    "tasks": "data/benchmarks/assaybench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/assaybench-upstream/fetch.py",
+      "sha256": "0c77c6d5624bc34faa0ec708da8a75e2fcc84cf1d200eb821694e27a6ccf9998",
+      "license_policy": "permissive"
+    },
+    "default_limit": 10,
+    "composition": {
+      "inputs": {
+        "template": "{question}\n\nEnd your response with exactly one line listing up to 100 HGNC gene symbols in ranked order:\nFINAL: GENE1, GENE2, GENE3, ..., GENE100"
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "final-line"
+      },
+      "grader": {
+        "type": "ranking",
+        "metric": "ndcg",
+        "k": 100,
+        "threshold": 0.5
+      }
+    },
+    "tags": [
+      "upstream",
+      "knowledge",
+      "biology",
+      "ranking",
+      "composed",
+      "text"
+    ]
+  },
+  "upstream": {
+    "family": "assaybench",
+    "location": "hf://datasets/Genentech/assaybench",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "MIT"
+  }
+}
