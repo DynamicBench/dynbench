@@ -11,7 +11,7 @@ Catalog entry::
                                   "sha256": "reference.sha256.<var>"}}},
       "interaction": {"type": "single" | "chat" | "tools" | "agent", ...},
       "answer":      {"extract": "final-line" | "boxed" | "json-field" | "last-line" | "regex" | "whole", ...},
-      "grader":      {"type": "exact" | "choice" | "number" | "expr" | "set-f1" | "grid" | "similarity" | "abstain" |
+      "grader":      {"type": "exact" | "bbeh" | "choice" | "number" | "expr" | "set-f1" | "grid" | "similarity" | "abstain" |
                                "judge" | "rubric-judge" | "pairwise-judge", ...options, "template": {"source": "file:...", "sha256": ...}}
     }
 

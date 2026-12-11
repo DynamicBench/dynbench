@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -167,6 +168,112 @@ def _exact(answer, reference, options, context):
     return {"passed": any(norm == normalise(g, options) for g in golds)}
 
 
+_BBEH_ANSWER_PREFIXES = (
+    "The answer is:",
+    "The final answer is ",
+    "The final answer is: ",
+    "The answer is ",
+)
+
+
+def _bbeh_strip_latex(response: str) -> str:
+    """Strip outer LaTeX wrappers matching official ``google-deepmind/bbeh@80d12ca9:bbeh/evaluate.py``."""
+    response = response.strip()
+    while response.startswith("$") and response.endswith("$") and len(response) >= 2:
+        response = response[1:-1].strip()
+    if "boxed{" in response and response.endswith("}"):
+        response = response[:-1].split("boxed{", 1)[1]
+    if "text{" in response and response.endswith("}"):
+        response = response[:-1].split("text{", 1)[1]
+    if "texttt{" in response and response.endswith("}"):
+        response = response[:-1].split("texttt{", 1)[1]
+    return response
+
+
+def _bbeh_extract_answer(sample: str) -> str:
+    """Extract final answer string matching official ``bbeh/evaluate.py:extract_answer``."""
+    answer = sample
+    for prefix in _BBEH_ANSWER_PREFIXES:
+        if prefix in answer:
+            answer = answer.split(prefix)[-1].strip()
+    if answer.endswith("."):
+        answer = answer[:-1]
+    return _bbeh_strip_latex(answer)
+
+
+def _bbeh_preprocess_sample(sample: str) -> str:
+    """Normalise candidate reply matching official ``bbeh/evaluate.py:preprocess_sample``."""
+    prediction = _bbeh_extract_answer(sample.strip()).lower()
+    prediction = prediction.replace(", ", ",").replace("**", "")
+    prediction = prediction.split("\n")[0].strip()
+    if prediction.endswith("."):
+        prediction = prediction[:-1]
+    return prediction
+
+
+def _bbeh_preprocess_reference(reference: str) -> str:
+    """Normalise gold target matching official ``bbeh/evaluate.py:preprocess_reference`` (with trailing-period parity)."""
+    ref = reference.strip().lower().replace(", ", ",")
+    if ref.endswith("."):
+        ref = ref[:-1]
+    return ref
+
+
+def _bbeh_fuzzy_match(prediction: str, reference: str) -> bool:
+    """Compare normalised prediction and reference matching official ``bbeh/evaluate.py:fuzzy_match``."""
+    if not prediction or not reference:
+        return False
+    if prediction == reference:
+        return True
+
+    # (a) <-> a
+    if len(prediction) == 3 and prediction[0] == "(" and prediction[-1] == ")":
+        if prediction[1] == reference:
+            return True
+    if len(reference) == 3 and reference[0] == "(" and reference[-1] == ")":
+        if reference[1] == prediction:
+            return True
+
+    # Numeric equivalence (e.g. "323" / "323.00" vs "323.0", "391.40" vs "391.4")
+    try:
+        p_num, r_num = float(prediction), float(reference)
+        if math.isfinite(p_num) and math.isfinite(r_num) and p_num == r_num:
+            return True
+    except ValueError:
+        pass
+
+    # Quote issues (single and double quotes, e.g. 'yes' / "yes" / ['a', 'b'] vs [a, b])
+    p_unq = prediction.replace("'", "").replace('"', "")
+    r_unq = reference.replace("'", "").replace('"', "")
+    if p_unq and p_unq == r_unq:
+        return True
+
+    # Bracket issues (e.g. [thursday] <-> thursday)
+    if f"[{reference}]" == prediction or f"[{prediction}]" == reference:
+        return True
+
+    # Question mark issues
+    if prediction.endswith("?") and prediction[:-1] == reference:
+        return True
+
+    return False
+
+
+def _bbeh(answer, reference, options, context):
+    """Official BIG-Bench Extra Hard grader (``google-deepmind/bbeh@80d12ca9:bbeh/evaluate.py``) with hedge guard."""
+    golds = _golds(reference)
+    if is_hedge(answer, golds):
+        return {"passed": False, "equivalence": "hedged"}
+    prediction = _bbeh_preprocess_sample(answer)
+    if not prediction:
+        return {"passed": False}
+    for gold in golds:
+        ref = _bbeh_preprocess_reference(gold)
+        if _bbeh_fuzzy_match(prediction, ref):
+            return {"passed": True}
+    return {"passed": False}
+
+
 def _choice(answer, reference, options, context):
     if not isinstance(answer, str):
         return {"passed": False, "equivalence": "malformed"}
@@ -271,7 +378,6 @@ def _bbox(answer, reference, options, context):
 
 def _ranking(answer, reference, options, context):
     """Information retrieval grader: ``ndcg@k`` or ``recall@k`` over ranked document IDs."""
-    import math
     k = int(options.get("k", 10))
     if k < 1:
         raise ValueError("ranking k must be >= 1")
@@ -387,6 +493,7 @@ def _wrong_similar(reference, options):
 
 GRADERS: dict[str, Grader] = {
     "exact": Grader(_exact, _wrong_text),
+    "bbeh": Grader(_bbeh, _wrong_text),
     "choice": Grader(_choice, _wrong_choice),
     "number": Grader(_number, _wrong_number),
     "expr": Grader(_expr, _wrong_expr),

@@ -1468,12 +1468,12 @@ def build_hooks_catalog(
             "rule-graders",
             "确定性规则与状态判分器",
             "Deterministic Rule & State Graders",
-            "exact | choice | number | expr | bbox | set-f1 | similarity | env-state | all",
+            "exact | bbeh | choice | number | expr | bbox | set-f1 | similarity | env-state | all",
             "零 API 成本、可完全复现；含 math-verify 符号等价、GUI 点/框定位及工具终态断言。",
             "Zero-cost reproducible grading including symbolic math equivalence, GUI bbox grounding, and env-state assertions.",
             _collect(
                 lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "mcq-image", "livebench-reasoning")
-                or bool(_grader_types(e) & {"exact", "choice", "number", "expr", "bbox", "set-f1", "similarity", "env-state", "grid", "abstain"})
+                or bool(_grader_types(e) & {"exact", "bbeh", "choice", "number", "expr", "bbox", "set-f1", "similarity", "env-state", "grid", "abstain"})
             ),
         ),
         _item(

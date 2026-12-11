@@ -23,7 +23,7 @@
         "extract": "final-line"
       },
       "grader": {
-        "type": "exact"
+        "type": "bbeh"
       }
     },
     "tags": [
