@@ -3,33 +3,12 @@
 // so the server-rendered header and the hydrated header can never disagree on field derivation.
 import type { Lang } from '../../i18n/ui';
 import { LIFECYCLE_ORDER, type BenchmarkDetailFeed, type BenchmarkDetailFeedV2, type BenchmarkHead, type LifecycleStageId, type StageCell } from '../dataClient';
+import { clipProse, formatBlocker, shortDate, stripBackticks } from '../format';
 
-const NOTE_MAX = 160;
-const BLOCKER_MAX = 120;
+export { clipProse, formatBlocker as blockerText, shortDate, stripBackticks };
 
-export function shortDate(iso?: string | null): string {
-	return iso ? iso.slice(0, 10) : '—';
-}
-
-export function clipText(text: string, max: number): string {
-	const flat = text.replace(/\s+/g, ' ').trim();
-	return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
-}
-
-/** Localized one-line blocker text from the detail `blocker_reason` ({zh,en} of {label,detail} or a string). */
-export function blockerText(b: unknown, lang: Lang): string | null {
-	if (!b) return null;
-	if (typeof b === 'string') return b;
-	if (typeof b === 'object') {
-		const obj = b as Record<string, unknown>;
-		if (obj[lang]) return blockerText(obj[lang], lang);
-		const label = typeof obj.label === 'string' ? obj.label : '';
-		const detail = typeof obj.detail === 'string' ? obj.detail : '';
-		if (label && detail) return `${label} · ${detail}`;
-		return detail || label || null;
-	}
-	return null;
-}
+const NOTE_MAX = 360;
+const BLOCKER_MAX = 140;
 
 /** Blocker line without repeating the note (private benchmarks often reuse the note as the blocker detail). */
 function blockerSummary(text: string | null, note: string): string | null {
@@ -37,7 +16,7 @@ function blockerSummary(text: string | null, note: string): string | null {
 	const [label, ...rest] = text.split(' · ');
 	const detail = rest.join(' · ');
 	if (detail && note && (note.startsWith(detail.slice(0, 24)) || detail.startsWith(note.slice(0, 24)))) return label;
-	return clipText(text, BLOCKER_MAX);
+	return clipProse(text, BLOCKER_MAX);
 }
 
 export function headFromDetail(id: string, detail: BenchmarkDetailFeed, lang: Lang, sotaPublished: boolean): BenchmarkHead {
@@ -55,11 +34,12 @@ export function headFromDetail(id: string, detail: BenchmarkDetailFeed, lang: La
 		license: d.identity?.license ?? d.plan?.license ?? null,
 		license_class: d.identity?.license_class ?? d.entries?.[0]?.license_class ?? 'unknown',
 		pointer_only: d.identity?.pointer_only ?? true,
-		note: clipText(note, NOTE_MAX),
+		note: clipProse(note, NOTE_MAX),
 		entries: d.entries?.length ?? 0,
 		upstream: upstreamUrl || upstream?.revision_short ? { url: upstreamUrl, revision_short: upstream?.revision_short ?? null } : null,
-		blocker: blockerSummary(blockerText(d.blocker_reason, lang), note),
+		blocker: blockerSummary(formatBlocker(d.blocker_reason, lang), note),
 		lifecycle: d.lifecycle?.stages ?? null,
+		is_onboarded: d.stage === 'onboarded',
 		sota_published: d.evolution ? Boolean(d.evolution.published) : sotaPublished,
 	};
 }

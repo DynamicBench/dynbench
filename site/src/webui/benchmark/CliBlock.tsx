@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import { CheckIcon, CopyIcon } from '../Icons';
 
@@ -23,6 +23,23 @@ export function CliBlock({ cli, lang, loading }: { cli: CliCommands | null; lang
 		window.setTimeout(() => setCopied(false), 1500);
 	};
 
+	const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+		if (!active || available.length < 2) return;
+		const idx = available.indexOf(active);
+		let next = -1;
+		if (e.key === 'ArrowRight') next = (idx + 1) % available.length;
+		else if (e.key === 'ArrowLeft') next = (idx - 1 + available.length) % available.length;
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = available.length - 1;
+		if (next >= 0) {
+			e.preventDefault();
+			const nextTab = available[next];
+			setTab(nextTab);
+			setCopied(false);
+			document.getElementById(`bd-cli-tab-${nextTab}`)?.focus();
+		}
+	};
+
 	return (
 		<section className="bd-section" id="reproduce" aria-labelledby="bd-cli-title">
 			<div className="bd-section-head">
@@ -34,19 +51,22 @@ export function CliBlock({ cli, lang, loading }: { cli: CliCommands | null; lang
 				</div>
 			</div>
 			{loading ? (
-				<p className="tonal-muted">{b.loading}</p>
+				<p className="bd-empty-bar">{b.loading}</p>
 			) : available.length === 0 ? (
-				<p className="tonal-muted">{b.cliEmpty}</p>
+				<p className="bd-empty-bar">{b.cliEmpty}</p>
 			) : (
 				<div className="bd-cli">
 					<div className="bd-cli-bar">
-						<div className="lb2-sub-tabs" role="tablist" aria-label={b.cliTitle}>
+						<div className="lb2-sub-tabs" role="tablist" aria-label={b.cliTitle} onKeyDown={onKeyDown}>
 							{available.map((k) => (
 								<button
 									key={k}
+									id={`bd-cli-tab-${k}`}
 									type="button"
 									role="tab"
 									aria-selected={active === k}
+									aria-controls="bd-cli-panel"
+									tabIndex={active === k ? 0 : -1}
 									className={`lb2-sub-tab${active === k ? ' active' : ''}`}
 									onClick={() => {
 										setTab(k);
@@ -62,7 +82,12 @@ export function CliBlock({ cli, lang, loading }: { cli: CliCommands | null; lang
 							<span>{copied ? t.start.copied : t.start.copy}</span>
 						</button>
 					</div>
-					<pre className="db-cmd-pre bd-cli-pre" role="tabpanel">
+					<pre
+						id="bd-cli-panel"
+						className="db-cmd-pre bd-cli-pre"
+						role="tabpanel"
+						aria-labelledby={active ? `bd-cli-tab-${active}` : undefined}
+					>
 						{cmd
 							.split('\n')
 							.filter(Boolean)

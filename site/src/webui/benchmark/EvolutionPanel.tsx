@@ -7,16 +7,13 @@ import {
 	type PageBootstrap,
 	type SotaTaskRow,
 } from '../dataClient';
+import { humanizeTag, shortDate } from '../format';
 
 type EvolutionBlock = BenchmarkDetailFeedV2['evolution'];
 type SortKey = 'survival_days' | 'activated_at' | 'status' | 'task_id';
 
 const STATUS_ORDER: SotaTaskRow['status'][] = ['active', 'graduated', 'disputed', 'retired'];
 const PAGE_SIZE = 25;
-
-function shortDate(iso: string | null | undefined): string {
-	return iso ? iso.slice(0, 10) : '—';
-}
 
 function SotaTileGrid({ rows, lang }: { rows: SotaTaskRow[]; lang: Lang }) {
 	const b = ui[lang].bench;
@@ -150,7 +147,7 @@ function KmCurve({ km, lang }: { km: KmSummary; lang: Lang }) {
 				{/* X-axis ticks */}
 				{[0, maxDay / 2, maxDay].map((d, idx) => (
 					<text key={idx} x={x(d)} y={height - 8} textAnchor={idx === 0 ? 'start' : idx === 2 ? 'end' : 'middle'} className="evo-axis-text">
-						{Math.round(d)}d
+						{b.evoAxisDay(Math.round(d))}
 					</text>
 				))}
 				{pathD && <path d={pathD} fill="none" stroke="var(--evo-open)" strokeWidth={2.2} strokeLinejoin="round" />}
@@ -163,7 +160,7 @@ function KmCurve({ km, lang }: { km: KmSummary; lang: Lang }) {
 				<caption>{b.evoKmTitle}</caption>
 				<thead>
 					<tr>
-						<th>Day</th>
+						<th>{b.evoColDay}</th>
 						<th>S(t)</th>
 					</tr>
 				</thead>
@@ -232,6 +229,14 @@ function TaskIndexTable({
 		setPage(0);
 	};
 
+	const sortDir = (key: SortKey): 'ascending' | 'descending' | 'none' =>
+		sortKey === key ? (sortDesc ? 'descending' : 'ascending') : 'none';
+	const sortMark = (key: SortKey) => (
+		<span className={`evo-sort-ind${sortKey === key ? ' is-active' : ''}`} aria-hidden="true">
+			{sortKey === key ? (sortDesc ? '▼' : '▲') : '⇅'}
+		</span>
+	);
+
 	return (
 		<div className="evo-index-wrap">
 			<button type="button" className="db-ctrl-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -240,7 +245,7 @@ function TaskIndexTable({
 
 			{open && (
 				<div className="evo-index-body">
-					{loading && <p className="empty">{b.evoLoadingIndex}</p>}
+					{loading && <p className="bd-empty-bar">{b.evoLoadingIndex}</p>}
 					{error && <p className="error-note">{error}</p>}
 					{!loading && !error && (
 						<>
@@ -264,30 +269,34 @@ function TaskIndexTable({
 									</div>
 								</div>
 							)}
-							<div className="table-wrap">
+							<div className="db-table-wrap">
 								<table className="db-table">
 									<thead>
 										<tr>
-											<th>
+											<th aria-sort={sortDir('task_id')}>
 												<button type="button" className="evo-sort-btn" onClick={() => toggleSort('task_id')}>
-													{b.evoColTask}
+													<span>{b.evoColTask}</span>
+													{sortMark('task_id')}
 												</button>
 											</th>
 											<th>{b.evoColRev}</th>
-											<th>
+											<th aria-sort={sortDir('status')}>
 												<button type="button" className="evo-sort-btn" onClick={() => toggleSort('status')}>
-													{b.evoColStatus}
+													<span>{b.evoColStatus}</span>
+													{sortMark('status')}
 												</button>
 											</th>
-											<th>
+											<th aria-sort={sortDir('activated_at')}>
 												<button type="button" className="evo-sort-btn" onClick={() => toggleSort('activated_at')}>
-													{b.evoColActivated}
+													<span>{b.evoColActivated}</span>
+													{sortMark('activated_at')}
 												</button>
 											</th>
 											<th>{b.evoColGraduated}</th>
-											<th className="num">
+											<th className="num" aria-sort={sortDir('survival_days')}>
 												<button type="button" className="evo-sort-btn" onClick={() => toggleSort('survival_days')}>
-													{b.evoColSurvival}
+													<span>{b.evoColSurvival}</span>
+													{sortMark('survival_days')}
 												</button>
 											</th>
 											<th>{b.evoColSolver}</th>
@@ -310,7 +319,9 @@ function TaskIndexTable({
 												<td className="bd-num">{shortDate(r.graduated_at)}</td>
 												<td className="num bd-num">{b.evoDays(r.survival_days)}</td>
 												<td className="bd-num">{r.first_solver ? <code>{r.first_solver}</code> : '—'}</td>
-												<td className="bd-num">{r.failure_category || '—'}</td>
+												<td className="bd-num" title={r.failure_category || undefined}>
+													{humanizeTag(r.failure_category, lang)}
+												</td>
 											</tr>
 										))}
 									</tbody>
@@ -384,7 +395,7 @@ export function EvolutionPanel({
 			</div>
 
 			{loading ? (
-				<p className="empty">{b.loading}</p>
+				<p className="bd-empty-bar">{b.loading}</p>
 			) : !sotaPublished ? (
 				<div className="evo-unpublished">
 					<strong>{b.evoUnpublishedTitle}</strong>
@@ -394,7 +405,7 @@ export function EvolutionPanel({
 					</a>
 				</div>
 			) : !hasTasks ? (
-				<p className="empty">{b.evoEmpty}</p>
+				<p className="bd-empty-bar">{b.evoEmpty}</p>
 			) : (
 				<div className="evo-body">
 					{inlineRows && inlineRows.length > 0 && <SotaTileGrid rows={inlineRows} lang={lang} />}

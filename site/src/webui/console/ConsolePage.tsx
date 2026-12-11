@@ -19,8 +19,14 @@ export function ConsolePage({ boot }: { boot: PageBootstrap }) {
 	const t = tc(d.lang);
 	const now = useNow(1000);
 	const [tab, setTab] = useState<Tab>('overview');
-	const [stageFilter, setStageFilter] = useState<string | null>(() => readQueryParam('stage'));
+	const [stageFilter, setStageFilter] = useState<string | null>(null);
 	const [focus, setFocus] = useState<string | null>(null);
+
+	// Read `?stage=` after mount so SSR and initial client hydration match identically.
+	useEffect(() => {
+		const initialStage = readQueryParam('stage');
+		if (initialStage) setStageFilter(initialStage);
+	}, []);
 
 	// The tab lives in the URL hash so a reload or shared link opens the same section while preserving query params.
 	useEffect(() => {

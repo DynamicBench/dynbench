@@ -1,10 +1,27 @@
+import { Fragment } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import { link, numberFmt } from '../data';
 import type { BenchmarkHead } from '../dataClient';
-import { shortDate } from './head';
+import { shortDate } from '../format';
+import { Inline } from '../Inline';
 
 function upstreamLabel(url: string): string {
 	return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+}
+
+/** Insert `<wbr />` after `/` separators so long HF/GitHub URLs break cleanly at path boundaries. */
+function renderUrlWithBreaks(label: string) {
+	const parts = label.split('/');
+	return parts.map((seg, i) => (
+		<Fragment key={i}>
+			{i > 0 && (
+				<>
+					/<wbr />
+				</>
+			)}
+			{seg}
+		</Fragment>
+	));
 }
 
 /**
@@ -43,11 +60,6 @@ export function DetailHeader({ head, lang }: { head: BenchmarkHead; lang: Lang }
 							{b.rung[head.rung] || head.rung}
 						</span>
 						<span className={`bd-badge bd-license-${head.license_class}`}>{licenseText}</span>
-						{head.pointer_only && (
-							<span className="bd-badge bd-pointer" title={b.pointerOnlyTitle}>
-								{b.pointerOnly}
-							</span>
-						)}
 					</div>
 					<h1 className="page-display bd-title">{head.name}</h1>
 					<p className="bd-meta">
@@ -56,8 +68,17 @@ export function DetailHeader({ head, lang }: { head: BenchmarkHead; lang: Lang }
 						{head.tasks ? <span>{b.tasks(numberFmt(head.tasks, lang))}</span> : null}
 						{head.entries > 0 && <span>{b.entries(head.entries)}</span>}
 						{certifiedAt && <span>{b.certifiedOn(shortDate(certifiedAt))}</span>}
+						{head.pointer_only && (
+							<span className="bd-meta-pointer" title={b.pointerOnlyTitle}>
+								{b.pointerOnly}
+							</span>
+						)}
 					</p>
-					{head.note && <p className="ed-lead bd-note">{head.note}</p>}
+					{head.note && (
+						<p className="ed-lead bd-note">
+							<Inline text={head.note} />
+						</p>
+					)}
 					{head.blocker && (
 						<p className="drawer-blocker bd-blocker">
 							<strong>{b.blocker}</strong> · {head.blocker}
@@ -70,7 +91,7 @@ export function DetailHeader({ head, lang }: { head: BenchmarkHead; lang: Lang }
 						<span className="tonal-label">{b.upstreamPin}</span>
 						{head.upstream.url ? (
 							<a className="bd-pin-url" href={head.upstream.url} target="_blank" rel="noreferrer">
-								{upstreamLabel(head.upstream.url)}
+								{renderUrlWithBreaks(upstreamLabel(head.upstream.url))}
 							</a>
 						) : null}
 						<code className="bd-pin-rev">{head.upstream.revision_short ? `@ ${head.upstream.revision_short}` : b.unpinned}</code>

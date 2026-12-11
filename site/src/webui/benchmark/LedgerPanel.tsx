@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import type { AccelRow, ErrataRow } from '../dataClient';
+import { humanizeTag, shortDate } from '../format';
 
 type GlobalAccelRow = Pick<AccelRow, 'id' | 'title' | 'measured_speedup' | 'verified_at'>;
-
-function shortDate(iso: string | null | undefined): string {
-	return iso ? iso.slice(0, 10) : '—';
-}
 
 function ErrataCard({ row, lang }: { row: ErrataRow; lang: Lang }) {
 	const b = ui[lang].bench;
@@ -20,7 +17,9 @@ function ErrataCard({ row, lang }: { row: ErrataRow; lang: Lang }) {
 				<div className="ldg-item-badges">
 					<span className={`ldg-pill ldg-kind-${row.kind}`}>{kindLabel}</span>
 					<span className={`ldg-pill ldg-sev-${row.severity}`}>{sevLabel}</span>
-					<code className="ldg-cat">{row.category}</code>
+					<span className="ldg-cat" title={row.category}>
+						{humanizeTag(row.category, lang)}
+					</span>
 					{lang === 'zh' && <span className="ldg-lang-tag">{b.ledgerOriginalEnglish}</span>}
 				</div>
 				<div className="ldg-item-meta">
@@ -59,8 +58,8 @@ function ErrataCard({ row, lang }: { row: ErrataRow; lang: Lang }) {
 								<span className="ldg-refs-label">{b.ledgerTaskRefs(row.task_refs.length)}</span>
 								<div className="ldg-refs-list">
 									{row.task_refs.map((tr) => (
-										<code key={`${tr.task_id}:${tr.disposition}`} className="qa-ph">
-											{tr.task_id} ({tr.disposition})
+										<code key={`${tr.task_id}:${tr.disposition}`} className="qa-ph ldg-ref-chip" title={`${tr.task_id} (${tr.disposition})`}>
+											{tr.task_id} · {humanizeTag(tr.disposition, lang)}
 										</code>
 									))}
 								</div>
@@ -132,6 +131,13 @@ export function LedgerPanel({
 	loading: boolean;
 }) {
 	const b = ui[lang].bench;
+	const bothEmpty = errata.length === 0 && acceleration.length === 0;
+	const imbalanced =
+		!bothEmpty &&
+		(errata.length === 0 ||
+			acceleration.length === 0 ||
+			errata.length >= Math.max(3, acceleration.length * 3) ||
+			acceleration.length >= Math.max(3, errata.length * 3));
 
 	return (
 		<section id="ledger" className="bd-section" aria-labelledby="bd-ledger-h">
@@ -151,40 +157,40 @@ export function LedgerPanel({
 			</div>
 
 			{loading ? (
-				<p className="empty">{b.loading}</p>
+				<p className="bd-empty-bar">{b.loading}</p>
 			) : (
 				<>
-					<div className="ldg-grid">
-						<div className="ldg-col">
-							<h3 className="ldg-col-title">
-								{b.ledgerErrataHeading} <span className="bd-num">{errata.length}</span>
-							</h3>
-							{errata.length === 0 ? (
-								<p className="empty">{b.ledgerErrataEmpty}</p>
-							) : (
-								<ul className="ldg-list">
-									{errata.map((row) => (
-										<ErrataCard key={row.id} row={row} lang={lang} />
-									))}
-								</ul>
+					{bothEmpty ? (
+						<p className="bd-empty-bar">{b.ledgerAllEmpty}</p>
+					) : (
+						<div className={`ldg-grid${imbalanced ? ' ldg-grid-stacked' : ''}`}>
+							{errata.length > 0 && (
+								<div className="ldg-col">
+									<h3 className="ldg-col-title">
+										{b.ledgerErrataHeading} <span className="bd-num">{errata.length}</span>
+									</h3>
+									<ul className="ldg-list">
+										{errata.map((row) => (
+											<ErrataCard key={row.id} row={row} lang={lang} />
+										))}
+									</ul>
+								</div>
 							)}
-						</div>
 
-						<div className="ldg-col">
-							<h3 className="ldg-col-title">
-								{b.ledgerAccelHeading} <span className="bd-num">{acceleration.length}</span>
-							</h3>
-							{acceleration.length === 0 ? (
-								<p className="empty">{b.ledgerAccelEmpty}</p>
-							) : (
-								<ul className="ldg-list">
-									{acceleration.map((row) => (
-										<AccelCard key={row.id} row={row} lang={lang} />
-									))}
-								</ul>
+							{acceleration.length > 0 && (
+								<div className="ldg-col">
+									<h3 className="ldg-col-title">
+										{b.ledgerAccelHeading} <span className="bd-num">{acceleration.length}</span>
+									</h3>
+									<ul className="ldg-list">
+										{acceleration.map((row) => (
+											<AccelCard key={row.id} row={row} lang={lang} />
+										))}
+									</ul>
+								</div>
 							)}
 						</div>
-					</div>
+					)}
 
 					{globalAcceleration.length > 0 && (
 						<details className="ldg-global">

@@ -28,6 +28,7 @@ function stageSub(stage: PipelineStage, published: boolean, lang: Lang): string 
 
 export function PipelineRail({
 	pipeline,
+	loading = false,
 	lang,
 	unit,
 	onUnit,
@@ -35,6 +36,7 @@ export function PipelineRail({
 	onSelect,
 }: {
 	pipeline: PipelineFeed | null;
+	loading?: boolean;
 	lang: Lang;
 	unit: CountUnit;
 	onUnit: (u: CountUnit) => void;
@@ -43,6 +45,33 @@ export function PipelineRail({
 }) {
 	const t = ui[lang];
 	const o = t.ops;
+
+	if (loading && !pipeline) {
+		return (
+			<section className="viz-surface lc-pipeline" aria-labelledby="lc-pipeline-title" aria-busy="true">
+				<div className="viz-head-row">
+					<div>
+						<span className="db-eyebrow">{o.pipeEyebrow}</span>
+						<h2 id="lc-pipeline-title" className="viz-title">
+							{o.pipeTitle}
+						</h2>
+						<p className="viz-sub">{o.pipeSub}</p>
+					</div>
+				</div>
+				<div className="lc-rail lc-rail-skel" aria-hidden="true">
+					{LIFECYCLE_ORDER.map((id) => (
+						<div key={id} className="lc-skel-card">
+							<span className="db-skel-bar w-60" />
+							<span className="db-skel-bar lg w-45" />
+							<span className="db-skel-bar w-80" />
+							<span className="db-skel-bar sm w-100" />
+						</div>
+					))}
+				</div>
+			</section>
+		);
+	}
+
 	const published = Boolean(pipeline?.sota_published);
 	const byId = new Map((pipeline?.stages ?? []).map((s) => [s.id, s]));
 	const stages: PipelineStage[] = LIFECYCLE_ORDER.map((id) => byId.get(id) ?? { id, benchmarks: 0, entries: 0, tasks: 0 });

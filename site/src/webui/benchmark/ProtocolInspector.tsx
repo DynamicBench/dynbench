@@ -1,38 +1,27 @@
-import { Fragment, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
-import type { DetailIdentity, GatedText, LocalizedDoc, ProtocolSpec, SkeletonSpec } from '../dataClient';
+import type { DetailIdentity, GatedText, ProtocolSpec, SkeletonSpec } from '../dataClient';
+import { HighlightedTemplate, resolveDoc } from '../format';
 
-type InspectorTab = 'prompt' | 'judging' | 'skeleton';
-
-function resolveDoc(doc: LocalizedDoc | undefined, lang: Lang): string {
-	if (!doc) return '';
-	if (typeof doc === 'string') return doc;
-	return doc[lang] || doc.zh || doc.en || '';
-}
+const INSPECTOR_TABS = ['prompt', 'judging', 'skeleton'] as const;
+type InspectorTab = (typeof INSPECTOR_TABS)[number];
 
 function repoFileUrl(repo: string, repoPath: string | null): string | null {
 	if (!repo || !repoPath) return null;
 	return `${repo.replace(/\/+$/, '')}/blob/main/${repoPath.replace(/^\/+/, '')}`;
 }
 
-/** Highlight `{placeholder}` spans as `.qa-ph` pills without interpreting HTML. */
-function HighlightedTemplate({ text }: { text: string }) {
-	const parts = text.split(/(\{[A-Za-z_][A-Za-z0-9_.-]*\})/g);
-	return (
-		<pre className="qa-pre">
-			<code>
-				{parts.map((part, i) =>
-					/^\{[A-Za-z_][A-Za-z0-9_.-]*\}$/.test(part) ? (
-						<span key={i} className="qa-ph">
-							⟨{part.slice(1, -1)}⟩
-						</span>
-					) : (
-						<Fragment key={i}>{part}</Fragment>
-					),
-				)}
-			</code>
-		</pre>
-	);
+function useIsCompactViewport(query = '(max-width: 760px)'): boolean {
+	const [compact, setCompact] = useState(false);
+	useEffect(() => {
+		if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+		const mql = window.matchMedia(query);
+		setCompact(mql.matches);
+		const onChange = (e: MediaQueryListEvent) => setCompact(e.matches);
+		mql.addEventListener('change', onChange);
+		return () => mql.removeEventListener('change', onChange);
+	}, [query]);
+	return compact;
 }
 
 function TemplateView({
@@ -169,7 +158,17 @@ function SkeletonView({
 	);
 }
 
-function PromptPane({ spec, repo, lang }: { spec: ProtocolSpec; repo: string; lang: Lang }) {
+function PromptPane({
+	spec,
+	repo,
+	lang,
+	collapseTemplate = false,
+}: {
+	spec: ProtocolSpec;
+	repo: string;
+	lang: Lang;
+	collapseTemplate?: boolean;
+}) {
 	const b = ui[lang].bench;
 	const bud = spec.budgets || {};
 	const budgetPills: string[] = [];
@@ -216,7 +215,14 @@ function PromptPane({ spec, repo, lang }: { spec: ProtocolSpec; repo: string; la
 				</div>
 			</div>
 
-			<TemplateView title={b.protocolTemplateTitle} gated={spec.template} repo={repo} lang={lang} />
+			{collapseTemplate && spec.template?.shown && spec.template.text ? (
+				<details className="qa-template-fold">
+					<summary>{b.protocolTemplateFold}</summary>
+					<TemplateView title={b.protocolTemplateTitle} gated={spec.template} repo={repo} lang={lang} />
+				</details>
+			) : (
+				<TemplateView title={b.protocolTemplateTitle} gated={spec.template} repo={repo} lang={lang} />
+			)}
 
 			{spec.fields.length > 0 && (
 				<div className="qa-block">
@@ -305,13 +311,14 @@ function JudgingPane({ spec, repo, lang }: { spec: ProtocolSpec; repo: string; l
 								<strong>{b.protocolSmoke}: </strong>
 								{b.protocolSmokeSummary(ctrl.smoke.rows, ctrl.smoke.passed, ctrl.smoke.unscored, ctrl.smoke.truncated)}
 								{ctrl.models.length > 0 && ` · ${ctrl.models.join(', ')}`}
-								{ctrl.judge && ` · judge ${ctrl.judge}`}
+								{ctrl.judge && ` · ${b.protocolJudgeLabel} ${ctrl.judge}`}
 							</div>
 						)}
 						{ctrl.fingerprint && (
 							<div className="bd-num qa-fp">
 								<strong>{b.protocolFingerprints}: </strong>
-								entry <code>{ctrl.fingerprint.entry || '—'}</code> · source <code>{ctrl.fingerprint.source || '—'}</code> · tasks{' '}
+								{b.protocolFpEntry} <code>{ctrl.fingerprint.entry || '—'}</code> · {b.protocolFpSource}{' '}
+								<code>{ctrl.fingerprint.source || '—'}</code> · {b.protocolFpTasks}{' '}
 								<code>{ctrl.fingerprint.tasks || '—'}</code>
 							</div>
 						)}
@@ -346,18 +353,36 @@ export function ProtocolInspector({
 	repo,
 	lang,
 	loading,
+	hasExplorer = false,
 }: {
 	protocols: ProtocolSpec[];
 	selection: DetailIdentity['selection'];
 	repo: string;
 	lang: Lang;
 	loading: boolean;
+	hasExplorer?: boolean;
 }) {
 	const b = ui[lang].bench;
 	const [entryIdx, setEntryIdx] = useState(0);
 	const [tab, setTab] = useState<InspectorTab>('prompt');
+	const isMobile = useIsCompactViewport('(max-width: 760px)');
 
 	const active = protocols[Math.min(entryIdx, Math.max(0, protocols.length - 1))] ?? null;
+
+	const onTabKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+		const idx = INSPECTOR_TABS.indexOf(tab);
+		let next = -1;
+		if (e.key === 'ArrowRight') next = (idx + 1) % INSPECTOR_TABS.length;
+		else if (e.key === 'ArrowLeft') next = (idx - 1 + INSPECTOR_TABS.length) % INSPECTOR_TABS.length;
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = INSPECTOR_TABS.length - 1;
+		if (next >= 0) {
+			e.preventDefault();
+			const nextTab = INSPECTOR_TABS[next];
+			setTab(nextTab);
+			document.getElementById(`qa-tab-${nextTab}`)?.focus();
+		}
+	};
 
 	return (
 		<section id="protocol" className="bd-section" aria-labelledby="bd-protocol-h">
@@ -384,49 +409,49 @@ export function ProtocolInspector({
 			</div>
 
 			{loading ? (
-				<p className="empty">{b.loading}</p>
+				<p className="bd-empty-bar">{b.loading}</p>
 			) : !active ? (
-				<p className="empty">{b.protocolEmpty}</p>
+				<p className="bd-empty-bar">{b.protocolEmpty}</p>
+			) : isMobile ? (
+				<div className="qa-mobile-stack">
+					<details className="qa-accordion" open>
+						<summary>{b.protocolTabs.prompt}</summary>
+						<PromptPane spec={active} repo={repo} lang={lang} collapseTemplate={hasExplorer} />
+					</details>
+					<details className="qa-accordion">
+						<summary>{b.protocolTabs.judging}</summary>
+						<JudgingPane spec={active} repo={repo} lang={lang} />
+					</details>
+					<details className="qa-accordion">
+						<summary>{b.protocolTabs.skeleton}</summary>
+						<SkeletonView skeleton={active.skeleton} selection={selection} lang={lang} />
+					</details>
+				</div>
 			) : (
-				<>
-					{/* Desktop: accessible tablist; Mobile (<760px): stacked <details> accordions per spec §4.3 */}
-					<div className="qa-desktop">
-						<div className="ops-tabs" role="tablist" aria-label={b.protocolTitle}>
-							{(['prompt', 'judging', 'skeleton'] as const).map((t) => (
-								<button
-									key={t}
-									type="button"
-									role="tab"
-									aria-selected={tab === t}
-									className={`ops-tab-btn ${tab === t ? 'active' : ''}`}
-									onClick={() => setTab(t)}
-								>
-									{b.protocolTabs[t]}
-								</button>
-							))}
-						</div>
-						<div className="qa-panel" role="tabpanel">
-							{tab === 'prompt' && <PromptPane spec={active} repo={repo} lang={lang} />}
-							{tab === 'judging' && <JudgingPane spec={active} repo={repo} lang={lang} />}
-							{tab === 'skeleton' && <SkeletonView skeleton={active.skeleton} selection={selection} lang={lang} />}
-						</div>
+				<div className="qa-desktop-tabs">
+					<div className="ops-tabs" role="tablist" aria-label={b.protocolTitle} onKeyDown={onTabKeyDown}>
+						{INSPECTOR_TABS.map((t) => (
+							<button
+								key={t}
+								id={`qa-tab-${t}`}
+								type="button"
+								role="tab"
+								aria-selected={tab === t}
+								aria-controls="qa-tabpanel"
+								tabIndex={tab === t ? 0 : -1}
+								className={`ops-tab-btn ${tab === t ? 'active' : ''}`}
+								onClick={() => setTab(t)}
+							>
+								{b.protocolTabs[t]}
+							</button>
+						))}
 					</div>
-
-					<div className="qa-mobile">
-						<details className="qa-accordion" open>
-							<summary>{b.protocolTabs.prompt}</summary>
-							<PromptPane spec={active} repo={repo} lang={lang} />
-						</details>
-						<details className="qa-accordion">
-							<summary>{b.protocolTabs.judging}</summary>
-							<JudgingPane spec={active} repo={repo} lang={lang} />
-						</details>
-						<details className="qa-accordion">
-							<summary>{b.protocolTabs.skeleton}</summary>
-							<SkeletonView skeleton={active.skeleton} selection={selection} lang={lang} />
-						</details>
+					<div id="qa-tabpanel" className="qa-panel" role="tabpanel" aria-labelledby={`qa-tab-${tab}`}>
+						{tab === 'prompt' && <PromptPane spec={active} repo={repo} lang={lang} collapseTemplate={hasExplorer} />}
+						{tab === 'judging' && <JudgingPane spec={active} repo={repo} lang={lang} />}
+						{tab === 'skeleton' && <SkeletonView skeleton={active.skeleton} selection={selection} lang={lang} />}
 					</div>
-				</>
+				</div>
 			)}
 		</section>
 	);

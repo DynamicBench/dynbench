@@ -1,7 +1,7 @@
 import { ui, type Lang } from '../../i18n/ui';
 import { numberFmt } from '../data';
 import { LIFECYCLE_ORDER, SOTA_STAGES, type LifecycleStageId, type StageCell } from '../dataClient';
-import { shortDate } from './head';
+import { shortDate } from '../format';
 
 type NodeState = 'on' | 'off' | 'skip' | 'unpublished';
 

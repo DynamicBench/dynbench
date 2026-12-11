@@ -10,6 +10,7 @@
 :root {
 	--ui-font: var(--db-font);
 	--ui-mono: var(--db-mono);
+	--ui-accent: var(--db-primary);
 	--ui-rose: var(--db-rose);
 	--ui-rose-strong: var(--db-rose-strong);
 	--ui-blue: var(--db-blue);
@@ -302,27 +303,27 @@ button {
 	border-radius: 16px;
 	background: var(--ui-surface);
 }
-table {
+table:not(.db-table) {
 	width: 100%;
 	border-collapse: collapse;
 	font-size: 0.92rem;
 }
-th,
-td {
+table:not(.db-table) th,
+table:not(.db-table) td {
 	padding: 0.6rem 1rem;
 	text-align: left;
 	white-space: nowrap;
 }
-th {
+table:not(.db-table) th {
 	color: var(--ui-muted);
 	font-weight: 600;
 	font-size: 0.82rem;
 	background: var(--ui-code-bg);
 }
-tbody tr + tr td {
+table:not(.db-table) tbody tr + tr td {
 	border-top: 1px solid var(--ui-rule);
 }
-td code {
+table:not(.db-table) td code {
 	color: var(--ui-ink);
 }
 .num {

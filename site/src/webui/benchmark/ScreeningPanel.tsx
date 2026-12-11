@@ -1,15 +1,11 @@
 import { useState } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import type { DetailScreening } from '../dataClient';
+import { fmtNum } from '../format';
 
 function fmtPct(rate: number | null | undefined): string {
 	if (rate === null || rate === undefined || Number.isNaN(rate)) return '—';
 	return `${Math.round(rate * 1000) / 10}%`;
-}
-
-function fmtNum(n: number | null | undefined, lang: Lang): string {
-	if (n === null || n === undefined) return '—';
-	return n.toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
 }
 
 export function ScreeningPanel({
@@ -76,6 +72,8 @@ export function ScreeningPanel({
 	const failed = screening?.outcomes?.failed ?? 0;
 	const unscored = screening?.outcomes?.unscored ?? 0;
 	const outcomeTotal = passed + failed + unscored;
+	const perModelScoredSum = perModel.reduce((acc, m) => acc + (m.tasks || 0), 0);
+	const unitLabel = b.screeningUnitMap[screening?.outcomes?.unit ?? ''] ?? screening?.outcomes?.unit ?? '';
 
 	return (
 		<section id="screening" className="bd-section" aria-labelledby="bd-screening-h">
@@ -97,9 +95,9 @@ export function ScreeningPanel({
 			</div>
 
 			{loading ? (
-				<p className="empty">{b.loading}</p>
+				<p className="bd-empty-bar">{b.loading}</p>
 			) : !screening || !hasAnyData ? (
-				<p className="empty">{b.screeningEmpty}</p>
+				<p className="bd-empty-bar">{b.screeningEmpty}</p>
 			) : (
 				<div className="scr-body">
 					<ol className="scr-funnel" aria-label={b.screeningTitle}>
@@ -122,7 +120,7 @@ export function ScreeningPanel({
 							<div className="scr-subhead">
 								<h3>{b.screeningOutcomesTitle}</h3>
 								<span className="bd-num">
-									n = {fmtNum(outcomeTotal, lang)} {screening.outcomes.unit}
+									n = {fmtNum(outcomeTotal, lang)} {unitLabel}
 								</span>
 							</div>
 							<div className="scr-stack" role="img" aria-label={`${b.screeningPassed} ${passed}, ${b.screeningFailed} ${failed}`}>
@@ -226,6 +224,11 @@ export function ScreeningPanel({
 											))}
 									</tbody>
 								</table>
+								{unscored > 0 && (
+									<p className="scr-reconcile-note bd-num">
+										{b.screeningReconcile(perModelScoredSum, unscored, perModelScoredSum + unscored)}
+									</p>
+								)}
 							</div>
 						)}
 					</div>
