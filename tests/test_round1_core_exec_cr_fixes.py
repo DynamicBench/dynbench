@@ -648,12 +648,21 @@ class ScreeningDynamicStatePrivacyServiceCLITests(unittest.TestCase):
             ("beyond-aime-upstream", "_NoDowngradeRedirect"),
             ("cmphysbench-upstream", "_NoDowngradeRedirect"),
             ("climaqa-upstream", "_StripAuthOnCrossHostRedirect"),
+            ("agentif-upstream", "_NoDowngradeRedirect"),
+            ("frontierscience-upstream", "_NoDowngradeRedirect"),
+            ("matharena-apex-upstream", "_NoDowngradeRedirect"),
+            ("screenspot-pro-upstream", "_NoDowngradeRedirect"),
         ):
             with self.subTest(bid=bid):
                 fetch_path = ROOT / "benchmarks" / bid / "fetch.py"
-                spec = importlib.util.spec_from_file_location(f"fetch_{bid.replace('-', '_')}", fetch_path)
+                mod_name = f"fetch_{bid.replace('-', '_')}"
+                spec = importlib.util.spec_from_file_location(mod_name, fetch_path)
                 mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
+                sys.modules[mod_name] = mod
+                try:
+                    spec.loader.exec_module(mod)
+                finally:
+                    sys.modules.pop(mod_name, None)
                 handler = getattr(mod, cls_name)()
                 req = urllib.request.Request(
                     "https://huggingface.co/datasets/org/repo/resolve/abc/file.parquet",
@@ -670,6 +679,13 @@ class ScreeningDynamicStatePrivacyServiceCLITests(unittest.TestCase):
                     handler.redirect_request(
                         req, None, 302, "Found", {}, "http://huggingface.co/insecure"
                     )
+        # Repo-wide guard: every benchmark fetch.py attaching Authorization must define an HTTPRedirectHandler
+        missing = [
+            p.relative_to(ROOT).as_posix()
+            for p in sorted((ROOT / "benchmarks").glob("*/fetch.py"))
+            if "Authorization" in p.read_text(encoding="utf-8") and "HTTPRedirectHandler" not in p.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(missing, [])
 
 
 if __name__ == "__main__":

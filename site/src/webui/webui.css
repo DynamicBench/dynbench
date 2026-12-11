@@ -825,7 +825,8 @@ table.tree tr.more button,
 .seg button:hover {
 	background: var(--ui-code-bg);
 }
-.seg button[aria-pressed='true'] {
+.seg button[aria-pressed='true'],
+.seg button[aria-selected='true'] {
 	background: var(--ui-lavender-soft);
 	color: var(--ui-ink);
 	font-weight: 600;

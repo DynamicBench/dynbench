@@ -751,7 +751,7 @@ body {
 
 .sig-swap-pill.is-selected .sig-swap-tag,
 .sig-swap-pill.is-selected .sig-swap-count {
-	background: rgba(255, 255, 255, 0.22);
+	background: rgba(0, 0, 0, 0.22);
 	color: #ffffff;
 }
 
@@ -3764,7 +3764,7 @@ pre {
 	--db-layer-data: #477eb0;
 	--db-layer-model: #cf636c;
 	--db-layer-harness: #299395;
-	--db-layer-container: #c98d1a;
+	--db-layer-container: #b57c10;
 	--db-layer-environment: #8473ad;
 	--db-layer-judge: #289c6b;
 }

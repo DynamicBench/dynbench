@@ -87,10 +87,10 @@
 	--db-lavender: #ada1c6;
 	--db-lavender-soft: rgba(173, 161, 198, 0.15);
 
-	--db-status-gray: #8f9aa8;
-	--db-status-gray-bg: rgba(143, 154, 168, 0.16);
-	--db-status-red: #e57373;
-	--db-status-red-bg: rgba(229, 115, 115, 0.16);
+	--db-status-gray: #a5b0bc;
+	--db-status-gray-bg: rgba(165, 176, 188, 0.16);
+	--db-status-red: #f08a8a;
+	--db-status-red-bg: rgba(240, 138, 138, 0.16);
 	--db-status-amber: #e2b14c;
 	--db-status-amber-bg: rgba(226, 177, 76, 0.16);
 	--db-status-green: #4ec492;

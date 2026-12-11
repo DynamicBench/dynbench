@@ -1013,8 +1013,8 @@ export function SignatureRail({
 									<circle cx={bx} cy={RAIL_Y} r={2.8} fill="var(--ui-bg)" stroke={layer.color} strokeWidth={1.5} />
 									<circle cx={bx + BOX_W} cy={RAIL_Y} r={2.8} fill="var(--ui-bg)" stroke={layer.color} strokeWidth={1.5} />
 									<LayerIcon id={layer.id} cx={cx} cy={RAIL_Y + 2} />
-									<rect x={bx + BOX_W - 21} y={by + 5} width={16} height={16} rx={5} fill="#FFFFFF" fillOpacity={0.94} />
-									<text x={bx + BOX_W - 13} y={by + 16.5} textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="var(--db-mono)" fill={layer.color}>
+									<rect x={bx + BOX_W - 21} y={by + 5} width={16} height={16} rx={5} fill="var(--ui-bg)" fillOpacity={0.94} />
+									<text x={bx + BOX_W - 13} y={by + 16.5} textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="var(--db-mono)" fill="var(--db-ink-strong)">
 										{count}
 									</text>
 								</g>

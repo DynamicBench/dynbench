@@ -83,6 +83,24 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+class _NoDowngradeRedirect(urllib.request.HTTPRedirectHandler):
+    """Forbid HTTPS downgrades and strip Authorization across cross-host redirects."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
+        old_p = urllib.parse.urlparse(req.full_url)
+        new_p = urllib.parse.urlparse(resolved)
+        if new_p.scheme not in ("http", "https"):
+            raise RuntimeError(f"refusing redirect to unsupported scheme: {new_p.scheme!r}")
+        if old_p.scheme == "https" and new_p.scheme != "https":
+            raise RuntimeError(f"refusing HTTPS downgrade redirect to {new_p.scheme}://")
+        next_req = super().redirect_request(req, fp, code, msg, headers, resolved)
+        if next_req is not None and new_p.netloc.lower() != old_p.netloc.lower():
+            next_req.remove_header("Authorization")
+            next_req.remove_header("authorization")
+        return next_req
+
+
 def _download_dataset(spec: DatasetSpec, raw_dir: Path, *, proxy: str | None = None) -> Path:
     raw_dir.mkdir(parents=True, exist_ok=True)
     cached = raw_dir / spec.cache_name
@@ -98,7 +116,7 @@ def _download_dataset(spec: DatasetSpec, raw_dir: Path, *, proxy: str | None = N
         if asset_path.is_file() and _sha256_file(asset_path) == spec.sha256:
             return asset_path
 
-    handlers: list[urllib.request.BaseHandler] = []
+    handlers: list[urllib.request.BaseHandler] = [_NoDowngradeRedirect()]
     eff_proxy = (
         proxy
         or os.environ.get("DYNBENCH_DATA_PROXY")

@@ -351,13 +351,13 @@ function WorkerDrawer({ wave, w, d, close }: { wave: Wave; w: Worker; d: Console
 			closeLabel={t.close}
 			actions={
 				<div className="seg" role="tablist" aria-label={t.dispatch.log}>
-					<button type="button" role="tab" aria-selected={tab === 'log'} aria-pressed={tab === 'log'} onClick={() => setTab('log')}>
+					<button type="button" role="tab" aria-selected={tab === 'log'} onClick={() => setTab('log')}>
 						{t.dispatch.log}
 					</button>
-					<button type="button" role="tab" aria-selected={tab === 'report'} aria-pressed={tab === 'report'} onClick={() => setTab('report')} disabled={!w.has_report}>
+					<button type="button" role="tab" aria-selected={tab === 'report'} onClick={() => setTab('report')} disabled={!w.has_report}>
 						{t.dispatch.report}
 					</button>
-					<button type="button" role="tab" aria-selected={tab === 'notes'} aria-pressed={tab === 'notes'} onClick={() => setTab('notes')} disabled={!w.has_notes}>
+					<button type="button" role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')} disabled={!w.has_notes}>
 						{t.dispatch.notes}
 					</button>
 				</div>

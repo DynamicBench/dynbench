@@ -69,15 +69,33 @@ def load_manifest(path: Path = MANIFEST_PATH) -> dict:
     return data
 
 
+class _NoDowngradeRedirect(urllib.request.HTTPRedirectHandler):
+    """Forbid HTTPS downgrades and strip Authorization across cross-host redirects."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
+        old_p = urllib.parse.urlparse(req.full_url)
+        new_p = urllib.parse.urlparse(resolved)
+        if new_p.scheme not in ("http", "https"):
+            raise RuntimeError(f"refusing redirect to unsupported scheme: {new_p.scheme!r}")
+        if old_p.scheme == "https" and new_p.scheme != "https":
+            raise RuntimeError(f"refusing HTTPS downgrade redirect to {new_p.scheme}://")
+        next_req = super().redirect_request(req, fp, code, msg, headers, resolved)
+        if next_req is not None and new_p.netloc.lower() != old_p.netloc.lower():
+            next_req.remove_header("Authorization")
+            next_req.remove_header("authorization")
+        return next_req
+
+
 def _download_hf_file(relpath: str, expected_sha256: str, dest: Path, env: dict[str, str], proxy: str | None) -> Path:
     if dest.is_file() and _sha256_file(dest) == expected_sha256:
         return dest
     url = f"https://huggingface.co/datasets/{REPO_ID}/resolve/{REVISION}/{urllib.parse.quote(relpath)}"
     headers = {"User-Agent": "DynBench/1.0"}
-    token = env.get("HF_TOKEN") or env.get("HUGGINGFACE_HUB_TOKEN")
-    if token:
+    token = (env.get("HF_TOKEN") or env.get("HUGGINGFACE_HUB_TOKEN") or env.get("HUGGING_FACE_HUB_TOKEN") or "").strip()
+    if token and urllib.parse.urlparse(url).netloc.lower() == "huggingface.co":
         headers["Authorization"] = f"Bearer {token}"
-    handlers = []
+    handlers: list[urllib.request.BaseHandler] = [_NoDowngradeRedirect()]
     if proxy:
         handlers.append(urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
     opener = urllib.request.build_opener(*handlers)
