@@ -11,11 +11,13 @@ import {
 	type BenchmarkIndexItem,
 	type LifecycleStageId,
 	type OpsConfig,
+	type OutcomeBucketKey,
 	type PageBootstrap,
 } from './dataClient';
 import { SearchIcon } from './Icons';
 import { PeekingMascot } from './PeekingMascot';
 import { LifecyclePips, pipStatesFromMask, reachedCount } from './shared/LifecyclePips';
+import { OutcomeTaxonomyBand } from './shared/OutcomeTaxonomyBand';
 import { EvolutionBand } from './status/EvolutionBand';
 import { LedgerStrip } from './status/LedgerStrip';
 import { PipelineRail, type CountUnit } from './status/PipelineRail';
@@ -24,6 +26,7 @@ type ColorBy = 'rung' | 'lifecycle' | 'sota';
 
 const VALID_TIERS = new Set(['T0', 'T1', 'T2', 'T3', 'S0']);
 const VALID_STAGES = new Set<string>(LIFECYCLE_ORDER);
+const VALID_BUCKETS = new Set<string>(['solved', 'unsolved_blocked', 'unsolved_capability', 'unsolved_task_defect']);
 const VALID_COLORS = new Set<string>(['rung', 'lifecycle', 'sota']);
 const TABLE_CAP = 120;
 
@@ -78,6 +81,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 	const [rungFilter, setRungFilter] = useState<string>('all');
 	const [areaFilter, setAreaFilter] = useState<string>('all');
 	const [stageFilter, setStageFilter] = useState<LifecycleStageId | null>(null);
+	const [bucketFilter, setBucketFilter] = useState<OutcomeBucketKey | null>(null);
 	const [healthFilter, setHealthFilter] = useState<'none' | 'unscored' | 'stale'>('none');
 	const [colorBy, setColorBy] = useState<ColorBy>('rung');
 	const [countUnit, setCountUnit] = useState<CountUnit>('benchmarks');
@@ -98,6 +102,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		const tier = params.get('tier');
 		const rung = params.get('rung');
 		const stage = params.get('stage');
+		const bucket = params.get('bucket');
 		const color = params.get('color');
 		const view = params.get('view');
 		const unit = params.get('unit');
@@ -106,6 +111,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		if (tier && VALID_TIERS.has(tier)) setTierFilter(tier);
 		if (rung) setRungFilter(rung);
 		if (stage && VALID_STAGES.has(stage)) setStageFilter(stage as LifecycleStageId);
+		if (bucket && VALID_BUCKETS.has(bucket)) setBucketFilter(bucket as OutcomeBucketKey);
 		if (color && VALID_COLORS.has(color)) setColorBy(color as ColorBy);
 		if (view === 'table' || view === 'matrix') setViewMode(view);
 		if (unit === 'tasks' || unit === 'benchmarks') setCountUnit(unit);
@@ -120,12 +126,13 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 			tier: tierFilter !== 'all' ? tierFilter : null,
 			rung: rungFilter !== 'all' ? rungFilter : null,
 			stage: stageFilter,
+			bucket: bucketFilter,
 			color: colorBy !== 'rung' ? colorBy : null,
 			view: viewMode !== 'matrix' ? viewMode : null,
 			unit: countUnit !== 'benchmarks' ? countUnit : null,
 			q: search.trim() || null,
 		});
-	}, [urlReady, areaFilter, tierFilter, rungFilter, stageFilter, colorBy, viewMode, countUnit, search]);
+	}, [urlReady, areaFilter, tierFilter, rungFilter, stageFilter, bucketFilter, colorBy, viewMode, countUnit, search]);
 
 	const showTip = useCallback((item: BenchmarkIndexItem, el: HTMLElement) => {
 		const rect = el.getBoundingClientRect();
@@ -202,7 +209,12 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		rungFilter !== 'all' ||
 		areaFilter !== 'all' ||
 		stageFilter !== null ||
+		bucketFilter !== null ||
 		healthFilter !== 'none';
+
+	const capHasPendingOnly =
+		(pipeline?.outcome_taxonomy?.unsolved_capability.active ?? 0) === 0 &&
+		(pipeline?.outcome_taxonomy?.unsolved_capability.pending_review ?? 0) > 0;
 
 	const { matchedItems, matchedIds } = useMemo(() => {
 		if (!hasActiveFilter) return { matchedItems: items, matchedIds: null as Set<string> | null };
@@ -214,6 +226,21 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 			if (rungFilter !== 'all' && (it.rung || 'researched') !== rungFilter) continue;
 			if (areaFilter !== 'all' && it.area !== areaFilter) continue;
 			if (stageFilter && !lifecycleReached(it.lc, stageFilter)) continue;
+			if (bucketFilter) {
+				const matchesBucket =
+					bucketFilter === 'solved'
+						? (it.sf?.[1] ?? 0) > 0 ||
+							(it.models_summary?.passed ?? 0) > 0 ||
+							(it.stage === 'onboarded' && lifecycleReached(it.lc, 'audited'))
+						: bucketFilter === 'unsolved_blocked'
+							? it.rung === 'blocked' || Boolean(it.blocker_reason)
+							: bucketFilter === 'unsolved_capability'
+								? (it.sf?.[0] ?? 0) > 0 ||
+									lifecycleReached(it.lc, 'sota_fail') ||
+									(capHasPendingOnly && lifecycleReached(it.lc, 'audited'))
+								: lifecycleReached(it.lc, 'archived') || lifecycleReached(it.lc, 'audited');
+				if (!matchesBucket) continue;
+			}
 			if (healthFilter === 'unscored' && !unscoredSet.has(it.id)) continue;
 			if (healthFilter === 'stale' && !it.entry_ids.some((eid) => staleEntrySet.has(eid))) continue;
 			if (q && !it.name.toLowerCase().includes(q) && !it.id.toLowerCase().includes(q)) continue;
@@ -221,7 +248,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 			ids.add(it.id);
 		}
 		return { matchedItems: list, matchedIds: ids };
-	}, [items, hasActiveFilter, search, tierFilter, rungFilter, areaFilter, stageFilter, healthFilter, unscoredSet, staleEntrySet]);
+	}, [items, hasActiveFilter, search, tierFilter, rungFilter, areaFilter, stageFilter, bucketFilter, capHasPendingOnly, healthFilter, unscoredSet, staleEntrySet]);
 
 	const areaRows = useMemo(
 		() =>
@@ -266,6 +293,7 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 		setRungFilter('all');
 		setAreaFilter('all');
 		setStageFilter(null);
+		setBucketFilter(null);
 		setHealthFilter('none');
 	};
 
@@ -350,6 +378,15 @@ export function StatusPage({ boot }: { boot: PageBootstrap }) {
 				onUnit={setCountUnit}
 				selected={stageFilter}
 				onSelect={setStageFilter}
+			/>
+
+			{/* Prominent 4-Bucket Problem/Solution Outcome Taxonomy Dashboard */}
+			<OutcomeTaxonomyBand
+				variant="overview"
+				taxonomy={pipeline?.outcome_taxonomy}
+				lang={lang}
+				selected={bucketFilter}
+				onSelect={setBucketFilter}
 			/>
 
 			{/* Dynamic Resolution & Survival Band (honest unpublished state when sota_published === false) */}

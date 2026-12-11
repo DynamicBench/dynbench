@@ -79,6 +79,8 @@ export function PipelineRail({
 					const disabled = hidden || s.benchmarks === 0;
 					const active = selected === s.id;
 					const primary = unit === 'benchmarks' ? s.benchmarks : s.tasks;
+					const pendingCandidates = s.id === 'sota_fail' && published ? s.sub?.pending_candidates ?? 0 : 0;
+					const pendingBenches = s.id === 'sota_fail' && published ? s.sub?.pending_benchmarks ?? 0 : 0;
 					return (
 						<li key={s.id} className={`lc-col lc-s${i + 1}${active ? ' active' : ''}${hidden ? ' unpublished' : ''}`} data-optional={s.optional ? 'true' : undefined}>
 							<button
@@ -86,7 +88,7 @@ export function PipelineRail({
 								className="lc-col-btn"
 								aria-pressed={active}
 								disabled={disabled}
-								title={t.bench.stageHints[s.id]}
+								title={pendingCandidates > 0 ? o.pipePendingTooltip(pendingCandidates, pendingBenches) : t.bench.stageHints[s.id]}
 								onClick={() => onSelect(active ? null : s.id)}
 							>
 								<span className="lc-col-top">
@@ -96,6 +98,9 @@ export function PipelineRail({
 								</span>
 								<span className="lc-num">{hidden ? '—' : numberFmt(primary, lang)}</span>
 								<span className="lc-subline">{stageSub(s, published, lang)}</span>
+								{pendingCandidates > 0 && (
+									<span className="lc-pending-pill">{o.pipeSubPending(pendingCandidates)}</span>
+								)}
 								<span className="lc-bar" aria-hidden="true">
 									<i style={{ width: `${hidden ? 0 : benchPct(s.benchmarks)}%` }} />
 								</span>
