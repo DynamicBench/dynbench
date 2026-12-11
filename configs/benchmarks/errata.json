@@ -255,6 +255,48 @@
       "resolution": "Preserved unmodified upstream pointer-only BigCodeBench v0.1.4 task set (zero rows dropped) and --network none grader isolation; recorded these 6 upstream offline-incompatible task IDs in pointer-only errata so SOTA-Fail screening excludes them as environment/network-incompatible.",
       "verification_evidence": "Full 1,140-task official gold canonical_solution sweep in Python 3.10 --network none --read-only Docker image confirmed exactly these 6 tasks fail with DNS/network errors while all remaining 1,134/1,134 offline-capable tasks pass.",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-sol-execbench-cpu-fp32-pipe-oom",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "grader_ipc_and_memory",
+      "severity": "high",
+      "fix_commit_sha": "0862481ffd82598c16bcdc7631c7d2982f742b67",
+      "fixed_at": "2026-12-11T02:41:26Z",
+      "root_cause": "SOL-P1-CPU-FP32-PIPE-OOM: benchmarks/sol-execbench-upstream/grader/sol_execbench_grader.py materialized all 4 workloads' reference and candidate outputs simultaneously in CPU float32 (exp_outputs in parent, stream_tensors in child, plus full-tensor got_arr and float32 comparison intermediates in check_sol_correctness). Large bfloat16 workloads such as Quant/013_fp8_mla_kv_compression_projection and Quant/016_fp8_multi_latent_attention_qkv_projection (2.15-3.76 GB per wl[3] in float32) spiked host CPU RAM to ~11-25 GB inside the 16384 MB container limit, causing cgroup OOM SIGKILL ('scorer produced no result (timeout or crash)') even though both kernels fit in 5.5-7.1 GiB VRAM and are 100% bit-exact.",
+      "resolution": "Refactored benchmarks/sol-execbench-upstream/grader/sol_execbench_grader.py to run workloads one at a time in lockstep over a 1-byte parent->child control pipe (preventing GPU contention and multi-workload RAM accumulation), store only the current workload's reference tensors on CPU in compact native dtype (<=4 bytes/elem via _to_compact_cpu_tensor), stream candidate tensors directly from native device in bounded 4,000,000-element float32 chunks (_chunk_to_f32_numpy), and evaluate official correctness.py math incrementally per chunk (_StreamingCorrectnessChecker) with exact bit-for-bit FP32 parity and immediate per-tensor freeing.",
+      "verification_evidence": "Offline unit tests in tests/test_sol_execbench_upstream.py verify exact bit-for-bit parity of _StreamingCorrectnessChecker across compact dtypes (bfloat16/float16/float8/float4/float64/bool), -inf/NaN/all-zeros/empty/scalar edge cases, and end-to-end lockstep subprocess grading; live RTX 4090 container replay in rebuilt Docker image sha256:c24ed2b5cb13 inside the normal 16384 MB budget flipped both Quant/013 (33.54s, max_abs_err=0.0, 1.4429x) and Quant/016 (41.21s, max_abs_err=0.0, 1.4202x) from grader_error to passed=True (4/4 workloads); live re-certification passed 20/20 controls and 2/2 smoke on gpt-6.2-astra in configs/benchmarks/certified/sol-execbench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-sol-execbench-l1-039-ref-accum-noise",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T02:41:26Z",
+      "root_cause": "SOL-P0-REF-ACCUM-NOISE: upstream task sol-execbench:L1/039_adaptive_instance_normalization_2d_backward uses an uncompensated float32 reduction reference whose own FP32 accumulation noise fails its declared tolerance (31/32 = 0.9688 < 0.99 required_match_ratio) when compared against an exact FP64 reference on both wl[0] and wl[1], causing mathematically more accurate candidate kernels to be falsely rejected.",
+      "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:L1/039_adaptive_instance_normalization_2d_backward in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
+      "verification_evidence": "Live RTX 4090 FP64 reference audit confirmed upstream float32 reference achieves only 31/32 (0.9688 < 0.99) match ratio vs exact FP64 on wl[0] and wl[1], whereas audited frontier candidate passes wl[0] vs exact FP64 (max=0.000366) and achieves lower MAE than upstream reference on wl[1] (0.000253 < 0.000298).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-sol-execbench-quant-017-fp8-tie-and-tc",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T02:41:26Z",
+      "root_cause": "SOL-P0-FP8-TIE-BOUNDARY-AND-TC-ACCUM: upstream task sol-execbench:Quant/017_fp8_shared_expert_mlp exhibits two reference-versus-hardware defects where even an exact FP64 reference fails the upstream reference (matched_ratio=0.7684 < 0.99): (1) BF16 inputs hit 1,154 exact float8_e4m3fn tie midpoints (-304, -92, -62, +124) where PyTorch amax / 448.0 strength-reduces to +1-ULP-biased amax * (1/448) forcing ties toward zero vs IEEE exact division (tl.div_rn); and (2) upstream CuBLASRefBlockwiseGemm runs pure FP32 matmul rather than Ada sm_89 FP8 TensorCore accumulation, so running sm_89 FP8 TensorCore tl.dot on bit-exact reference quantized inputs yields matched_ratio=0.9867 < 0.99.",
+      "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:Quant/017_fp8_shared_expert_mlp in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
+      "verification_evidence": "Live RTX 4090 numerical audit confirmed exact FP64 reference achieves matched_ratio=0.7684 vs upstream reference, IEEE-exact candidate passes exact FP64 (matched_ratio=0.9968) and becomes bit-exact (matched_ratio=1.0000, max_abs_err=0.0) when matching PyTorch amax * (1/448), and sm_89 FP8 TensorCore tl.dot on bit-exact reference qx/qw (0/917,504 diffs) reproduces matched_ratio=0.9867 < 0.99.",
+      "pointer_only": true
     }
   ]
 }
