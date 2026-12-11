@@ -82,13 +82,38 @@ def private_names(root: Path | None = None) -> list[str]:
     return [name.strip() for name in (value or "").split(",") if name.strip()]
 
 
-def env_secrets() -> list[str]:
-    """Return active environment secret values (len >= 12) that must never appear in exports."""
-    return [
-        val
-        for key, val in os.environ.items()
-        if re.search(r"KEY|TOKEN|SECRET|PASSWORD", key, re.I) and len(val) >= 12
-    ]
+_ENV_SECRET_KEY_RE = re.compile(r"(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)", re.I)
+_ENV_PLACEHOLDER_RE = re.compile(r"^(?:your[_-]|changeme|placeholder|example|\*+|<.*>|xxx+)$", re.I)
+
+
+def env_secrets(root: Path | None = None) -> list[str]:
+    """Return active secret values from ``os.environ`` and optional ``<root>/.env``."""
+    secrets: list[str] = []
+    for key, val in os.environ.items():
+        if key != "DYNBENCH_PRIVATE_NAMES" and _ENV_SECRET_KEY_RE.search(key) and len(val) >= 12:
+            if not _ENV_PLACEHOLDER_RE.match(val) and val not in secrets:
+                secrets.append(val)
+    if root is not None:
+        env_file = Path(root) / ".env"
+        if env_file.is_file():
+            try:
+                lines = env_file.read_text(encoding="utf-8-sig").splitlines()
+            except OSError:
+                lines = []
+            for raw_line in lines:
+                stripped = raw_line.strip()
+                if not stripped or stripped.startswith("#") or "=" not in stripped:
+                    continue
+                if stripped.startswith("export "):
+                    stripped = stripped[len("export "):]
+                key, _, rest = stripped.partition("=")
+                key = key.strip()
+                if not key or key == "DYNBENCH_PRIVATE_NAMES" or not _ENV_SECRET_KEY_RE.search(key):
+                    continue
+                val = _strip_env_value(rest)
+                if len(val) >= 8 and not _ENV_PLACEHOLDER_RE.match(val) and val not in secrets:
+                    secrets.append(val)
+    return secrets
 
 
 def scan_text_for_leaks(
@@ -108,7 +133,7 @@ def scan_text_for_leaks(
         if priv_pat.search(text):
             found.append("private name")
     if include_env_secrets:
-        for secret in env_secrets():
+        for secret in env_secrets(root):
             if secret in text:
                 found.append("active environment secret")
                 break

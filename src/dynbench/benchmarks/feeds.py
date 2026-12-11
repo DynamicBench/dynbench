@@ -1477,12 +1477,12 @@ def build_hooks_catalog(
             "rule-graders",
             "确定性规则与状态判分器",
             "Deterministic Rule & State Graders",
-            "exact | bbeh | choice | number | expr | bbox | set-f1 | similarity | env-state | all",
-            "零 API 成本、可完全复现；含 math-verify 符号等价、GUI 点/框定位及工具终态断言。",
-            "Zero-cost reproducible grading including symbolic math equivalence, GUI bbox grounding, and env-state assertions.",
+            "exact | bbeh | choice | number | expr | bbox | set-f1 | similarity | ranking | env-state | all",
+            "零 API 成本、可完全复现；含 math-verify 符号等价、GUI 点/框定位、nDCG 排序及工具终态断言。",
+            "Zero-cost reproducible grading including symbolic math equivalence, GUI bbox grounding, nDCG ranking, and env-state assertions.",
             _collect(
                 lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "mcq-image", "livebench-reasoning")
-                or bool(_grader_types(e) & {"exact", "bbeh", "choice", "number", "expr", "bbox", "set-f1", "similarity", "env-state", "grid", "abstain"})
+                or bool(_grader_types(e) & {"exact", "bbeh", "choice", "number", "expr", "bbox", "set-f1", "similarity", "ranking", "env-state", "grid", "abstain"})
             ),
         ),
         _item(
@@ -2016,6 +2016,7 @@ GRADER_DOCS: dict[str, dict[str, str]] = {
         "grid": "对二维网格数组与目标网格逐格执行精确矩阵比对。",
         "similarity": "计算候选文本与参考文本的规范化相似度指标并与阈值比较。",
         "set-f1": "将答案拆分为集合计算精确率、召回率与 F1，达到阈值即通过。",
+        "ranking": "对模型输出的排序列表计算 nDCG@k 等相关性排序指标并与阈值比对。",
         "bbeh": "按官方 BBEH 评测脚本规范化答案格式并进行等价比对。",
         "all": "组合多项子评分器，要求全部子项同时满足才判定通过。",
         "mcq": "抽取模型最终选择的选项字母并与参考答案精确匹配。",
@@ -2049,6 +2050,7 @@ GRADER_DOCS: dict[str, dict[str, str]] = {
         "grid": "Performs exact cell-by-cell comparison between predicted and target 2D grids.",
         "similarity": "Computes normalized text similarity against the reference and compares with the pass threshold.",
         "set-f1": "Computes set-level precision, recall, and F1 over extracted items against the pass threshold.",
+        "ranking": "Scores ranked candidate item lists via relevance ranking metrics such as nDCG@k against a threshold.",
         "bbeh": "Normalizes and grades answers using rules aligned to the official BBEH evaluator.",
         "all": "Combines multiple sub-graders and requires every sub-grader to pass.",
         "mcq": "Extracts the selected multiple-choice option letter and checks exact match against the reference.",

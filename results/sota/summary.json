@@ -1,25 +1,25 @@
 {
   "schema": "dynbench-public-sota/v1",
-  "generated_at": "2026-12-11T13:14:00Z",
+  "generated_at": "2026-12-11T14:53:41Z",
   "source": {
     "state_schema": "dynbench-sota-state/v1",
     "panel_fingerprint": null,
     "panel_size": null,
     "min_attempts": null,
     "hf_bundle": {
-      "exported_at": "2026-12-11T07:00:35Z",
-      "manifest_sha256": "82ed25ea46e306a0",
+      "exported_at": "2026-12-11T14:53:41Z",
+      "manifest_sha256": "c25ddbf353f54042",
       "tables": {
-        "accel_equivalence": 6,
+        "accel_equivalence": 10,
         "benchmarks_status": 1163,
-        "errata_and_fixes": 23,
-        "sota_events": 153,
-        "sota_fail": 103
+        "errata_and_fixes": 28,
+        "sota_events": 100,
+        "sota_fail": 50
       }
     }
   },
-  "pending_candidates": 53,
-  "pending_benchmarks": 10,
+  "pending_candidates": 54,
+  "pending_benchmarks": 11,
   "benchmarks": {
     "aa-lcr-upstream": {
       "audit": {
@@ -38,7 +38,7 @@
           "upstream_defect": 0,
           "truncation": 9
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 79,
@@ -48,11 +48,15 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 9,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fast-calibrated-judge-routing"
+        ]
       }
     },
     "aa-omniscience-upstream": {
@@ -72,7 +76,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 300,
@@ -82,11 +86,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 6,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-fast-calibrated-judge-routing"
+        ]
       }
     },
     "aethercode-upstream": {
@@ -106,20 +113,20 @@
           "upstream_defect": 2,
           "truncation": 15
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 400,
-        "scored": 400,
+        "scored": 385,
         "panel_screened": 385,
         "passed": null,
         "failed": null,
         "unscored": 15,
         "common_fail": 21,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261210-aethercode-60626-coordinate-swap"
         ],
@@ -146,22 +153,25 @@
           "upstream_defect": 22,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 707,
-        "scored": 707,
+        "scored": 705,
         "panel_screened": 705,
         "passed": null,
         "failed": null,
         "unscored": 2,
         "common_fail": 155,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261209-agentif-context-code-hybrid-grader"
+        ],
+        "accel_ids": [
+          "accel-20261211-fused-container-pool-parallel-grade"
         ]
       }
     },
@@ -182,7 +192,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 30,
@@ -192,11 +202,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "arc-agi-2-upstream": {
@@ -216,7 +229,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 167,
@@ -226,11 +239,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 3,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "baxbench-upstream": {
@@ -250,7 +266,7 @@
           "upstream_defect": 5,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 196,
@@ -260,10 +276,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 19,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261210-baxbench-js-harness-bugs"
         ],
@@ -287,7 +303,7 @@
           "upstream_defect": 8,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -297,13 +313,16 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 49,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261211-bbeh-boardgame-qa-upstream-defects",
           "errata-20261211-bbeh-official-grader-alignment"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
         ]
       }
     },
@@ -324,23 +343,64 @@
           "upstream_defect": 0,
           "truncation": 29
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 1140,
-        "scored": 1140,
+        "scored": 1131,
         "panel_screened": 1131,
         "passed": null,
         "failed": null,
         "unscored": 9,
         "common_fail": 374,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261211-bigcodebench-offline-network-tasks",
           "errata-20261211-bigcodebench-py310-deps-complete-prompt"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fused-container-pool-parallel-grade"
+        ]
+      }
+    },
+    "charxiv-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 28,
+        "verified": 1,
+        "pending_candidates": 1,
+        "suspect": 27,
+        "excluded": 27,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 1,
+          "grader": 1,
+          "environment": 0,
+          "upstream_defect": 25,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-11T13:59:25Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 28,
+        "screened_at": "2026-12-11T13:59:25Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
         ]
       }
     },
@@ -361,7 +421,7 @@
           "upstream_defect": 11,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 257,
@@ -371,11 +431,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 83,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-fused-container-pool-parallel-grade"
+        ]
       }
     },
     "devrev-enterprise-bench-upstream": {
@@ -395,7 +458,7 @@
           "upstream_defect": 0,
           "truncation": 32
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 42,
@@ -405,10 +468,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 33,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261208-devrev-oom-mcp-fail-closed"
         ]
@@ -431,7 +494,7 @@
           "upstream_defect": 28,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 400,
@@ -441,12 +504,15 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 28,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261210-erqa-upstream-gt-noise"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
         ]
       }
     },
@@ -467,21 +533,25 @@
           "upstream_defect": 0,
           "truncation": 11
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 40,
-        "scored": 40,
+        "scored": 29,
         "panel_screened": 29,
         "passed": null,
         "failed": null,
         "unscored": 11,
         "common_fail": 14,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261211-parallel-rubric-pairwise-judge"
+        ]
       }
     },
     "facts-grounding-upstream": {
@@ -501,7 +571,7 @@
           "upstream_defect": 2,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -511,13 +581,17 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 4,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261211-facts-grounding-full-prompt-judge-alignment",
           "errata-20261211-facts-grounding-upstream-csv-column-mismatch"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fast-calibrated-judge-routing"
         ]
       }
     },
@@ -538,7 +612,7 @@
           "upstream_defect": 103,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -548,11 +622,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 103,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "frontierscience-upstream": {
@@ -572,7 +649,7 @@
           "upstream_defect": 24,
           "truncation": 4
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 160,
@@ -582,12 +659,15 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 36,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261210-frontierscience-upstream-rubric-defects"
+        ],
+        "accel_ids": [
+          "accel-20261211-fast-calibrated-judge-routing"
         ],
         "disputed_tasks": 16
       }
@@ -609,7 +689,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 40,
@@ -619,11 +699,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 3,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "ifbench-upstream": {
@@ -643,7 +726,7 @@
           "upstream_defect": 17,
           "truncation": 6
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 300,
@@ -653,13 +736,17 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 24,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261210-ifbench-prompt-level-loose",
           "errata-20261210-ifbench-upstream-verifier-defects"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fused-container-pool-parallel-grade"
         ],
         "disputed_tasks": 23
       }
@@ -681,7 +768,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 60,
@@ -691,11 +778,15 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fast-calibrated-judge-routing"
+        ]
       }
     },
     "intphys2-upstream": {
@@ -715,7 +806,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -725,19 +816,22 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 3,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261209-intphys2-temporal-aliasing"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
         ]
       }
     },
     "kernelbench-upstream": {
       "audit": {
         "audited_tasks": 374,
-        "strict_dual_gate_fails": 34,
+        "strict_dual_gate_fails": 10,
         "verified": 8,
         "pending_candidates": 8,
         "suspect": 2,
@@ -751,20 +845,20 @@
           "upstream_defect": 1,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 374,
-        "scored": 374,
+        "scored": 373,
         "panel_screened": 373,
         "passed": null,
         "failed": null,
         "unscored": 1,
-        "common_fail": 34,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "common_fail": 10,
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261209-kernel-opt-pipe-ipc-timing",
           "errata-20261211-kernelbench-l3-48-mamba2-randn-overflow"
@@ -792,7 +886,7 @@
           "upstream_defect": 28,
           "truncation": 14
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 1055,
@@ -802,13 +896,17 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 42,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261210-livecodebench-float-tol-cpu-limit",
           "errata-20261210-livecodebench-upstream-dataset-defects"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fused-container-pool-parallel-grade"
         ]
       }
     },
@@ -829,7 +927,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 35,
@@ -839,10 +937,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": []
       }
     },
@@ -863,7 +961,7 @@
           "upstream_defect": 0,
           "truncation": 19
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -873,21 +971,13 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 19,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
-      }
-    },
-    "macagentbench-upstream": {
-      "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": [
-          "errata-20261209-macagentbench-desktop-config-needs"
-        ],
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
         "accel_ids": [
-          "accel-20261208-kvm-warm-vm-pool"
+          "accel-20261211-cascade-dual-gate-screening"
         ]
       }
     },
@@ -908,7 +998,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 59,
@@ -918,11 +1008,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "mcpmark-upstream": {
@@ -942,7 +1035,7 @@
           "upstream_defect": 0,
           "truncation": 1
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 71,
@@ -952,12 +1045,15 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 1,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261209-mcpmark-zip-ut-mtime-turns"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
         ]
       }
     },
@@ -978,7 +1074,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 2,
@@ -988,10 +1084,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": []
       }
     },
@@ -1012,7 +1108,7 @@
           "upstream_defect": 2,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 100,
@@ -1022,11 +1118,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 4,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "multichallenge-upstream": {
@@ -1046,7 +1145,7 @@
           "upstream_defect": 9,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 273,
@@ -1056,12 +1155,16 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 19,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261210-multichallenge-rve-rubric-defects"
+        ],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fast-calibrated-judge-routing"
         ],
         "disputed_tasks": 4
       }
@@ -1083,7 +1186,7 @@
           "upstream_defect": 0,
           "truncation": 6
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 290,
@@ -1093,11 +1196,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 6,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": []
+        "archived_at": "2026-12-11T14:53:41Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "osworld-g-upstream": {
@@ -1117,41 +1223,27 @@
           "upstream_defect": 15,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 564,
-        "scored": 564,
+        "scored": 561,
         "panel_screened": 561,
         "passed": null,
         "failed": null,
         "unscored": 3,
         "common_fail": 25,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261211-osworld-g-refusal-prompt-alignment",
           "errata-20261211-osworld-g-upstream-dataset-defects"
-        ]
-      }
-    },
-    "osworld-linux": {
-      "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": [],
+        ],
         "accel_ids": [
-          "accel-20261208-kvm-warm-vm-pool"
-        ]
-      }
-    },
-    "phi-bench-upstream": {
-      "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": [],
-        "accel_ids": [
-          "accel-20261208-gpu-allocator-container-pool"
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261211-fused-container-pool-parallel-grade"
         ]
       }
     },
@@ -1172,20 +1264,20 @@
           "upstream_defect": 2,
           "truncation": 0
         },
-        "audited_at": "2026-12-11T10:57:40Z"
+        "audited_at": "2026-12-11T13:59:25Z"
       },
       "screening": {
         "tasks_total": 226,
-        "scored": 226,
+        "scored": 224,
         "panel_screened": 224,
         "passed": null,
         "failed": null,
         "unscored": 2,
         "common_fail": 2,
-        "screened_at": "2026-12-11T10:57:40Z"
+        "screened_at": "2026-12-11T13:59:25Z"
       },
       "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
+        "archived_at": "2026-12-11T14:53:41Z",
         "errata_ids": [
           "errata-20261209-kernel-opt-pipe-ipc-timing",
           "errata-20261210-sol-execbench-triton-fp8-precision-key-timeout",
@@ -1196,24 +1288,6 @@
         "accel_ids": [
           "accel-20261208-gpu-allocator-container-pool",
           "accel-20261208-triton-driver-cache-ro"
-        ]
-      }
-    },
-    "waa-windows": {
-      "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": [],
-        "accel_ids": [
-          "accel-20261208-kvm-warm-vm-pool"
-        ]
-      }
-    },
-    "webarena-pro-upstream": {
-      "archive": {
-        "archived_at": "2026-12-11T07:00:35Z",
-        "errata_ids": [],
-        "accel_ids": [
-          "accel-20261208-webarena-parallel-lifecycle"
         ]
       }
     }

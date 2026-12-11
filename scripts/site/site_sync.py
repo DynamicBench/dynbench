@@ -26,9 +26,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 # The dispatch rules and the onboarding board live in the package (standard library only) so `dynbench bench queue`,
 # `dynbench console` and the status page agree. Loaded by path: this script runs before the package is installed.
-def _package_module(name: str):
+def _package_module(name: str, *, subdir: str = "benchmarks"):
     import importlib.util
-    spec = importlib.util.spec_from_file_location(f"dynbench_{name}", ROOT / "src" / "dynbench" / "benchmarks" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(f"dynbench_{subdir}_{name}", ROOT / "src" / "dynbench" / subdir / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -38,6 +38,7 @@ dispatch_of = _package_module("dispatch").dispatch_of
 board = _package_module("board")
 feeds = _package_module("feeds")
 ledgers = _package_module("ledgers")
+privacy = _package_module("privacy", subdir="core")
 SITE = ROOT / "site"
 DOCS_OUT = SITE / "src" / "content" / "docs"
 DATA_OUT = SITE / "src" / "data"
@@ -70,49 +71,13 @@ DOCS = {
 
 
 def private_names() -> list[str]:
-    """Machine and account names that must never reach the site.
-
-    Read at run time from ``DYNBENCH_PRIVATE_NAMES`` (comma-separated, shell or ``.env``) so
-    the repository itself never spells them out. Unset, only the generic checks run.
-    """
-    value = os.environ.get("DYNBENCH_PRIVATE_NAMES")
-    env = ROOT / ".env"
-    if value is None and env.exists():
-        for line in env.read_text(encoding="utf-8-sig").splitlines():
-            name, _, rest = line.strip().removeprefix("export ").partition("=")
-            if name.strip() == "DYNBENCH_PRIVATE_NAMES":
-                value = re.split(r"\s+#", rest.strip(), maxsplit=1)[0].strip("'\" ")
-    return [name.strip() for name in (value or "").split(",") if name.strip()]
-
-
-_ENV_SECRET_KEY_RE = re.compile(r"(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)", re.I)
-_ENV_PLACEHOLDER_RE = re.compile(r"^(?:your[_-]|changeme|placeholder|example|\*+|<.*>|xxx+)$", re.I)
+    """Machine and account names that must never reach the site."""
+    return privacy.private_names(root=ROOT)
 
 
 def _env_secrets(root: Path | None = None) -> list[str]:
     """Active secret values declared in ``.env`` so raw literals never leak into generated site output."""
-    env = (root if root is not None else ROOT) / ".env"
-    if not env.is_file():
-        return []
-    secrets: list[str] = []
-    try:
-        lines = env.read_text(encoding="utf-8-sig").splitlines()
-    except OSError:
-        return []
-    for raw_line in lines:
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        name, _, rest = line.removeprefix("export ").partition("=")
-        key = name.strip()
-        if not key or key == "DYNBENCH_PRIVATE_NAMES" or not _ENV_SECRET_KEY_RE.search(key):
-            continue
-        val = re.split(r"\s+#", rest.strip(), maxsplit=1)[0].strip("'\" ")
-        if len(val) < 8 or _ENV_PLACEHOLDER_RE.match(val):
-            continue
-        if val not in secrets:
-            secrets.append(val)
-    return secrets
+    return privacy.env_secrets(root=root if root is not None else ROOT)
 
 
 def _private_sanitize_rules(names: list[str]) -> list[tuple[re.Pattern, str]]:
@@ -140,19 +105,7 @@ SANITIZE = [
     (re.compile(r"（如 `1\.1\.1\.1` / `8\.8\.8\.8`）"), "（如公共外网 DNS）"),
 ]
 
-LEAKS = [
-    ("local home path", re.compile(r"/home/|/Users/|~/dev|/mnt/Data/")),
-    ("IPv4 address", re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")),
-    ("proxy port", re.compile(r'(?<!"):18080\b')),
-    ("internal gateway prefix", re.compile(r"\b(?:vps-[a-z0-9]+-|openlux-)", re.I)),
-    ("API key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|api[_-]?key\s*[=:]\s*['\"]?(?=[\w-]*\d)[\w-]{20,}", re.I)),
-    ("HF token", re.compile(r"\bhf_[A-Za-z0-9]{16,}")),
-    ("GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
-    ("AWS/Google key", re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}")),
-    ("Bearer/JWT token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{20,}|\beyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}")),
-    ("account balance", re.compile(r"balance_cny|余额")),
-    ("canary token", re.compile(r"DYNBENCH_CANARY_[A-Za-z0-9_-]+")),
-]
+LEAKS = list(privacy.LEAK_PATTERNS)
 JS_SECRET_LEAKS = [item for item in LEAKS if item[0] not in ("IPv4 address", "account balance")]
 
 LINK = re.compile(r"(?<!!)\[((?:!\[[^\]]*\]\([^)]+\)|[^\]])+)\]\(([^)\s]+)\)")

@@ -803,6 +803,58 @@
           ],
           "upstream": "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned",
           "note": "500 道跨会话长期对话记忆基准（LongMemEval_S cleaned 全量 500 题，平均约 115K tokens，覆盖单会话/多会话/时间推理/知识更新/个性化偏好与 30 道拒答题，MIT），通过上游直拉 fetch.py 按需物化并严格对齐官方分类 LLM 裁判，已用 muse-spark 与 gpt-6-luna 裁判认证通过。"
+        },
+        {
+          "id": "culturalbench",
+          "year": 2024,
+          "name": "CulturalBench",
+          "status": "integrated",
+          "tier": "T1",
+          "priority": 1,
+          "catalog": [
+            "culturalbench-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/kellycyy/CulturalBench",
+          "note": "覆盖全球 45 个国家与地区的跨文化常识基准 · CC-BY-4.0，已全量按需接入 CulturalBench-Easy 1,227 题单选并通过 4,908/4,908 对照与实测认证。"
+        },
+        {
+          "id": "cmphysbench",
+          "year": 2025,
+          "name": "CMPhysBench",
+          "status": "integrated",
+          "tier": "T1",
+          "priority": 1,
+          "catalog": [
+            "cmphysbench-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/weidawang/CMPhysBench",
+          "note": "中科院物理所 2025 发布的研究生级凝聚态物理开放计算基准 · Apache-2.0 · 公开 520 题中已释放 100 题参考答案，剔除 2 题题面泄答后保留 98 题，按需拉取并采用物理符号等价裁判评分通过认证。"
+        },
+        {
+          "id": "climaqa",
+          "year": 2025,
+          "name": "ClimaQA",
+          "status": "integrated",
+          "tier": "T1",
+          "priority": 1,
+          "catalog": [
+            "climaqa-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/Rose-STL-Lab/ClimaQA",
+          "note": "UCSD ICLR 2025 气候科学研究生级问答基准 ClimaQA-Gold 专家校审 562 题 · 245 选择 + 156 填空 + 161 自由作答 · Apache-2.0，按需拉取并按题型对齐官方 MCQ/EM 规则与 FAScore 事实一致性裁判通过认证。"
+        },
+        {
+          "id": "assaybench",
+          "year": 2026,
+          "name": "AssayBench",
+          "status": "integrated",
+          "tier": "T1",
+          "priority": 1,
+          "catalog": [
+            "assaybench-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/Genentech/assaybench",
+          "note": "Genentech 2026 发布的公开 CRISPR 表型筛选基因命中排序基准 · MIT，按需拉取 `biogrid` 1,901 题与 `LaTest` 18 题共 1,919 题，使用官方 `biogrid_ranking_prompt` 与确定性 `ranking` `ndcg@100` 判分并通过 5,757/5,757 对照与实测认证。"
         }
       ]
     },
@@ -1023,6 +1075,32 @@
           ],
           "upstream": "https://huggingface.co/datasets/MathArena/aime_2026",
           "note": "MathArena 收录的 2026 年美国数学邀请赛（AIME I + II）全量 30 道整数竞赛题（答案 0–999，CC-BY-NC-SA-4.0）；采用 composed 纯哈希指针按需拉取与 \\boxed{} 精确数值判分。"
+        },
+        {
+          "id": "beyond-aime",
+          "year": 2025,
+          "name": "BeyondAIME",
+          "status": "integrated",
+          "tier": "T1",
+          "priority": 1,
+          "catalog": [
+            "beyond-aime-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/ByteDance-Seed/BeyondAIME",
+          "note": "字节 Seed 2025 发布的 100 道原创防污染高难竞赛整数数学题 · CC0-1.0 · 正整数答案 3–33,124,147，按需拉取上游固定 Parquet 并以 `composed` 的 `\\boxed{}` 与 `number` 零裁判判分器通过认证。"
+        },
+        {
+          "id": "amo-bench",
+          "year": 2025,
+          "name": "AMO-Bench",
+          "status": "integrated",
+          "tier": "T1",
+          "priority": 1,
+          "catalog": [
+            "amo-bench-upstream"
+          ],
+          "upstream": "https://huggingface.co/datasets/meituan-longcat/AMO-Bench",
+          "note": "2025-10 发布的 50 道原创奥赛级高难数学推理题 · MIT，按需拉取并采用 `composed` 混合判分 · 39 道数值/集合/含参题走 `expr`，11 道开放描述题走官方等价性裁判并通过认证。"
         }
       ]
     },

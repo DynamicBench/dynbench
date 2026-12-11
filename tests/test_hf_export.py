@@ -243,9 +243,9 @@ def test_export_hf_bundle_four_tables_and_frontmatter(tmp_path: Path) -> None:
     assert manifest["format"] in {"parquet+jsonl", "jsonl"}
 
     bmeta = manifest["tables"]["benchmarks_status"]
-    assert bmeta["catalog_entries"] >= 170
-    assert bmeta["certified_entries"] >= 68
-    assert bmeta["tracked_items"] >= 990
+    assert bmeta["catalog_entries"] >= 176
+    assert bmeta["certified_entries"] >= 74
+    assert bmeta["tracked_items"] + bmeta["catalog_entries"] >= 1160
     assert bmeta["tracked_families"] >= 1160
     assert manifest["tables"]["errata_and_fixes"]["row_count"] >= 6
     assert manifest["tables"]["accel_equivalence"]["row_count"] >= 6

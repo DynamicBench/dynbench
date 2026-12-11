@@ -645,18 +645,40 @@ class TestRealPipeline:
             assert all(stages[s]["entries"] == 0 for s in ("audited", "archived", "sota_fail"))
         else:
             assert self.pipeline["sota_published"] is True
-            assert stages["audited"]["benchmarks"] == 32
-            assert stages["audited"]["tasks"] == 9867
-            assert stages["archived"]["benchmarks"] >= 32
+            sota_benches = self.sota.get("benchmarks") or {}
+            audited_expected = sum(1 for v in sota_benches.values() if isinstance(v, dict) and v.get("audit"))
+            audited_tasks_expected = sum(
+                int(((v.get("audit") or {}).get("audited_tasks") or 0))
+                for v in sota_benches.values()
+                if isinstance(v, dict) and v.get("audit")
+            )
+            pending_tasks = sum(
+                int(((v.get("audit") or {}).get("verified") or 0))
+                for v in sota_benches.values()
+                if isinstance(v, dict) and v.get("audit")
+            )
+            pending_benches = sum(
+                1
+                for v in sota_benches.values()
+                if isinstance(v, dict) and int(((v.get("audit") or {}).get("verified") or 0)) > 0
+            )
+            assert stages["audited"]["benchmarks"] == audited_expected and audited_expected >= 33
+            assert stages["audited"]["tasks"] == audited_tasks_expected and audited_tasks_expected >= 10367
+            assert stages["archived"]["benchmarks"] == audited_expected
             assert stages["archived"]["tasks"] == 50
             assert stages["sota_fail"]["benchmarks"] == 0
             assert stages["sota_fail"]["tasks"] == 0
             assert stages["sota_fail"]["sub"]["open"] == 0
             assert stages["sota_fail"]["sub"]["graduated"] == 0
-            assert stages["sota_fail"]["sub"]["pending_candidates"] == 53
-            assert stages["sota_fail"]["sub"]["pending_benchmarks"] == 10
+            assert stages["sota_fail"]["sub"]["pending_candidates"] == pending_tasks and pending_tasks >= 54
+            assert stages["sota_fail"]["sub"]["pending_benchmarks"] == pending_benches and pending_benches >= 11
             tax = self.pipeline["outcome_taxonomy"]
-            assert tax["unsolved_capability"] == {"benchmarks": 10, "tasks": 53, "active": 0, "pending_review": 53}
+            assert tax["unsolved_capability"] == {
+                "benchmarks": pending_benches,
+                "tasks": pending_tasks,
+                "active": 0,
+                "pending_review": pending_tasks,
+            }
             assert tax["solved"]["benchmarks"] > 0 and tax["solved"]["tasks"] > 0
             assert tax["unsolved_blocked"]["benchmarks"] > 0 and tax["unsolved_blocked"]["tasks"] > 0
             assert (

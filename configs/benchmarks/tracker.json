@@ -673,23 +673,6 @@
       "reported_by": []
     },
     {
-      "id": "amo-bench",
-      "name": "AMO-Bench",
-      "stage": "released",
-      "area": "math",
-      "year": 2025,
-      "access": "public",
-      "kind": "math-expr",
-      "priority": 1,
-      "upstream": "https://huggingface.co/datasets/meituan-longcat/AMO-Bench",
-      "location": "hf://datasets/meituan-longcat/AMO-Bench",
-      "note": "2025-10 发布的 50 道全新奥赛级高难数学推理题（全原创防污染，CC-BY-4.0），直接走 math-expr。",
-      "tasks": 50,
-      "license": "mit",
-      "tier": "T1",
-      "reported_by": []
-    },
-    {
       "id": "analogcoder",
       "name": "AnalogCoder",
       "area": "code",
@@ -950,23 +933,6 @@
       "upstream": "https://github.com/agiresearch/ASB",
       "location": "git+https://github.com/agiresearch/ASB",
       "note": "ICLR 2025 系统化 Agent 攻防评测框架（10 类场景、400+ 工具、覆盖直接/间接提示注入、记忆投毒、后门与规划劫持，333 stars）",
-      "license": "MIT",
-      "tier": "T1",
-      "reported_by": []
-    },
-    {
-      "id": "assaybench",
-      "name": "AssayBench",
-      "stage": "released",
-      "area": "knowledge",
-      "year": 2026,
-      "access": "public",
-      "kind": "composed",
-      "priority": 1,
-      "upstream": "https://github.com/Genentech/AssayBench",
-      "location": "hf://datasets/Genentech/assaybench",
-      "note": "Genentech 2026-04 发布的 1,920 项公开 CRISPR 表型筛选基因命中排序基准（arXiv:2605.10876，5 类表型，以机会校正 nDCG 确定性判分，MIT，1,602 次下载）。",
-      "tasks": 1920,
       "license": "MIT",
       "tier": "T1",
       "reported_by": []
@@ -1461,25 +1427,6 @@
       "upstream": "https://github.com/frederikkemarin/BEND",
       "reported_by": "blindspot-science-sys-2026",
       "note": "ICLR 2024 DNA 语言模型评测基准，在基因发现、增强子注释、染色质可及性等真实人类基因组任务上系统评估基因组基础模型，后续亦有面向 DNA 设计的 BEND 2.0 扩展。"
-    },
-    {
-      "id": "beyond-aime",
-      "name": "BeyondAIME",
-      "stage": "released",
-      "area": "math",
-      "year": 2025,
-      "access": "public",
-      "kind": "math",
-      "priority": 1,
-      "upstream": "https://huggingface.co/datasets/ByteDance-Seed/BeyondAIME",
-      "location": "hf://datasets/ByteDance-Seed/BeyondAIME",
-      "note": "字节 Seed 2025 发布的 100 道原创防污染高难竞赛整数数学题（难度高于 AIME），直接走 math 判分器。",
-      "tasks": 100,
-      "license": "cc0-1.0",
-      "reported_by": [
-        "OpenCompass"
-      ],
-      "tier": "T1"
     },
     {
       "id": "beyond-swe",
@@ -2740,23 +2687,6 @@
       "reported_by": []
     },
     {
-      "id": "climaqa",
-      "name": "ClimaQA",
-      "stage": "released",
-      "area": "knowledge",
-      "year": 2025,
-      "access": "public",
-      "kind": "composed",
-      "priority": 1,
-      "upstream": "https://github.com/Rose-STL-Lab/genie-climaqa",
-      "location": "hf://datasets/Rose-STL-Lab/ClimaQA",
-      "note": "UCSD ICLR 2025 气候科学研究生级问答基准（Gold 专家校审 633 题 = 292 MCQ + 160 填空 + 181 自由作答，另有 3,000 Silver 题，Apache-2.0），填补气候科学专业评测空白。",
-      "tasks": 633,
-      "license": "Apache-2.0",
-      "tier": "T1",
-      "reported_by": []
-    },
-    {
       "id": "cloudeval-yaml",
       "name": "CloudEval-YAML",
       "stage": "released",
@@ -2841,23 +2771,6 @@
       ],
       "tier": "T3",
       "license": "none-declared"
-    },
-    {
-      "id": "cmphysbench",
-      "name": "CMPhysBench",
-      "stage": "released",
-      "area": "knowledge",
-      "year": 2025,
-      "access": "public",
-      "kind": "composed",
-      "priority": 1,
-      "upstream": "https://github.com/CMPhysBench/CMPhysBench",
-      "location": "hf://datasets/weidawang/CMPhysBench",
-      "note": "中科院物理所 2025 发布的研究生级凝聚态物理开放计算基准（520 题，含部分得分指标，前沿模型得分低于 30%，Apache-2.0），与 PHYBench 互补聚焦前沿凝聚态。",
-      "tasks": 520,
-      "license": "Apache-2.0",
-      "tier": "T1",
-      "reported_by": []
     },
     {
       "id": "coconot",
@@ -3491,23 +3404,6 @@
       "stage": "released",
       "reported_by": [],
       "upstream": "https://github.com/TheAtticusProject/cuad"
-    },
-    {
-      "id": "culturalbench",
-      "name": "CulturalBench",
-      "stage": "released",
-      "area": "knowledge",
-      "year": 2024,
-      "access": "public",
-      "kind": "mcq",
-      "priority": 1,
-      "upstream": "https://huggingface.co/datasets/kellycyy/CulturalBench",
-      "location": "hf://datasets/kellycyy/CulturalBench",
-      "note": "覆盖全球 45 个国家/地区的跨文化常识基准（1227 题，含 Easy 单选与 Hard 多真值配对模式防猜题）",
-      "tasks": 1227,
-      "license": "CC-BY-4.0",
-      "tier": "T1",
-      "reported_by": []
     },
     {
       "id": "culturalvqa",
