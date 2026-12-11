@@ -422,12 +422,206 @@ export interface KmSummary {
 	max_days?: number | null;
 }
 
+export type OutcomeBucketKey = 'solved' | 'unsolved_blocked' | 'unsolved_capability' | 'unsolved_task_defect';
+export type BrowserBucketKey = 'all' | 'solved' | 'capability' | 'defect' | 'blocked' | 'untested';
+
+export interface PipelineOutcomeTaxonomy {
+	solved: {
+		benchmarks: number;
+		tasks: number;
+		graduated: number;
+		median_resolution_days: number | null;
+	};
+	unsolved_blocked: {
+		benchmarks: number;
+		tasks: number;
+		blocked_benchmarks_tracked: number;
+		blocked_benchmarks_onboarded: number;
+		unscored_or_infra_tasks: number;
+	};
+	unsolved_capability: {
+		benchmarks: number;
+		tasks: number;
+		active: number;
+		pending_review: number;
+	};
+	unsolved_task_defect: {
+		benchmarks: number;
+		tasks: number;
+		disputed: number;
+		audited_excluded: number;
+		errata_records: number;
+	};
+}
+
+export interface DetailOutcomeTaxonomy {
+	solved: {
+		tasks: number;
+		graduated: number;
+		first_solvers: string[];
+		median_resolution_days: number | null;
+	};
+	unsolved_blocked: {
+		tasks: number;
+		is_blocked: boolean;
+		reasons: string[];
+		unscored_or_infra_tasks: number;
+	};
+	unsolved_capability: {
+		tasks: number;
+		active: number;
+		pending_review: number;
+	};
+	unsolved_task_defect: {
+		tasks: number;
+		disputed: number;
+		audited_excluded: number;
+		errata_count: number;
+	};
+	dataset_tasks: number;
+}
+
+export interface QaSyntheticTrace {
+	label: 'pass' | 'fail' | 'hedge' | string;
+	model_reply: string;
+	extracted: string | null;
+	verdict: { passed: boolean; reason: string };
+	synthetic: boolean;
+}
+
+export interface QaWalkthrough {
+	catalog_id: string | null;
+	input_shape: string;
+	shape_source: 'gated_template' | 'protocol_schema' | string;
+	modalities: string[];
+	expected_format: {
+		extract: string;
+		pattern?: string | null;
+		doc?: LocalizedDoc;
+	};
+	grading_rule: {
+		type: string;
+		doc?: LocalizedDoc;
+		params: Record<string, string | number | boolean>;
+	};
+	synthetic_traces: {
+		pass_example: QaSyntheticTrace;
+		fail_example: QaSyntheticTrace;
+		hedge_example: QaSyntheticTrace;
+	};
+}
+
+export interface QaNotableTask {
+	task_id: string;
+	catalog_id: string;
+	bucket: 'solved' | 'capability' | 'defect' | 'blocked' | string;
+	status: string;
+	diagnosis: string;
+	resolution_days: number | null;
+	first_solver: string | null;
+	errata_id?: string;
+}
+
+export interface QaShowcase {
+	walkthrough: QaWalkthrough | null;
+	notable_tasks: QaNotableTask[];
+}
+
+export interface TaskModelVerdictSummary {
+	model: string;
+	passed: boolean | null;
+	status: string;
+	latency_s: number | null;
+}
+
+export interface TasksBrowserRow {
+	task_id: string;
+	catalog_id: string;
+	bucket: 'solved' | 'capability' | 'defect' | 'blocked' | 'untested' | string;
+	status: string;
+	subtask: string | null;
+	question_preview: string;
+	modalities: string[];
+	model_verdicts: TaskModelVerdictSummary[];
+	has_reference: boolean;
+	has_media: boolean;
+}
+
+export interface TasksBrowserFeed {
+	schema: string;
+	id: string;
+	entry_ids: string[];
+	materialized: boolean;
+	pull_cmd: string | null;
+	bucket: BrowserBucketKey | string;
+	q: string;
+	page: number;
+	page_size: number;
+	total: number;
+	total_pages: number;
+	bucket_counts: Record<string, number>;
+	rows: TasksBrowserRow[];
+}
+
+export interface TaskMediaItem {
+	kind: 'image' | 'audio' | 'video' | 'file' | string;
+	path: string;
+	url: string;
+	exists: boolean;
+}
+
+export interface TaskModelResponse {
+	run_id: string | null;
+	model: string;
+	attempt: number;
+	passed: boolean | null;
+	status: string;
+	latency_s: number | null;
+	answer_raw: string | null;
+	answer_extracted: string | null;
+	grading: Record<string, unknown> | null;
+	judge_response: string | null;
+	output_truncated: boolean;
+	error: string | null;
+	timestamp: string | null;
+}
+
+export interface TaskDetailFeed {
+	schema: string;
+	id: string;
+	catalog_id: string;
+	task_id: string;
+	bucket: string;
+	status: string;
+	subtask: string | null;
+	modalities: string[];
+	materialized: boolean;
+	pull_cmd: string | null;
+	question: string | null;
+	prompt_payload: Record<string, unknown> | null;
+	reference: unknown;
+	rubric: unknown;
+	unit_tests: unknown;
+	media: TaskMediaItem[];
+	sota_state: {
+		status: string | null;
+		review_ref: string | null;
+		revision_hash: string | null;
+		activated_at: string | null;
+		graduated_at: string | null;
+		first_solver: string | null;
+	} | null;
+	errata: { id?: string; kind?: string; disposition?: string; category?: string; root_cause?: string; resolution?: string }[];
+	model_responses: TaskModelResponse[];
+}
+
 /** `pipeline.json` (language-neutral; labels come from ui.ts). */
 export interface PipelineFeed {
 	schema: 'dynbench-pipeline/v1' | string;
 	generated_at: string;
 	sota_published: boolean;
 	stages: PipelineStage[];
+	outcome_taxonomy?: PipelineOutcomeTaxonomy;
 	by_tier: Record<string, number[]>;
 	by_area: Record<string, number[]>;
 	evolution: {
@@ -435,6 +629,8 @@ export interface PipelineFeed {
 		graduated: number;
 		disputed: number;
 		retired: number;
+		pending_candidates?: number;
+		pending_benchmarks?: number;
 		km: KmSummary;
 		longest_open: { family: string; task_id: string; days: number } | null;
 		recent_graduations: { family: string; task_id: string; at: string; days: number; solver: string }[];
@@ -620,6 +816,8 @@ export interface BenchmarkDetailFeedV2 extends Omit<BenchmarkDetailFeed, 'schema
 	lifecycle: { stages: Record<LifecycleStageId, StageCell>; furthest: LifecycleStageId | null; mask: number };
 	cli: { pull: string; run: string; certify: string } | null;
 	screening: DetailScreening;
+	outcome_taxonomy?: DetailOutcomeTaxonomy;
+	qa_showcase?: QaShowcase | null;
 	evolution: { published: boolean; km: KmSummary | null; tasks_inline: SotaTaskRow[] | null; tasks_file: string | null };
 	ledger: {
 		errata: ErrataRow[];
@@ -1301,4 +1499,89 @@ export function useBenchmarkPage(boot: PageBootstrap, id: string) {
 	}, [boot.baseUrl, id]);
 
 	return { data, mode, manifest, error, updated };
+}
+
+/**
+ * Live `dynbench console` hook for paginated task browsing (`GET /api/benchmarks/<id>/tasks-browser`).
+ * Only fetches when `enabled` is true (i.e. live mode); static public pages never hit `/api/*`.
+ */
+export function useTasksBrowser(
+	id: string,
+	enabled: boolean,
+	opts: { bucket: BrowserBucketKey; q: string; page: number; pageSize?: number },
+) {
+	const { bucket, q, page, pageSize = 25 } = opts;
+	const [data, setData] = useState<TasksBrowserFeed | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!enabled) {
+			setLoading(false);
+			return;
+		}
+		let cancelled = false;
+		setLoading(true);
+		setError(null);
+		const params = new URLSearchParams({
+			bucket,
+			q,
+			page: String(page),
+			page_size: String(pageSize),
+		});
+		const url = `/api/benchmarks/${encodeURIComponent(id)}/tasks-browser?${params.toString()}`;
+		fetchLiveJson<TasksBrowserFeed>(url, 12000)
+			.then((feed) => {
+				if (!cancelled) setData(feed);
+			})
+			.catch((err) => {
+				if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [id, enabled, bucket, q, page, pageSize]);
+
+	return { data, loading, error };
+}
+
+/**
+ * Live `dynbench console` hook for full single-task Q&A + multi-model answer detail
+ * (`GET /api/benchmarks/<id>/task/<encodeURIComponent(taskId)>`).
+ */
+export function useTaskDetail(id: string, taskId: string | null, enabled: boolean) {
+	const [data, setData] = useState<TaskDetailFeed | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!enabled || !taskId) {
+			if (!taskId) setData(null);
+			setLoading(false);
+			setError(null);
+			return;
+		}
+		let cancelled = false;
+		setLoading(true);
+		setError(null);
+		const url = `/api/benchmarks/${encodeURIComponent(id)}/task/${encodeURIComponent(taskId)}`;
+		fetchLiveJson<TaskDetailFeed>(url, 12000)
+			.then((detail) => {
+				if (!cancelled) setData(detail);
+			})
+			.catch((err) => {
+				if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [id, taskId, enabled]);
+
+	return { data, loading, error };
 }
