@@ -9,7 +9,7 @@
     "data_recipe": {
       "provider": "script",
       "script": "benchmarks/bigcodebench-upstream/fetch.py",
-      "sha256": "860e9c23e4d78ace43544162843ff453503ec900a157af6739a4ae4969d8ee2e"
+      "sha256": "f2220214d84a252815f9f9e9f8c1a2490b0a9368e90e0e6e51ba56504f72c930"
     },
     "default_limit": 5,
     "host_needs": [
@@ -29,7 +29,7 @@
     ],
     "composition": {
       "inputs": {
-        "template": "{question}\n\nReturn a complete Python 3 implementation inside a single ```python code block."
+        "template": "{question}\n\nReturn the complete Python 3 implementation (including all necessary imports and the full function definition) inside a single ```python code block."
       },
       "interaction": {
         "type": "single"
@@ -41,14 +41,15 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/bigcodebench-upstream/grader.py",
-          "sha256": "79460d9591b5da646977eb097a92066d3b23f4a48208b88697adc43a2d4830cd"
+          "sha256": "77f3b6058ef11d9b13ca0f8e03c0c29c310941d9ae0d1c568441230dfc5af780"
         },
         "image": {
           "build": "benchmarks/bigcodebench-upstream/grader"
         },
-        "timeout": 120,
+        "timeout": 270,
         "memory_mb": 2048,
-        "pids_limit": 128
+        "pids_limit": 256,
+        "tmp_exec": true
       }
     },
     "tags": [

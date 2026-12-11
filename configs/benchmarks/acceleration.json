@@ -10,7 +10,7 @@
       "benchmark_ids": [
         "kernelbench-upstream",
         "sol-execbench-upstream",
-        "phibench-upstream"
+        "phi-bench-upstream"
       ],
       "optimization_category": "execution_pipeline",
       "commit_shas": [

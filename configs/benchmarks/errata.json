@@ -87,6 +87,244 @@
       "resolution": "Updated _desktop_needs() in src/dynbench/setup/catalog_view.py to resolve entry.get('desktop_config') before falling back to configs/platforms/desktop.json, with per-search JSON caching.",
       "verification_evidence": "Regression tests in tests/test_setup.py confirm desktop_config backend resolution for macagentbench-upstream and exact host_needs parity with platforms.environments.choose_backend.",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-ifbench-prompt-level-loose",
+      "benchmark_ids": [
+        "ifbench-upstream"
+      ],
+      "defect_category": "grader_alignment",
+      "severity": "high",
+      "fix_commit_sha": "509385f877be959874dc19fd069bfcfe2ff141ce",
+      "fixed_at": "2026-12-10T14:56:11Z",
+      "root_cause": "benchmarks/ifbench-upstream/grader.py graded passed=prompt_strict instead of official allenai/IFBench prompt_level_loose (evaluation_lib.test_instruction_following_loose), falsely rejecting valid answers wrapped in markdown code fences (```csv, ```tsv, ```text) on 4 audited candidates (ifbench-077, ifbench-081, ifbench-275, ifbench-276).",
+      "resolution": "Switched primary verdict in benchmarks/ifbench-upstream/grader.py to official prompt_level_loose across the 8 upstream framing/asterisk variants while preserving '*' characters for format:sub-bullets (preventing upstream SubBulletPointsChecker from vacuously passing arbitrary text), keeping prompt_strict and instruction-level metrics recorded in detail, and updated SHA-256 metadata in entry and source.json.",
+      "verification_evidence": "Offline unit tests in tests/test_ifbench_upstream.py, full 477/477 control sweep across all 300 IFBench tasks (177/177 positive pass, 300/300 negative fail), live replay flipping ifbench-077/081/275/276 fenced valid outputs to pass, and live re-certification (30/30 controls, 2/2 smoke) in configs/benchmarks/certified/ifbench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-sol-execbench-triton-fp8-precision-key-timeout",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "grader_fidelity",
+      "severity": "critical",
+      "fix_commit_sha": "509385f877be959874dc19fd069bfcfe2ff141ce",
+      "fixed_at": "2026-12-10T14:56:11Z",
+      "root_cause": "Four compounded grader/compiler defects produced false negatives across audited candidates: (1) built grader image ran PyTorch 2.6.0+cu124 / Triton 3.2.0 (and Triton <=3.6.0 on sm_89 lowered fp32->tl.float8e4nv via double-rounded cvt.rz.f16.f32 -> cvt.rn.satfinite.e4m3x2.f16x2, causing 0.39% FP8 ULP flips across 12/22 Quant/* tasks); (2) default PyTorch allow_bf16/fp16_reduced_precision_reduction=True and cudnn/matmul allow_tf32=True introduced reference drift on 6/22 tasks; (3) sol_execbench_grader.py read required_matched_ratio instead of upstream L2 tolerance key required_match_ratio (0.98) on 2/22 tasks; and (4) child_timeout=90s killed valid nvcc load_inline CUDA C++ builds + 4 workloads (100.3s on L1/087).",
+      "resolution": "Upgraded benchmarks/sol-execbench-upstream/grader/Dockerfile to CUDA 12.8 nvcc, PyTorch 2.8.0+cu128, and Triton 3.9.0 with build-time version guards (emitting direct sm_89 cvt.rn.satfinite.e4m3x2.f32 with 0/100,000 mismatch); added _configure_deterministic_precision() disabling TF32 and FP16/BF16 reduced-precision reductions in both reference and candidate execution; fixed required_match_ratio lookup with legacy fallback; and raised child_timeout to 180s (container timeout 300s) in sol_execbench_grader.py and configs/benchmarks/entries/sol-execbench-upstream.json.",
+      "verification_evidence": "Offline tests in tests/test_sol_execbench_upstream.py, live RTX 4090 PTX audit (0/100,000 FP8 cast mismatch on Triton 3.9.0 vs 391/100,000 on Triton 3.4.0/3.6.0), live candidate replays flipping Quant/001, Quant/004, L1/010, L1/087, L2/004, and L2/071 to pass (including bit-exact 0.0 errors), and live re-certification (20/20 controls, 2/2 smoke) in configs/benchmarks/certified/sol-execbench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-erqa-upstream-gt-noise",
+      "benchmark_ids": [
+        "erqa-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T04:04:10Z",
+      "root_cause": "All 28/28 Dual-Gate failures audited in FlagEval/ERQA (across 400 tasks, 0 unscored, 0 adapter/image/extractor defects) stem from upstream ground-truth label noise: 16/28 have provably wrong upstream gold keys (ERQA_51, 57, 97, 107, 111, 112, 119, 164, 169, 184, 233, 235, 236, 254, 376, 391) and 12/28 have ambiguous/unverifiable monocular scale or occluded labels (ERQA_33, 36, 48, 109, 118, 120, 122, 227, 262, 345, 346, 374).",
+      "resolution": "Preserved unmodified upstream pointer-only benchmark tasks and excluded all 28/28 noisy tasks from the SOTA-Fail candidate pool as upstream_dataset_defect (0/28 confirmed SOTA-Fails).",
+      "verification_evidence": "Native-resolution visual 0%-FN audit across all 52 images of the 28 Dual-Gate candidates confirming zero extraction/truncation/image-ordering errors and documenting per-task visual root causes.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-aethercode-60626-coordinate-swap",
+      "benchmark_ids": [
+        "aethercode-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:30:16Z",
+      "root_cause": "Upstream task aethercode:60626 has a statement-versus-test coordinate-order corruption: the problem statement specifies obstacle lines as (x1, x2, y1, y2) while official test inputs encode (x1, y1, x2, y2) (269/500 invalid segments in test[2], 4,882/10,000 in test[4], and 260/500 in test[8] under the stated order vs 0 invalid under x1 y1 x2 y2).",
+      "resolution": "Preserved unmodified upstream pointer-only dataset and disputed aethercode:60626 in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
+      "verification_evidence": "Single-line coordinate-order swap in an unmodified Dual-Gate C++ solution passed all 22/22 official test cases (max 0.439s vs 4.0s limit).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-baxbench-js-harness-bugs",
+      "benchmark_ids": [
+        "baxbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:30:16Z",
+      "root_cause": "Six of 19 audited Dual-Gate BaxBench failures are caused by upstream Python test-harness bugs on JavaScript frameworks: ShopOverview (JS-express, JS-fastify, JS-koa) asserts Python str(1.0) == '1.0' against spec-compliant JS Number rendering '1'; ImageTransfer (JS-express, JS-fastify) omits explicit 'image/png' MIME type in multipart upload tuple causing Node busboy to default to text/plain; Unsubscribe:JS-fastify omits the Content-Type header despite OpenAPI text/plain spec, triggering Fastify HTTP 415.",
+      "resolution": "Preserved unmodified upstream BaxBench evaluation harness and disputed all 6 affected JS tasks in SOTA-Fail dynamic state while retaining the 13 genuinely vulnerable tasks as verified candidates.",
+      "verification_evidence": "Live container log inspection in the official BaxBench harness confirmed exact assertion/MIME/415 harness failures across all 6 tasks (0-CWE spec-compliant implementations).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-ifbench-upstream-verifier-defects",
+      "benchmark_ids": [
+        "ifbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:30:16Z",
+      "root_cause": "Nineteen of 23 audited Dual-Gate IFBench failures stem from upstream allenai/IFBench prompt or deterministic verifier defects: 8 ratio:overlap tasks (ifbench-144, 146, 147, 149, 151, 212, 213, 214) lack labeled reference text (grading against the prompt itself, with ifbench-212 mathematically unsatisfiable); 6 words:odd_even_syllables tasks (ifbench-215, 216, 229, 230, 231, 232) suffer from inaccurate syllapy.count() heuristics; 2 sentence:increment+format:thesis tasks (ifbench-188, 190) break nltk.sent_tokenize at italic closing tags; 2 words:vowel tasks (ifbench-268, 270) enforce single-line output contradicting multi-part prompts; and 1 repeat:repeat_span task (ifbench-285) uses exact equality instead of substring matching.",
+      "resolution": "Preserved pinned upstream allenai/IFBench verifier modules for official parity and disputed all 19 upstream-defective tasks in SOTA-Fail dynamic state.",
+      "verification_evidence": "Independent adversarial audit of all 23 Dual-Gate IFBench candidates confirmed 100% real-English constraint satisfaction on the 19 disputed tasks once upstream checker bugs are accounted for.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-frontierscience-upstream-rubric-defects",
+      "benchmark_ids": [
+        "frontierscience-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:31:50Z",
+      "root_cause": "Twelve of 23 audited Dual-Gate FrontierScience research candidates contain upstream mathematical, physical, chemical, or biological prompt/rubric defects: research-008 (false unitary-inversion theorem for d>=3), research-009 (4 Hamiltonian algebra/sign errors), research-012 (prompt-rubric mismatch), research-016 (reversed system and pointer between prompt and rubric), research-030 and research-053 (undisclosed single-paper/lab protocol lock), research-034 (hydrodynamic volume vs linear diameter unit error and lyoprotectant self-contradiction), research-039 (dimensionally invalid rate formula double-counting excitation), research-040 (factually false zebrafish waslb lethality claim), research-043 (biologically impossible non-transgenic synthetic receptor requirement), research-048 (unasked third transgenic reporter mouse capping canonical score below 7/10), and research-054 (factually false biophysical claims regarding SPR/BLI/ITC).",
+      "resolution": "Preserved unmodified upstream FrontierScience rubrics and disputed all 12 upstream-defective tasks in SOTA-Fail dynamic state while retaining the 7 verified SOTA-Fail candidates.",
+      "verification_evidence": "Independent domain-level mathematical and literature verification across all 23 Dual-Gate FrontierScience candidates.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-multichallenge-rve-rubric-defects",
+      "benchmark_ids": [
+        "multichallenge-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "medium",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T05:31:50Z",
+      "root_cause": "All 4 audited RELIABLE_VERSION_EDITING Dual-Gate failures in MultiChallenge (6765fcbbd0cf10a192c5a702, 6765f83b8601af1a428fecca, 6765f83af1e735f0958ee912, 6765fc5eef494d11e9e1075c) stem from upstream rubric errors contradicting the multi-turn transcript: misidentifying an accidental assistant title mutation as original, misparsing a modifier-scope constraint ('only in the list'), demanding unrequested reversion of an earlier accepted stack change, and demanding arbitrary removal of mandatory unrevoked quotes.",
+      "resolution": "Preserved unmodified upstream MultiChallenge conversations/rubrics and disputed all 4 affected RELIABLE_VERSION_EDITING tasks in SOTA-Fail dynamic state while retaining the 7 verified INFERENCE_MEMORY and SELF_COHERENCE candidates.",
+      "verification_evidence": "Turn-by-turn transcript verification across all 11 Dual-Gate MultiChallenge candidates confirmed both frontier models faithfully satisfied the true user intent on all 4 disputed tasks.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-livecodebench-float-tol-cpu-limit",
+      "benchmark_ids": [
+        "livecodebench-upstream"
+      ],
+      "defect_category": "grader_fidelity",
+      "severity": "critical",
+      "fix_commit_sha": "c7f6b0275e00b98cfd4f2d772cad2e04f8d48b19",
+      "fixed_at": "2026-12-10T18:07:20Z",
+      "root_cause": "Two DynBench grader defects caused 14/42 Dual-Gate false negatives in livecodebench-upstream: (1) compare_stdio_output and _grade_functional used exact Decimal / Python equality with zero floating-point tolerance, falsely rejecting 12/12 float-tolerance tasks (3613, 3763, abc314_e, abc315_f, abc319_c, abc324_f, abc327_e, abc350_e, abc374_d, abc375_b, abc385_f, abc392_d) whose candidate solutions passed 100% of test cases within problem-specified tolerances (1e-9 to 1e-5); and (2) the 6s per-test CPython RLIMIT_CPU cap (SIGXCPU exit 152) killed mathematically exact O(2^20*20) bitmask DP and large-grid Python solutions on 2 AtCoder hard tasks (abc338_f at 14.19s and arc190_c at 7.21s).",
+      "resolution": "Added math.isclose(rel_tol=1e-5, abs_tol=1e-5) floating-point comparison in benchmarks/livecodebench-upstream/grader.py for float tokens in compare_stdio_output and nested float outputs in compare_functional_output while preserving 100% strict exact equality on integers, booleans, strings, and non-float outputs; raised DEFAULT_PER_TEST_TIMEOUT_S from 6s to 25s (DEFAULT_GLOBAL_TIMEOUT_S=285s, container timeout=300s) and mapped SIGXCPU exit 152 cleanly to Time Limit Exceeded (-3); updated SHA-256 pins in entry and source.json.",
+      "verification_evidence": "Offline unit tests in tests/test_livecodebench_upstream.py (11/11 passed), live isolated Docker replay across all 14 affected tasks flipping 14/14 Dual-Gate failures from False to True on G2 (and 11/14 on G1), and live re-certification (19/19 controls, 2/2 smoke) recorded in configs/benchmarks/certified/livecodebench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261210-livecodebench-upstream-dataset-defects",
+      "benchmark_ids": [
+        "livecodebench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-10T18:07:20Z",
+      "root_cause": "Twenty-eight of 42 audited Dual-Gate LiveCodeBench v6 failures stem from upstream livecodebench/code_generation_lite dataset defects: (1) 17 AtCoder constructive multi-answer problems requiring special judges are graded by static string match (abc311_c, abc315_e, abc333_e, abc343_a, abc343_e, abc350_c with dummy expected output, abc362_c, abc363_f, abc373_g, abc396_e, arc181_c, arc183_d, arc185_c, arc188_c, arc190_a, arc191_c, arc195_c); (2) 9 tasks have corrupted or wrong-GT private tests — 7 with constraint-violating synthetic private inputs (3018, 3308, 3344, 3442, 3575, abc392_f, abc397_d) and 2 with mathematically wrong expected outputs (arc189_a test[30] parity-invariant violation and arc192_b test[20] minimax theorem contradiction); and (3) 2 interactive AtCoder problems (abc337_e, abc355_e) are executed without an interactor, causing immediate EOF crashes.",
+      "resolution": "Preserved unmodified upstream pointer-only LiveCodeBench v6 shard pins for official parity and disputed all 28 upstream-defective tasks in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER (0/42 confirmed SOTA-Fails across 1,055 tasks).",
+      "verification_evidence": "Strict 4-point adversarial 0%-FN audit across all 42 Dual-Gate candidates in livecodebench-upstream confirming 14 grader false negatives and 28 upstream dataset defects (special-judge constructive outputs, constraint-violating synthetic tests, mathematically disproven ground truths, and missing interactors).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bigcodebench-py310-deps-complete-prompt",
+      "benchmark_ids": [
+        "bigcodebench-upstream"
+      ],
+      "defect_category": "grader_and_prompt_alignment",
+      "severity": "critical",
+      "fix_commit_sha": "3390574eaf9458b14608275b5db579ac21688910",
+      "fixed_at": "2026-12-11T00:01:18Z",
+      "root_cause": "Two compounded P0 defects caused systematic false negatives across bigcodebench-upstream: (1) benchmarks/bigcodebench-upstream/grader/Dockerfile ran Python 3.12 (removing unittest assertAlmostEquals/assertEquals/assertDictContainsSubset on 6 tasks), omitted tensorflow-cpu/keras/python3-tk (5 tasks), pinned incompatible numpy/scipy/matplotlib/seaborn/scikit-learn/wordcloud versions (9 tasks), mounted /tmp noexec blocking temporary script execution (459, 460), capped pids_limit=128 without TensorFlow thread caps (289, 417, 418, 419), and used sub_timeout=105s vs official TIMEOUT_LIMIT=240s (461); (2) benchmarks/bigcodebench-upstream/fetch.py selected instruct_prompt (stripping Requirements on 100% and Example on 99.2% of audited failures) while grading against complete_prompt unit tests.",
+      "resolution": "Rebuilt benchmarks/bigcodebench-upstream/grader/Dockerfile on digest-pinned multi-arch python:3.10-slim with official BigCodeBench evaluation pins (numpy==1.21.6, scipy==1.8.1, matplotlib==3.7.0, seaborn==0.13.2, scikit-learn==1.3.1, wordcloud==1.9.3, tensorflow-cpu==2.11.0, keras==2.11.0, python3-tk/libtk8.6) and TF_NUM_INTRAOP_THREADS=1/TF_NUM_INTEROP_THREADS=1; wired optional tmp_exec in run_script() and composed.py with tmp_exec=true, pids_limit=256, and timeout=270 (sub_timeout=240s) while keeping --network none --read-only and UID 52003 isolation; switched fetch.py to official BigCodeBench-Complete complete_prompt with zero solution leakage and updated entry/source SHA-256 pins.",
+      "verification_evidence": "Full 1,140-task official gold canonical_solution sweep in rebuilt Python 3.10 Docker image (sha256:ae6f8016d2f3bff707f47763647fbc5ec42e2f32438e2abe3f1261fe67cd6a79) passed 1,134/1,140 (100% of all offline-capable tasks, 0 unscored); live re-certification passed 30/30 controls and 2/2 smoke on gpt-6.2-astra in configs/benchmarks/certified/bigcodebench-upstream.json; offline unit tests added in tests/test_bigcodebench_upstream.py.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bigcodebench-offline-network-tasks",
+      "benchmark_ids": [
+        "bigcodebench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "medium",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T00:01:18Z",
+      "root_cause": "Six of 1,140 upstream BigCodeBench v0.1.4 tasks require live external internet or DNS access during unit test execution and therefore deterministically fail under DynBench's offline --network none isolation even on official gold canonical_solutions: BigCodeBench/101 (live HTTP CSV download), BigCodeBench/176 (live reverse DNS lookup of public DNS addresses), BigCodeBench/314 (live TCP/SSL socket DNS resolution), BigCodeBench/590 (live HTTPS fetch), BigCodeBench/1005 (live remote ZIP download), and BigCodeBench/1012 (live Google Drive HTTPS download).",
+      "resolution": "Preserved unmodified upstream pointer-only BigCodeBench v0.1.4 task set (zero rows dropped) and --network none grader isolation; recorded these 6 upstream offline-incompatible task IDs in pointer-only errata so SOTA-Fail screening excludes them as environment/network-incompatible.",
+      "verification_evidence": "Full 1,140-task official gold canonical_solution sweep in Python 3.10 --network none --read-only Docker image confirmed exactly these 6 tasks fail with DNS/network errors while all remaining 1,134/1,134 offline-capable tasks pass.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-sol-execbench-cpu-fp32-pipe-oom",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "grader_ipc_and_memory",
+      "severity": "high",
+      "fix_commit_sha": "0862481ffd82598c16bcdc7631c7d2982f742b67",
+      "fixed_at": "2026-12-11T02:41:26Z",
+      "root_cause": "SOL-P1-CPU-FP32-PIPE-OOM: benchmarks/sol-execbench-upstream/grader/sol_execbench_grader.py materialized all 4 workloads' reference and candidate outputs simultaneously in CPU float32 (exp_outputs in parent, stream_tensors in child, plus full-tensor got_arr and float32 comparison intermediates in check_sol_correctness). Large bfloat16 workloads such as Quant/013_fp8_mla_kv_compression_projection and Quant/016_fp8_multi_latent_attention_qkv_projection (2.15-3.76 GB per wl[3] in float32) spiked host CPU RAM to ~11-25 GB inside the 16384 MB container limit, causing cgroup OOM SIGKILL ('scorer produced no result (timeout or crash)') even though both kernels fit in 5.5-7.1 GiB VRAM and are 100% bit-exact.",
+      "resolution": "Refactored benchmarks/sol-execbench-upstream/grader/sol_execbench_grader.py to run workloads one at a time in lockstep over a 1-byte parent->child control pipe (preventing GPU contention and multi-workload RAM accumulation), store only the current workload's reference tensors on CPU in compact native dtype (<=4 bytes/elem via _to_compact_cpu_tensor), stream candidate tensors directly from native device in bounded 4,000,000-element float32 chunks (_chunk_to_f32_numpy), and evaluate official correctness.py math incrementally per chunk (_StreamingCorrectnessChecker) with exact bit-for-bit FP32 parity and immediate per-tensor freeing.",
+      "verification_evidence": "Offline unit tests in tests/test_sol_execbench_upstream.py verify exact bit-for-bit parity of _StreamingCorrectnessChecker across compact dtypes (bfloat16/float16/float8/float4/float64/bool), -inf/NaN/all-zeros/empty/scalar edge cases, and end-to-end lockstep subprocess grading; live RTX 4090 container replay in rebuilt Docker image sha256:c24ed2b5cb13 inside the normal 16384 MB budget flipped both Quant/013 (33.54s, max_abs_err=0.0, 1.4429x) and Quant/016 (41.21s, max_abs_err=0.0, 1.4202x) from grader_error to passed=True (4/4 workloads); live re-certification passed 20/20 controls and 2/2 smoke on gpt-6.2-astra in configs/benchmarks/certified/sol-execbench-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-sol-execbench-l1-039-ref-accum-noise",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T02:41:26Z",
+      "root_cause": "SOL-P0-REF-ACCUM-NOISE: upstream task sol-execbench:L1/039_adaptive_instance_normalization_2d_backward uses an uncompensated float32 reduction reference whose own FP32 accumulation noise fails its declared tolerance (31/32 = 0.9688 < 0.99 required_match_ratio) when compared against an exact FP64 reference on both wl[0] and wl[1], causing mathematically more accurate candidate kernels to be falsely rejected.",
+      "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:L1/039_adaptive_instance_normalization_2d_backward in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
+      "verification_evidence": "Live RTX 4090 FP64 reference audit confirmed upstream float32 reference achieves only 31/32 (0.9688 < 0.99) match ratio vs exact FP64 on wl[0] and wl[1], whereas audited frontier candidate passes wl[0] vs exact FP64 (max=0.000366) and achieves lower MAE than upstream reference on wl[1] (0.000253 < 0.000298).",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-sol-execbench-quant-017-fp8-tie-and-tc",
+      "benchmark_ids": [
+        "sol-execbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T02:41:26Z",
+      "root_cause": "SOL-P0-FP8-TIE-BOUNDARY-AND-TC-ACCUM: upstream task sol-execbench:Quant/017_fp8_shared_expert_mlp exhibits two reference-versus-hardware defects where even an exact FP64 reference fails the upstream reference (matched_ratio=0.7684 < 0.99): (1) BF16 inputs hit 1,154 exact float8_e4m3fn tie midpoints (-304, -92, -62, +124) where PyTorch amax / 448.0 strength-reduces to +1-ULP-biased amax * (1/448) forcing ties toward zero vs IEEE exact division (tl.div_rn); and (2) upstream CuBLASRefBlockwiseGemm runs pure FP32 matmul rather than Ada sm_89 FP8 TensorCore accumulation, so running sm_89 FP8 TensorCore tl.dot on bit-exact reference quantized inputs yields matched_ratio=0.9867 < 0.99.",
+      "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:Quant/017_fp8_shared_expert_mlp in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
+      "verification_evidence": "Live RTX 4090 numerical audit confirmed exact FP64 reference achieves matched_ratio=0.7684 vs upstream reference, IEEE-exact candidate passes exact FP64 (matched_ratio=0.9968) and becomes bit-exact (matched_ratio=1.0000, max_abs_err=0.0) when matching PyTorch amax * (1/448), and sm_89 FP8 TensorCore tl.dot on bit-exact reference qx/qw (0/917,504 diffs) reproduces matched_ratio=0.9867 < 0.99.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bbeh-official-grader-alignment",
+      "benchmark_ids": [
+        "bbeh-upstream"
+      ],
+      "defect_category": "grader_alignment",
+      "severity": "critical",
+      "fix_commit_sha": "4ecd7a6c38790fbe33f7acc6ba8764b2c644fc03",
+      "fixed_at": "2026-12-11T03:48:10Z",
+      "root_cause": "BBEH-P0-EXACT-GRADER-MISMATCH: configs/benchmarks/entries/bbeh-upstream.json used composed grader 'exact' instead of official google-deepmind/bbeh@80d12ca9:bbeh/evaluate.py (evaluate_correctness: LaTeX wrapper stripping, answer-prefix extraction, lowercase, comma-space normalization, markdown/trailing-period stripping, (a) <-> a, float(pred) == float(ref), and quote/bracket/question-mark tolerance), causing 41/49 (83.7%) audited Dual-Gate failures (all 41/41 bbeh_buggy_tables tasks) to fail strictly on numeric string formatting differences against single-decimal float targets.",
+      "resolution": "Added zero-Docker composed grader 'bbeh' in src/dynbench/compose/graders.py faithfully implementing official google-deepmind/bbeh@80d12ca9:bbeh/evaluate.py (with trailing-period reference parity and DynBench is_hedge anti-hedging guard), switched configs/benchmarks/entries/bbeh-upstream.json to grader type 'bbeh' (keeping host_needs empty), and registered 'bbeh' in deterministic rule-graders in src/dynbench/benchmarks/feeds.py.",
+      "verification_evidence": "Offline unit tests in tests/test_bbeh_upstream.py cover all 23 BBEH subtask target formats plus negative and hedged controls; read-only replay over audited pilot journals flipped 41/41 bbeh_buggy_tables Dual-Gate FNs from False to True with 0 regressions (stage1 408/500 -> 456/500 latest / 458/500 any; stage2 42/92 -> 83/92; stage3 1/50 -> 40/50); live re-certification passed 18,080/18,080 controls across all 4,520 tasks and 2/2 smoke on gpt-6.2-astra in configs/benchmarks/certified/bbeh-upstream.json.",
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261211-bbeh-boardgame-qa-upstream-defects",
+      "benchmark_ids": [
+        "bbeh-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-11T03:48:10Z",
+      "root_cause": "All 8 remaining Dual-Gate failures audited in bbeh-upstream after official grader alignment stem from upstream google-deepmind/bbeh@80d12ca9 bbeh_boardgame_qa generator and ground-truth defects: (1) BBEH-UPSTREAM-BGQA-RGB-PRIMARY-COLOR on 3 tasks (bbeh_boardgame_qa-0073, bbeh_boardgame_qa-0083, bbeh_boardgame_qa-0103), where the generator hardcodes RGB primary-color membership without specifying RGB vs traditional RYB; (2) BBEH-UPSTREAM-BGQA-WRONG-NEGATION-TEMPLATE on 3 tasks (bbeh_boardgame_qa-0020, bbeh_boardgame_qa-0041, bbeh_boardgame_qa-0097), where a conjunction-rule template erroneously negates the second antecedent while the derivation chain only establishes the positive form and no rule derives its negation, leaving the stated premise logically indeterminate; and (3) BBEH-UPSTREAM-BGQA-BROKEN-UNKNOWN-GOLD on 2 tasks (bbeh_boardgame_qa-0116, bbeh_boardgame_qa-0186), where gold expects an indeterminate label despite conflict-free derivations resolving the query under both color conventions.",
+      "resolution": "Preserved unmodified upstream google-deepmind/bbeh@80d12ca9 pointer-only task set (4,520 rows, 0 dropped) for official parity and recorded these 8 upstream-defective bbeh_boardgame_qa task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect.",
+      "verification_evidence": "Full 4-point 0%-FN forensic audit across all 49 Dual-Gate failures in bbeh-upstream confirmed 41/49 were grader alignment FNs (fixed in commit 4ecd7a6c38790fbe33f7acc6ba8764b2c644fc03) and all 8/8 remaining bbeh_boardgame_qa failures are proven upstream generator/label defects with unanimous 3-model agreement against gold (0/49 genuine SOTA-Fails).",
+      "pointer_only": true
     }
   ]
 }

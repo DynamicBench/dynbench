@@ -10,8 +10,11 @@ import hashlib
 import json
 import math
 import re
+import statistics
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 
 def _clean_prose(text: str) -> str:
@@ -45,14 +48,19 @@ def _public_model_label(name: str | None) -> str:
 
 try:  # package import
     from . import board
+    from . import ledgers
 except ImportError:  # loaded by file path from scripts/site/site_sync.py
     import importlib.util as _util
     from pathlib import Path as _Path
 
-    _spec = _util.spec_from_file_location("dynbench_board", _Path(__file__).with_name("board.py"))
-    _module = _util.module_from_spec(_spec)
-    _spec.loader.exec_module(_module)
-    board = _module
+    def _load_sibling(name: str):
+        _spec = _util.spec_from_file_location(f"dynbench_{name}", _Path(__file__).with_name(f"{name}.py"))
+        _module = _util.module_from_spec(_spec)
+        _spec.loader.exec_module(_module)
+        return _module
+
+    board = _load_sibling("board")
+    ledgers = _load_sibling("ledgers")
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -1468,12 +1476,12 @@ def build_hooks_catalog(
             "rule-graders",
             "确定性规则与状态判分器",
             "Deterministic Rule & State Graders",
-            "exact | choice | number | expr | bbox | set-f1 | similarity | env-state | all",
+            "exact | bbeh | choice | number | expr | bbox | set-f1 | similarity | env-state | all",
             "零 API 成本、可完全复现；含 math-verify 符号等价、GUI 点/框定位及工具终态断言。",
             "Zero-cost reproducible grading including symbolic math equivalence, GUI bbox grounding, and env-state assertions.",
             _collect(
                 lambda e: e.get("task_kind") in ("mcq", "math", "math-expr", "instruction-following", "mcq-image", "livebench-reasoning")
-                or bool(_grader_types(e) & {"exact", "choice", "number", "expr", "bbox", "set-f1", "similarity", "env-state", "grid", "abstain"})
+                or bool(_grader_types(e) & {"exact", "bbeh", "choice", "number", "expr", "bbox", "set-f1", "similarity", "env-state", "grid", "abstain"})
             ),
         ),
         _item(
@@ -1928,6 +1936,1651 @@ def build_overview(
     }
 
 
+# --- Lifecycle pipeline (docs/arch/site_data_contract.md §2) -------------------------------------------------
+# Six independent, per-catalog-entry stages describing what happened to a benchmark *after* onboarding. They are
+# deliberately separate from the Rung ladder (certified -> researched), which describes onboarding progress.
+
+PIPELINE_SCHEMA = "dynbench-pipeline/v1"
+DETAIL_SCHEMA_V2 = "dynbench-benchmark-detail/v2"
+TASK_INDEX_SCHEMA = "dynbench-benchmark-tasks/v1"
+PUBLIC_SOTA_SCHEMA = "dynbench-public-sota/v1"
+FEEDS_VERSION = "2"
+
+LIFECYCLE_STAGES = ("onboarded", "optimized", "evaluated", "audited", "archived", "sota_fail")
+LIFECYCLE_OPTIONAL = frozenset({"optimized"})
+LIFECYCLE_LABELS: dict[str, dict[str, str]] = {
+    "zh": {
+        "onboarded": "已接入",
+        "optimized": "已优化",
+        "evaluated": "已测试",
+        "audited": "已核查",
+        "archived": "已归档",
+        "sota_fail": "已提交 SOTA-Fail",
+    },
+    "en": {
+        "onboarded": "Onboarded",
+        "optimized": "Optimized",
+        "evaluated": "Evaluated",
+        "audited": "0%-FN Audited",
+        "archived": "Archived",
+        "sota_fail": "SOTA-Fail",
+    },
+}
+
+# Maintainer-committed public snapshot of the SOTA-Fail state machine (never written by agents or CI).
+PUBLIC_SOTA_DIR = Path("results/sota")
+PUBLIC_SOTA_STATES = ("active", "graduated", "disputed", "retired")  # candidate is never public (G4)
+PUBLIC_SOTA_TASK_KEYS = frozenset({
+    "canonical_key",
+    "benchmark_id",
+    "task_id",
+    "revision_hash",
+    "status",
+    "activated_at",
+    "graduated_at",
+    "first_solver",
+    "confirm_passes",
+    "failure_category",
+    "area",
+    "review_ref",
+})
+PUBLIC_SOTA_SOURCE_KEYS = ("state_schema", "panel_fingerprint", "panel_size", "min_attempts", "hf_bundle")
+SOTA_INLINE_LIMIT = 60
+SOTA_TASK_SHARD_SIZE = 2000
+
+# Detail pages are routed as /benchmarks/<family_id>/; these names collide with /api/benchmarks/index and friends.
+ROUTE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+RESERVED_ROUTE_IDS = frozenset({"index", "_", "pipeline"})
+
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
+
+# --- P4: QA / Prompt Protocol, Judging Rules & Anti-Leak Gates (G1, G3) ------------------------------------
+
+PROTOCOL_MAX_BYTES = 4096
+PROTOCOL_OVERLAP_N = 12
+
+GRADER_DOCS: dict[str, dict[str, str]] = {
+    "zh": {
+        "judge": "LLM 裁判依据固定提示模板对模型输出与参考标准进行语义一致或通过判定。",
+        "rubric-judge": "LLM 裁判按逐条细则清单逐项打分，汇总得分达到阈值即通过。",
+        "choice": "将提取的选项字母或标签与参考选项做规范化匹配。",
+        "exact": "对提取的最终答案与标准答案进行规范化精确字符串比对。",
+        "number": "解析数值答案并在设定绝对或相对容差范围内与参考值比对。",
+        "expr": "对数学表达式做符号化简与等价性判定。",
+        "program": "在隔离沙箱中编译并执行候选代码，针对全部隐藏测试点断言通过。",
+        "script": "运行基准自研评分脚本在无网容器内校验候选输出或产物。",
+        "env-state": "在任务结束后直接断言隔离容器或沙箱环境的最终状态。",
+        "kernel-opt": "编译候选核函数，先校验与参考实现的数值等价，再在目标硬件计时验证加速比。",
+        "bbox": "将模型输出的边界框或坐标点与标注框计算 IoU 或中心命中判定。",
+        "grid": "对二维网格数组与目标网格逐格执行精确矩阵比对。",
+        "similarity": "计算候选文本与参考文本的规范化相似度指标并与阈值比较。",
+        "set-f1": "将答案拆分为集合计算精确率、召回率与 F1，达到阈值即通过。",
+        "bbeh": "按官方 BBEH 评测脚本规范化答案格式并进行等价比对。",
+        "all": "组合多项子评分器，要求全部子项同时满足才判定通过。",
+        "mcq": "抽取模型最终选择的选项字母并与参考答案精确匹配。",
+        "mcq-image": "多模态单选评测，抽取选项字母并与标准答案比对。",
+        "math-expr": "解析并化简数学表达式，与参考解执行符号等价检查。",
+        "code": "在隔离容器内对候选代码执行隐藏单元测试套件，全部通过才算成功。",
+        "judge-qa": "使用指定裁判角色模型依据评分准则评估开放式回答。",
+        "instruction-following": "使用确定性程序校验器逐条检查可验证格式与内容约束。",
+        "repo-patch": "在固定提交的代码仓库容器内应用候选补丁并运行回归测试集。",
+        "swe-patch": "在官方固定镜像内应用 Git 补丁，验证 FAIL_TO_PASS 与 PASS_TO_PASS 测试全过。",
+        "terminal": "在隔离终端容器内执行任务结束后的校验脚本检查环境状态。",
+        "harbor": "按 Harbor 任务规范在无网容器内运行独立测试脚本并解析退出码。",
+        "desktop": "在隔离桌面环境或虚拟机内执行官方评估钩子断言应用与文件系统终态。",
+        "featurebench": "在目标代码库容器内应用实现补丁并运行功能验收与回归测试。",
+        "livecve": "在漏洞复现容器内应用修复补丁，验证漏洞不可再触发且功能测试通过。",
+        "phibench": "在受控构建容器内编译项目并运行官方验证测试套。",
+        "webarena": "在离线 Web 沙箱内通过 DOM、URL 与后端状态断言校验任务完成度。",
+    },
+    "en": {
+        "judge": "An LLM judge evaluates the model output against the reference using a pinned prompt template.",
+        "rubric-judge": "An LLM judge scores each rubric item independently and passes when the aggregate reaches the threshold.",
+        "choice": "Normalizes the extracted option letter or label and compares it against the reference choice.",
+        "exact": "Compares the normalized extracted final answer against the reference by exact string match.",
+        "number": "Parses the numeric answer and checks agreement within configured absolute or relative tolerances.",
+        "expr": "Checks symbolic equivalence of mathematical expressions against the reference.",
+        "program": "Compiles and executes candidate code inside an isolated sandbox against all hidden test cases.",
+        "script": "Runs a pinned benchmark grading script inside a networkless container to verify outputs or artifacts.",
+        "env-state": "Inspects and asserts the final container or sandbox environment state after execution.",
+        "kernel-opt": "Compiles the candidate kernel, checks numerical equivalence against the reference, and times speedup.",
+        "bbox": "Scores predicted bounding boxes or coordinates against ground-truth regions via IoU or containment.",
+        "grid": "Performs exact cell-by-cell comparison between predicted and target 2D grids.",
+        "similarity": "Computes normalized text similarity against the reference and compares with the pass threshold.",
+        "set-f1": "Computes set-level precision, recall, and F1 over extracted items against the pass threshold.",
+        "bbeh": "Normalizes and grades answers using rules aligned to the official BBEH evaluator.",
+        "all": "Combines multiple sub-graders and requires every sub-grader to pass.",
+        "mcq": "Extracts the selected multiple-choice option letter and checks exact match against the reference.",
+        "mcq-image": "Multimodal multiple-choice grading comparing the extracted option letter against the reference.",
+        "math-expr": "Parses and simplifies the mathematical expression for symbolic equivalence with the reference.",
+        "code": "Runs hidden unit tests against the candidate code inside an isolated container.",
+        "judge-qa": "Evaluates open-ended answers using the configured judge role model and rubric.",
+        "instruction-following": "Deterministically verifies each programmatic formatting and constraint check.",
+        "repo-patch": "Applies the candidate patch inside a pinned repository container and runs regression tests.",
+        "swe-patch": "Applies the Git patch in a pinned task image and verifies FAIL_TO_PASS and PASS_TO_PASS tests.",
+        "terminal": "Runs post-task verification scripts inside the isolated terminal container to check final state.",
+        "harbor": "Runs independent Harbor verification tests inside a networkless container and checks exit status.",
+        "desktop": "Executes official evaluator hooks inside the isolated desktop environment to assert final state.",
+        "featurebench": "Applies the feature patch in the target repository container and runs acceptance and regression tests.",
+        "livecve": "Applies the security patch in a reproduction container and verifies the exploit is blocked while tests pass.",
+        "phibench": "Builds the target project inside a pinned container and runs the official verification suite.",
+        "webarena": "Evaluates task completion inside an offline web sandbox via DOM, URL, and backend state assertions.",
+    },
+}
+
+INTERACTION_DOCS: dict[str, dict[str, str]] = {
+    "zh": {
+        "single": "单轮直答协议，模型接收格式化输入后一次性返回完整回答。",
+        "chat": "多轮对话协议，按预设轮次或环境反馈交替推进上下文对话。",
+        "tools": "多轮工具调用协议，模型在限定步数内调用声明的工具并与隔离环境交互。",
+        "agent": "自主 Agent 容器循环，模型或外部 Harness 在隔离工作区内多步执行命令与编辑文件。",
+        "mcq": "单轮多选问答协议，输出单个选项字母。",
+        "mcq-image": "单轮图文多选问答协议，随题面附带固定视觉输入。",
+        "math-expr": "单轮数学推理协议，返回最终表达式。",
+        "code": "单轮代码生成协议，输出待测源代码。",
+        "judge-qa": "单轮开放问答协议，由裁判模型核验作答。",
+        "instruction-following": "单轮指令遵循协议，输出满足全部显式约束的文本。",
+        "repo-patch": "容器化代码仓库修复循环，产出统一 Diff 补丁。",
+        "swe-patch": "容器化软件工程修复循环，支持原生或外部 Coding Agent Harness 注入。",
+        "terminal": "隔离终端多步命令行操作循环，支持外部 Harness 注入。",
+        "harbor": "Harbor 标准容器任务循环，在隔离工作区内多步完成任务。",
+        "desktop": "隔离桌面多步 GUI 交互循环，接收屏幕观测并执行键鼠动作。",
+        "featurebench": "代码库特性开发容器循环，在多步工具交互后提交补丁。",
+        "livecve": "安全漏洞定位与修复容器循环，在隔离环境内验证补丁。",
+        "phibench": "工程构建与代码修复容器循环。",
+        "webarena": "离线浏览器多步网页交互循环。",
+    },
+    "en": {
+        "single": "Single-turn direct generation: the model receives the formatted prompt and returns one complete reply.",
+        "chat": "Multi-turn conversation protocol advancing dialogue over structured turns or feedback.",
+        "tools": "Multi-turn tool-calling loop where the model invokes declared tools inside an isolated environment.",
+        "agent": "Autonomous agent container loop where the model or injected harness executes commands and edits files.",
+        "mcq": "Single-turn multiple-choice QA returning a single option letter.",
+        "mcq-image": "Single-turn vision-language multiple-choice QA with pinned image inputs.",
+        "math-expr": "Single-turn mathematical reasoning returning a final expression.",
+        "code": "Single-turn code generation returning candidate source code.",
+        "judge-qa": "Single-turn open-ended QA scored by a judge model.",
+        "instruction-following": "Single-turn instruction following checked against explicit constraints.",
+        "repo-patch": "Containerized repository repair loop producing a unified diff patch.",
+        "swe-patch": "Containerized software engineering loop supporting native or external coding-agent harnesses.",
+        "terminal": "Isolated multi-step terminal command loop supporting external harness injection.",
+        "harbor": "Standard Harbor container task loop executed inside an isolated workspace.",
+        "desktop": "Isolated desktop multi-step GUI loop observing screenshots and issuing keyboard/mouse actions.",
+        "featurebench": "Repository feature implementation loop producing a verified patch.",
+        "livecve": "Containerized vulnerability diagnosis and patch verification loop.",
+        "phibench": "Containerized engineering build and fix loop.",
+        "webarena": "Offline browser multi-step web interaction loop.",
+    },
+}
+
+EXTRACT_DOCS: dict[str, dict[str, str]] = {
+    "zh": {
+        "whole": "保留模型完整输出作为判分输入。",
+        "final-line": "抽取回答末尾带 FINAL 标记或最后一行作为最终答案。",
+        "last-line": "取模型输出的最后一行非空文本作为最终答案。",
+        "code": "从指定语言围栏代码块中提取候选源代码。",
+        "boxed": "抽取 LaTeX \\boxed{...} 中的最终答案表达式。",
+        "json-field": "解析 JSON 输出并读取指定字段值。",
+        "regex": "按声明的正则表达式匹配提取答案片段。",
+        "patch": "提取统一 Git Diff 补丁并在容器内应用。",
+        "env-state": "无需文本抽取，直接检查沙箱或容器终态。",
+    },
+    "en": {
+        "whole": "Passes the full model response directly to the grader.",
+        "final-line": "Extracts the FINAL-prefixed or final line from the response.",
+        "last-line": "Extracts the last non-empty line of the response.",
+        "code": "Extracts candidate source code from the fenced code block.",
+        "boxed": "Extracts the final expression inside LaTeX \\boxed{...}.",
+        "json-field": "Parses JSON output and extracts the configured field.",
+        "regex": "Extracts the answer span matching the configured regular expression.",
+        "patch": "Extracts the unified Git diff patch to apply in the workspace.",
+        "env-state": "No text extraction; grades the final sandbox or container state directly.",
+    },
+}
+
+_PROTOCOL_LEAK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("local home path", re.compile(r"/home/|/Users/|~/dev")),
+    ("IPv4 address", re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")),
+    ("proxy port", re.compile(r'(?<!"):18080\b')),
+    ("API key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|api[_-]?key\s*[=:]\s*['\"]?(?=[\w-]*\d)[\w-]{20,}", re.I)),
+    ("HF token", re.compile(r"\bhf_[A-Za-z0-9]{16,}")),
+    ("GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
+    ("AWS/Google key", re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}")),
+    ("Bearer/JWT token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{20,}|\beyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}")),
+    ("account balance", re.compile(r"balance_cny|余额")),
+    ("canary token", re.compile(r"DYNBENCH_CANARY_[A-Za-z0-9_-]+")),
+)
+
+_PLACEHOLDER_RE = re.compile(r"(?<!\{)\{([A-Za-z_][A-Za-z0-9_.-]*)\}(?!\})")
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_]+|[\u4e00-\u9fff]")
+_CANARY_RE = re.compile(r"DYNBENCH_CANARY_[A-Za-z0-9_-]+")
+_HEX_RUN_RE = re.compile(r"[0-9a-fA-F]{8,}")
+_DIGIT_RUN_RE = re.compile(r"\d+")
+
+STANDARD_PLACEHOLDERS = frozenset({
+    "question", "input", "prompt", "instruction", "description", "problem", "options", "choices",
+    "context", "query", "text", "system_inst", "title", "domain", "category", "level", "code",
+    "reference_code", "task", "target", "predicted_answer", "correct_answer", "answer", "response",
+    "rubric", "rubric_count", "criteria", "criteria_section", "solution", "grading_rules",
+    "grading_guidelines", "conversation", "trajectory", "transcript", "reference", "output",
+})
+
+_RH_MASK = (1 << 64) - 1
+_RH_BASE = 0x9E3779B97F4A7C15
+
+
+def _protocol_leak_scan(text: str) -> list[str]:
+    return [name for name, pat in _PROTOCOL_LEAK_PATTERNS if pat.search(text)]
+
+
+def _token_hashes(text: str) -> list[int]:
+    tokens = _TOKEN_RE.findall(text.lower())
+    out: list[int] = []
+    for tok in tokens:
+        h = int.from_bytes(hashlib.blake2b(tok.encode("utf-8"), digest_size=8).digest(), "little")
+        out.append(h)
+    return out
+
+
+def _rolling_ngram_hashes(tok_hashes: list[int], n: int = PROTOCOL_OVERLAP_N) -> list[int]:
+    """O(len(tok_hashes)) 64-bit Rabin–Karp rolling hash over n-token windows."""
+    if n <= 0 or len(tok_hashes) < n:
+        return []
+    pow_n = pow(_RH_BASE, n, 1 << 64)
+    h = 0
+    for i in range(n):
+        h = (h * _RH_BASE + tok_hashes[i]) & _RH_MASK
+    out = [h]
+    for i in range(n, len(tok_hashes)):
+        h = (h * _RH_BASE + tok_hashes[i] - tok_hashes[i - n] * pow_n) & _RH_MASK
+        out.append(h)
+    return out
+
+
+def build_token_ngram_index(strings: Iterable[str], n: int = PROTOCOL_OVERLAP_N) -> set[int]:
+    """Build a set of rolling n-token window hashes across ``strings`` in O(total_tokens) time."""
+    idx: set[int] = set()
+    for s in strings:
+        if not isinstance(s, str) or len(s) < n:
+            continue
+        th = _token_hashes(s)
+        if len(th) >= n:
+            idx.update(_rolling_ngram_hashes(th, n))
+    return idx
+
+
+def has_token_overlap(
+    text: str,
+    payload_strings: Iterable[str] | set[int],
+    *,
+    n: int = PROTOCOL_OVERLAP_N,
+) -> bool:
+    """True when ``text`` shares any n-token window with ``payload_strings`` (G3(c))."""
+    if not text or not payload_strings:
+        return False
+    th = _token_hashes(text)
+    if len(th) < n:
+        return False
+    windows = _rolling_ngram_hashes(th, n)
+    index = payload_strings if isinstance(payload_strings, set) else build_token_ngram_index(payload_strings, n=n)
+    if not index:
+        return False
+    return any(w in index for w in windows)
+
+
+def _collect_string_values(obj: Any, out: list[str], *, depth: int = 0) -> None:
+    if depth > 8:
+        return
+    if isinstance(obj, str):
+        if obj:
+            out.append(obj)
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            _collect_string_values(v, out, depth=depth + 1)
+    elif isinstance(obj, list):
+        for item in obj:
+            _collect_string_values(item, out, depth=depth + 1)
+
+
+def _iter_task_strings(tasks_path: Path | None) -> tuple[list[str], set[str]]:
+    """Collect payload/reference string values and top-level payload keys from a local ``tasks.jsonl``."""
+    if tasks_path is None or not Path(tasks_path).is_file():
+        return [], set()
+    strings: list[str] = []
+    payload_keys: set[str] = set()
+    try:
+        with Path(tasks_path).open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                payload = row.get("payload")
+                if isinstance(payload, dict):
+                    payload_keys.update(str(k) for k in payload.keys())
+                _collect_string_values(payload, strings)
+                _collect_string_values(row.get("reference"), strings)
+    except OSError:
+        return [], set()
+    return strings, payload_keys
+
+
+def protocol_text_gate(
+    text: str,
+    payload_strings: Iterable[str] | set[int],
+    *,
+    allowed_placeholders: Iterable[str] | None = None,
+    repo_path: str | None = None,
+    local_available: bool = True,
+    leak_scan: Any = None,
+) -> dict[str, Any]:
+    """G3 anti-leak gate for input and judge templates.
+
+    Allows displaying ``text`` ONLY if:
+      (a) UTF-8 byte length <= 4 KB;
+      (b) passes leak scanning;
+      (c) local ``tasks.jsonl`` is available and has ZERO 12-token rolling-hash overlap;
+      (d) every ``{placeholder}`` is in ``allowed_placeholders`` or ``STANDARD_PLACEHOLDERS``.
+    Otherwise returns ``shown=False`` with ``sha256`` and ``repo_path`` only.
+    """
+    raw = str(text or "")
+    encoded = raw.encode("utf-8")
+    digest_hex = hashlib.sha256(encoded).hexdigest()
+    placeholders = sorted(set(_PLACEHOLDER_RE.findall(raw)))
+
+    def reject(reason: str) -> dict[str, Any]:
+        return {
+            "sha256": digest_hex,
+            "repo_path": repo_path,
+            "shown": False,
+            "text": None,
+            "reason": reason,
+            "placeholders": placeholders,
+        }
+
+    if len(encoded) > PROTOCOL_MAX_BYTES:
+        return reject("too_long")
+    scanner = leak_scan if callable(leak_scan) else _protocol_leak_scan
+    if scanner(raw) or _protocol_leak_scan(raw):
+        return reject("leak_scan")
+    if not local_available:
+        return reject("not_local")
+    if has_token_overlap(raw, payload_strings, n=PROTOCOL_OVERLAP_N):
+        return reject("payload_overlap")
+    if allowed_placeholders is not None:
+        allowed = set(allowed_placeholders) | STANDARD_PLACEHOLDERS
+        if any(ph not in allowed and ph.split(".")[0] not in allowed for ph in placeholders):
+            return reject("unknown_placeholder")
+    return {
+        "sha256": digest_hex,
+        "repo_path": repo_path,
+        "shown": True,
+        "text": raw,
+        "reason": "ok",
+        "placeholders": placeholders,
+    }
+
+
+_LEN_BUCKET_ORDER = ("0", "1–64", "64–256", "256–1k", "1k–4k", "4k+")
+
+
+def _len_bucket(s: str) -> str:
+    n = len(s)
+    if n == 0:
+        return "0"
+    if n <= 64:
+        return "1–64"
+    if n <= 256:
+        return "64–256"
+    if n <= 1024:
+        return "256–1k"
+    if n <= 4096:
+        return "1k–4k"
+    return "4k+"
+
+
+def _pointer_kind(s: str) -> str | None:
+    low = s.strip().lower()
+    if low.startswith("hf://"):
+        return "hf"
+    if low.startswith("git+https://github.com") or "github.com/" in low[:40]:
+        return "github"
+    if low.startswith("http://") or low.startswith("https://"):
+        return "http"
+    if low.startswith("file:"):
+        return "file"
+    return None
+
+
+def _json_type(val: Any) -> str:
+    if val is None:
+        return "null"
+    if isinstance(val, bool):
+        return "bool"
+    if isinstance(val, (int, float)):
+        return "number"
+    if isinstance(val, str):
+        return "string"
+    if isinstance(val, list):
+        return "array"
+    if isinstance(val, dict):
+        return "object"
+    return "string"
+
+
+def _mask_task_id(tid: str) -> str:
+    s = _CANARY_RE.sub("<id>", tid)
+    s = _HEX_RUN_RE.sub("<hex>", s)
+    s = _DIGIT_RUN_RE.sub("<n>", s)
+    return s
+
+
+def _infer_task_id_pattern(task_ids: list[str]) -> str:
+    if not task_ids:
+        return "<id>"
+    masked = [_mask_task_id(t) for t in task_ids if t]
+    if not masked:
+        return "<id>"
+    counts = Counter(masked)
+    top, top_n = counts.most_common(1)[0]
+    if top_n * 2 >= len(masked) and len(top) <= 64:
+        return top
+    # Compute common prefix across masked IDs
+    prefix = masked[0]
+    for m in masked[1:]:
+        i = 0
+        limit = min(len(prefix), len(m))
+        while i < limit and prefix[i] == m[i]:
+            i += 1
+        prefix = prefix[:i]
+        if not prefix:
+            break
+    # Trim trailing partial token cleanly at separator if possible
+    for sep in (":", "/", "-", "_"):
+        idx = prefix.rfind(sep)
+        if idx >= 0 and idx + 1 >= len(prefix) // 2:
+            prefix = prefix[: idx + 1]
+            break
+    pattern = (prefix + "<id>") if prefix else "<id>"
+    return pattern[:64]
+
+
+_KEEP_NUMBERED_SUFFIX_RE = re.compile(r"(?:^|_)(?:sha256|sha512|sha384|sha1|md5|base64|b64|utf8|v\d+)$", re.I)
+
+
+def _normalize_skeleton_key(key: str) -> str:
+    """Collapse numbered dynamic asset keys (e.g. doc0..doc23 -> doc<n>) and scrub canaries."""
+    clean = _CANARY_RE.sub("<key>", str(key))
+    if _KEEP_NUMBERED_SUFFIX_RE.search(clean):
+        return clean[:48]
+    if re.fullmatch(r"[A-Za-z_]+\d+", clean):
+        return re.sub(r"\d+$", "<n>", clean)
+    return clean[:48]
+
+
+def schema_skeleton(tasks_path: Path | None, *, sample: int = 50) -> dict[str, Any] | None:
+    """G1 pointer-only structural skeleton of a local ``tasks.jsonl``.
+
+    Emits ONLY ``{path, type, len_bucket, pointer}`` and regex-masked ``task_id_pattern``.
+    Never emits any payload or reference value; ``reference`` is always collapsed to ``redacted: True``.
+    """
+    if tasks_path is None or not Path(tasks_path).is_file():
+        return None
+    rows: list[dict[str, Any]] = []
+    try:
+        with Path(tasks_path).open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    obj = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(obj, dict):
+                    rows.append(obj)
+                    if len(rows) >= sample:
+                        break
+    except OSError:
+        return None
+    if not rows:
+        return None
+
+    task_ids = [str(r.get("task_id") or "") for r in rows if r.get("task_id")]
+    field_stats: dict[str, dict[str, Any]] = {}
+    max_fields = 48
+
+    def record(path: str, val: Any, *, depth: int = 0) -> None:
+        jtype = _json_type(val)
+        if path not in field_stats and len(field_stats) >= max_fields:
+            return
+        if jtype == "object" and isinstance(val, dict) and val and depth < 3:
+            for k in sorted(val.keys()):
+                nk = _normalize_skeleton_key(k)
+                record(f"{path}.{nk}", val[k], depth=depth + 1)
+            return
+        entry = field_stats.setdefault(path, {"types": Counter(), "len_idx": -1, "pointer": None})
+        entry["types"][jtype] += 1
+        if jtype == "string" and isinstance(val, str):
+            b = _len_bucket(val)
+            bidx = _LEN_BUCKET_ORDER.index(b)
+            if bidx > entry["len_idx"]:
+                entry["len_idx"] = bidx
+            ptr = _pointer_kind(val)
+            if ptr and entry["pointer"] is None:
+                entry["pointer"] = ptr
+
+    ref_types: Counter[str] = Counter()
+    for r in rows:
+        payload = r.get("payload")
+        if isinstance(payload, dict):
+            record("payload", payload, depth=0)
+        elif payload is not None:
+            record("payload", payload, depth=3)
+        if "reference" in r and r["reference"] is not None:
+            ref_types[_json_type(r["reference"])] += 1
+
+    fields_out: list[dict[str, Any]] = []
+    for path in sorted(field_stats.keys()):
+        st = field_stats[path]
+        dom_type = st["types"].most_common(1)[0][0]
+        fobj: dict[str, Any] = {"path": path, "type": dom_type}
+        if dom_type == "string" and st["len_idx"] >= 0:
+            fobj["len_bucket"] = _LEN_BUCKET_ORDER[st["len_idx"]]
+        if st["pointer"]:
+            fobj["pointer"] = st["pointer"]
+        fields_out.append(fobj)
+
+    if ref_types:
+        fields_out.append({
+            "path": "reference",
+            "type": ref_types.most_common(1)[0][0],
+            "redacted": True,
+        })
+
+    return {
+        "task_id_pattern": _infer_task_id_pattern(task_ids),
+        "rows_sampled": len(rows),
+        "fields": fields_out,
+    }
+
+
+def _resolve_template_source(spec: Any, root: Path, default_repo_path: str | None = None) -> tuple[str | None, str | None]:
+    """Return ``(template_text, repo_path)`` for an inline string or ``{"source": "file:..."}`` spec."""
+    if isinstance(spec, str):
+        return spec, default_repo_path
+    if isinstance(spec, dict):
+        src = spec.get("source")
+        if isinstance(src, str) and src.startswith("file:"):
+            rel = src[5:].lstrip("/")
+            fp = (root / rel).resolve()
+            try:
+                if fp.is_relative_to(root.resolve()) and fp.is_file():
+                    return fp.read_text(encoding="utf-8", errors="replace"), rel
+            except OSError:
+                return None, rel
+            return None, rel
+    return None, default_repo_path
+
+
+def _field_source_kind(fspec: Any) -> str:
+    if isinstance(fspec, str):
+        if fspec.startswith("asset:"):
+            return "asset"
+        if fspec.startswith("payload"):
+            return "payload"
+        return "constant"
+    if isinstance(fspec, dict):
+        if "asset" in fspec:
+            return "asset"
+        if "constant" in fspec or "value" in fspec:
+            return "constant"
+        if any(str(v).startswith("payload") for v in fspec.values() if isinstance(v, str)):
+            return "payload"
+        return "derived"
+    return "derived"
+
+
+def _doc_pair(table: dict[str, dict[str, str]], key: str, fallback_key: str | None = None) -> dict[str, str]:
+    zh_map, en_map = table["zh"], table["en"]
+    if key in zh_map:
+        return {"zh": zh_map[key], "en": en_map[key]}
+    if fallback_key and fallback_key in zh_map:
+        return {"zh": zh_map[fallback_key], "en": en_map[fallback_key]}
+    return {"zh": f"{key} 协议", "en": f"{key} protocol"}
+
+
+def _scalar_grader_params(grader: dict, *, leak_scan: Any = None) -> dict[str, Any]:
+    """Extract only scalar parameters of a grader spec (no templates, scripts, or raw paths)."""
+    skip = {"type", "template", "fields", "script", "image", "verdict", "subgraders", "graders"}
+    scanner = leak_scan if callable(leak_scan) else _protocol_leak_scan
+    out: dict[str, Any] = {}
+    for k, v in grader.items():
+        if k in skip or k in ledgers.FORBIDDEN_PAYLOAD_KEYS:
+            continue
+        if isinstance(v, bool):
+            out[k] = v
+        elif isinstance(v, (int, float)):
+            out[k] = v
+        elif isinstance(v, str):
+            clipped = _clip(v, 120)
+            if clipped and not scanner(clipped) and not _protocol_leak_scan(clipped):
+                out[k] = clipped
+    verdict = grader.get("verdict")
+    if isinstance(verdict, dict):
+        for vk in ("format", "field", "mode", "threshold"):
+            vv = verdict.get(vk)
+            if isinstance(vv, (str, int, float, bool)):
+                val = _clip(vv, 80) if isinstance(vv, str) else vv
+                if not isinstance(val, str) or (not scanner(val) and not _protocol_leak_scan(val)):
+                    out[f"verdict.{vk}"] = val
+        for vk in ("pass", "fail"):
+            vv = verdict.get(vk)
+            if isinstance(vv, list) and vv and all(isinstance(x, str) for x in vv):
+                joined = ", ".join(vv[:6])
+                if not scanner(joined) and not _protocol_leak_scan(joined):
+                    out[f"verdict.{vk}"] = _clip(joined, 80)
+    return out
+
+
+def build_protocol(
+    raw_entry: dict[str, Any],
+    cert_record: dict[str, Any] | None,
+    source_json: dict[str, Any] | None,
+    tasks_path: Path | None,
+    license_class: str,
+    *,
+    root: Path | None = None,
+    leak_scan: Any = None,
+    errata_recs: list[dict[str, Any]] | None = None,
+    payload_index: set[int] | None = None,
+    payload_keys: set[str] | None = None,
+    local_available: bool | None = None,
+) -> dict[str, Any]:
+    """Build one ``ProtocolSpec`` (QA / Prompt Protocol & Judging Rules) with G1 & G3 anti-leak gates."""
+    base = Path(root if root is not None else REPO_ROOT)
+    cid = str(raw_entry.get("benchmark_id") or "")
+    task_kind = str(raw_entry.get("task_kind") or "composed")
+    comp = raw_entry.get("composition") if isinstance(raw_entry.get("composition"), dict) else {}
+    inp = comp.get("inputs") if isinstance(comp.get("inputs"), dict) else {}
+    inter = comp.get("interaction") if isinstance(comp.get("interaction"), dict) else {}
+    ans = comp.get("answer") if isinstance(comp.get("answer"), dict) else {}
+    grd = comp.get("grader") if isinstance(comp.get("grader"), dict) else {}
+    entry_repo_path = f"configs/benchmarks/entries/{cid}.json" if cid else None
+
+    # Local tasks availability & overlap index
+    tpath = Path(tasks_path) if tasks_path is not None else None
+    is_local = local_available if local_available is not None else bool(tpath is not None and tpath.is_file())
+    if payload_index is None or payload_keys is None:
+        strings, pkeys = _iter_task_strings(tpath) if is_local else ([], set())
+        pindex = build_token_ngram_index(strings) if payload_index is None else payload_index
+        pkeys_final = pkeys if payload_keys is None else payload_keys
+    else:
+        pindex = payload_index
+        pkeys_final = payload_keys
+
+    # Modalities
+    mods: list[str] = []
+    req_model = (raw_entry.get("requires") or {}).get("model") or []
+    for m in ("text", "image", "video", "audio"):
+        if m in req_model:
+            mods.append(m)
+    if inp.get("images") and "image" not in mods:
+        mods.append("image")
+    if inp.get("video") and "video" not in mods:
+        mods.append("video")
+    if inp.get("audio") and "audio" not in mods:
+        mods.append("audio")
+    if task_kind in ("mcq-image", "desktop") and "image" not in mods:
+        mods.append("image")
+    if not mods:
+        mods = ["text"]
+
+    # Interaction
+    itype = str(inter.get("type") or (task_kind if task_kind != "composed" else "single"))
+    interaction_block: dict[str, Any] = {
+        "type": itype,
+        "doc": _doc_pair(INTERACTION_DOCS, itype, task_kind),
+    }
+    max_turns = inter.get("max_turns") or inter.get("max_steps")
+    if isinstance(max_turns, int) and max_turns > 0:
+        interaction_block["max_turns"] = max_turns
+    if isinstance(inter.get("tools"), list) and inter["tools"]:
+        interaction_block["tools"] = [str(t) for t in inter["tools"][:20]]
+
+    # Fields metadata (name + source only, never values)
+    fields_raw = inp.get("fields") if isinstance(inp.get("fields"), dict) else {}
+    fields_meta = [
+        {"name": str(k), "source": _field_source_kind(v)}
+        for k, v in sorted(fields_raw.items())
+    ]
+
+    # Input template (G3 gated)
+    tpl_text, tpl_repo = _resolve_template_source(inp.get("template"), base, entry_repo_path)
+    allowed_input_ph = set(fields_raw.keys()) | pkeys_final
+    template_gated = (
+        protocol_text_gate(
+            tpl_text,
+            pindex,
+            allowed_placeholders=allowed_input_ph,
+            repo_path=tpl_repo,
+            local_available=is_local,
+            leak_scan=leak_scan,
+        )
+        if tpl_text is not None
+        else None
+    )
+
+    # Answer extraction
+    if comp:
+        extract_kind = str(ans.get("extract") or ("env-state" if grd.get("type") == "env-state" else "whole"))
+        extract_pat = ans.get("fence") or ans.get("field") or ans.get("pattern")
+    else:
+        extract_kind = (
+            "patch"
+            if task_kind in ("repo-patch", "swe-patch", "featurebench", "livecve")
+            else ("env-state" if task_kind in ("desktop", "terminal", "harbor", "webarena", "phibench") else "whole")
+        )
+        extract_pat = None
+    answer_block: dict[str, Any] = {
+        "extract": extract_kind,
+        "pattern": str(extract_pat) if extract_pat else None,
+        "doc": _doc_pair(EXTRACT_DOCS, extract_kind),
+    }
+
+    # Resource / sandbox budgets
+    host_needs = list(raw_entry.get("host_needs") or [])
+    budgets: dict[str, Any] = {}
+    max_tok = raw_entry.get("max_output_tokens") or grd.get("max_tokens")
+    if isinstance(max_tok, int) and max_tok > 0:
+        budgets["max_output_tokens"] = max_tok
+    timeout_s = inter.get("timeout") or grd.get("timeout") or grd.get("time_limit") or raw_entry.get("timeout_s")
+    if isinstance(timeout_s, (int, float)) and timeout_s > 0:
+        budgets["timeout_s"] = int(timeout_s)
+    mem_mb = inter.get("memory_mb") or grd.get("memory_mb")
+    if isinstance(mem_mb, (int, float)) and mem_mb > 0:
+        budgets["memory"] = f"{int(mem_mb) // 1024} GB" if mem_mb >= 1024 and int(mem_mb) % 1024 == 0 else f"{int(mem_mb)} MB"
+    tmpfs_mb = inter.get("tmpfs_mb")
+    if isinstance(tmpfs_mb, (int, float)) and tmpfs_mb > 0:
+        budgets["tmpfs_mb"] = int(tmpfs_mb)
+    if "docker" in host_needs or task_kind in DOCKER_TASK_KINDS or inter.get("image") or grd.get("image"):
+        budgets["network"] = "none"
+    if "gpu" in host_needs or grd.get("type") == "kernel-opt":
+        budgets["gpu"] = True
+    if host_needs:
+        budgets["host_needs"] = [str(h) for h in host_needs]
+
+    # Grader & judge template (G3 gated)
+    gtype = str(grd.get("type") or task_kind)
+    jtpl_text, jtpl_repo = _resolve_template_source(grd.get("template"), base, entry_repo_path)
+    grd_fields = grd.get("fields") if isinstance(grd.get("fields"), dict) else {}
+    allowed_judge_ph = set(grd_fields.keys()) | set(fields_raw.keys()) | pkeys_final
+    judge_gated = (
+        protocol_text_gate(
+            jtpl_text,
+            pindex,
+            allowed_placeholders=allowed_judge_ph,
+            repo_path=jtpl_repo,
+            local_available=is_local,
+            leak_scan=leak_scan,
+        )
+        if jtpl_text is not None
+        else None
+    )
+    roles = raw_entry.get("roles") if isinstance(raw_entry.get("roles"), dict) else {}
+    jrole_raw = roles.get("judge") if isinstance(roles.get("judge"), dict) else None
+    judge_role = (
+        {
+            "needs": [str(x) for x in (jrole_raw.get("needs") or [])],
+            "protocol": str(jrole_raw.get("protocol")) if jrole_raw.get("protocol") else None,
+            "note": _clip(jrole_raw.get("note") or "", 240) or None,
+        }
+        if jrole_raw
+        else None
+    )
+    grader_block: dict[str, Any] = {
+        "type": gtype,
+        "doc": _doc_pair(GRADER_DOCS, gtype, task_kind),
+        "params": _scalar_grader_params(grd, leak_scan=leak_scan),
+        "judge_template": judge_gated,
+        "judge_role": judge_role,
+    }
+
+    # Controls & certify record metadata
+    controls_block: dict[str, Any] | None = None
+    if isinstance(cert_record, dict):
+        checks = {c.get("check"): c.get("detail") for c in (cert_record.get("checks") or []) if isinstance(c, dict)}
+        ctrl = checks.get("controls") if isinstance(checks.get("controls"), dict) else {}
+        smoke_raw = checks.get("smoke") if isinstance(checks.get("smoke"), dict) else None
+        run_meta = cert_record.get("run") if isinstance(cert_record.get("run"), dict) else {}
+        fp_raw = cert_record.get("fingerprint") if isinstance(cert_record.get("fingerprint"), dict) else {}
+        smoke_obj = None
+        if smoke_raw and isinstance(smoke_raw.get("rows"), int):
+            unsc = smoke_raw.get("unscored")
+            trunc = smoke_raw.get("truncated")
+            smoke_obj = {
+                "rows": int(smoke_raw.get("rows") or 0),
+                "passed": int(smoke_raw.get("passed") or 0),
+                "unscored": len(unsc) if isinstance(unsc, list) else int(unsc or 0),
+                "truncated": len(trunc) if isinstance(trunc, list) else int(trunc or 0),
+            }
+        fp_obj = None
+        if fp_raw:
+            fp_obj = {
+                "entry": str(fp_raw.get("entry") or "")[:12],
+                "source": str(fp_raw.get("source") or "")[:12],
+                "tasks": str(fp_raw.get("tasks") or "")[:12],
+            }
+        controls_block = {
+            "total": int(ctrl.get("controls") or 0),
+            "failed": [str(f) for f in (ctrl.get("failed") or [])],
+            "smoke": smoke_obj,
+            "certified_at": run_meta.get("certified_at"),
+            "models": [_public_model_label(m) for m in (run_meta.get("models") or []) if _public_model_label(m)],
+            "judge": _public_model_label(run_meta.get("judge")) or None,
+            "fingerprint": fp_obj,
+        }
+
+    # Official alignment check
+    aligned_path = base / "configs" / "benchmarks" / "aligned" / f"{cid}.json" if cid else None
+    aligned_doc = None
+    if aligned_path and aligned_path.is_file():
+        try:
+            aligned_doc = json.loads(aligned_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            aligned_doc = None
+    align_errata = [
+        str(e["id"])
+        for e in (errata_recs or [])
+        if cid in (e.get("benchmark_ids") or []) and "alignment" in str(e.get("defect_category") or "")
+    ]
+    alignment_block = {
+        "aligned": bool(aligned_doc) or bool(source_json and source_json.get("official_alignment")),
+        "citation": (
+            (aligned_doc.get("citation") or aligned_doc.get("upstream_evaluator"))
+            if isinstance(aligned_doc, dict)
+            else ((source_json.get("official_alignment") if isinstance(source_json, dict) else None) or None)
+        ),
+        "deviations": align_errata,
+    }
+
+    skeleton = schema_skeleton(tpath) if is_local else None
+    return {
+        "catalog_id": cid,
+        "task_kind": task_kind,
+        "license_class": license_class,
+        "interaction": interaction_block,
+        "modalities": mods,
+        "template": template_gated,
+        "fields": fields_meta,
+        "answer": answer_block,
+        "budgets": budgets,
+        "grader": grader_block,
+        "controls": controls_block,
+        "alignment": alignment_block,
+        "skeleton": skeleton,
+    }
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _days_between(start: Any, end: Any) -> float | None:
+    a, b = _parse_iso(start), _parse_iso(end)
+    if a is None or b is None:
+        return None
+    return max(0.0, (b - a).total_seconds() / 86400.0)
+
+
+def _earliest(values: Iterable[Any]) -> str | None:
+    """The earliest parseable ISO timestamp among ``values`` (returned verbatim), or None."""
+    best: tuple[datetime, str] | None = None
+    for value in values:
+        moment = _parse_iso(value)
+        if moment is not None and (best is None or moment < best[0]):
+            best = (moment, value)
+    return best[1] if best else None
+
+
+def _latest(values: Iterable[Any]) -> str | None:
+    best: tuple[datetime, str] | None = None
+    for value in values:
+        moment = _parse_iso(value)
+        if moment is not None and (best is None or moment > best[0]):
+            best = (moment, value)
+    return best[1] if best else None
+
+
+def _fmt_speedup(value: float | None) -> str | None:
+    return None if value is None else f"{value:g}×"
+
+
+def _parse_speedup(sub: Any) -> float | None:
+    if not isinstance(sub, str) or not sub.endswith("×"):
+        return None
+    try:
+        return float(sub[:-1])
+    except ValueError:
+        return None
+
+
+def _stage_cell(reached: bool, at: Any = None, tasks: int = 0, *, sub: str | None = None,
+                optional: bool = False) -> dict:
+    """One ``StageCell``: ``{reached, at, tasks[, optional][, sub]}``; unreached cells carry no time or tasks."""
+    cell: dict[str, Any] = {
+        "reached": bool(reached),
+        "at": at if reached and isinstance(at, str) and at else None,
+        "tasks": max(0, int(tasks or 0)) if reached else 0,
+    }
+    if optional:
+        cell["optional"] = True
+    if reached and sub:
+        cell["sub"] = sub
+    return cell
+
+
+def _empty_lifecycle() -> dict[str, dict]:
+    return {s: _stage_cell(False, optional=s in LIFECYCLE_OPTIONAL) for s in LIFECYCLE_STAGES}
+
+
+def load_public_sota(root: Path | None = None) -> dict:
+    """The maintainer-committed public SOTA snapshot under ``results/sota/`` (G4).
+
+    Returns ``{"published": False, ...}`` when ``results/sota/summary.json`` does not exist. Task rows must use
+    only the whitelisted pointer keys; ``candidate`` rows are dropped (and counted) so they can never reach a
+    public feed; ``first_solver`` is passed through :func:`_public_model_label` (G6). Raises ``ValueError`` on a
+    malformed snapshot so a broken file never reaches the site.
+    """
+    base = Path(root if root is not None else REPO_ROOT) / PUBLIC_SOTA_DIR
+    out: dict[str, Any] = {
+        "schema": PUBLIC_SOTA_SCHEMA,
+        "published": False,
+        "generated_at": None,
+        "source": None,
+        "benchmarks": {},
+        "tasks": {},
+        "excluded_candidates": 0,
+    }
+    summary_path = base / "summary.json"
+    if not summary_path.is_file():
+        return out
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if not isinstance(summary, dict) or summary.get("schema") != PUBLIC_SOTA_SCHEMA:
+        found = summary.get("schema") if isinstance(summary, dict) else None
+        raise ValueError(f"{summary_path.name}: unsupported schema {found!r} (expected {PUBLIC_SOTA_SCHEMA!r})")
+    hits = ledgers.find_payload_keys(summary)
+    if hits:
+        raise ValueError(f"results/sota/summary.json carries forbidden raw-payload keys {hits}")
+    benchmarks = summary.get("benchmarks") if isinstance(summary.get("benchmarks"), dict) else {}
+    tasks: dict[str, list[dict]] = {}
+    excluded = 0
+    tdir = base / "tasks"
+    for path in sorted(tdir.glob("*.jsonl")) if tdir.is_dir() else []:
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            where = f"results/sota/tasks/{path.name}:{lineno}"
+            if not isinstance(row, dict):
+                raise ValueError(f"{where}: each line must be a JSON object")
+            extra = sorted(set(row) - PUBLIC_SOTA_TASK_KEYS)
+            if extra:
+                raise ValueError(f"{where}: keys {extra} are not in the public pointer whitelist")
+            status = row.get("status")
+            if status == "candidate":
+                excluded += 1
+                continue
+            if status not in PUBLIC_SOTA_STATES:
+                raise ValueError(f"{where}: status {status!r} is not one of {list(PUBLIC_SOTA_STATES)}")
+            clean = dict(row)
+            clean["benchmark_id"] = str(row.get("benchmark_id") or path.stem)
+            clean["first_solver"] = _public_model_label(row.get("first_solver")) or None
+            tasks.setdefault(clean["benchmark_id"], []).append(clean)
+    for rows in tasks.values():
+        rows.sort(key=lambda r: (str(r.get("activated_at") or ""), str(r.get("task_id") or "")))
+    source = summary.get("source") if isinstance(summary.get("source"), dict) else {}
+    out.update(
+        published=True,
+        generated_at=summary.get("generated_at"),
+        source={k: source.get(k) for k in PUBLIC_SOTA_SOURCE_KEYS},
+        benchmarks=benchmarks,
+        tasks=tasks,
+        excluded_candidates=excluded,
+    )
+    return out
+
+
+def _sota_entry(sota: dict | None, catalog_id: str) -> dict:
+    """Public snapshot slice of one catalog entry: ``{screening, audit, archive, tasks}``."""
+    sota = sota or {}
+    summary = (sota.get("benchmarks") or {}).get(catalog_id) or {}
+    return {
+        "screening": summary.get("screening") or {},
+        "audit": summary.get("audit") or {},
+        "archive": summary.get("archive") or {},
+        "tasks": list((sota.get("tasks") or {}).get(catalog_id) or []),
+    }
+
+
+def entry_lifecycle(
+    status_row: dict,
+    accel_recs: Iterable[dict] | None = None,
+    sota_entry: dict | None = None,
+    cov_row: dict | None = None,
+) -> dict[str, dict]:
+    """The six lifecycle ``StageCell``s of one catalog entry; every stage is judged independently.
+
+    1 onboarded  certified (fingerprint matches the files)            tasks = entry tasks, at = certified_at
+    2 optimized  >= 1 per-entry acceleration record with zero_leak_verified and an equivalence proof;
+                 global ``"*"`` records never count                   tasks = entry tasks, at = earliest verified_at
+    3 evaluated  tasks_tested > 0 (coverage, or public screening.scored); sub "screened" when panel-screened
+    4 audited    public audit.audited_at                              tasks = audit.verified
+    5 archived   public archive.archived_at                           tasks = public non-candidate task rows
+    6 sota_fail  >= 1 public active/graduated task                    tasks = active + graduated, at = earliest activation
+    """
+    row = status_row or {}
+    snap = sota_entry or {}
+    bid = row.get("benchmark_id")
+    tasks = int(row.get("tasks") or 0)
+    cells: dict[str, dict] = {}
+
+    cells["onboarded"] = _stage_cell(row.get("state") == "certified", row.get("certified_at"), tasks)
+
+    recs = [
+        r for r in (accel_recs or [])
+        if bid and bid in (r.get("benchmark_ids") or []) and ledgers.accel_counts_for_entry(r)
+    ]
+    best = max((x for x in (ledgers.speedup_x(r) for r in recs) if x is not None), default=None)
+    cells["optimized"] = _stage_cell(
+        bool(recs), _earliest(r.get("verified_at") for r in recs), tasks, sub=_fmt_speedup(best), optional=True
+    )
+
+    cov = cov_row if cov_row is not None else row
+    screening = snap.get("screening") or {}
+    scored = max(int(cov.get("tasks_tested") or 0), int(screening.get("scored") or 0))
+    if tasks:
+        scored = min(scored, tasks)
+    screened = int(screening.get("panel_screened") or 0) > 0
+    cells["evaluated"] = _stage_cell(scored > 0, screening.get("screened_at"), scored,
+                                     sub="screened" if screened else None)
+
+    audit = snap.get("audit") or {}
+    cells["audited"] = _stage_cell(bool(audit.get("audited_at")), audit.get("audited_at"),
+                                   int(audit.get("verified") or 0))
+
+    archive = snap.get("archive") or {}
+    rows = [r for r in snap.get("tasks") or [] if r.get("status") in PUBLIC_SOTA_STATES]
+    cells["archived"] = _stage_cell(bool(archive.get("archived_at")), archive.get("archived_at"), len(rows))
+
+    live = [r for r in rows if r.get("status") in ("active", "graduated")]
+    cells["sota_fail"] = _stage_cell(bool(live), _earliest(r.get("activated_at") for r in live), len(live))
+    return cells
+
+
+def family_lifecycle(entry_cells: list[dict[str, dict]]) -> dict[str, dict]:
+    """Family stages: reached if any entry reached; tasks summed over reached entries; earliest ``at``."""
+    out: dict[str, dict] = {}
+    for stage in LIFECYCLE_STAGES:
+        reached = [c[stage] for c in entry_cells if (c.get(stage) or {}).get("reached")]
+        sub = None
+        if stage == "optimized":
+            sub = _fmt_speedup(max((x for x in (_parse_speedup(c.get("sub")) for c in reached) if x is not None),
+                                   default=None))
+        else:
+            sub = next((c.get("sub") for c in reached if c.get("sub")), None)
+        out[stage] = _stage_cell(
+            bool(reached),
+            _earliest(c.get("at") for c in reached),
+            sum(int(c.get("tasks") or 0) for c in reached),
+            sub=sub,
+            optional=stage in LIFECYCLE_OPTIONAL,
+        )
+    return out
+
+
+def lifecycle_mask(cells: dict[str, dict] | None) -> int:
+    """Bit ``i`` set when ``LIFECYCLE_STAGES[i]`` is reached (the index ``lc`` field)."""
+    cells = cells or {}
+    return sum(1 << i for i, stage in enumerate(LIFECYCLE_STAGES) if (cells.get(stage) or {}).get("reached"))
+
+
+def lifecycle_furthest(cells: dict[str, dict] | None) -> str | None:
+    cells = cells or {}
+    reached = [stage for stage in LIFECYCLE_STAGES if (cells.get(stage) or {}).get("reached")]
+    return reached[-1] if reached else None
+
+
+def _entry_lifecycles(
+    status: list[dict],
+    accel: list[dict] | None,
+    sota: dict | None,
+    coverage: dict | None = None,
+) -> dict[str, dict[str, dict]]:
+    cov_rows = (coverage or {}).get("benchmarks") if isinstance(coverage, dict) else None
+    out: dict[str, dict[str, dict]] = {}
+    for row in status:
+        cid = row["benchmark_id"]
+        cov_row = cov_rows.get(cid) if isinstance(cov_rows, dict) else None
+        out[cid] = entry_lifecycle(row, accel or [], _sota_entry(sota, cid), cov_row if isinstance(cov_row, dict) else None)
+    return out
+
+
+def _family_entry_ids(item: dict, entry_cells: dict[str, dict]) -> list[str]:
+    """Catalog ids that count toward a family's lifecycle: integrated families only (tracker items reuse ids)."""
+    if item.get("stage") != "onboarded":
+        return []
+    return [i for i in item.get("entry_ids") or [] if i in entry_cells]
+
+
+def km_survival(rows: list[dict], *, now: str, max_points: int = 64) -> dict:
+    """Kaplan–Meier survival of public SOTA-Fail tasks until a model solves them (graduation).
+
+    A graduated task is an event at ``graduated_at - activated_at`` days; an active or disputed task is
+    right-censored at ``now - activated_at`` (``now`` is the build time, so builds are reproducible); retired
+    and candidate tasks are left out. ``S(t) = prod_{t_j <= t} (1 - d_j / n_j)`` with ``n_j`` the tasks still at
+    risk at ``t_j`` (censored-at-``t_j`` tasks count as at risk). The median is the smallest event time with
+    ``S <= 0.5``, or None when the curve never drops that far (show "not reached, > max_days").
+    """
+    obs: list[tuple[float, bool]] = []
+    for row in rows or []:
+        status = row.get("status")
+        if status not in ("active", "graduated", "disputed"):
+            continue
+        event = status == "graduated" and _parse_iso(row.get("graduated_at")) is not None
+        days = _days_between(row.get("activated_at"), row.get("graduated_at") if event else now)
+        if days is None:
+            continue
+        obs.append((round(days, 4), event))
+    events = sum(1 for _, e in obs if e)
+    result: dict[str, Any] = {
+        "points": [],
+        "median_days": None,
+        "censored": len(obs) - events,
+        "events": events,
+        "max_days": round(max(d for d, _ in obs), 1) if obs else None,
+    }
+    if not obs:
+        return result
+    surv = 1.0
+    points: list[list[float]] = [[0.0, 1.0]]
+    median = None
+    for t in sorted({d for d, e in obs if e}):
+        at_risk = sum(1 for d, _ in obs if d >= t)
+        died = sum(1 for d, e in obs if e and d == t)
+        surv *= 1.0 - died / at_risk
+        points.append([round(t, 1), round(surv, 4)])
+        if median is None and surv <= 0.5 + 1e-12:
+            median = round(t, 1)
+    if result["max_days"] is not None and result["max_days"] > points[-1][0]:
+        points.append([result["max_days"], round(surv, 4)])
+    if len(points) > max_points >= 2:
+        keep = sorted({round(i * (len(points) - 1) / (max_points - 1)) for i in range(max_points)})
+        points = [points[i] for i in keep]
+    result["points"] = points
+    result["median_days"] = median
+    return result
+
+
+def _sota_task_row(row: dict, *, now: str) -> dict:
+    """Public ``SotaTaskRow`` (pointer fields only) with survival days relative to the build time."""
+    graduated = row.get("graduated_at") if row.get("status") == "graduated" else None
+    days = _days_between(row.get("activated_at"), graduated or now)
+    return {
+        "task_id": str(row.get("task_id") or ""),
+        "catalog_id": str(row.get("benchmark_id") or ""),
+        "revision_short": str(row.get("revision_hash") or "")[:12],
+        "status": row.get("status"),
+        "activated_at": row.get("activated_at"),
+        "graduated_at": graduated,
+        "survival_days": round(days, 1) if days is not None else 0.0,
+        "first_solver": _public_model_label(row.get("first_solver")) or None,
+        "confirm_passes": row.get("confirm_passes") if isinstance(row.get("confirm_passes"), int) else None,
+        "failure_category": row.get("failure_category") or None,
+    }
+
+
+def _commit_ref(sha: Any, repo_url: str) -> dict | None:
+    sha = str(sha or "")
+    if not _COMMIT_SHA_RE.match(sha):
+        return None  # e.g. "upstream-unfixed"
+    return {"sha": sha, "short": sha[:7], "url": f"{repo_url.rstrip('/')}/commit/{sha}" if repo_url else None}
+
+
+def _errata_row(rec: dict, repo_url: str) -> dict:
+    row: dict[str, Any] = {
+        "id": str(rec["id"]),
+        "catalog_ids": [str(i) for i in rec.get("benchmark_ids") or []],
+        "kind": ledgers.errata_kind(rec.get("defect_category")),
+        "category": str(rec.get("defect_category") or ""),
+        "severity": str(rec.get("severity") or ""),
+        "fixed_at": rec.get("fixed_at"),
+        "fix_commit": _commit_ref(rec.get("fix_commit_sha"), repo_url),
+        "root_cause": str(rec.get("root_cause") or ""),
+        "resolution": str(rec.get("resolution") or ""),
+        "verification_evidence": str(rec.get("verification_evidence") or ""),
+    }
+    if rec.get("task_refs"):
+        row["task_refs"] = [{"task_id": r["task_id"], "disposition": r["disposition"]} for r in rec["task_refs"]]
+    return row
+
+
+def _accel_row(rec: dict, repo_url: str) -> dict:
+    return {
+        "id": str(rec["id"]),
+        "title": str(rec.get("title") or ""),
+        "category": str(rec.get("optimization_category") or ""),
+        "catalog_ids": [str(i) for i in rec.get("benchmark_ids") or []],
+        "verified_at": rec.get("verified_at"),
+        "speedup_x": ledgers.speedup_x(rec),
+        "measured_speedup": str(rec.get("measured_speedup") or ""),
+        "baseline_summary": str(rec.get("baseline_summary") or ""),
+        "optimization_summary": str(rec.get("optimization_summary") or ""),
+        "equivalence_proof": str(rec.get("equivalence_proof") or ""),
+        "zero_leak_verified": rec.get("zero_leak_verified") is True,
+        "commits": [c for c in (_commit_ref(s, repo_url) for s in rec.get("commit_shas") or []) if c],
+    }
+
+
+def _repo_url(root: Path | None = None) -> str:
+    try:
+        inv = json.loads((Path(root if root is not None else REPO_ROOT) / "configs/inventory.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return str(inv.get("repo") or "")
+
+
+def _build_cli(entry_ids: list[str], raw_entries: list[dict]) -> dict | None:
+    """Copyable local-reproduction commands (spec §5.5); keys are language independent."""
+    if not entry_ids:
+        return None
+    sel = " ".join(entry_ids)
+    needs_judge = any(
+        bool(e.get("roles") and "judge" in e["roles"]) or e.get("task_kind") == "judge-qa" for e in raw_entries
+    )
+    run = (f"dynbench bench run --select {sel} --config .local/models.toml --models <config_id> "
+           f"--limit 2 --journal .local/run.jsonl")
+    if needs_judge:
+        run += " --role judge=<config_id>"
+    return {
+        "pull": f"dynbench data pull --select {sel}",
+        "run": run,
+        "certify": "\n".join(f"dynbench bench certify {i}" for i in entry_ids),
+    }
+
+
+def _screening_block(own_status: list[dict], entry_ids: list[str], sota: dict | None) -> dict:
+    """Screening funnel of a family: coverage summary (anonymised, G6) or the public SOTA snapshot when present."""
+    per: dict[str, dict[str, int]] = {}
+    for row in own_status:
+        for m in row.get("tested_models") or []:
+            label = _public_model_label(m.get("model")) if isinstance(m, dict) else ""
+            if not label:
+                continue
+            agg = per.setdefault(label, {"tasks": 0, "passed": 0})
+            agg["tasks"] += int(m.get("tasks") or 0)
+            agg["passed"] += int(m.get("passed") or 0)
+    per_model = [{"model": k, "tasks": v["tasks"], "passed": v["passed"]} for k, v in sorted(per.items())]
+    rated = [m for m in per_model if m["tasks"] > 0]
+    rates = [m["passed"] / m["tasks"] for m in rated]
+    best = max(rated, key=lambda m: (m["passed"] / m["tasks"], m["tasks"]), default=None)
+    sota_rows = [r for cid in entry_ids for r in ((sota or {}).get("tasks") or {}).get(cid) or []]
+    block: dict[str, Any] = {
+        "tasks_total": sum(int(r.get("tasks") or 0) for r in own_status),
+        "scored": sum(int(r.get("tasks_tested") or 0) for r in own_status),
+        "panel_screened": None,
+        "common_fail": None,
+        "verified": None,
+        "suspect": None,
+        "excluded": None,
+        "sota_open": sum(1 for r in sota_rows if r.get("status") == "active"),
+        "sota_graduated": sum(1 for r in sota_rows if r.get("status") == "graduated"),
+        "outcomes": {
+            "passed": sum(m["passed"] for m in per_model),
+            "failed": sum(max(0, m["tasks"] - m["passed"]) for m in per_model),
+            "unscored": None,  # the coverage summary keeps scored rows only
+            "unit": "task×model",
+        },
+        "coverage": {
+            "models": len(per_model),
+            "median_rate": round(statistics.median(rates), 4) if rates else None,
+            "best_rate": round(best["passed"] / best["tasks"], 4) if best else None,
+            "best_ci95": _wilson_ci95(best["passed"], best["tasks"]) if best else None,
+            "per_model": per_model,
+        },
+        "source": "coverage",
+    }
+    snaps = [((sota or {}).get("benchmarks") or {}).get(cid) or {} for cid in entry_ids]
+    screens = [s.get("screening") for s in snaps if isinstance(s.get("screening"), dict)]
+    if (sota or {}).get("published") and screens:
+        audits = [s.get("audit") for s in snaps if isinstance(s.get("audit"), dict)]
+
+        def total(rows: list[dict], key: str) -> int | None:
+            vals = [r.get(key) for r in rows if isinstance(r.get(key), int)]
+            return sum(vals) if vals else None
+
+        block.update(
+            scored=max(block["scored"], total(screens, "scored") or 0),
+            panel_screened=total(screens, "panel_screened"),
+            common_fail=total(screens, "common_fail"),
+            verified=total(audits, "verified"),
+            suspect=total(audits, "suspect"),
+            excluded=total(audits, "excluded"),
+            outcomes={
+                "passed": total(screens, "passed") or 0,
+                "failed": total(screens, "failed") or 0,
+                "unscored": total(screens, "unscored"),
+                "unit": "task×model×attempt",
+            },
+            source="public-sota",
+        )
+    return block
+
+
+def _identity_block(
+    tier: str,
+    license_: str | None,
+    license_class: str,
+    raw_own: list[dict],
+    cat_rows: list[dict],
+    *,
+    fallback_upstream: str | None = None,
+    fallback_location: str | None = None,
+    payload_index: set[int] | None = None,
+) -> dict:
+    first_raw = raw_own[0] if raw_own else {}
+    tracked = first_raw.get("_upstream") or {}
+    cat = cat_rows[0] if cat_rows else {}
+    revision = cat.get("revision") if isinstance(cat.get("revision"), str) else None
+    location = tracked.get("location") or fallback_location or (cat.get("upstream") if isinstance(cat.get("upstream"), str) else None)
+    url = (_normalize_upstream(cat.get("upstream")) or _normalize_upstream(tracked.get("location"))
+           or _normalize_upstream(fallback_upstream) or _normalize_upstream(fallback_location))
+    upstream = {
+        "url": url,
+        "location": location,
+        "revision": revision,
+        "revision_short": revision[:12] if revision else None,
+        "observer": tracked.get("observer"),
+        "adapter": tracked.get("adapter"),
+    }
+    selection = None
+    if cat_rows:
+        tasks = [c.get("tasks") for c in cat_rows]
+        ups = [c.get("upstream_rows") for c in cat_rows]
+        n_tasks = sum(tasks) if all(isinstance(t, int) for t in tasks) else None
+        n_up = sum(ups) if all(isinstance(u, int) and not isinstance(u, bool) for u in ups) else None
+        rule = next((c.get("selection") for c in cat_rows if isinstance(c.get("selection"), str) and c["selection"]), None)
+        clipped_rule = _clip(rule, 600) if rule else None
+        rule_redacted = False
+        if clipped_rule and payload_index and has_token_overlap(clipped_rule, payload_index):
+            clipped_rule = None
+            rule_redacted = True
+        selection = {
+            "upstream_tasks": n_up,
+            "tasks": n_tasks,
+            "dropped": (n_up - n_tasks) if n_up is not None and n_tasks is not None and n_up >= n_tasks else None,
+            "rule": clipped_rule,
+        }
+        if rule_redacted:
+            selection["rule_redacted"] = True
+    return {
+        "tier": tier,
+        "license": license_,
+        "license_class": license_class,
+        "pointer_only": license_class not in ("permissive", "project"),
+        "upstream": upstream if any(v for v in upstream.values()) else None,
+        "selection": selection,
+    }
+
+
+def _ledger_block(
+    entry_ids: list[str],
+    accel: list[dict],
+    errata: list[dict],
+    repo_url: str,
+    *,
+    payload_index: set[int] | None = None,
+) -> dict:
+    ids = set(entry_ids)
+    errata_rows: list[dict] = []
+    for r in errata:
+        if not (ids & set(r.get("benchmark_ids") or [])):
+            continue
+        row = _errata_row(r, repo_url)
+        if payload_index and row["root_cause"] and has_token_overlap(row["root_cause"], payload_index):
+            row["root_cause"] = ""
+            row["root_cause_redacted"] = True
+        errata_rows.append(row)
+    return {
+        "errata": errata_rows,
+        "acceleration": [_accel_row(r, repo_url) for r in accel if ids & set(r.get("benchmark_ids") or [])],
+        "global_acceleration": [
+            {"id": r["id"], "title": r.get("title"), "measured_speedup": r.get("measured_speedup"),
+             "verified_at": r.get("verified_at")}
+            for r in accel if ledgers.GLOBAL_TARGET in (r.get("benchmark_ids") or [])
+        ],
+    }
+
+
+def _evolution_block(family_id: str, entry_ids: list[str], sota: dict | None, *, now: str) -> dict:
+    rows = [r for cid in entry_ids for r in ((sota or {}).get("tasks") or {}).get(cid) or []]
+    inline = [_sota_task_row(r, now=now) for r in rows] if 0 < len(rows) <= SOTA_INLINE_LIMIT else None
+    return {
+        "published": bool((sota or {}).get("published")),
+        "km": km_survival(rows, now=now) if rows else None,
+        "tasks_inline": inline,
+        "tasks_file": f"{family_id}.tasks.json" if rows else None,
+    }
+
+
+def build_benchmark_task_index(
+    family_id: str,
+    catalog_ids: list[str],
+    sota: dict | None,
+    *,
+    generated_at: str,
+    shard_size: int = SOTA_TASK_SHARD_SIZE,
+) -> list[dict] | None:
+    """Sharded pointer-only SOTA task index for one family (``<id>.tasks.json``, ``<id>.tasks.<n>.json``).
+
+    Returns ``None`` when the public SOTA snapshot has no non-candidate tasks for this family.
+    """
+    if shard_size < 1:
+        raise ValueError("shard_size must be >= 1")
+    sota = sota or {}
+    if not sota.get("published"):
+        return None
+    raw_rows = [
+        r
+        for cid in catalog_ids
+        for r in (sota.get("tasks") or {}).get(cid) or []
+        if r.get("status") in PUBLIC_SOTA_STATES
+    ]
+    if not raw_rows:
+        return None
+    rows = [_sota_task_row(r, now=generated_at) for r in raw_rows]
+    rows.sort(key=lambda r: (str(r.get("activated_at") or ""), str(r.get("task_id") or "")))
+    total = len(rows)
+    count = (total + shard_size - 1) // shard_size
+    shards: list[dict] = []
+    for idx in range(count):
+        chunk = rows[idx * shard_size : (idx + 1) * shard_size]
+        shards.append({
+            "schema": TASK_INDEX_SCHEMA,
+            "id": family_id,
+            "generated_at": generated_at,
+            "total": total,
+            "shard": {"index": idx, "count": count},
+            "rows": chunk,
+        })
+    return shards
+
+
+def validate_route_ids(items: Iterable[dict]) -> list[str]:
+    """Problems with detail-page route ids: pattern, reserved words and duplicates (empty when fine)."""
+    problems: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        rid = str(item.get("id") or "")
+        if not ROUTE_ID_RE.match(rid):
+            problems.append(f"{rid!r} does not match {ROUTE_ID_RE.pattern}")
+        if rid in RESERVED_ROUTE_IDS:
+            problems.append(f"{rid!r} is a reserved route name ({', '.join(sorted(RESERVED_ROUTE_IDS))})")
+        if rid in seen:
+            problems.append(f"{rid!r} is listed twice")
+        seen.add(rid)
+    return problems
+
+
+def build_pipeline(
+    status: list[dict],
+    index_items: list[dict],
+    accel: list[dict],
+    errata: list[dict],
+    sota: dict | None,
+    coverage: dict | None = None,
+    *,
+    generated_at: str,
+) -> dict:
+    """Language-independent lifecycle summary (``pipeline.json``, <= 20 KB); labels come from the site's ui.ts."""
+    entry_cells = _entry_lifecycles(status, accel, sota, coverage)
+    fam_cells: dict[str, dict[str, dict]] = {}
+    fam_meta: dict[str, dict] = {}
+    family_of: dict[str, str] = {}
+    for item in index_items:
+        ids = _family_entry_ids(item, entry_cells)
+        if not ids:
+            continue
+        fam_cells[item["id"]] = family_lifecycle([entry_cells[i] for i in ids])
+        fam_meta[item["id"]] = item
+        for cid in ids:
+            family_of.setdefault(cid, item["id"])
+
+    sota = sota or {}
+    all_rows = [r for rows in (sota.get("tasks") or {}).values() for r in rows]
+    by_status = Counter(str(r.get("status")) for r in all_rows)
+    global_accel = [r for r in accel if ledgers.GLOBAL_TARGET in (r.get("benchmark_ids") or [])]
+
+    stages: list[dict] = []
+    for stage in LIFECYCLE_STAGES:
+        reached = [cid for cid, cells in entry_cells.items() if cells[stage]["reached"]]
+        row: dict[str, Any] = {
+            "id": stage,
+            "benchmarks": sum(1 for cells in fam_cells.values() if cells[stage]["reached"]),
+            "entries": len(reached),
+            "tasks": sum(entry_cells[cid][stage]["tasks"] for cid in reached),
+        }
+        if stage in LIFECYCLE_OPTIONAL:
+            row["optional"] = True
+        sub: dict[str, int] = {}
+        if stage == "onboarded":
+            sub = {"onboarded_total": len(status), "families_total": len(fam_cells)}
+        elif stage == "optimized":
+            sub = {"global_accel": len(global_accel)}
+        elif stage == "evaluated":
+            sub = {"screened": sum(1 for cid in reached if entry_cells[cid][stage].get("sub") == "screened")}
+        elif stage == "sota_fail":
+            sub = {"open": by_status.get("active", 0), "graduated": by_status.get("graduated", 0)}
+        if sub:
+            row["sub"] = sub
+        stages.append(row)
+
+    def tally(key_of) -> dict[str, list[int]]:
+        out: dict[str, list[int]] = {}
+        for fid, cells in fam_cells.items():
+            key = key_of(fam_meta[fid])
+            counts = out.setdefault(key, [0] * len(LIFECYCLE_STAGES))
+            for i, stage in enumerate(LIFECYCLE_STAGES):
+                counts[i] += 1 if cells[stage]["reached"] else 0
+        return out
+
+    by_tier = {t: [0] * len(LIFECYCLE_STAGES) for t in TIER_ORDER}
+    by_tier.update(tally(lambda it: it.get("tier") or "T2"))
+    by_area = dict(sorted(tally(lambda it: it.get("area") or "knowledge").items()))
+
+    def days_of(r: dict) -> float:
+        end = r.get("graduated_at") if r.get("status") == "graduated" else generated_at
+        return round(_days_between(r.get("activated_at"), end) or 0.0, 1)
+
+    open_rows = [r for r in all_rows if r.get("status") == "active"]
+    longest = max(open_rows, key=days_of, default=None)
+    graduated = [r for r in all_rows if r.get("status") == "graduated" and _parse_iso(r.get("graduated_at"))]
+    graduated.sort(key=lambda r: (_parse_iso(r["graduated_at"]), str(r.get("task_id"))), reverse=True)
+    solvers = Counter(r.get("first_solver") for r in graduated if r.get("first_solver"))
+
+    errata_kinds = Counter(ledgers.errata_kind(r.get("defect_category")) for r in errata)
+    speedups = [x for x in (ledgers.speedup_x(r) for r in accel) if x is not None]
+    return {
+        "schema": PIPELINE_SCHEMA,
+        "generated_at": generated_at,
+        "sota_published": bool(sota.get("published")),
+        "stages": stages,
+        "by_tier": by_tier,
+        "by_area": by_area,
+        "evolution": {
+            "open": by_status.get("active", 0),
+            "graduated": by_status.get("graduated", 0),
+            "disputed": by_status.get("disputed", 0),
+            "retired": by_status.get("retired", 0),
+            "km": km_survival(all_rows, now=generated_at),
+            "longest_open": {
+                "family": family_of.get(str(longest.get("benchmark_id")), str(longest.get("benchmark_id"))),
+                "task_id": str(longest.get("task_id") or ""),
+                "days": days_of(longest),
+            } if longest else None,
+            "recent_graduations": [
+                {
+                    "family": family_of.get(str(r.get("benchmark_id")), str(r.get("benchmark_id"))),
+                    "task_id": str(r.get("task_id") or ""),
+                    "at": r.get("graduated_at"),
+                    "days": days_of(r),
+                    "solver": r.get("first_solver") or "",
+                }
+                for r in graduated[:5]
+            ],
+            "first_solvers": [
+                {"model": m, "count": n} for m, n in sorted(solvers.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
+            ],
+        },
+        "ledger": {
+            "errata": {
+                "total": len(errata),
+                "dynbench_fix": errata_kinds.get("dynbench_fix", 0),
+                "upstream_defect": errata_kinds.get("upstream_defect", 0),
+                "environment": errata_kinds.get("environment", 0),
+                "latest_at": _latest(r.get("fixed_at") for r in errata),
+            },
+            "acceleration": {
+                "total": len(accel),
+                "global": len(global_accel),
+                "max_speedup_x": max(speedups) if speedups else None,
+                "latest_at": _latest(r.get("verified_at") for r in accel),
+            },
+        },
+    }
+
+
+def pipeline_lifecycle_counts(pipeline: dict) -> dict:
+    """``manifest.counts.lifecycle``: per-stage family and task counts in ``LIFECYCLE_STAGES`` order."""
+    stages = {s["id"]: s for s in pipeline.get("stages") or []}
+    return {
+        "benchmarks": [int((stages.get(s) or {}).get("benchmarks") or 0) for s in LIFECYCLE_STAGES],
+        "tasks": [int((stages.get(s) or {}).get("tasks") or 0) for s in LIFECYCLE_STAGES],
+    }
+
+
 def build_benchmarks_index(
     status: list[dict],
     lifecycle: dict,
@@ -1939,12 +3592,29 @@ def build_benchmarks_index(
     workers: dict[str, list[dict]] | None = None,
     entries: list[dict] | None = None,
     capabilities: dict | None = None,
+    accel: list[dict] | None = None,
+    sota: dict | None = None,
 ) -> dict:
-    """Lightweight index of ALL benchmarks (onboarded + tracked) for fast scale-up to 1,000+ items."""
+    """Lightweight index of ALL benchmarks (onboarded + tracked) for fast scale-up to 1,000+ items.
+
+    Each item carries ``lc`` (lifecycle bitmask, bit i = ``LIFECYCLE_STAGES[i]`` reached) and, when non-zero,
+    ``sf: [open, graduated]`` public SOTA-Fail counts. ``capabilities`` is accepted for call compatibility; the
+    6-layer hooks catalog lives in the overview feed only.
+    """
     by_id = {r["benchmark_id"]: r for r in status}
     raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
     workers = workers or {}
-    hooks_list = build_hooks_catalog(entries, capabilities, lang, inv_groups=inv_groups)
+    entry_cells = _entry_lifecycles(status, accel, sota)
+    sota_tasks = (sota or {}).get("tasks") or {}
+
+    def lifecycle_fields(item: dict) -> dict:
+        ids = _family_entry_ids(item, entry_cells)
+        out: dict[str, Any] = {"lc": lifecycle_mask(family_lifecycle([entry_cells[i] for i in ids])) if ids else 0}
+        rows = [r for i in ids for r in sota_tasks.get(i) or []]
+        sf = [sum(1 for r in rows if r.get("status") == "active"), sum(1 for r in rows if r.get("status") == "graduated")]
+        if any(sf):
+            out["sf"] = sf
+        return out
 
     def pick(ids: list[str] | None) -> list[dict]:
         return [by_id[i] for i in (ids or []) if i in by_id]
@@ -2000,6 +3670,7 @@ def build_benchmarks_index(
             }
             if blocker_reason:
                 item["blocker_reason"] = blocker_reason
+            item.update(lifecycle_fields(item))
             refs = worker_refs(b["id"], *(b.get("catalog") or []))
             if refs:
                 item["workers"] = refs
@@ -2033,6 +3704,7 @@ def build_benchmarks_index(
         }
         if blocker_reason:
             item["blocker_reason"] = blocker_reason
+        item.update(lifecycle_fields(item))
         refs = worker_refs(raw["id"], *(raw.get("catalog") or []))
         if refs:
             item["workers"] = refs
@@ -2058,6 +3730,7 @@ def build_benchmarks_index(
         "ops_health": ops_health,
         "rung_labels": RUNG_LABELS.get(lang, RUNG_LABELS["zh"]),
         "blocker_labels": BLOCKER_LABELS.get(lang, BLOCKER_LABELS["zh"]),
+        "lifecycle_labels": LIFECYCLE_LABELS.get(lang, LIFECYCLE_LABELS["zh"]),
         "stages": lifecycle.get("stages") or {},
         "tiers": lifecycle.get("tiers") or {},
         "access": lifecycle.get("access") or {},
@@ -2077,7 +3750,6 @@ def build_benchmarks_index(
             "coverage": [sum(1 for r in status if r.get("coverage") == c) for c in ("none", "partial", "full")],
             "dispatch": dispatch_counts,
         },
-        "hooks": hooks_list,
         "items": items,
     }
 
@@ -2146,14 +3818,113 @@ def build_benchmark_details(
     workers: dict[str, list[dict]] | None = None,
     entries: list[dict] | None = None,
     capabilities: dict | None = None,
+    accel: list[dict] | None = None,
+    errata: list[dict] | None = None,
+    sota: dict | None = None,
+    generated_at: str | None = None,
+    repo_head: str | None = None,
+    repo_url: str | None = None,
+    root: Path | None = None,
+    leak_scan: Any = None,
 ) -> dict[str, dict]:
-    """Per-benchmark detail payloads (``benchmarks/<id>.json``), lang-neutral technical fields + localized notes."""
+    """Per-benchmark detail payloads (``benchmarks/<id>.json``), lang-neutral technical fields + localized notes.
+
+    Schema v2 is a strict superset of v1: every v1 field is kept and ``entry_ids``, ``identity``, ``lifecycle``,
+    ``cli``, ``screening``, ``evolution``, ``ledger``, ``protocol`` and ``provenance`` are added.
+    """
+    base = Path(root if root is not None else REPO_ROOT)
     status_by_id = {r["benchmark_id"]: r for r in status}
     cat_by_id = {c["benchmark_id"]: c for c in catalog}
     raw_by_id = {e["benchmark_id"]: e for e in (entries or []) if isinstance(e, dict) and e.get("benchmark_id")}
     hooks_zh = build_hooks_catalog(entries, capabilities, "zh", inv_groups=inv_groups_zh)
     hooks_en = build_hooks_catalog(entries, capabilities, "en", inv_groups=inv_groups_en)
     workers = workers or {}
+    accel = list(accel or [])
+    errata = list(errata or [])
+    now = generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    repo = repo_url if repo_url is not None else _repo_url(base)
+    entry_cells = _entry_lifecycles(status, accel, sota)
+    provenance = {"generated_at": now, "repo_head": repo_head, "feeds_version": FEEDS_VERSION}
+
+    def _load_json_quiet(path: Path | None) -> dict | None:
+        if path is None or not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else None
+        except (OSError, ValueError):
+            return None
+
+    def v2_fields(
+        *,
+        family_id: str,
+        integrated: bool,
+        ids: list[str],
+        tier: str,
+        license_: str | None,
+        license_class: str,
+        own_status: list[dict],
+        raw_own: list[dict],
+        own_entries: list[dict],
+        fallback_upstream: str | None = None,
+        fallback_location: str | None = None,
+    ) -> dict:
+        counted = [i for i in ids if i in entry_cells] if integrated else []
+        # A tracker item may point at catalog entries of an integrated family (a planned variant); it gets its own
+        # identity and no lifecycle, screening or ledger from them, so nothing is shown or counted twice.
+        own_ids = ids if integrated else []
+        stages = family_lifecycle([entry_cells[i] for i in counted]) if counted else _empty_lifecycle()
+        family_payload_index: set[int] = set()
+        protocols: list[dict[str, Any]] = []
+        if integrated:
+            for raw_ent in raw_own:
+                cid = str(raw_ent.get("benchmark_id") or "")
+                tpath = board._resolve_tasks_file(base, raw_ent)
+                is_local = bool(tpath is not None and tpath.is_file())
+                strings, pkeys = _iter_task_strings(tpath) if is_local else ([], set())
+                pidx = build_token_ngram_index(strings) if strings else set()
+                family_payload_index.update(pidx)
+                cert_rec = _load_json_quiet(base / board.RECORDS / f"{cid}.json") if cid else None
+                src_json = _load_json_quiet(base / raw_ent["source"]) if raw_ent.get("source") else None
+                st_row = status_by_id.get(cid) or {}
+                ent_lc = str(st_row.get("license_class") or license_class)
+                protocols.append(
+                    build_protocol(
+                        raw_ent,
+                        cert_rec,
+                        src_json,
+                        tpath,
+                        ent_lc,
+                        root=base,
+                        leak_scan=leak_scan,
+                        errata_recs=errata,
+                        payload_index=pidx,
+                        payload_keys=pkeys,
+                        local_available=is_local,
+                    )
+                )
+            if family_payload_index:
+                for ent_row in own_entries:
+                    sel = ent_row.get("selection")
+                    if isinstance(sel, str) and sel and has_token_overlap(sel, family_payload_index):
+                        ent_row["selection"] = None
+        return {
+            "schema": DETAIL_SCHEMA_V2,
+            "entry_ids": ids,
+            "identity": _identity_block(
+                tier, license_, license_class, raw_own if integrated else [],
+                [cat_by_id[i] for i in own_ids if i in cat_by_id],
+                fallback_upstream=fallback_upstream, fallback_location=fallback_location,
+                payload_index=family_payload_index or None,
+            ),
+            "lifecycle": {"stages": stages, "furthest": lifecycle_furthest(stages), "mask": lifecycle_mask(stages)},
+            "cli": _build_cli(ids, raw_own) if integrated else None,
+            "screening": _screening_block(own_status if integrated else [], own_ids, sota),
+            "evolution": _evolution_block(family_id, counted, sota, now=now),
+            "ledger": _ledger_block(own_ids, accel, errata, repo, payload_index=family_payload_index or None),
+            "protocol": protocols,
+            "provenance": provenance,
+        }
 
     def pick_entries(ids: list[str] | None) -> list[dict]:
         return [_entry_detail(status_by_id[i], cat_by_id.get(i)) for i in (ids or []) if i in status_by_id]
@@ -2239,6 +4010,18 @@ def build_benchmark_details(
                 "entries": own,
                 "workers": worker_refs(bid, *(b_zh.get("catalog") or [])),
             }
+            details[bid].update(v2_fields(
+                family_id=bid,
+                integrated=True,
+                ids=[e["id"] for e in own],
+                tier=_tier_of(b_zh, "T1"),
+                license_=own[0]["license"] if own else None,
+                license_class=_primary_license_class(own),
+                own_status=own_status,
+                raw_own=raw_own,
+                own_entries=own,
+                fallback_upstream=b_zh.get("upstream"),
+            ))
 
     for i_zh in lifecycle_zh.get("items") or []:
         bid = i_zh["id"]
@@ -2281,6 +4064,20 @@ def build_benchmark_details(
             "entries": own,
             "workers": worker_refs(bid, *(i_zh.get("catalog") or [])),
         }
+        lic = i_zh.get("license")
+        details[bid].update(v2_fields(
+            family_id=bid,
+            integrated=False,
+            ids=[e["id"] for e in own],
+            tier=_tier_of(i_zh, "T2"),
+            license_=lic,
+            license_class=board.license_bucket(lic) if lic else (_primary_license_class(own) if own else "unknown"),
+            own_status=pick_status(i_zh.get("catalog")),
+            raw_own=pick_raw(i_zh.get("catalog")),
+            own_entries=own,
+            fallback_upstream=i_zh.get("upstream"),
+            fallback_location=i_zh.get("location"),
+        ))
 
     return details
 
@@ -2402,9 +4199,10 @@ def build_manifest(
     counts: dict,
     files: dict[str, dict],
     benchmarks_version: str,
+    tasks_index: list[str] | None = None,
 ) -> dict:
     """Compact site data manifest (< 2 KB) for cache-busting and discovery."""
-    return {
+    out: dict[str, Any] = {
         "schema": MANIFEST_SCHEMA,
         "generated_at": generated_at,
         "mode": mode,
@@ -2414,4 +4212,6 @@ def build_manifest(
         "files": files,
         "benchmarks_dir": "benchmarks",
         "benchmarks_version": benchmarks_version,
+        "tasks_index": sorted(set(tasks_index or [])),
     }
+    return out

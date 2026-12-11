@@ -47,12 +47,12 @@
         "type": "script",
         "script": {
           "source": "file:benchmarks/livecodebench-upstream/grader.py",
-          "sha256": "602f45b6f1bd7e4bdd77fdc37bde7a32b0717497c27552bbd98617ecfb46f1b7"
+          "sha256": "f7365a2bd8c2bbeab7295f8845f89b52f4237410f664991cd9561540e4529fbf"
         },
         "image": {
           "build": "benchmarks/livecodebench-upstream/grader"
         },
-        "timeout": 180,
+        "timeout": 300,
         "memory_mb": 2048,
         "pids_limit": 128
       }

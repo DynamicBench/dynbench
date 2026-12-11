@@ -119,6 +119,17 @@ def add_sota(commands) -> None:
     aln.add_argument("--pass-limit", type=int, default=5, help="max PASS sanity tasks sampled per benchmark (default 5)")
     aln.add_argument("--seed", type=int, default=42)
     aln.add_argument("--output", type=Path)
+    pub = actions.add_parser(
+        "publish-site",
+        help="Maintainer-gated: write pointer-only results/sota/ snapshot for the static site (zero model calls; never commits)",
+    )
+    pub.add_argument("--sota-state-dir", type=Path, help="sharded dynamic state directory (default: <state_dir>/sota-state)")
+    pub.add_argument("--frozen-panel", type=Path, help="optional frozen panel manifest JSON")
+    pub.add_argument("--screen", type=Path, help="optional sota screen JSON report")
+    pub.add_argument("--verify", type=Path, help="optional sota verify JSON report")
+    pub.add_argument("--hf-bundle-manifest", type=Path, help="optional staged HF bundle manifest.json")
+    pub.add_argument("--output", type=Path, default=Path("results/sota"), help="output directory (default: results/sota)")
+    pub.add_argument("--root", type=Path, help="optional DynBench repository root (defaults to data_root)")
 
 
 def _emit_json(report: dict, output: Path | None = None) -> int:
@@ -131,6 +142,20 @@ def _emit_json(report: dict, output: Path | None = None) -> int:
 
 
 def run_sota(args) -> int:
+    if args.sota_command == "publish-site":
+        from ..selection.publish_site import publish_site_snapshot
+        state_root = getattr(args, "sota_state_dir", None) or (args.state_dir / "sota-state")
+        root_dir = getattr(args, "root", None) or data_root()
+        report = publish_site_snapshot(
+            state_root,
+            output_dir=args.output,
+            frozen_panel=getattr(args, "frozen_panel", None),
+            screen_path=getattr(args, "screen", None),
+            verify_path=getattr(args, "verify", None),
+            hf_bundle_manifest=getattr(args, "hf_bundle_manifest", None),
+            root=root_dir,
+        )
+        return _emit_json(report)
     from ..selection.screen import controls_status, load_rows, screen
     rows = load_rows(args.journal)
     if args.sota_command == "stats":

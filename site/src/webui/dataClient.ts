@@ -38,10 +38,14 @@ export interface SiteManifest {
 		certified: number;
 		tasks_total: number;
 		stages: Record<string, number>;
+		/** Six-stage lifecycle counts (benchmarks = families) in LIFECYCLE_ORDER. */
+		lifecycle?: { benchmarks: number[]; tasks: number[] };
+		sota_published?: boolean;
 	};
 	files: Record<string, ManifestFileMeta>;
 	benchmarks_dir: string;
 	benchmarks_version: string;
+	tasks_index?: string[];
 }
 
 export interface BoardSummaryFeed {
@@ -274,6 +278,10 @@ export interface BenchmarkIndexItem {
 	models_summary: ModelsSummary | null;
 	note_short?: string;
 	workers?: WorkerRef[];
+	/** 6-bit lifecycle mask: bit i set = LIFECYCLE_ORDER[i] reached (omitted when 0). */
+	lc?: number;
+	/** [open, graduated] public SOTA-Fail task counts (omitted when both are 0). */
+	sf?: [number, number];
 }
 
 export interface BenchmarksIndexFeed {
@@ -285,6 +293,8 @@ export interface BenchmarksIndexFeed {
 	ops_health?: OpsHealth;
 	rungs?: Record<string, string>;
 	blockers?: Record<string, string>;
+	rung_labels?: Record<string, string>;
+	lifecycle_labels?: Partial<Record<LifecycleStageId, string>>;
 	stages: Record<string, string>;
 	tiers?: Record<string, string>;
 	access: Record<string, string>;
@@ -363,6 +373,285 @@ export interface BenchmarkDetailFeed {
 	};
 	entries: EntryDetail[];
 	workers: WorkerRef[];
+}
+
+/* ---------- Six-stage post-onboarding lifecycle (site data contract v2) ---------- */
+
+export type LifecycleStageId = 'onboarded' | 'optimized' | 'evaluated' | 'audited' | 'archived' | 'sota_fail';
+export const LIFECYCLE_ORDER: LifecycleStageId[] = ['onboarded', 'optimized', 'evaluated', 'audited', 'archived', 'sota_fail'];
+/** Stages whose public source is the maintainer-committed `results/sota/` snapshot. */
+export const SOTA_STAGES: ReadonlySet<LifecycleStageId> = new Set<LifecycleStageId>(['audited', 'archived', 'sota_fail']);
+
+export interface StageCell {
+	reached: boolean;
+	/** Only `optimized` is optional (skipping it never blocks later stages). */
+	optional?: boolean;
+	at: string | null;
+	tasks: number;
+	sub?: string | null;
+}
+
+/** True when bit `i` (LIFECYCLE_ORDER index) of an index `lc` mask is set. */
+export function lifecycleReached(mask: number | undefined, stage: LifecycleStageId): boolean {
+	return Boolean((mask ?? 0) & (1 << LIFECYCLE_ORDER.indexOf(stage)));
+}
+
+/** Furthest reached stage index (0-5) of a lifecycle mask, or -1 when no stage is reached. */
+export function lifecycleFurthest(mask: number | undefined): number {
+	const m = mask ?? 0;
+	for (let i = LIFECYCLE_ORDER.length - 1; i >= 0; i--) if (m & (1 << i)) return i;
+	return -1;
+}
+
+export interface PipelineStage {
+	id: LifecycleStageId;
+	/** Families that reached the stage. */
+	benchmarks: number;
+	/** Catalog entries that reached the stage. */
+	entries: number;
+	tasks: number;
+	optional?: boolean;
+	sub?: Record<string, number>;
+}
+
+export interface KmSummary {
+	points: [number, number][];
+	median_days: number | null;
+	censored: number;
+	events: number;
+	max_days?: number | null;
+}
+
+/** `pipeline.json` (language-neutral; labels come from ui.ts). */
+export interface PipelineFeed {
+	schema: 'dynbench-pipeline/v1' | string;
+	generated_at: string;
+	sota_published: boolean;
+	stages: PipelineStage[];
+	by_tier: Record<string, number[]>;
+	by_area: Record<string, number[]>;
+	evolution: {
+		open: number;
+		graduated: number;
+		disputed: number;
+		retired: number;
+		km: KmSummary;
+		longest_open: { family: string; task_id: string; days: number } | null;
+		recent_graduations: { family: string; task_id: string; at: string; days: number; solver: string }[];
+		first_solvers: { model: string; count: number }[];
+	};
+	ledger: {
+		errata: { total: number; dynbench_fix: number; upstream_defect: number; environment: number; latest_at: string | null };
+		acceleration: { total: number; global: number; max_speedup_x: number | null; latest_at: string | null };
+	};
+}
+
+export interface CommitRef {
+	sha: string;
+	short: string;
+	url: string;
+}
+
+export interface ErrataRow {
+	id: string;
+	catalog_ids: string[];
+	kind: 'dynbench_fix' | 'upstream_defect' | 'environment';
+	category: string;
+	severity: 'critical' | 'high' | 'medium' | 'low' | string;
+	fixed_at: string;
+	fix_commit: CommitRef | null;
+	root_cause: string;
+	root_cause_redacted?: boolean;
+	resolution: string;
+	verification_evidence: string;
+	task_refs?: { task_id: string; disposition: 'excluded' | 'regraded' | 'fixed' }[];
+}
+
+export interface AccelRow {
+	id: string;
+	title: string;
+	category: string;
+	catalog_ids: string[];
+	verified_at: string;
+	speedup_x: number | null;
+	measured_speedup: string;
+	baseline_summary: string;
+	optimization_summary: string;
+	equivalence_proof: string;
+	zero_leak_verified: boolean;
+	commits: CommitRef[];
+}
+
+export interface SotaTaskRow {
+	task_id: string;
+	catalog_id: string;
+	revision_short: string;
+	status: 'active' | 'graduated' | 'disputed' | 'retired';
+	activated_at: string;
+	graduated_at: string | null;
+	survival_days: number;
+	first_solver: string | null;
+	confirm_passes: number | null;
+	failure_category: string | null;
+}
+
+/** `benchmarks/<id>.tasks.json` (and `.tasks.<n>.json` shards) — pointer-only SOTA task index. */
+export interface BenchmarkTasksFeed {
+	schema: 'dynbench-benchmark-tasks/v1' | string;
+	id: string;
+	generated_at: string;
+	total: number;
+	shard: { index: number; count: number };
+	rows: SotaTaskRow[];
+}
+
+export interface DetailIdentity {
+	tier: string;
+	license: string | null;
+	license_class: 'permissive' | 'project' | 'non-commercial' | 'none-declared' | 'unknown' | string;
+	pointer_only: boolean;
+	upstream: {
+		url: string | null;
+		location: string | null;
+		revision: string | null;
+		revision_short: string | null;
+		observer: string | null;
+		adapter: string | null;
+	} | null;
+	selection: {
+		upstream_tasks: number | null;
+		tasks: number | null;
+		dropped: number | null;
+		rule: string | null;
+		rule_redacted?: boolean;
+	} | null;
+}
+
+export type LocalizedDoc = string | { zh: string; en: string };
+
+export interface GatedText {
+	sha256: string;
+	repo_path: string | null;
+	shown: boolean;
+	text: string | null;
+	reason: 'ok' | 'too_long' | 'leak_scan' | 'payload_overlap' | 'unknown_placeholder' | 'not_local' | string;
+	placeholders: string[];
+}
+
+export interface SkeletonField {
+	path: string;
+	type: 'string' | 'number' | 'bool' | 'object' | 'array' | 'null' | string;
+	len_bucket?: '0' | '1–64' | '64–256' | '256–1k' | '1k–4k' | '4k+' | string;
+	pointer?: 'hf' | 'github' | 'http' | 'file' | null;
+	redacted?: boolean;
+}
+
+export interface SkeletonSpec {
+	task_id_pattern: string;
+	rows_sampled: number;
+	fields: SkeletonField[];
+}
+
+export interface ProtocolSpec {
+	catalog_id: string;
+	task_kind: string;
+	license_class?: string;
+	interaction: { type: string; doc: LocalizedDoc; max_turns?: number; tools?: string[] };
+	modalities: ('text' | 'image' | 'video' | 'audio' | string)[];
+	template: GatedText | null;
+	fields: { name: string; source: 'payload' | 'asset' | 'constant' | 'derived' | string }[];
+	answer: { extract: string; pattern?: string | null; doc: LocalizedDoc };
+	budgets: {
+		max_output_tokens?: number;
+		timeout_s?: number;
+		memory?: string;
+		tmpfs_mb?: number;
+		network?: 'none' | 'restricted' | 'open' | string;
+		gpu?: boolean;
+		host_needs?: string[];
+	};
+	grader: {
+		type: string;
+		doc: LocalizedDoc;
+		params: Record<string, string | number | boolean>;
+		judge_template: GatedText | null;
+		judge_role: { needs: string[]; protocol: string | null; note: string | null } | null;
+	};
+	controls: {
+		total: number;
+		failed: string[];
+		names?: string[];
+		smoke: { rows: number; passed: number; unscored: number; truncated: number } | null;
+		certified_at: string | null;
+		models: string[];
+		judge: string | null;
+		fingerprint: { entry: string; source: string; tasks: string } | null;
+	} | null;
+	alignment: { aligned: boolean; citation: string | null; deviations: string[] };
+	skeleton: SkeletonSpec | null;
+}
+
+export interface DetailScreening {
+	tasks_total: number;
+	scored: number;
+	panel_screened: number | null;
+	common_fail: number | null;
+	verified: number | null;
+	suspect: number | null;
+	excluded: number | null;
+	sota_open: number;
+	sota_graduated: number;
+	outcomes: { passed: number; failed: number; unscored: number | null; unit: string };
+	coverage: {
+		models: number;
+		median_rate: number | null;
+		best_rate: number | null;
+		best_ci95: [number, number] | null;
+		per_model?: { model: string; tasks: number; passed: number }[];
+	};
+	source: 'coverage' | 'public-sota' | string;
+}
+
+/** `benchmarks/<id>.json` v2 — a strict superset of v1 (every v1 field is kept). */
+export interface BenchmarkDetailFeedV2 extends Omit<BenchmarkDetailFeed, 'schema'> {
+	schema: 'dynbench-benchmark-detail/v2';
+	entry_ids: string[];
+	identity: DetailIdentity;
+	lifecycle: { stages: Record<LifecycleStageId, StageCell>; furthest: LifecycleStageId | null; mask: number };
+	cli: { pull: string; run: string; certify: string } | null;
+	screening: DetailScreening;
+	evolution: { published: boolean; km: KmSummary | null; tasks_inline: SotaTaskRow[] | null; tasks_file: string | null };
+	ledger: {
+		errata: ErrataRow[];
+		acceleration: AccelRow[];
+		global_acceleration: Pick<AccelRow, 'id' | 'title' | 'measured_speedup' | 'verified_at'>[];
+	};
+	protocol?: ProtocolSpec[];
+	provenance: { generated_at: string; repo_head: string | null; feeds_version: string };
+}
+
+export function isDetailV2(detail: BenchmarkDetailFeed | null | undefined): detail is BenchmarkDetailFeed & BenchmarkDetailFeedV2 {
+	return Boolean(detail && detail.schema === 'dynbench-benchmark-detail/v2' && 'lifecycle' in detail);
+}
+
+/** Build-time page-head data for one benchmark route (server-rendered header + lifecycle rail; < 1 KB). */
+export interface BenchmarkHead {
+	id: string;
+	name: string;
+	tier: string;
+	rung: string;
+	area: string;
+	tasks: number | null;
+	license: string | null;
+	license_class: string;
+	pointer_only: boolean;
+	note: string;
+	entries: number;
+	upstream: { url: string | null; revision_short: string | null } | null;
+	blocker: string | null;
+	lifecycle: Record<LifecycleStageId, StageCell> | null;
+	/** Whether the maintainer-committed public SOTA snapshot (stages 04-06) exists. */
+	sota_published: boolean;
 }
 
 export interface MatrixCell {
@@ -599,16 +888,27 @@ export async function fetchStaticJson<T>(url: string, cacheMode: RequestCache = 
 type Detection = { mode: 'live' | 'static'; manifest: SiteManifest | null; dataBase: string };
 let detectionPromise: Promise<Detection> | null = null;
 
+/**
+ * Whether this page should probe the `dynbench console` live API: only on localhost / 127.0.0.1 and only
+ * for pages with live twins (the console, the `/benchmarks/` overview and every `/benchmarks/<id>/` detail
+ * page), or when the page opts in via `<meta name="dynbench-live">`. GitHub Pages never probes, so static
+ * hosts never see a 404 `/api/manifest` request; `astro dev` / `preview` get a fast 404 and fall back.
+ */
+export function shouldProbeLiveApi(): boolean {
+	if (typeof window === 'undefined') return false;
+	const host = window.location.hostname;
+	if (host !== 'localhost' && host !== '127.0.0.1') return false;
+	const path = window.location.pathname;
+	return path.includes('/console') || path.includes('/benchmarks/') || Boolean(document.querySelector('meta[name="dynbench-live"]'));
+}
+
 /** Detect whether `dynbench console` live API is reachable; skips 404 probe on static hosts. */
 export function detectDataSource(baseUrl: string): Promise<Detection> {
 	if (!detectionPromise) {
 		const dataBase = resolveDataBase(baseUrl);
 		detectionPromise = (async (): Promise<Detection> => {
 			try {
-				const shouldProbeLive =
-					typeof window !== 'undefined' &&
-					(window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-					(window.location.pathname.includes('/console') || Boolean(document.querySelector('meta[name="dynbench-live"]')));
+				const shouldProbeLive = shouldProbeLiveApi();
 				if (shouldProbeLive) {
 					try {
 						const liveManifest = await fetchLiveJson<SiteManifest>('/api/manifest', 1800);
@@ -638,9 +938,79 @@ export function staticFeedUrl(feedKey: string, fallbackPath: string, manifest: S
 	return `${dataBase}${rel}${q}`;
 }
 
-// In-memory cache for lazy per-benchmark details.
+// In-memory cache for lazy per-benchmark details and sharded SOTA task indices.
 const detailCache = new Map<string, BenchmarkDetailFeed>();
 const detailInflight = new Map<string, Promise<BenchmarkDetailFeed>>();
+const tasksCache = new Map<string, BenchmarkTasksFeed>();
+const tasksInflight = new Map<string, Promise<BenchmarkTasksFeed>>();
+
+/** Lazily load one shard of the pointer-only SOTA task index (`benchmarks/<id>.tasks[.n].json` or `/api/benchmarks/<id>/tasks`). */
+export async function loadBenchmarkTasks(
+	id: string,
+	shard: number,
+	mode: DataMode,
+	manifest: SiteManifest | null,
+	dataBase: string,
+): Promise<BenchmarkTasksFeed> {
+	if (mode !== 'live' && manifest?.tasks_index && !manifest.tasks_index.includes(id)) {
+		throw new Error(`No public SOTA task index published for ${id}`);
+	}
+	const sIdx = Math.max(0, Math.floor(shard));
+	const cacheKey = `${mode === 'live' ? 'live' : manifest?.benchmarks_version ?? 'static'}:${id}:${sIdx}`;
+	if (mode !== 'live' && tasksCache.has(cacheKey)) {
+		return tasksCache.get(cacheKey)!;
+	}
+	const inflight = tasksInflight.get(cacheKey);
+	if (inflight) return inflight;
+
+	const fileName = sIdx === 0 ? `${encodeURIComponent(id)}.tasks.json` : `${encodeURIComponent(id)}.tasks.${sIdx}.json`;
+	const task = (async () => {
+		const feed =
+			mode === 'live'
+				? await fetchLiveJson<BenchmarkTasksFeed>(`/api/benchmarks/${encodeURIComponent(id)}/tasks?shard=${sIdx}`)
+				: await fetchStaticJson<BenchmarkTasksFeed>(
+						`${dataBase}${manifest?.benchmarks_dir ?? 'benchmarks'}/${fileName}${
+							manifest?.benchmarks_version ? `?v=${encodeURIComponent(manifest.benchmarks_version)}` : ''
+						}`,
+				  );
+		tasksCache.set(cacheKey, feed);
+		return feed;
+	})().finally(() => {
+		tasksInflight.delete(cacheKey);
+	});
+	tasksInflight.set(cacheKey, task);
+	return task;
+}
+
+/** Lazy React hook for sharded `benchmarks/<id>.tasks.json` (only fetches when `enabled` is true). */
+export function useBenchmarkTasks(boot: PageBootstrap, id: string, enabled: boolean, shard = 0) {
+	const [data, setData] = useState<BenchmarkTasksFeed | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!enabled) return;
+		let cancelled = false;
+		setLoading(true);
+		setError(null);
+		detectDataSource(boot.baseUrl)
+			.then((det) => loadBenchmarkTasks(id, shard, det.mode, det.manifest, det.dataBase))
+			.then((feed) => {
+				if (!cancelled) setData(feed);
+			})
+			.catch((err) => {
+				if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [boot.baseUrl, id, enabled, shard]);
+
+	return { data, loading, error };
+}
 
 /** Lazily load full per-benchmark detail (`benchmarks/<id>.json` or `/api/benchmarks/<id>`). */
 export async function loadBenchmarkDetail(
@@ -789,6 +1159,11 @@ export function useBenchmarksIndexData(boot: PageBootstrap) {
 	);
 }
 
+/** Six-stage lifecycle summary: live `/api/pipeline` (5 s ETag polling) or static `pipeline.json`. */
+export function usePipeline(boot: PageBootstrap) {
+	return useDynamicFeed<PipelineFeed>(boot, '/api/pipeline', 'pipeline', 'pipeline.json');
+}
+
 export function useLeaderboardData(boot: PageBootstrap) {
 	return useDynamicFeed<LeaderboardFeed>(
 		boot,
@@ -868,4 +1243,62 @@ export function useBenchmarkDetail(boot: PageBootstrap, id: string | null) {
 	}, [boot.baseUrl, id]);
 
 	return { data, loading };
+}
+
+/**
+ * Data hook of one `/benchmarks/<id>/` detail page: a thin wrapper over `loadBenchmarkDetail`.
+ * Live mode (`dynbench console`) re-polls `/api/benchmarks/<id>` every 5 s with ETag 304 revalidation;
+ * static mode loads `benchmarks/<id>.json?v=<benchmarks_version>` once. v1 payloads are returned as-is
+ * (components treat every missing v2 block as an empty state).
+ */
+export function useBenchmarkPage(boot: PageBootstrap, id: string) {
+	const [data, setData] = useState<BenchmarkDetailFeed | null>(null);
+	const [mode, setMode] = useState<DataMode>('detecting');
+	const [manifest, setManifest] = useState<SiteManifest | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [updated, setUpdated] = useState<Date | null>(null);
+
+	useEffect(() => {
+		let stopped = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const run = async () => {
+			try {
+				const detected = await detectDataSource(boot.baseUrl);
+				if (stopped) return;
+				setManifest(detected.manifest);
+				const load = async () => {
+					const next = await loadBenchmarkDetail(id, detected.mode, detected.manifest, detected.dataBase, detected.mode === 'live');
+					if (stopped) return;
+					setData(next);
+					setMode(detected.mode);
+					setError(null);
+					setUpdated(new Date());
+				};
+				await load();
+				if (!stopped && detected.mode === 'live') {
+					const tick = async () => {
+						try {
+							await load();
+						} catch {
+							if (!stopped) setMode('offline');
+						}
+						if (!stopped) timer = setTimeout(tick, document.hidden ? POLL_MS * 3 : POLL_MS);
+					};
+					timer = setTimeout(tick, POLL_MS);
+				}
+			} catch (err) {
+				if (!stopped) {
+					setError(err instanceof Error ? err.message : String(err));
+					setMode('static');
+				}
+			}
+		};
+		run();
+		return () => {
+			stopped = true;
+			if (timer) clearTimeout(timer);
+		};
+	}, [boot.baseUrl, id]);
+
+	return { data, mode, manifest, error, updated };
 }

@@ -66,17 +66,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "2d1c268fc2817c1492219a92d599ed0bc85fe6f75ae8b15855abba0a2c90219d",
-    "source": "cd1e803de017fe2451703dc3613720030a66bd448a70a52fe8bcd062f29017f0",
+    "entry": "7550f04836bfaf118344349438904ca05888ed71652db9e2d3a06891fdb186ec",
+    "source": "539f33982a284bacc0886ad92138108458aa8321c0b6ba32c10773f98b3a8a3e",
     "tasks": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663"
   },
   "run": {
-    "certified_at": "2026-12-09T12:03:25Z",
+    "certified_at": "2026-12-11T02:41:26Z",
     "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [
-      "gemini-4-neon-longctx"
+      "gpt-6.2-astra"
     ]
   },
   "schema": "dynbench-certify/v1",

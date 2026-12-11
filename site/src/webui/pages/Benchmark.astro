@@ -1,0 +1,26 @@
+---
+// `/benchmarks/<id>/` and `/en/benchmarks/<id>/`. Build-time head data server-renders the header (static HTML,
+// no props shipped) and the lifecycle rail (inside the island, from a compact reached-stages prop), keeping each
+// page <= 16 KB. The island then loads the detail feed (static or live) for the recipe, CLI and entries.
+import WebPage from '../../layouts/WebPage.astro';
+import { ui, type Lang } from '../../i18n/ui';
+import { Shell } from '../Shell';
+import { BenchmarkDetailPage } from '../benchmark/BenchmarkDetailPage';
+import { DetailHeader } from '../benchmark/DetailHeader';
+import { clipText, compactLifecycle } from '../benchmark/head';
+import { pageBootstrap } from '../bootstrap';
+import { benchmarkHead } from '../benchmarkRoutes';
+
+const { lang, id } = Astro.props as { lang: Lang; id: string };
+const boot = pageBootstrap(lang, import.meta.env.BASE_URL);
+const head = benchmarkHead(id, lang);
+const t = ui[lang].bench;
+const description = t.metaDescription({ ...head, note: clipText(head.note, 80) });
+---
+
+<WebPage lang={lang} path={`benchmarks/${id}/`} title={`${head.name} · ${t.titleSuffix}`} description={description}>
+	<Shell client:load page="status" path={`benchmarks/${id}/`} repo={boot.repo} lang={lang} wide>
+		<DetailHeader head={head} lang={lang} />
+		<BenchmarkDetailPage client:load boot={boot} id={id} lifecycle={compactLifecycle(head.lifecycle)} sotaPublished={head.sota_published} />
+	</Shell>
+</WebPage>

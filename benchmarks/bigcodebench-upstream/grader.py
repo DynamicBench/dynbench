@@ -186,7 +186,7 @@ def grade(answer, reference, task):
         return {"passed": False, "score": 0.0, "detail": {"reason": "empty code or tests"}}
 
     full_code = code + "\n\n" + test_src + "\n"
-    sub_timeout = 105
+    sub_timeout = 240
 
     with tempfile.TemporaryDirectory(prefix="bcb_work_") as work_dir, \
             tempfile.TemporaryDirectory(prefix="bcb_meta_") as meta_dir:
@@ -218,6 +218,10 @@ def grade(answer, reference, task):
             "OMP_NUM_THREADS": "1",
             "MKL_NUM_THREADS": "1",
             "NUMEXPR_NUM_THREADS": "1",
+            "TF_CPP_MIN_LOG_LEVEL": "3",
+            "TF_NUM_INTRAOP_THREADS": "1",
+            "TF_NUM_INTEROP_THREADS": "1",
+            "CUDA_VISIBLE_DEVICES": "-1",
             "PYTHONWARNINGS": "ignore",
         }
         try:

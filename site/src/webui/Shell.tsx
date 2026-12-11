@@ -84,10 +84,26 @@ const DOC_GROUPS: Record<Lang, { title: string; items: { label: string; href: st
 	],
 };
 
-export function Shell({ page, repo, lang, wide = false, children }: { page: Page; repo: string; lang: Lang; wide?: boolean; children: ReactNode }) {
+export function Shell({
+	page,
+	path,
+	repo,
+	lang,
+	wide = false,
+	children,
+}: {
+	page: Page;
+	/** Page path under the language prefix when it differs from the section root (e.g. 'benchmarks/<id>/'); keeps the language switch on the same page. */
+	path?: string;
+	repo: string;
+	lang: Lang;
+	wide?: boolean;
+	children: ReactNode;
+}) {
 	const [theme, toggleTheme] = useTheme();
 	const [docsOpen, setDocsOpen] = useState(false);
-	const [langHref, setLangHref] = useState<string>(() => link(PATHS[page], lang === 'zh' ? 'en' : 'zh'));
+	const pagePath = path ?? PATHS[page];
+	const [langHref, setLangHref] = useState<string>(() => link(pagePath, lang === 'zh' ? 'en' : 'zh'));
 	const menuRef = useRef<HTMLDivElement>(null);
 	const closeTimer = useRef<number | null>(null);
 
@@ -97,9 +113,9 @@ export function Shell({ page, repo, lang, wide = false, children }: { page: Page
 
 	useEffect(() => {
 		if (typeof window !== 'undefined') {
-			setLangHref(`${link(PATHS[page], other)}${window.location.search}`);
+			setLangHref(`${link(pagePath, other)}${window.location.search}${window.location.hash}`);
 		}
-	}, [page, other]);
+	}, [pagePath, other]);
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {

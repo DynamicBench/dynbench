@@ -279,6 +279,7 @@ def _check_forbidden_accounts(
     forbidden: list[tuple[str, str]],
     *,
     active_providers: set[str] | None = None,
+    served_only: bool = False,
 ) -> list[dict[str, Any]]:
     """Detect forbidden account activity.
 
@@ -286,6 +287,8 @@ def _check_forbidden_accounts(
     Trips on external ``used``/``remaining``/``balance`` deltas when ``active_providers``
     is ``None`` or includes the forbidden account's provider (preventing false trips from
     personal non-Magpie usage on providers not targeted by the active cascade stages).
+    When ``served_only=True`` and ``last_served_at`` is tracked by the gateway, ignores
+    external quota ticks while ``last_served_at`` remains unchanged.
     """
     if not forbidden or not baseline or not current:
         return []
@@ -300,7 +303,8 @@ def _check_forbidden_accounts(
             continue
         reasons: list[dict[str, Any]] = []
         prov = str(cur.get("provider") or "").strip().lower()
-        check_usage = active is None or prov in active
+        has_served_field = (base.get("last_served_at") is not None) or (cur.get("last_served_at") is not None)
+        check_usage = (active is None or prov in active) and not (served_only and has_served_field)
         if check_usage:
             for wname, cwin in sorted((cur.get("windows") or {}).items()):
                 bwin = (base.get("windows") or {}).get(wname)
@@ -757,6 +761,12 @@ def main(argv: list[str] | None = None) -> int:
              "HALTS immediately with exit code 42 if usage increases or remaining decreases (>0%%)",
     )
     ap.add_argument(
+        "--forbid-served-only",
+        action="store_true",
+        help="for --forbid-accounts carrying lastServedAt, only trip exit 42 when lastServedAt advances "
+             "(avoids false trips from personal non-Magpie usage on active providers)",
+    )
+    ap.add_argument(
         "--max-quota-drop-pct",
         type=float,
         default=15.0,
@@ -965,7 +975,11 @@ def main(argv: list[str] | None = None) -> int:
                     quota_audit["baseline"] = baseline_snap
                 else:
                     violations = _check_forbidden_accounts(
-                        baseline_snap, pre_snap, forbidden_accounts, active_providers=active_providers
+                        baseline_snap,
+                        pre_snap,
+                        forbidden_accounts,
+                        active_providers=active_providers,
+                        served_only=bool(args.forbid_served_only),
                     )
                     if violations:
                         return _halt_forbidden(idx, model_id, "pre_stage", violations)
@@ -1061,13 +1075,21 @@ def main(argv: list[str] | None = None) -> int:
                 })
                 if baseline_snap is not None:
                     violations = _check_forbidden_accounts(
-                        baseline_snap, post_snap, forbidden_accounts, active_providers=active_providers
+                        baseline_snap,
+                        post_snap,
+                        forbidden_accounts,
+                        active_providers=active_providers,
+                        served_only=bool(args.forbid_served_only),
                     )
                     if violations:
                         return _halt_forbidden(idx, model_id, "post_stage", violations)
                 if pre_snap is not None:
                     pre_violations = _check_forbidden_accounts(
-                        pre_snap, post_snap, forbidden_accounts, active_providers=active_providers
+                        pre_snap,
+                        post_snap,
+                        forbidden_accounts,
+                        active_providers=active_providers,
+                        served_only=bool(args.forbid_served_only),
                     )
                     if pre_violations:
                         return _halt_forbidden(idx, model_id, "post_stage", pre_violations)

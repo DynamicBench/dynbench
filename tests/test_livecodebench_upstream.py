@@ -89,6 +89,89 @@ def test_compare_stdio_output_matches_livecodebench_semantics():
     assert not mod.compare_stdio_output("YES", "NO")
 
 
+def test_compare_stdio_float_tolerance_and_strict_integers():
+    mod = _load_grader()
+    # (a) Float token within 1e-5 tolerance passes (e.g. 1e-11 error).
+    assert mod.compare_stdio_output("215.91335535050", "215.913355350494384765625")
+    assert mod.compare_stdio_output("1.00000000001\n", "1.0\n")
+    assert mod.compare_stdio_output("0.666666666667", "0.666666666666666666666666666667")
+    assert mod.compare_stdio_output("1e-9", "0.0")
+    assert mod.compare_stdio_output("OK 3.14159265359", "OK 3.141592653589793")
+    # Integer-formatted expected token passes within tolerance when suite expects floats.
+    assert mod.compare_stdio_output("6900.0000000001", "6900", allow_int_expected_float_tol=True)
+
+    # (b) Float token outside tolerance strictly fails (e.g. 1e-2 error) and non-finite fails.
+    assert not mod.compare_stdio_output("1.01", "1.0")
+    assert not mod.compare_stdio_output("215.92", "215.913355350494384765625")
+    assert not mod.compare_stdio_output("nan", "0.0")
+    assert not mod.compare_stdio_output("inf", "1.0")
+
+    # (c) Integer off-by-1 STILL strictly fails (no float tolerance on integer tokens!).
+    assert not mod.compare_stdio_output("1000000", "1000001")
+    assert not mod.compare_stdio_output("1000000000", "1000000001")
+    assert not mod.compare_stdio_output("50000000000000000", "50000000000000001")
+    assert not mod.compare_stdio_output("1000001.0", "1000000")
+    assert not mod.compare_stdio_output("1000000", "1000001", allow_int_expected_float_tol=True)
+
+
+def test_compare_and_grade_functional_float_tolerance():
+    mod = _load_grader()
+    # Direct nested float comparison: within tolerance passes, outside fails.
+    assert mod.compare_functional_output(720.000001, 720.0)
+    assert mod.compare_functional_output(
+        [[1.00000000001, 2.5], {"score": 0.33333333334}],
+        [[1.0, 2.5], {"score": 0.3333333333333333}],
+    )
+    assert not mod.compare_functional_output(720.05, 720.0)
+    assert not mod.compare_functional_output(
+        [[1.01, 2.5], {"score": 0.33333333334}],
+        [[1.0, 2.5], {"score": 0.3333333333333333}],
+    )
+    # Strict exactness on integers, booleans, strings, and huge ints.
+    assert not mod.compare_functional_output(1000000, 1000001)
+    assert not mod.compare_functional_output(1000001.0, 1000000)
+    assert not mod.compare_functional_output(True, 1)
+    assert not mod.compare_functional_output(False, 0.0)
+    assert not mod.compare_functional_output("1.0", 1.0)
+    assert not mod.compare_functional_output(10**400, 1.0)
+
+    # End-to-end functional grade() with nested float return values.
+    pub = json.dumps([{"input": "3", "output": "[[0.3333333333333333, 1.5]]", "testtype": "functional"}])
+    priv = _encode_lcb_private_tests([
+        {"input": "6", "output": "[[0.16666666666666666, 3.0]]", "testtype": "functional"},
+    ])
+    ref = {
+        "public_test_cases": pub,
+        "private_test_cases": priv,
+        "metadata": json.dumps({"func_name": "compute"}),
+    }
+    good = (
+        "```python\n"
+        "class Solution:\n"
+        "    def compute(self, n: int):\n"
+        "        return [[round(1.0 / n, 11), n / 2.0 + 1e-11]]\n"
+        "```"
+    )
+    bad = (
+        "```python\n"
+        "class Solution:\n"
+        "    def compute(self, n: int):\n"
+        "        return [[1.0 / n + 1e-2, n / 2.0]]\n"
+        "```"
+    )
+    assert mod.grade(good, ref, {"per_test_timeout_s": 3, "global_timeout_s": 15})["passed"] is True
+    assert mod.grade(bad, ref, {"per_test_timeout_s": 3, "global_timeout_s": 15})["passed"] is False
+
+
+def test_cpu_timeout_constants_and_entry_bounds():
+    mod = _load_grader()
+    entry = json.loads(ENTRY_PATH.read_text(encoding="utf-8"))
+    container_timeout = entry["catalog"]["composition"]["grader"]["timeout"]
+    assert mod.DEFAULT_PER_TEST_TIMEOUT_S >= 25
+    assert mod.DEFAULT_GLOBAL_TIMEOUT_S >= 240
+    assert container_timeout >= mod.DEFAULT_GLOBAL_TIMEOUT_S
+
+
 def test_grade_stdin_public_and_private_controls():
     mod = _load_grader()
     pub = json.dumps([{"input": "2 3", "output": "5", "testtype": "stdin"}])

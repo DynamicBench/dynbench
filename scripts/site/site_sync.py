@@ -37,6 +37,7 @@ def _package_module(name: str):
 dispatch_of = _package_module("dispatch").dispatch_of
 board = _package_module("board")
 feeds = _package_module("feeds")
+ledgers = _package_module("ledgers")
 SITE = ROOT / "site"
 DOCS_OUT = SITE / "src" / "content" / "docs"
 DATA_OUT = SITE / "src" / "data"
@@ -108,13 +109,14 @@ if PRIVATE:
 LEAKS = [
     ("local home path", re.compile(r"/home/|/Users/|~/dev")),
     ("IPv4 address", re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")),
-    ("proxy port", re.compile(r":18080\b")),
+    ("proxy port", re.compile(r'(?<!"):18080\b')),
     ("API key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|api[_-]?key\s*[=:]\s*['\"]?(?=[\w-]*\d)[\w-]{20,}", re.I)),
     ("HF token", re.compile(r"\bhf_[A-Za-z0-9]{16,}")),
     ("GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
     ("AWS/Google key", re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}")),
     ("Bearer/JWT token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{20,}|\beyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}")),
     ("account balance", re.compile(r"balance_cny|余额")),
+    ("canary token", re.compile(r"DYNBENCH_CANARY_[A-Za-z0-9_-]+")),
 ]
 if PRIVATE:
     LEAKS.append(("private name", re.compile(rf"\b(?:{_names})\b", re.I)))
@@ -915,14 +917,24 @@ def leak_check(directory: Path) -> int:
         if "pagefind" in path.parts or not path.is_file():
             continue
         if path.suffix in {".js", ".mjs"}:
-            # Bundled JS contains version strings that resemble IPv4, so check secret/path patterns only.
+            # Bundled JS contains version strings that resemble IPv4, so check secret/path/canary patterns only.
             js_text = path.read_text(encoding="utf-8", errors="replace")
             problems += [f"{path.relative_to(directory)}: {name}" for name, pat in JS_SECRET_LEAKS if pat.search(js_text)]
             continue
         if path.suffix not in {".html", ".json", ".xml", ".txt", ".md", ".svg"}:
             continue
         raw = path.read_text(encoding="utf-8", errors="replace")
-        # Scan inline <script> blocks for secrets/paths even though IPv4 checks exclude them.
+        # G8: every generated JSON under data/ must be free of forbidden raw-payload keys (G2).
+        if path.suffix == ".json" and "data" in path.parts:
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                parsed = None
+            if parsed is not None:
+                hits = ledgers.find_payload_keys(parsed)
+                if hits:
+                    problems.append(f"{path.relative_to(directory)}: forbidden raw-payload keys {hits[:5]}")
+        # Scan inline <script> blocks for secrets/paths/canaries even though IPv4 checks exclude them.
         for block in re.findall(r"<script[^>]*>([\s\S]*?)</script>", raw):
             problems += [f"{path.relative_to(directory)} (<script>): {name}" for name, pat in JS_SECRET_LEAKS if pat.search(block)]
         text = re.sub(r"<script[\s\S]*?</script>", "", raw)
@@ -978,6 +990,24 @@ def _write_json_checked(path: Path, payload: dict, label: str) -> dict:
     }
 
 
+def _validate_route_ids(items: list[dict]) -> None:
+    """Every benchmark id must be a valid, non-reserved /benchmarks/<id>/ route (feeds.ROUTE_ID_RE)."""
+    problems = feeds.validate_route_ids(items)
+    if problems:
+        raise SystemExit("benchmark route ids:\n  " + "\n  ".join(problems))
+
+
+def _assert_pointer_only(payload: dict, *, label: str) -> None:
+    """G2: a site feed never carries a raw-payload key (shared list in benchmarks/ledgers.py)."""
+    hits = ledgers.find_payload_keys(payload)
+    if hits:
+        raise SystemExit(f"refusing to write {label}: forbidden raw-payload keys {hits[:5]}")
+
+
+# pipeline.json is fetched on the first paint of /benchmarks/; keep it small.
+PIPELINE_MAX_BYTES = 20 * 1024
+
+
 def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT, *, generated_at: str | None = None) -> dict:
     """Write split, scale-ready JSON feeds under ``site/public/data/`` (copied verbatim into ``site/dist/data/``)."""
     generated_at = generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -991,6 +1021,13 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
 
     files: dict[str, dict] = {}
     raw_entries = catalog_entries()
+    try:
+        accel = ledgers.load_acceleration(ROOT, leak_scan=leaks)
+        errata = ledgers.load_errata(ROOT, leak_scan=leaks)
+        sota = feeds.load_public_sota(ROOT)
+    except ValueError as error:  # ledgers.LedgerError is a ValueError
+        raise SystemExit(f"refusing to write site feeds: {error}") from error
+    index_items: dict[str, list[dict]] = {}
     for lang in LANGS:
         d = by_lang[lang]
         overview = feeds.build_overview(
@@ -1006,7 +1043,10 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
             generated_at=generated_at,
             entries=raw_entries,
             capabilities=d["inventory"].get("capabilities"),
+            accel=accel,
+            sota=sota,
         )
+        index_items[lang] = index["items"]
         files[f"benchmarks-index.{lang}"] = _write_json_checked(
             out_dir / f"benchmarks-index.{lang}.json", index, f"benchmarks-index.{lang}.json"
         )
@@ -1021,6 +1061,13 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
     plan = feeds.build_plan(zh["console"]["plan"]["stages"], zh["console"]["checklist"], generated_at=generated_at)
     files["plan"] = _write_json_checked(out_dir / "plan.json", plan, "plan.json")
 
+    _validate_route_ids(index_items["zh"])
+    pipeline = feeds.build_pipeline(zh["status"], index_items["zh"], accel, errata, sota, generated_at=generated_at)
+    _assert_pointer_only(pipeline, label="pipeline.json")
+    files["pipeline"] = _write_json_checked(out_dir / "pipeline.json", pipeline, "pipeline.json")
+    if files["pipeline"]["bytes"] > PIPELINE_MAX_BYTES:
+        raise SystemExit(f"pipeline.json is {files['pipeline']['bytes']} bytes (budget {PIPELINE_MAX_BYTES})")
+
     details = feeds.build_benchmark_details(
         zh["status"],
         zh["catalog"],
@@ -1030,16 +1077,44 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
         en["inventory"]["benchmarks"],
         entries=raw_entries,
         capabilities=zh["inventory"].get("capabilities"),
+        accel=accel,
+        errata=errata,
+        sota=sota,
+        generated_at=generated_at,
+        repo_head=repo_info["head"],
+        repo_url=REPO,
+        root=ROOT,
+        leak_scan=leaks,
     )
     bdir = out_dir / "benchmarks"
     bdir.mkdir(parents=True, exist_ok=True)
     detail_hasher = hashlib.sha256()
     written_names: set[str] = set()
+    tasks_index_ids: list[str] = []
     for bid in sorted(details):
         fname = f"{bid}.json"
         written_names.add(fname)
+        _assert_pointer_only(details[bid], label=f"benchmarks/{fname}")
         meta = _write_json_checked(bdir / fname, details[bid], f"benchmarks/{fname}")
         detail_hasher.update(f"{bid}:{meta['sha256']}\n".encode("utf-8"))
+        shards = (
+            feeds.build_benchmark_task_index(
+                bid,
+                details[bid].get("entry_ids") or [],
+                sota,
+                generated_at=generated_at,
+            )
+            if (details[bid].get("evolution") or {}).get("tasks_file")
+            else None
+        )
+        if shards:
+            tasks_index_ids.append(bid)
+            for idx, shard_doc in enumerate(shards):
+                tname = f"{bid}.tasks.json" if idx == 0 else f"{bid}.tasks.{idx}.json"
+                written_names.add(tname)
+                _assert_pointer_only(shard_doc, label=f"benchmarks/{tname}")
+                tmeta = _write_json_checked(bdir / tname, shard_doc, f"benchmarks/{tname}")
+                detail_hasher.update(f"{tname}:{tmeta['sha256']}\n".encode("utf-8"))
     for stale_file in bdir.glob("*.json"):
         if stale_file.name not in written_names:
             stale_file.unlink()
@@ -1059,9 +1134,12 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
             "certified": zh_index_counts["certified"],
             "tasks_total": zh_index_counts["tasks_total"],
             "stages": {f["stage"]: f["count"] for f in zh["console"]["funnel"]},
+            "lifecycle": feeds.pipeline_lifecycle_counts(pipeline),
+            "sota_published": bool(sota.get("published")),
         },
         files=files,
         benchmarks_version=benchmarks_version,
+        tasks_index=tasks_index_ids,
     )
     _write_json_checked(out_dir / "manifest.json", manifest, "manifest.json")
     return {"manifest": manifest, "detail_count": len(details), "files": files}

@@ -7,7 +7,9 @@ Invoked by ``dynbench data pull --select bigcodebench-upstream`` via ``core.data
 Downloads ``data/v0.1.4-00000-of-00001.parquet`` from the pinned upstream
 ``hf://datasets/bigcode/bigcodebench`` commit, verifies its SHA-256 digest,
 and materializes all 1,140 tasks into gitignored ``data/benchmarks/bigcodebench-upstream/tasks.jsonl``
-with official ``instruct_prompt``, ``test``, ``canonical_solution``, and deterministic controls.
+with official ``BigCodeBench-Complete`` ``complete_prompt`` (full imports, signature,
+and docstring including Requirements/Example; zero solution body), ``test``,
+``canonical_solution``, and deterministic controls.
 """
 from __future__ import annotations
 
@@ -127,7 +129,7 @@ def build_rows(raw_file: Path, *, benchmark_id: str = "bigcodebench-upstream",
     rows: list[dict] = []
     for idx, item in enumerate(raw_rows):
         upstream_id = str(item["task_id"])
-        instruct_prompt = str(item["instruct_prompt"])
+        complete_prompt = str(item["complete_prompt"])
         code_prompt = str(item["code_prompt"])
         canonical_body = str(item["canonical_solution"])
         full_solution = code_prompt + canonical_body
@@ -143,7 +145,8 @@ def build_rows(raw_file: Path, *, benchmark_id: str = "bigcodebench-upstream",
                 "payload": {
                     "row": idx,
                     "upstream_task_id": upstream_id,
-                    "question": instruct_prompt,
+                    "prompt_split": "complete",
+                    "question": complete_prompt,
                     "entry_point": entry_point,
                     "libs": libs,
                 },

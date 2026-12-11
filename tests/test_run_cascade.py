@@ -802,5 +802,39 @@ def test_acceleration_flags_preserve_forbid_accounts_and_quota_guards(tmp_path: 
     }
 
 
+def test_forbid_served_only_ignores_external_delta_but_trips_on_last_served():
+    forbid = rc._parse_forbid_accounts(["codex:yazwzay@gmail.com"])
+    q_base = rc._snapshot_quotas([
+        {
+            "provider": "codex",
+            "user": "yazwzay@gmail.com",
+            "lastServedAt": "2026-12-03T03:34:53Z",
+            "windows": [{"name": "7d", "remaining": 98.0, "used": 2.0}],
+        }
+    ])
+    q_ext = rc._snapshot_quotas([
+        {
+            "provider": "codex",
+            "user": "yazwzay@gmail.com",
+            "lastServedAt": "2026-12-03T03:34:53Z",
+            "windows": [{"name": "7d", "remaining": 93.0, "used": 7.0}],
+        }
+    ])
+    q_served = rc._snapshot_quotas([
+        {
+            "provider": "codex",
+            "user": "yazwzay@gmail.com",
+            "lastServedAt": "2026-12-10T16:00:00Z",
+            "windows": [{"name": "7d", "remaining": 93.0, "used": 7.0}],
+        }
+    ])
+    assert rc._check_forbidden_accounts(q_base, q_ext, forbid, active_providers={"codex"}, served_only=False)
+    assert rc._check_forbidden_accounts(q_base, q_ext, forbid, active_providers={"codex"}, served_only=True) == []
+    violations = rc._check_forbidden_accounts(q_base, q_served, forbid, active_providers={"codex"}, served_only=True)
+    assert len(violations) == 1
+    assert violations[0]["reasons"][0]["metric"] == "last_served_at_changed"
+
+
+
 
 

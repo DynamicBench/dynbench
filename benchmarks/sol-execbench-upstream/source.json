@@ -62,7 +62,7 @@
     "image_context": "benchmarks/sol-execbench-upstream/grader",
     "upstream_eval_reference": "NVIDIA/SOL-ExecBench@a9fa0804c793d438e70850c33fe34426e66d53dd",
     "upstream_eval_license": "Apache-2.0",
-    "metric": "Numerical correctness across official SOL-ExecBench workloads (max_atol, max_rtol, required_matched_ratio, max_error_cap, allow_negative_inf, NaN/Inf/all-zeros sanity) + CUDA Event speedup/fast_p in isolated --network none --read-only Docker container (PyTorch 2.8.0 + Triton + GCC 13 + CUDA 12.4 nvcc)"
+    "metric": "Numerical correctness across official SOL-ExecBench workloads (max_atol, max_rtol, required_match_ratio, max_error_cap, allow_negative_inf, NaN/Inf/all-zeros sanity, deterministic FP16/BF16/TF32 precision flags) + CUDA Event speedup/fast_p in isolated --network none --read-only Docker container (PyTorch 2.8.0 + Triton 3.9.0 + GCC 13 + CUDA 12.8 nvcc)"
   },
   "tasks_count": 226,
   "tasks_sha256": "ce7969bedbec2e1984eb4417ddb3294fa990fe3f3a70c54c02632c40855a3663"

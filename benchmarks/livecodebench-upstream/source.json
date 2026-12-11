@@ -65,11 +65,11 @@
   "built_by": "benchmarks/livecodebench-upstream/build_manifest.py",
   "grader": {
     "script": "benchmarks/livecodebench-upstream/grader.py",
-    "script_sha256": "602f45b6f1bd7e4bdd77fdc37bde7a32b0717497c27552bbd98617ecfb46f1b7",
+    "script_sha256": "f7365a2bd8c2bbeab7295f8845f89b52f4237410f664991cd9561540e4529fbf",
     "image_context": "benchmarks/livecodebench-upstream/grader",
     "upstream_eval_reference": "LiveCodeBench/LiveCodeBench@28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
     "upstream_eval_license": "MIT",
-    "metric": "pass@1 over public_test_cases + private_test_cases (stdin line/Decimal comparison + call-based functional evaluation) in isolated --network none --read-only Docker container with UID 52004 privilege separation and safe string-only pickletools decoding (zero pickle.loads)"
+    "metric": "pass@1 over public_test_cases + private_test_cases (stdin strict integer/string + 1e-5 float-tolerance comparison and call-based functional evaluation with 25s per-test CPython CPU limit) in isolated --network none --read-only Docker container with UID 52004 privilege separation and safe string-only pickletools decoding (zero pickle.loads)"
   },
   "tasks_count": 1055,
   "tasks_sha256": "9c1613fe0b8426d456e0ea90409626187867d19150b53d63acb6df79e4b07376"
