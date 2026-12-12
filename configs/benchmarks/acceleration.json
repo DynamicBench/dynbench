@@ -470,6 +470,44 @@
       "equivalence_proof": "Live KVM verification confirmed every episode receives a distinct container and distinct (console, adb, grpc) port triple mounted over the read-only (:ro) android-base snapshot with identical 1080x2400 screencaps and 0 leftover containers after pool.close(); unit isolation verified in tests/test_wave2_t0_accel.py.",
       "zero_leak_verified": true,
       "pointer_only": true
+    },
+    {
+      "id": "accel-20261212-rba-judge-cache-scheduler-quarantine",
+      "title": "Answer-Hash Judge Memoization, Decoupled Straggler Pipeline & Per-Benchmark Cascade Quarantine",
+      "component": "src/dynbench/execution/judge_cache.py, src/dynbench/execution/scheduler.py, src/dynbench/benchmarks/kinds/composed.py, src/dynbench/selection/quarantine.py, src/dynbench/selection/cascade.py, src/dynbench/setup/cli.py",
+      "benchmark_ids": [
+        "aa-lcr-upstream",
+        "aa-omniscience-upstream",
+        "deepresearch-bench-ii-upstream",
+        "evmbench-upstream",
+        "facts-grounding-upstream",
+        "frontierscience-upstream",
+        "healthbench-upstream",
+        "hle-upstream",
+        "imo-proofbench-upstream",
+        "multichallenge-upstream",
+        "vision-deepresearch-upstream"
+      ],
+      "optimization_category": "execution_throughput_scheduler",
+      "commit_shas": [
+        "c9055461bbd56d8591d10077395825c769d0ee22"
+      ],
+      "verified_at": "2026-12-12T07:05:00Z",
+      "baseline_summary": "Multi-attempt and multi-model runs redundantly re-called deterministic LLM judges on identical extracted answers; coupled model/grade workers suffered head-of-line blocking under P95 stragglers (589s-973s vs 40s-54s median); single-benchmark transient rc=43 rapid_quota_drop or model_error bursts halted entire multi-benchmark cascade lanes.",
+      "optimization_summary": "Added thread-safe single-flight AnswerHashJudgeCache (in-memory LRU + pointer-only JSONL disk persistence keyed strictly on benchmark/task/protocol/judge_fingerprint/judge_prompt_sha256/answer_hash and gated on deterministic judges) hooked into Composed.grade; added DecoupledEvalPipeline, bounded/adaptive StragglerGuard with optional hedged retries, and per-lane AdaptiveAIMDController; added per-benchmark BenchmarkCircuitBreaker quarantine in selection/quarantine.py, cascade_filter, and CLI while preserving immediate global halts on forbidden-account (rc=42) and hard policy/auth failures (rc=44).",
+      "measured_speedup": "judge memoization 3.60x call reduction / 3.63x wall speedup (90 -> 25 judge calls, 1.251s -> 0.345s); decoupled HOL pipeline 1.73x lossless wall speedup & 6.34x faster first-flush (0.444s -> 0.070s); bounded StragglerGuard 4.20x batch wall speedup (0.612s -> 0.146s)",
+      "metrics": {
+        "judge_cache_wall_speedup_x": 3.63,
+        "judge_cache_call_reduction_x": 3.6,
+        "decoupled_hol_wall_speedup_x": 1.73,
+        "decoupled_first_flush_speedup_x": 6.34,
+        "straggler_guard_wall_speedup_x": 4.2,
+        "quarantine_healthy_peers_completed": 3,
+        "quarantine_isolated_benchmarks": 1
+      },
+      "equivalence_proof": "Bit-for-bit identical passed, score, extraction_status, judge_status, judge_prompt_sha256, and judge_response_sha256 verified across 90/90 multi-model multi-attempt evaluations with zero false hits under protocol, judge-fingerprint, template, task, or answer mutations and zero raw-payload leakage in JSONL disk cache; 12/12 lossless decoupled outputs bit-exact in deterministic order; bounded straggler timeouts strictly emit passed=None (status=timeout, retry_on_resume=True, GradeResult.validate_run_row passing); forbidden-account (rc=42) and policy/auth halts (rc=44) verified in tests/test_rba_throughput.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
     }
   ]
 }

@@ -1087,6 +1087,48 @@ class Composed(TaskKind):
                 judge_imgs = eval_images
             elif grader.get("include_images"):
                 _, judge_imgs, _ = self.render(ctx, entry, record)
+            from ...execution.judge_cache import (
+                JudgeCacheKey,
+                compute_composed_judge_prompt_sha256,
+                hash_answer,
+                is_deterministic_judge,
+                resolve_judge_cache,
+            )
+            judge_cache = resolve_judge_cache(ctx)
+            if judge_cache is not None and ctx.judge is not None:
+                prompt_sha = compute_composed_judge_prompt_sha256(
+                    kind, answer, reference, judge_payload, grader, template, images=judge_imgs,
+                )
+                if prompt_sha is not None:
+                    base_proto = self.task_spec(ctx.max_output_tokens).protocol_hash
+                    explicit_proto = ctx.options.get("task_protocol_hash") if isinstance(ctx.options, dict) else None
+                    proto_hash = sha(json.dumps({
+                        "base_protocol": base_proto,
+                        "explicit_protocol": explicit_proto,
+                        "source_revision": getattr(record.task, "source_revision", None),
+                        "kind": kind,
+                        "grader": grader,
+                        "answer_spec": answer_spec,
+                        "composition_sha256": sha(json.dumps(comp, sort_keys=True)),
+                    }, sort_keys=True, ensure_ascii=False, default=str))
+                    cache_key = JudgeCacheKey(
+                        benchmark_id=str(entry.get("benchmark_id") or ""),
+                        task_id=str(record.task.task_id),
+                        task_protocol_hash=proto_hash,
+                        judge_model_config_fingerprint=str(ctx.judge.fingerprint),
+                        judge_prompt_sha256=prompt_sha,
+                        answer_hash=hash_answer(answer, mode=judge_cache.normalize_mode),
+                    )
+                    graded_out = judge_cache.get_or_compute(
+                        cache_key,
+                        lambda: JUDGES[kind](
+                            answer, reference, judge_payload, grader, ctx, record.task.task_id,
+                            template, images=judge_imgs,
+                        ),
+                        deterministic=is_deterministic_judge(ctx.judge),
+                        keep_answers=bool(ctx.options.get("keep_answers")),
+                    )
+                    return {**base, **graded_out}
             return {**base, **JUDGES[kind](answer, reference, judge_payload, grader, ctx, record.task.task_id,
                                            template, images=judge_imgs)}
         if kind == "program":
