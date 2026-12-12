@@ -1,0 +1,598 @@
+/* WebUI v6 slim /benchmarks/ overview: header + 3-number strip, SOTA-Fail spotlight, one filterable table.
+ * Calm editorial surface built only from palette.css / redesign.css tokens (AA in light and dark). */
+
+.ov-page {
+	/* Control boundaries at >= 3:1 against the page in both themes (muted ink blended toward paper). */
+	--ov-edge: color-mix(in srgb, var(--db-muted) 75%, var(--db-paper));
+	min-width: 0;
+	max-width: 100%;
+	padding-bottom: 4rem;
+}
+
+/* ---------- Header + 3-number strip ---------- */
+.ov-head {
+	padding: 2.4rem 0 0.4rem;
+}
+
+.ov-head .ed-lead {
+	max-width: 46rem;
+}
+
+.ov-strip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem 0.9rem;
+	margin-top: 1.6rem;
+	padding: 1rem 0;
+	border-top: 1px solid var(--db-rule);
+	border-bottom: 1px solid var(--db-rule);
+	color: var(--db-muted);
+	font-size: 0.95rem;
+}
+
+.ov-stat {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	white-space: nowrap;
+}
+
+.ov-num {
+	font-size: 1.6rem;
+	font-weight: 720;
+	letter-spacing: -0.02em;
+	color: var(--db-ink-strong);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.ov-num-accent {
+	color: var(--db-primary);
+}
+
+.ov-sep {
+	color: var(--db-muted);
+}
+
+a.ov-stat-link,
+a.ov-stat-link:visited {
+	color: var(--db-muted);
+	text-decoration: none;
+	border-radius: 6px;
+}
+
+a.ov-stat-link:hover .ov-num {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	text-decoration-thickness: 2px;
+}
+
+/* ---------- Sections ---------- */
+.ov-section {
+	padding-top: 3.2rem;
+	min-width: 0;
+}
+
+.ov-section-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.8rem 2rem;
+	margin-bottom: 1.4rem;
+}
+
+.ov-section-head-tight {
+	align-items: baseline;
+	margin-bottom: 1rem;
+}
+
+.ov-h2 {
+	font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+	font-weight: 740;
+	letter-spacing: -0.025em;
+	line-height: 1.2;
+	color: var(--db-ink-strong);
+}
+
+.ov-sub {
+	margin-top: 0.4rem;
+	max-width: 46rem;
+	font-size: 0.9rem;
+	line-height: 1.6;
+	color: var(--db-muted);
+}
+
+.ov-more {
+	white-space: nowrap;
+}
+
+.ov-count {
+	font-size: 0.85rem;
+	color: var(--db-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- SOTA-Fail spotlight ---------- */
+.ov-spot-grid {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+}
+
+.ov-spot {
+	position: relative;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	padding: 1.25rem 1.3rem 1.2rem;
+	border: 1px solid var(--db-rule);
+	border-radius: 14px;
+	background: var(--db-paper);
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ov-spot:hover {
+	border-color: var(--db-line);
+	background: var(--db-tonal);
+}
+
+.ov-spot:focus-within {
+	border-color: var(--db-primary);
+}
+
+.ov-spot-name {
+	font-size: 1.05rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	line-height: 1.3;
+	color: var(--db-ink-strong);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+a.ov-spot-link,
+a.ov-spot-link:visited {
+	color: inherit;
+	text-decoration: none;
+}
+
+/* Stretched primary link: the whole card opens /sota-fail/?bench=<id>; the example task link sits above it. */
+a.ov-spot-link::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+}
+
+a.ov-spot-link:focus-visible {
+	outline: none;
+}
+
+.ov-spot:has(a.ov-spot-link:focus-visible) {
+	outline: 2px solid var(--db-primary);
+	outline-offset: 2px;
+}
+
+.ov-spot-count {
+	font-size: 0.9rem;
+	font-weight: 650;
+	color: var(--db-primary);
+	font-variant-numeric: tabular-nums;
+}
+
+.ov-spot-example {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	min-width: 0;
+	margin-top: 0.35rem;
+	font-size: 0.82rem;
+}
+
+.ov-spot-label {
+	flex: none;
+	color: var(--db-muted);
+}
+
+a.ov-spot-task,
+a.ov-spot-task:visited {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-family: var(--db-mono);
+	font-size: 0.8rem;
+	color: var(--db-ink-strong);
+	text-decoration: underline;
+	text-decoration-color: var(--db-line);
+	text-underline-offset: 3px;
+	border-radius: 4px;
+}
+
+a.ov-spot-task:hover {
+	color: var(--db-primary);
+	text-decoration-color: currentColor;
+}
+
+.ov-spot-diag {
+	font-size: 0.86rem;
+	line-height: 1.55;
+	color: var(--db-ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ov-spot-diag.pending {
+	color: var(--db-muted);
+	font-style: italic;
+}
+
+/* ---------- Filters ---------- */
+.ov-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.ov-search {
+	flex: 1 1 240px;
+	max-width: 340px;
+	min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.85rem;
+	border: 1px solid var(--ov-edge);
+	border-radius: 10px;
+	background: var(--db-paper);
+	color: var(--db-muted);
+}
+
+.ov-search:focus-within,
+.ov-select select:focus-visible {
+	outline: 2px solid var(--db-primary);
+	outline-offset: 1px;
+}
+
+.ov-search input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	color: var(--db-ink-strong);
+	font: inherit;
+	font-size: 0.88rem;
+	outline: none;
+}
+
+.ov-search input::placeholder {
+	color: var(--db-muted);
+	opacity: 1;
+}
+
+.ov-select select {
+	max-width: 100%;
+	padding: 0.5rem 2rem 0.5rem 0.8rem;
+	border: 1px solid var(--ov-edge);
+	border-radius: 10px;
+	background-color: var(--db-paper);
+	background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+	background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+	background-size: 5px 5px;
+	background-repeat: no-repeat;
+	color: var(--db-ink-strong);
+	font: inherit;
+	font-size: 0.88rem;
+	appearance: none;
+	-webkit-appearance: none;
+	cursor: pointer;
+}
+
+.ov-select select option {
+	background: var(--db-paper);
+	color: var(--db-ink-strong);
+}
+
+.ov-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+	min-width: 0;
+}
+
+.ov-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.42rem 0.85rem;
+	border: 1px solid var(--ov-edge);
+	border-radius: 999px;
+	background: var(--db-paper);
+	color: var(--db-ink);
+	font: inherit;
+	font-size: 0.84rem;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ov-chip:hover {
+	background: var(--db-tonal-hover);
+	color: var(--db-ink-strong);
+}
+
+.ov-chip[aria-pressed='true'] {
+	background: var(--db-ink-strong);
+	border-color: var(--db-ink-strong);
+	color: var(--db-paper);
+}
+
+.ov-chip-scope {
+	margin-left: 0.25rem;
+}
+
+.ov-clear,
+.ov-more-btn {
+	padding: 0.42rem 0.7rem;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--db-primary);
+	font: inherit;
+	font-size: 0.84rem;
+	font-weight: 620;
+	cursor: pointer;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.ov-clear:hover,
+.ov-more-btn:hover {
+	color: var(--db-primary-strong);
+}
+
+.ov-chip:focus-visible,
+.ov-clear:focus-visible,
+.ov-more-btn:focus-visible,
+a.ov-stat-link:focus-visible,
+a.ov-spot-task:focus-visible,
+.ov-table a:focus-visible {
+	outline: 2px solid var(--db-primary);
+	outline-offset: 2px;
+}
+
+.ov-more-btn {
+	display: block;
+	margin: 1rem auto 0;
+}
+
+.ov-empty {
+	padding: 2.4rem 1rem;
+	text-align: center;
+	color: var(--db-ink);
+	border-top: 1px solid var(--db-rule);
+}
+
+.ov-empty .ov-sub {
+	margin: 0.3rem auto 0.6rem;
+}
+
+/* ---------- Table ---------- */
+.ov-table-wrap {
+	width: 100%;
+	max-width: 100%;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+	border-top: 1px solid var(--db-line);
+}
+
+.ov-table-wrap:focus-visible {
+	outline: 2px solid var(--db-primary);
+}
+
+/* Scoped under .ov-page table.ov-table to beat the global `table:not(.db-table) th` panel styling. */
+.ov-page table.ov-table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: 0.88rem;
+}
+
+.ov-page table.ov-table th,
+.ov-page table.ov-table td {
+	padding: 0.72rem 0.9rem;
+	text-align: left;
+	vertical-align: baseline;
+	white-space: nowrap;
+	background: transparent;
+	border-top: 0;
+	border-bottom: 1px solid var(--db-rule);
+	font-variant-numeric: tabular-nums;
+}
+
+.ov-page table.ov-table th:first-child,
+.ov-page table.ov-table td:first-child {
+	padding-left: 0.2rem;
+}
+
+.ov-page table.ov-table thead th {
+	font-size: 0.78rem;
+	font-weight: 650;
+	color: var(--db-muted);
+	letter-spacing: 0.01em;
+}
+
+.ov-page table.ov-table tbody th {
+	font-size: inherit;
+	color: var(--db-ink-strong);
+}
+
+.ov-page table.ov-table .num {
+	text-align: right;
+}
+
+.ov-page table.ov-table tbody tr > * {
+	transition: background-color 0.12s ease;
+}
+
+.ov-page table.ov-table tbody tr:hover > * {
+	background: var(--db-tonal);
+}
+
+.ov-name {
+	font-weight: 620;
+}
+
+.ov-name a,
+.ov-name a:visited {
+	color: var(--db-ink-strong);
+	text-decoration: none;
+	border-radius: 4px;
+}
+
+.ov-name a:hover {
+	color: var(--db-primary);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.ov-t0 {
+	margin-left: 0.5rem;
+	padding: 0.08rem 0.4rem;
+	border-radius: 5px;
+	background: var(--db-secondary-soft);
+	color: var(--db-secondary);
+	font-size: 0.68rem;
+	font-weight: 700;
+	vertical-align: 0.1em;
+}
+
+.ov-muted {
+	color: var(--db-muted);
+}
+
+.ov-rate {
+	color: var(--db-ink-strong);
+	font-weight: 600;
+}
+
+.ov-n,
+.ov-dash {
+	color: var(--db-muted);
+}
+
+a.ov-sf,
+a.ov-sf:visited {
+	color: var(--db-primary);
+	font-weight: 700;
+	text-decoration: none;
+	border-radius: 4px;
+}
+
+a.ov-sf:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.ov-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	color: var(--db-ink);
+	font-size: 0.84rem;
+}
+
+.ov-status::before {
+	content: '';
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--db-status-gray);
+	flex: none;
+}
+
+.ov-status-sota_fail {
+	color: var(--db-ink-strong);
+	font-weight: 640;
+}
+
+.ov-status-sota_fail::before {
+	background: var(--db-primary);
+}
+
+.ov-status-audited::before {
+	background: var(--db-status-green);
+}
+
+.ov-status-evaluated::before {
+	background: var(--db-secondary);
+}
+
+.ov-status-tracked {
+	color: var(--db-muted);
+}
+
+.ov-status-tracked::before {
+	background: transparent;
+	box-shadow: inset 0 0 0 1.5px var(--db-status-gray);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+	.ov-spot-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.ov-head {
+		padding-top: 1.6rem;
+	}
+	.ov-strip {
+		font-size: 0.88rem;
+		gap: 0.5rem 0.75rem;
+	}
+	.ov-num {
+		font-size: 1.35rem;
+	}
+	.ov-section {
+		padding-top: 2.4rem;
+	}
+	.ov-spot-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ov-search {
+		flex-basis: 100%;
+		max-width: none;
+	}
+	.ov-select,
+	.ov-select select {
+		flex: 1 1 auto;
+		width: 100%;
+	}
+	.ov-chip-scope {
+		margin-left: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ov-spot,
+	.ov-chip,
+	.ov-page table.ov-table tbody tr > * {
+		transition: none;
+	}
+}
