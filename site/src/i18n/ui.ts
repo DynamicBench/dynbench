@@ -1301,7 +1301,7 @@ const zh = {
 			sf: 'SOTA-Fail',
 			status: '状态',
 		},
-		passHint: '面板模型通过的题次与已评分题次',
+		passHint: '最佳面板模型的通过题数与已评分题数，缺少时为全部面板模型的汇总',
 		sfAria: (name: string, n: string) => `${name} 的 ${n} 道 SOTA-Fail 题`,
 		status: {
 			sota_fail: 'SOTA-Fail',
@@ -2638,7 +2638,7 @@ const en: Strings = {
 			sf: 'SOTA-Fail',
 			status: 'Status',
 		},
-		passHint: 'Panel-model passes over scored task attempts',
+		passHint: 'Best panel model passes over scored tasks, or the whole-panel total when that is missing',
 		sfAria: (name: string, n: string) => `${n} SOTA-Fail tasks in ${name}`,
 		status: {
 			sota_fail: 'SOTA-Fail',
