@@ -88,6 +88,19 @@ _SANITIZED_EXEC_ENV_FLAGS = (
     "-e", "PYTHONNOUSERSITE=1",
 )
 
+# For fresh `docker run` verification from the committed candidate image, do NOT
+# wipe `PYTHONPATH`: PhiBench task Dockerfiles declare `ENV PYTHONPATH=/app/repo:/app/stubs`
+# and some task test scripts (e.g. wro-lora-punica-fused, wro-ssm-ssd-chunkscan)
+# rely on that image ENV without re-exporting it. An agent inside the container
+# cannot alter image-level ENV directives.
+_VERIFIER_RUN_ENV_FLAGS = (
+    "-e", "LD_PRELOAD=",
+    "-e", "BASH_ENV=",
+    "-e", "ENV=",
+    "-e", "PYTHONSTARTUP=",
+    "-e", "PYTHONNOUSERSITE=1",
+)
+
 _PROBE_BINARIES_SH = """PY=""
 for cand in /opt/kernelbench-venv/bin/python3 /opt/venv/bin/python3 /opt/conda/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
   if [ -n "$cand" ] && [ -x "$cand" ]; then PY="$cand"; break; fi
@@ -869,7 +882,7 @@ class PhiBenchTask(TerminalTask):
                         f"{(task_dir / 'tests').resolve()}:/tests:ro",
                         "-v",
                         f"{logs_host.resolve()}:/logs",
-                        *_SANITIZED_EXEC_ENV_FLAGS,
+                        *_VERIFIER_RUN_ENV_FLAGS,
                         "-e",
                         "KERNELBENCH_VERIFY_MODE=candidate",
                         "-e",
