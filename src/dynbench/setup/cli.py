@@ -92,6 +92,14 @@ def add_sota(commands) -> None:
     cas.add_argument("--models", nargs="+", help="cheap model config ids to filter with (default: all in journal)")
     cas.add_argument("--min-solved", type=int, default=1, help="minimum cheap models that must solve a task to drop it")
     cas.add_argument("--drop-unscored", action="store_true", help="do not carry unscored/truncated tasks into the frontier filter")
+    cas.add_argument("--quarantine-max-error-rate", type=float, default=None,
+                     help="enable per-benchmark quarantine when transient error rate exceeds this threshold (e.g. 0.5)")
+    cas.add_argument("--quarantine-min-tasks", type=int, default=3,
+                     help="minimum benchmark rows required before error-rate quarantine triggers (default 3)")
+    cas.add_argument("--quarantine-max-consecutive-errors", type=int, default=5,
+                     help="consecutive transient errors in one benchmark that trigger quarantine (default 5)")
+    cas.add_argument("--quarantine-report", type=Path,
+                     help="optional path to write standalone dynbench-benchmark-quarantine/v1 JSON report")
     cas.add_argument("--output", type=Path, help="write cascade filter JSON (feed directly into `bench run --task-filter`)")
     ver = actions.add_parser("verify", help="Verify screened SOTA-Fail candidates for extraction/protocol/validity issues before review")
     ver.add_argument("--journal", type=Path, action="append", required=True)
@@ -191,12 +199,36 @@ def run_sota(args) -> int:
         return _emit_json(report, args.output)
     if args.sota_command == "cascade":
         from ..selection.cascade import cascade_filter
-        return _emit_json(cascade_filter(
-            rows,
-            models=args.models,
-            min_solved=args.min_solved,
-            keep_unscored=not args.drop_unscored,
-        ), args.output)
+        from ..selection.quarantine import CascadeHardHaltError, QuarantinePolicy
+        q_policy = None
+        if getattr(args, "quarantine_max_error_rate", None) is not None or getattr(args, "quarantine_report", None) is not None:
+            q_policy = QuarantinePolicy(
+                max_error_rate=0.5 if args.quarantine_max_error_rate is None else args.quarantine_max_error_rate,
+                min_tasks=args.quarantine_min_tasks,
+                max_consecutive_errors=args.quarantine_max_consecutive_errors,
+            )
+        try:
+            plan = cascade_filter(
+                rows,
+                models=args.models,
+                min_solved=args.min_solved,
+                keep_unscored=not args.drop_unscored,
+                quarantine_policy=q_policy,
+            )
+        except CascadeHardHaltError as halt_err:
+            if getattr(args, "quarantine_report", None) is not None:
+                args.quarantine_report.parent.mkdir(parents=True, exist_ok=True)
+                args.quarantine_report.write_text(
+                    json.dumps(halt_err.halt_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
+                )
+            _emit_json(halt_err.halt_report, args.output)
+            return halt_err.exit_code
+        if getattr(args, "quarantine_report", None) is not None and "quarantine" in plan:
+            args.quarantine_report.parent.mkdir(parents=True, exist_ok=True)
+            args.quarantine_report.write_text(
+                json.dumps(plan["quarantine"], indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
+            )
+        return _emit_json(plan, args.output)
     if args.sota_command == "align-sample":
         from ..selection.cascade import compare_fail_alignment, fail_alignment_sample
         if getattr(args, "upstream_journal", None):

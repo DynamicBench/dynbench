@@ -21,6 +21,24 @@ from .gpu import (
     detect_gpu_ids,
     gpu_docker_flags,
 )
+from .judge_cache import (
+    JUDGE_CACHE_SCHEMA,
+    AnswerHashJudgeCache,
+    JudgeCacheKey,
+    compute_composed_judge_prompt_sha256,
+    hash_answer,
+    is_cacheable_verdict,
+    is_deterministic_judge,
+    normalize_answer,
+    resolve_judge_cache,
+)
+from .scheduler import (
+    AdaptiveAIMDController,
+    AdaptiveAIMDRegistry,
+    DecoupledEvalPipeline,
+    StragglerGuard,
+    StragglerTimeoutError,
+)
 
 __all__ = [
     "DockerRunner", "DockerTask", "HarnessSpec", "RunEvidence",
@@ -30,4 +48,9 @@ __all__ = [
     "CodeEvaluation", "evaluate_code_task", "extract_code",
     "GPUAllocator", "GradeLimiter", "default_gpu_allocator",
     "detect_cuda_arch_list", "detect_gpu_ids", "gpu_docker_flags",
+    "JUDGE_CACHE_SCHEMA", "AnswerHashJudgeCache", "JudgeCacheKey",
+    "compute_composed_judge_prompt_sha256", "hash_answer",
+    "is_cacheable_verdict", "is_deterministic_judge", "normalize_answer", "resolve_judge_cache",
+    "AdaptiveAIMDController", "AdaptiveAIMDRegistry", "DecoupledEvalPipeline",
+    "StragglerGuard", "StragglerTimeoutError",
 ]

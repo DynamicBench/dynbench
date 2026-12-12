@@ -23,6 +23,7 @@ import json
 import re
 from collections import defaultdict
 
+from .quarantine import BenchmarkCircuitBreaker, CascadeHardHaltError, QuarantinePolicy
 from .screen import independent_rows
 
 CASCADE_SCHEMA = "dynbench-cascade-plan/v1"
@@ -37,16 +38,32 @@ def cascade_filter(
     models: list[str] | None = None,
     min_solved: int = 1,
     keep_unscored: bool = True,
+    quarantine_policy: QuarantinePolicy | None = None,
 ) -> dict:
     """Build a frontier task filter plan from cheap/small-model journals."""
     if min_solved < 1:
         raise ValueError("min_solved must be at least 1")
     rows = independent_rows(cheap_rows)
     used_models = sorted(models or {r["model_config_id"] for r in rows if r.get("model_config_id")})
+    filtered_rows = [row for row in rows if row.get("model_config_id") in used_models]
+
+    quarantine_report: dict | None = None
+    quarantined_bids: set[str] = set()
+    if quarantine_policy is not None:
+        breaker = BenchmarkCircuitBreaker(quarantine_policy)
+        by_bench_rows: dict[str, list[dict]] = defaultdict(list)
+        for row in filtered_rows:
+            by_bench_rows[row["benchmark_id"]].append(row)
+        for bid in sorted(by_bench_rows):
+            decision = breaker.evaluate_benchmark(bid, by_bench_rows[bid])
+            if decision["action"] == "halt":
+                raise CascadeHardHaltError(decision["reason"], decision["exit_code"], breaker.report())
+        quarantine_report = breaker.report()
+        quarantined_bids = set(breaker.quarantined_ids())
+
     by_task: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    for row in rows:
-        if row.get("model_config_id") in used_models:
-            by_task[(row["benchmark_id"], row["task_id"])].append(row)
+    for row in filtered_rows:
+        by_task[(row["benchmark_id"], row["task_id"])].append(row)
 
     only_tasks: dict[str, list[str]] = defaultdict(list)
     per_benchmark: dict[str, dict] = defaultdict(lambda: {
@@ -56,6 +73,10 @@ def cascade_filter(
     for (bid, tid), attempts in sorted(by_task.items()):
         stat = per_benchmark[bid]
         stat["total"] += 1
+        if bid in quarantined_bids:
+            stat["quarantined"] = True
+            stat["dropped_quarantined"] = stat.get("dropped_quarantined", 0) + 1
+            continue
         solved_models = {r["model_config_id"] for r in attempts if r.get("passed") is True}
         has_unscored = any(r.get("passed") is None for r in attempts)
         has_trunc_fail = any(r.get("passed") is False and r.get("output_truncated") for r in attempts)
@@ -74,25 +95,34 @@ def cascade_filter(
     total = sum(s["total"] for s in per_benchmark.values())
     dropped_easy = sum(s["dropped_easy"] for s in per_benchmark.values())
     dropped_unscored = sum(s.get("dropped_unscored", 0) for s in per_benchmark.values())
-    dropped = dropped_easy + dropped_unscored
+    dropped_quarantined = sum(s.get("dropped_quarantined", 0) for s in per_benchmark.values())
+    dropped = dropped_easy + dropped_unscored + dropped_quarantined
     kept = sum(s["kept_hard"] + s["kept_unscored"] for s in per_benchmark.values())
     savings = round(dropped / total, 4) if total else 0.0
 
-    return {
+    summary: dict = {
+        "total_tasks": total,
+        "dropped_easy": dropped_easy,
+        "dropped_unscored": dropped_unscored,
+        "kept_for_frontier": kept,
+        "estimated_frontier_call_savings": savings,
+    }
+    if quarantine_report is not None:
+        summary["quarantined_benchmarks"] = len(quarantined_bids)
+        summary["dropped_quarantined"] = dropped_quarantined
+
+    plan: dict = {
         "schema": CASCADE_SCHEMA,
         "cheap_models": used_models,
         "min_solved": min_solved,
         "keep_unscored": keep_unscored,
-        "summary": {
-            "total_tasks": total,
-            "dropped_easy": dropped_easy,
-            "dropped_unscored": dropped_unscored,
-            "kept_for_frontier": kept,
-            "estimated_frontier_call_savings": savings,
-        },
+        "summary": summary,
         "per_benchmark": dict(sorted(per_benchmark.items())),
         "only_tasks": {bid: tids for bid, tids in sorted(only_tasks.items()) if tids},
     }
+    if quarantine_report is not None:
+        plan["quarantine"] = quarantine_report
+    return plan
 
 
 _AUDIT_PROMPT = """\
