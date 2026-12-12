@@ -321,6 +321,79 @@ class OpenAISSEStreamingTests(unittest.TestCase):
         self.assertEqual(tc["function"]["name"], "run_sh")
         self.assertEqual(tc["function"]["arguments"], '{"cmd": "ls"}')
 
+    def test_http200_warning_prefix_executor_errors_and_empty_stop_are_unscored(self):
+        from unittest.mock import patch
+        from dynbench.adapters.models.api import APIModelAdapter, ModelError
+        from dynbench.core.config import ModelEndpoint
+        from dynbench.core.models import TaskSpec
+
+        ep = ModelEndpoint(
+            config_id="test-agy",
+            model_name="agy-cli/gemini-4-neon",
+            protocol="openai_compatible",
+            url="https://example.test/magpie/v1",
+            key_env="DYNBENCH_TEST_KEY",
+            gateway="magpie",
+            auth="none",
+        )
+        adapter = APIModelAdapter(ep)
+
+        hdrs = {"x-magpie-model": "agy-cli/gemini-4-neon"}
+
+        # 1. Warning-prefixed executor construction error -> retryable api_error (unscored)
+        err_resp = {
+            "model": "agy-cli/gemini-4-neon",
+            "_dynbench_headers": hdrs,
+            "choices": [{"finish_reason": "stop", "message": {
+                "content": "⚠ failed to construct executor: plan model not specified; you must specify a valid model",
+            }}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 18},
+        }
+        with patch("dynbench.adapters.models.api.post_json", return_value=err_resp):
+            with self.assertRaises(ModelError) as ctx:
+                adapter.chat([{"role": "user", "content": "hi"}], TaskSpec())
+        self.assertEqual(ctx.exception.status, "api_error")
+        self.assertTrue(ctx.exception.retryable)
+
+        # 2. Warning-prefixed safety filter block -> non-retryable upstream_policy_refusal (unscored)
+        refusal_resp = {
+            "model": "agy-cli/gemini-4-neon",
+            "_dynbench_headers": hdrs,
+            "choices": [{"finish_reason": "stop", "message": {
+                "content": "⚠ agent executor error: generating and executing: A response attempt was blocked by content safety filter",
+            }}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 20},
+        }
+        with patch("dynbench.adapters.models.api.post_json", return_value=refusal_resp):
+            with self.assertRaises(ModelError) as ctx:
+                adapter.chat([{"role": "user", "content": "hi"}], TaskSpec())
+        self.assertEqual(ctx.exception.status, "upstream_policy_refusal")
+        self.assertFalse(ctx.exception.retryable)
+
+        # 3. Empty content + stop + 0 output tokens -> retryable response_error (unscored)
+        empty_resp = {
+            "model": "agy-cli/gemini-4-neon",
+            "_dynbench_headers": hdrs,
+            "choices": [{"finish_reason": "stop", "message": {"content": ""}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 0},
+        }
+        with patch("dynbench.adapters.models.api.post_json", return_value=empty_resp):
+            with self.assertRaises(ModelError) as ctx:
+                adapter.chat([{"role": "user", "content": "hi"}], TaskSpec())
+        self.assertEqual(ctx.exception.status, "response_error")
+        self.assertTrue(ctx.exception.retryable)
+
+        # 4. Legitimate warning emoji in a real answer does NOT trigger false error
+        ok_resp = {
+            "model": "agy-cli/gemini-4-neon",
+            "_dynbench_headers": hdrs,
+            "choices": [{"finish_reason": "stop", "message": {"content": "⚠ Note: the final answer is 42."}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 8},
+        }
+        with patch("dynbench.adapters.models.api.post_json", return_value=ok_resp):
+            out = adapter.chat([{"role": "user", "content": "hi"}], TaskSpec())
+        self.assertIn("42", out.text)
+
 
 if __name__ == "__main__":
     unittest.main()

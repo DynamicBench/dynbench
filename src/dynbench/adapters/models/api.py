@@ -138,7 +138,19 @@ def status_error(status: int) -> str:
 
 # Phrases providers use when they refuse the prompt itself; such a refusal is final, not a transient 5xx.
 POLICY_REFUSAL = ("flagged as potentially violating", "usage policy", "content_policy_violation",
-                  "content management policy")
+                  "content management policy", "blocked by content safety filter")
+
+# Unambiguous warning-prefixed executor/gateway error envelopes occasionally returned inside HTTP 200 content.
+_GATEWAY_ERROR_PREFIXES = ("⚠ failed to construct executor:", "⚠ agent executor error:")
+
+
+def _gateway_error_status(text: str) -> tuple[str, bool] | None:
+    stripped = text.lstrip().lower()
+    if not stripped.startswith(_GATEWAY_ERROR_PREFIXES):
+        return None
+    if refusal_in(text.encode("utf-8", "replace")):
+        return "upstream_policy_refusal", False
+    return "api_error", True
 
 
 def refusal_in(body: bytes) -> bool:
@@ -518,6 +530,17 @@ class APIModelAdapter:
                     raise ModelError("response_error")
             if not isinstance(finish, str):
                 raise ModelError("response_error")
+            gw_err = _gateway_error_status(text)
+            if gw_err is not None:
+                raise ModelError(gw_err[0], retryable=gw_err[1])
+            if (
+                finish == "stop"
+                and not text.strip()
+                and not calls
+                and (usage.get("output_tokens") or 0) == 0
+                and (usage.get("reasoning_tokens") or 0) == 0
+            ):
+                raise ModelError("response_error", retryable=True)
             # Only explicit allowlisted fields are stored; provider metadata and headers are discarded.
             secret = endpoint.key() or ""
             def redact(value: str) -> str:
