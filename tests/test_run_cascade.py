@@ -835,6 +835,35 @@ def test_forbid_served_only_ignores_external_delta_but_trips_on_last_served():
     assert violations[0]["reasons"][0]["metric"] == "last_served_at_changed"
 
 
+def test_default_dual_gates_auto_selects_gpt_6_3_astra(tmp_path: Path):
+    cfg = tmp_path / "models.toml"
+    cfg.write_text(
+        'schema_version = 1\n\n'
+        '[[models]]\nconfig_id = "gemini-4-neon"\nmodel_name = "agy-cli/gemini-4-neon"\nurl = "https://example.test/magpie/v1"\nkey_env = "MAGPIE_API_KEY"\n\n'
+        '[[models]]\nconfig_id = "gpt-6.3-astra"\nmodel_name = "codex/gpt-6.3-astra"\nurl = "https://example.test/magpie/v1"\nkey_env = "MAGPIE_API_KEY"\n',
+        encoding="utf-8",
+    )
+    stage_rows = {
+        "gemini-4-neon": [{"benchmark_id": "bench-a63", "task_id": "t1", "model_config_id": "gemini-4-neon", "attempt": 0, "passed": False}],
+        "gpt-6.3-astra": [{"benchmark_id": "bench-a63", "task_id": "t1", "model_config_id": "gpt-6.3-astra", "attempt": 0, "passed": False}],
+    }
+    executed: list[str] = []
+    out_dir = tmp_path / "out_63"
+    with mock.patch.object(rc, "_run", side_effect=_make_fake_runner(stage_rows, executed)):
+        code = rc.main([
+            "--config", str(cfg),
+            "--stages", "gemini-4-neon:1,gpt-6.3-astra:1",
+            "--select", "bench-a63",
+            "--out-dir", str(out_dir),
+        ])
+    assert code == 0
+    assert executed == ["gemini-4-neon", "gpt-6.3-astra"]
+    summary = json.loads((out_dir / "cascade-summary.json").read_text(encoding="utf-8"))
+    assert summary["gates"] == ["gemini-4-neon", "gpt-6.3-astra"]
+    assert summary["gate_breakdown"]["admitted_count"] == 1
+
+
+
 
 
 

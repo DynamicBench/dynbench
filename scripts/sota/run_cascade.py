@@ -7,13 +7,13 @@ Target 6-stage Dual-Gate architecture:
   Stage 3: gemini-4-hydrogen:1
   Stage 4: kimi-k3.1-pro:1    (auto-skipped when exhausted via --skip-exhausted)
   Gate 1 : gemini-4-neon:1    (mandatory dual gate 1)
-  Gate 2 : gpt-6.2-astra:1    (mandatory dual gate 2)
+  Gate 2 : gpt-6.3-astra:1    (mandatory dual gate 2)
 
 Each stage runs up to its configured attempts (``model_id[:attempts]``, defaulting to ``--attempts``)
 with ``--stop-on-pass`` so any task solved on attempt 1 stops immediately. Only tasks failing ALL
 attempts in stage k (0/k) or unscored advance to stage k+1 via ``dynbench sota cascade`` -> ``--task-filter``.
 
-When ``--gates`` is active (auto-enabled for ``gemini-4-neon,gpt-6.2-astra`` when both appear in
+When ``--gates`` is active (auto-enabled for ``gemini-4-neon,gpt-6.3-astra`` — or legacy ``gemini-4-neon,gpt-6.2-astra`` — when both appear in
 ``--stages``), final SOTA-Fail admission requires every candidate to have scored ``passed=False``
 (never ``passed=True``, never ``unscored``, never truncated, never skipped) across ALL declared gates.
 
@@ -42,7 +42,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-DEFAULT_DUAL_GATES = ("gemini-4-neon", "gpt-6.2-astra")
+DEFAULT_DUAL_GATES = ("gemini-4-neon", "gpt-6.3-astra")
+LEGACY_DUAL_GATES = ("gemini-4-neon", "gpt-6.2-astra")
 DEFAULT_FREE_PROVIDERS = ("muse-web",)
 FORBIDDEN_ACCOUNT_EXIT_CODE = 42
 QUOTA_DROP_EXIT_CODE = 43
@@ -696,13 +697,13 @@ def main(argv: list[str] | None = None) -> int:
         "--stages",
         required=True,
         help="comma-separated model[:attempts] specs in cascade order "
-             "(e.g. muse-spark:3,gpt-6.1-terra:3,gemini-4-hydrogen:1,kimi-k3.1-pro:1,gemini-4-neon:1,gpt-6.2-astra:1)",
+             "(e.g. muse-spark:3,gpt-6.1-terra:3,gemini-4-hydrogen:1,kimi-k3.1-pro:1,gemini-4-neon:1,gpt-6.3-astra:1)",
     )
     ap.add_argument(
         "--gates",
         default=None,
         help="comma-separated mandatory gate model config_ids that must ALL score passed=False for final admission "
-             "(auto-defaults to gemini-4-neon,gpt-6.2-astra when both are present in --stages; pass '' to disable)",
+             "(auto-defaults to gemini-4-neon,gpt-6.3-astra or legacy gpt-6.2-astra when both are present in --stages; pass '' to disable)",
     )
     ap.add_argument("--select", action="append", required=True, help="benchmark id or tag (repeatable)")
     ap.add_argument("--out-dir", type=Path, required=True, help="output directory for stage journals & filter plans")
@@ -802,7 +803,12 @@ def main(argv: list[str] | None = None) -> int:
 
     stage_ids = [mid for mid, _ in stages]
     if args.gates is None:
-        declared_gates = list(DEFAULT_DUAL_GATES) if all(g in stage_ids for g in DEFAULT_DUAL_GATES) else []
+        if all(g in stage_ids for g in DEFAULT_DUAL_GATES):
+            declared_gates = list(DEFAULT_DUAL_GATES)
+        elif all(g in stage_ids for g in LEGACY_DUAL_GATES):
+            declared_gates = list(LEGACY_DUAL_GATES)
+        else:
+            declared_gates = []
     else:
         declared_gates = _parse_csv(args.gates)
     gate_set = set(declared_gates)
