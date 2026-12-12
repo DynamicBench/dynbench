@@ -53,6 +53,23 @@ export function SotaFailPage({ boot }: { boot: PageBootstrap }) {
 	const [openKey, setOpenKey] = useState<string | null>(null);
 	const [ready, setReady] = useState(false);
 	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetToggleRef = useRef<HTMLButtonElement>(null);
+	const closeSheet = useCallback(() => {
+		setSheetOpen(false);
+		window.requestAnimationFrame(() => {
+			sheetToggleRef.current?.focus();
+			document.getElementById('sf-results-title')?.scrollIntoView({ block: 'start' });
+		});
+	}, []);
+	useEffect(() => {
+		if (!sheetOpen) return;
+		window.requestAnimationFrame(() => (document.querySelector('#sf-filter-sheet input') as HTMLInputElement | null)?.focus());
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') closeSheet();
+		};
+		document.addEventListener('keydown', onKey);
+		return () => document.removeEventListener('keydown', onKey);
+	}, [sheetOpen, closeSheet]);
 	const qTimer = useRef<number | null>(null);
 
 	useEffect(() => {
@@ -268,6 +285,9 @@ export function SotaFailPage({ boot }: { boot: PageBootstrap }) {
 						onClear={() => setState(EMPTY_STATE)}
 						dirty={dirty}
 					/>
+					<button type="button" className="sf-sheet-done" onClick={closeSheet}>
+						{s.showResults(filtered.length)}
+					</button>
 				</aside>
 
 				<section className="sf-results" aria-labelledby="sf-results-title" aria-busy={loading}>
@@ -277,11 +297,12 @@ export function SotaFailPage({ boot }: { boot: PageBootstrap }) {
 						</h2>
 						<div className="sf-results-tools">
 							<button
+								ref={sheetToggleRef}
 								type="button"
 								className="sf-sheet-toggle"
 								aria-expanded={sheetOpen}
 								aria-controls="sf-filter-sheet"
-								onClick={() => setSheetOpen((v) => !v)}
+								onClick={() => (sheetOpen ? closeSheet() : setSheetOpen(true))}
 							>
 								{sheetOpen ? s.hideFilters : activeFilterCount > 0 ? `${s.showFilters} · ${activeFilterCount}` : s.showFilters}
 							</button>

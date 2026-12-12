@@ -90,14 +90,18 @@ export function DetailHeader({ head, lang, children }: { head: BenchmarkHead; la
 			{k && (
 				<dl className="v6-kpis" aria-label={v.kpiLabel}>
 					<div className="v6-kpi">
-						<dt>{v.kpi.tasks}</dt>
+						<dt>
+							<a href="?tab=results">{v.kpi.tasks}</a>
+						</dt>
 						<dd>
 							<strong>{k.tasks != null ? numberFmt(k.tasks, lang) : '—'}</strong>
 							{(head.funnel?.screened || k.tested) ? <span>{v.kpi.tasksSub(head.funnel?.screened || k.tested || 0)}</span> : null}
 						</dd>
 					</div>
 					<div className="v6-kpi">
-						<dt>{v.kpi.best}</dt>
+						<dt>
+							<a href="?tab=results">{v.kpi.best}</a>
+						</dt>
 						<dd>
 							<strong>{k.best ? pct(k.best.passed, k.best.n) : '—'}</strong>
 							<span>{k.best ? v.kpi.bestSub(k.best.model, k.best.passed, k.best.n) : v.kpi.none}</span>

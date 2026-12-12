@@ -55,10 +55,10 @@ export function FeaturedTasks({
 		return <p className="v6-empty-line">{v.notOnboarded}</p>;
 	}
 
-	const reason =
-		localText(emptyReason, lang) || (pending > 0 ? v.pendingReason(pending) : funnel ? v.emptyReason(funnel.fails, funnel.excluded) : '');
-	// The v3 `empty_reason` already opens with "no SOTA-Fail tasks"; never say it twice.
-	const reasonIsFull = /暂无 ?SOTA-Fail|^No SOTA-Fail/i.test(reason);
+	const explicitReason = localText(emptyReason, lang);
+	const reason = explicitReason || (pending > 0 ? v.pendingReason(pending) : funnel ? v.emptyReason(funnel.fails, funnel.excluded) : '');
+	// Any explicit v3 `empty_reason` is already a full standalone sentence; never prepend a duplicate prefix.
+	const reasonIsFull = Boolean(explicitReason) || /暂无.{0,6}SOTA-Fail|^No\b.{0,16}SOTA-Fail/i.test(reason);
 
 	return (
 		<div className="v6-tasks">

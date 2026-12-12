@@ -100,6 +100,14 @@ export function BenchmarkDetailPage({
 		setOpenKey(readQueryParam('task'));
 		if (fromHash) writeQueryParams({}, '');
 		setReady(true);
+		const onHash = () => {
+			const next = LEGACY_HASH[window.location.hash.replace(/^#/, '')];
+			if (!next) return;
+			setTab(next);
+			writeQueryParams({}, '');
+		};
+		window.addEventListener('hashchange', onHash);
+		return () => window.removeEventListener('hashchange', onHash);
 	}, []);
 
 	useEffect(() => {
@@ -179,6 +187,12 @@ export function BenchmarkDetailPage({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[tab, openKey],
 	);
+	const sotaCount = useMemo(() => {
+		const listed = tasks.filter((x) => x.status === 'active' || x.status === 'graduated' || x.status === 'candidate_verified').length;
+		const ft = d?.featured_total;
+		const declared = ft && typeof ft === 'object' ? (ft.active ?? 0) + (ft.graduated ?? 0) + (ft.candidate ?? 0) : 0;
+		return Math.max(listed, declared);
+	}, [tasks, d]);
 	const openTask = useMemo(() => (openKey ? tasks.find((x) => x.key === openKey || x.task_id === openKey) ?? null : null), [tasks, openKey]);
 	const shareUrl =
 		typeof window !== 'undefined' && openTask ? `${window.location.origin}${window.location.pathname}?task=${encodeURIComponent(openTask.key)}` : '';
@@ -202,7 +216,7 @@ export function BenchmarkDetailPage({
 			<div className="v6-tabs" role="tablist" aria-label={v.tabsLabel} onKeyDown={onTabKeyDown} ref={tablistRef}>
 				{tabs.map((k) => {
 					const selected = k === activeTab;
-					const count = k === 'tasks' && total > 0 ? total : null;
+					const count = k === 'tasks' && sotaCount > 0 ? sotaCount : null;
 					return (
 						<button
 							key={k}

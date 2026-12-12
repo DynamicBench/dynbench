@@ -1185,14 +1185,25 @@
 	color: var(--db-muted);
 	font-size: 0.82rem;
 }
-.v6-meta-line > span + span::before,
-.v6-meta-line > a::before {
-	content: '·';
-	margin-right: 0.9rem;
-	color: var(--db-line);
+/* Separators live in the gap and are clipped at a line start, so a wrapped line never opens with "·",
+   while 4px inner padding preserves the full :focus-visible outline on links. */
+.v6-meta-line {
+	overflow: hidden;
+	column-gap: 1.5rem;
+	padding: 4px;
+	margin: -4px;
 }
-.v6-meta-line .db-tier-chip + span::before {
-	content: none;
+.v6-meta-line > * {
+	position: relative;
+}
+.v6-meta-line > * + *::before {
+	content: '·';
+	position: absolute;
+	left: -0.95rem;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--db-line);
+	pointer-events: none;
 }
 .v6-meta-up {
 	min-width: 0;
@@ -1646,4 +1657,19 @@
 .ldg-item .bd-num {
 	white-space: normal;
 	overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+	.v6-tabs {
+		position: static;
+	}
+}
+@media (max-width: 420px) {
+	.v6-tab {
+		padding: 0.65rem 0.5rem 0.6rem;
+		font-size: 0.86rem;
+	}
+	.v6-tabs {
+		gap: 0.1rem;
+	}
 }
