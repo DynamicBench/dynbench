@@ -1,82 +1,64 @@
-// `/benchmarks/<id>/` client island. The server renders the lifecycle rail from a compact build-time prop
-// (the static header sits outside this island); after hydration the detail feed (static `benchmarks/<id>.json`
-// or live `/api/benchmarks/<id>` with 5 s polling) refreshes the rail and fills the 4-bucket outcome taxonomy,
-// unified QA & Answer Explorer, errata/optimization ledger, and reproduction commands.
-// Section bodies render only after mount (SectionNav re-aligns deep links) so each page stays <= 16 KB.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+// `/benchmarks/<id>/` client island (WebUI v6, task-first). The static hero (title, status pill, KPIs) is
+// server-rendered by DetailHeader; this island owns four URL-addressable WAI-ARIA tabs:
+//   题目 Tasks (default) · 模型表现 Results · 协议 Protocol · 工程记录 Engineering
+// plus the shared TaskDrawer (`?task=<key>`). Works with the slim v3 detail feed (lazy `<id>.protocol.json` /
+// `<id>.engineering.json`) and with the legacy v2 feed (same blocks read inline).
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import { readQueryParam, writeQueryParams } from '../data';
-import { isDetailV2, useBenchmarkPage, type BrowserBucketKey, type OutcomeBucketKey, type PageBootstrap } from '../dataClient';
-import { OutcomeTaxonomyBand } from '../shared/OutcomeTaxonomyBand';
-import { CliBlock, type CliCommands } from './CliBlock';
+import {
+	useBenchmarkPage,
+	useDetailPart,
+	useSotaShowcase,
+	type BenchmarkDetailFeed,
+	type BenchmarkDetailFeedV2,
+	type DetailEngineeringPart,
+	type DetailProtocolPart,
+	type PageBootstrap,
+	type ShowcaseTask,
+} from '../dataClient';
+import { shortDate } from '../format';
+import { TaskDrawer } from '../shared/TaskDrawer';
+import { engineeringFromDetail, featuredFromDetail, featuredTotal, kpisFromDetail, protocolFromDetail, statusRank } from '../showcase';
+import { CliBlock } from './CliBlock';
 import { EntriesTable } from './EntriesTable';
+import { FeaturedTasks } from './FeaturedTasks';
 import { expandLifecycle, type CompactLifecycle } from './head';
+import { LedgerPanel } from './LedgerPanel';
 import { LifecycleRail } from './LifecycleRail';
-import { ProvenanceFooter } from './ProvenanceFooter';
-import { RecipeSection } from './RecipeSection';
-import { DETAIL_SECTIONS, SectionNav, type DetailSection } from './SectionNav';
+import { ProtocolInspector } from './ProtocolInspector';
+import { ResultsTab } from './ResultsTab';
+import '../shared/v6.css';
+import '../sotafail/sotafail.css';
 import './detail.css';
 
-const TaskExplorer = lazy(() => import('./TaskExplorer').then((m) => ({ default: m.TaskExplorer })));
-const ScreeningPanel = lazy(() => import('./ScreeningPanel').then((m) => ({ default: m.ScreeningPanel })));
-const EvolutionPanel = lazy(() => import('./EvolutionPanel').then((m) => ({ default: m.EvolutionPanel })));
-const LedgerPanel = lazy(() => import('./LedgerPanel').then((m) => ({ default: m.LedgerPanel })));
-const ProtocolInspector = lazy(() => import('./ProtocolInspector').then((m) => ({ default: m.ProtocolInspector })));
+type AnyDetail = BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>;
+type TabKey = 'tasks' | 'results' | 'protocol' | 'engineering';
+const TAB_ORDER: TabKey[] = ['tasks', 'results', 'protocol', 'engineering'];
+/** v5 section anchors → v6 tabs, so old deep links keep landing on the right content. */
+const LEGACY_HASH: Record<string, TabKey> = {
+	overview: 'tasks',
+	explorer: 'tasks',
+	taxonomy: 'results',
+	screening: 'results',
+	evolution: 'results',
+	protocol: 'protocol',
+	reproduce: 'protocol',
+	ledger: 'engineering',
+	entries: 'engineering',
+	lifecycle: 'engineering',
+};
 
-function outcomeToBrowserBucket(bucket: OutcomeBucketKey | null): BrowserBucketKey {
-	if (!bucket) return 'all';
-	if (bucket === 'solved') return 'solved';
-	if (bucket === 'unsolved_capability') return 'capability';
-	if (bucket === 'unsolved_task_defect') return 'defect';
-	if (bucket === 'unsolved_blocked') return 'blocked';
-	return 'all';
+function parseTab(raw: string | null): TabKey | null {
+	return raw && (TAB_ORDER as string[]).includes(raw) ? (raw as TabKey) : null;
 }
 
-function browserToOutcomeBucket(bucket: BrowserBucketKey): OutcomeBucketKey | null {
-	if (bucket === 'solved') return 'solved';
-	if (bucket === 'capability') return 'unsolved_capability';
-	if (bucket === 'defect') return 'unsolved_task_defect';
-	if (bucket === 'blocked') return 'unsolved_blocked';
-	return null;
-}
-
-function parseBucketParam(raw: string | null): BrowserBucketKey {
-	if (!raw) return 'all';
-	if (raw === 'solved' || raw === 'capability' || raw === 'defect' || raw === 'blocked' || raw === 'untested') {
-		return raw;
-	}
-	if (raw === 'unsolved_capability') return 'capability';
-	if (raw === 'unsolved_task_defect') return 'defect';
-	if (raw === 'unsolved_blocked') return 'blocked';
-	return 'all';
-}
-
-function DetailSkeleton({ label }: { label: string }) {
+function PanelSkeleton({ label }: { label: string }) {
 	return (
-		<div className="bd-loading-skel" role="status" aria-busy="true" aria-label={label}>
-			<div className="bd-skel-block">
-				<span className="db-skel-bar w-35" />
-				<span className="db-skel-bar lg w-60" />
-				<div className="bd-skel-grid">
-					<span className="bd-skel-card" />
-					<span className="bd-skel-card" />
-					<span className="bd-skel-card" />
-				</div>
-			</div>
-			<div className="bd-skel-block">
-				<span className="db-skel-bar w-45" />
-				<span className="db-skel-bar w-100" />
-				<span className="db-skel-bar w-80" />
-			</div>
-		</div>
-	);
-}
-
-function SectionSuspenseFallback() {
-	return (
-		<div className="bd-suspense-skel" aria-busy="true" aria-hidden="true">
+		<div className="bd-suspense-skel" role="status" aria-busy="true" aria-label={label}>
 			<span className="db-skel-bar w-45" />
 			<span className="db-skel-bar w-80" />
+			<span className="db-skel-bar w-60" />
 		</div>
 	);
 }
@@ -87,183 +69,272 @@ export function BenchmarkDetailPage({
 	lifecycle,
 	sotaPublished: initialSotaPublished,
 	isOnboarded: initialIsOnboarded = false,
+	funnel = null,
 }: {
 	boot: PageBootstrap;
 	id: string;
 	lifecycle: CompactLifecycle;
 	sotaPublished: boolean;
 	isOnboarded?: boolean;
+	funnel?: { screened: number; fails: number; confirmed: number; excluded: number } | null;
 }) {
 	const lang: Lang = boot.lang;
-	const b = ui[lang].bench;
-	const [mounted, setMounted] = useState(false);
-	const [explorerBucket, setExplorerBucket] = useState<BrowserBucketKey>('all');
-	const [bucketUrlReady, setBucketUrlReady] = useState(false);
-	const [bucketSelectSeq, setBucketSelectSeq] = useState(0);
+	const t = ui[lang];
+	const v = t.v6;
+	const [tab, setTab] = useState<TabKey>('tasks');
+	const [openKey, setOpenKey] = useState<string | null>(null);
+	const [ready, setReady] = useState(false);
+	const tablistRef = useRef<HTMLDivElement>(null);
 
+	const { data: detail, mode, error } = useBenchmarkPage(boot, id);
+	const d = detail as AnyDetail | null;
+	const isV3 = d?.schema === 'dynbench-benchmark-detail/v3';
+	const onboarded = d ? d.stage === 'onboarded' : initialIsOnboarded;
+	const loading = !d && !error;
+
+	// Initial tab / drawer state from the URL (?tab=, ?task=, legacy #anchors).
 	useEffect(() => {
-		setMounted(true);
-		const initial = parseBucketParam(readQueryParam('bucket'));
-		if (initial !== 'all') {
-			setExplorerBucket(initial);
-			setBucketSelectSeq((n) => n + 1);
-		}
-		setBucketUrlReady(true);
+		const hash = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '';
+		const fromHash = LEGACY_HASH[hash] ?? null;
+		setTab(parseTab(readQueryParam('tab')) ?? fromHash ?? 'tasks');
+		setOpenKey(readQueryParam('task'));
+		if (fromHash) writeQueryParams({}, '');
+		setReady(true);
+		const onHash = () => {
+			const next = LEGACY_HASH[window.location.hash.replace(/^#/, '')];
+			if (!next) return;
+			setTab(next);
+			writeQueryParams({}, '');
+		};
+		window.addEventListener('hashchange', onHash);
+		return () => window.removeEventListener('hashchange', onHash);
 	}, []);
 
 	useEffect(() => {
-		if (!bucketUrlReady) return;
-		writeQueryParams({ bucket: explorerBucket !== 'all' ? explorerBucket : null });
-	}, [bucketUrlReady, explorerBucket]);
+		if (!ready) return;
+		writeQueryParams({ tab: tab === 'tasks' ? null : tab, task: openKey, bucket: null });
+	}, [ready, tab, openKey]);
 
-	const { data: detail, mode, error } = useBenchmarkPage(boot, id);
-	const v2 = isDetailV2(detail) ? detail : null;
-
-	const cells = useMemo(() => v2?.lifecycle?.stages ?? expandLifecycle(lifecycle), [v2, lifecycle]);
-	const sotaPublished = v2?.evolution ? Boolean(v2.evolution.published) : initialSotaPublished;
-	const loading = !detail && !error;
-	const isOnboarded = detail ? detail.stage === 'onboarded' : initialIsOnboarded;
-	const slots = detail?.recipe ? detail.recipe[lang] || detail.recipe.zh : null;
-	const cli: CliCommands | null = v2?.cli ?? (detail?.run_cmd ? { run: detail.run_cmd } : null);
-	const upstream = v2?.identity?.upstream ?? null;
-	const hasEntries = Boolean(detail && detail.entries.length > 0);
-	const hasLedgerRecords = Boolean(
-		v2?.ledger && (v2.ledger.errata.length > 0 || v2.ledger.acceleration.length > 0),
+	const featured = useMemo(() => featuredFromDetail(d), [d]);
+	const total = useMemo(() => featuredTotal(d, featured.length), [d, featured.length]);
+	// v3 ships ≤ 6 featured rows inline; when the family has more, pull its full slice from the shared showcase feed.
+	const needFull = ready && total > featured.length;
+	const { data: showcase } = useSotaShowcase(boot, needFull);
+	const tasks = useMemo(() => {
+		const full = (showcase?.tasks ?? []).filter((x) => x.family_id === id);
+		if (full.length <= featured.length) return featured;
+		const name = d?.name_i18n?.[lang] || d?.name || id;
+		return full.map((x) => ({ ...x, benchmark_name: x.benchmark_name || name })).sort((a, b) => statusRank(a.status) - statusRank(b.status) || a.task_id.localeCompare(b.task_id, undefined, { numeric: true }));
+	}, [showcase, featured, id, d, lang]);
+	const inlineProto = useMemo(() => protocolFromDetail(d), [d]);
+	const inlineEng = useMemo(() => engineeringFromDetail(d), [d]);
+	const proto = useDetailPart<DetailProtocolPart>(boot, id, 'protocol', ready && isV3 && tab === 'protocol', inlineProto);
+	const eng = useDetailPart<DetailEngineeringPart>(
+		boot,
+		id,
+		'engineering',
+		ready && isV3 && (tab === 'engineering' || tab === 'results'),
+		inlineEng,
 	);
 
-	const visibleSections = useMemo<readonly DetailSection[]>(() => {
-		if (isOnboarded) return DETAIL_SECTIONS;
-		const list: DetailSection[] = ['lifecycle'];
-		if (v2?.outcome_taxonomy) list.push('taxonomy');
-		if (hasLedgerRecords) list.push('ledger');
-		if (hasEntries) list.push('entries');
-		return list;
-	}, [isOnboarded, v2?.outcome_taxonomy, hasLedgerRecords, hasEntries]);
+	const tabs = useMemo<TabKey[]>(() => {
+		if (!onboarded) return ['tasks', 'engineering'];
+		const hasProtocol = isV3 ? d?.has_protocol !== false : Boolean(inlineProto?.protocol.length) || !d;
+		return TAB_ORDER.filter((k) => k !== 'protocol' || hasProtocol);
+	}, [onboarded, isV3, d, inlineProto]);
+	const activeTab: TabKey = tabs.includes(tab) ? tab : 'tasks';
 
-	const selectedOutcomeBucket = useMemo(() => browserToOutcomeBucket(explorerBucket), [explorerBucket]);
+	const selectTab = useCallback((next: TabKey, focus = false) => {
+		setTab(next);
+		if (focus) window.requestAnimationFrame(() => document.getElementById(`v6-tab-${next}`)?.focus());
+	}, []);
 
-	const handleSelectOutcomeBucket = useCallback(
-		(bucket: OutcomeBucketKey | null) => {
-			setExplorerBucket(outcomeToBrowserBucket(bucket));
-			if (bucket) {
-				setBucketSelectSeq((n) => n + 1);
-				if (isOnboarded && typeof document !== 'undefined') {
-					document.getElementById('explorer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-				}
-			}
+	// KPI links in the static hero (`?tab=…`) switch tabs in place instead of reloading the page.
+	useEffect(() => {
+		const onClick = (e: MouseEvent) => {
+			if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+			const a = (e.target as HTMLElement | null)?.closest?.('a[href^="?tab="]') as HTMLAnchorElement | null;
+			if (!a) return;
+			const next = parseTab(new URLSearchParams(a.getAttribute('href') ?? '').get('tab'));
+			if (!next) return;
+			e.preventDefault();
+			selectTab(next);
+			tablistRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		};
+		document.addEventListener('click', onClick);
+		return () => document.removeEventListener('click', onClick);
+	}, [selectTab]);
+
+	const onTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+		const idx = tabs.indexOf(activeTab);
+		let next = -1;
+		if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+		else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = tabs.length - 1;
+		if (next < 0) return;
+		e.preventDefault();
+		selectTab(tabs[next], true);
+	};
+
+	const hrefFor = useCallback(
+		(key: string) => {
+			if (typeof window === 'undefined') return `?task=${encodeURIComponent(key)}`;
+			const params = new URLSearchParams(window.location.search);
+			params.set('task', key);
+			return `${window.location.pathname}?${params.toString()}`;
 		},
-		[isOnboarded],
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[tab, openKey],
 	);
+	const sotaCount = useMemo(() => {
+		const listed = tasks.filter((x) => x.status === 'active' || x.status === 'graduated' || x.status === 'candidate_verified').length;
+		const ft = d?.featured_total;
+		const declared = ft && typeof ft === 'object' ? (ft.active ?? 0) + (ft.graduated ?? 0) + (ft.candidate ?? 0) : 0;
+		return Math.max(listed, declared);
+	}, [tasks, d]);
+	const openTask = useMemo(() => (openKey ? tasks.find((x) => x.key === openKey || x.task_id === openKey) ?? null : null), [tasks, openKey]);
+	const shareUrl =
+		typeof window !== 'undefined' && openTask ? `${window.location.origin}${window.location.pathname}?task=${encodeURIComponent(openTask.key)}` : '';
+
+	const engData = eng.data;
+	const lifecycleCells = useMemo(() => engData?.lifecycle?.stages ?? expandLifecycle(lifecycle), [engData, lifecycle]);
+	const sotaPublished = engData?.evolution ? Boolean(engData.evolution.published) : initialSotaPublished;
+	const entries = engData?.entries ?? d?.entries ?? [];
+	const provenance = engData?.provenance ?? d?.provenance ?? null;
+	const selectTarget = d?.entry_ids?.[0] || entries[0]?.id || id;
+	const accelHref = `${boot.repo.replace(/\/$/, '')}/blob/main/configs/benchmarks/acceleration.json`;
 
 	return (
-		<article className="bd-page">
-			{mounted && <SectionNav lang={lang} ready={mounted && !loading} sections={visibleSections} />}
-			<LifecycleRail cells={cells} lang={lang} sotaPublished={sotaPublished} live={mode === 'live'} enhanced={mounted} />
-			{error && !detail && (
-				<p className="error-note">
-					{b.loadError}: {error}
+		<article className="bd-page v6-detail">
+			{error && !d && (
+				<p className="error-note" role="alert">
+					{t.bench.loadError}: {error}
 				</p>
 			)}
-			{mounted && loading && <DetailSkeleton label={b.loading} />}
-			{mounted && !loading && (
-				<>
-					{/* Compact single-line active capability layers strip (zero 6-layer tutorial clutter) */}
-					<RecipeSection slots={slots} lang={lang} loading={false} />
 
-					{/* Prominent 4-Bucket Problem/Solution Outcome Taxonomy Breakdown */}
-					<OutcomeTaxonomyBand
-						variant="detail"
-						taxonomy={v2?.outcome_taxonomy}
+			<div className="v6-tabs" role="tablist" aria-label={v.tabsLabel} onKeyDown={onTabKeyDown} ref={tablistRef}>
+				{tabs.map((k) => {
+					const selected = k === activeTab;
+					const count = k === 'tasks' && sotaCount > 0 ? sotaCount : null;
+					return (
+						<button
+							key={k}
+							id={`v6-tab-${k}`}
+							type="button"
+							role="tab"
+							aria-selected={selected}
+							aria-controls={`v6-panel-${k}`}
+							tabIndex={selected ? 0 : -1}
+							className={`v6-tab${selected ? ' is-active' : ''}`}
+							onClick={() => selectTab(k)}
+						>
+							{v.tabs[k]}
+							{count != null && <span className="v6-tab-n">{count}</span>}
+						</button>
+					);
+				})}
+			</div>
+
+			<div id={`v6-panel-${activeTab}`} role="tabpanel" aria-labelledby={`v6-tab-${activeTab}`} tabIndex={0} className="v6-panel">
+				{loading ? (
+					<PanelSkeleton label={t.bench.loading} />
+				) : activeTab === 'tasks' ? (
+					<FeaturedTasks
+						id={id}
 						lang={lang}
-						selected={selectedOutcomeBucket}
-						onSelect={isOnboarded ? handleSelectOutcomeBucket : undefined}
-						sectionId="taxonomy"
+						mode={mode}
+						tasks={tasks}
+						total={total}
+						isOnboarded={onboarded}
+						emptyReason={d?.empty_reason ?? null}
+						funnel={funnel}
+						selectTarget={selectTarget}
+						consoleCmd={d?.console_cmd ?? null}
+						pending={kpisFromDetail(d)?.sota.candidate ?? 0}
+						hrefFor={hrefFor}
+						onOpen={(task: ShowcaseTask) => setOpenKey(task.key)}
+						openKey={openKey}
 					/>
-
-					{/* Unified Platform Interactive QA & Detailed Answer Explorer (onboarded benchmarks) */}
-					{isOnboarded && (
-						<Suspense fallback={<SectionSuspenseFallback />}>
-							<TaskExplorer
-								boot={boot}
-								id={id}
-								mode={mode}
-								qaShowcase={v2?.qa_showcase ?? null}
-								protocols={v2?.protocol ?? []}
-								evolution={v2?.evolution ?? null}
-								taxonomy={v2?.outcome_taxonomy ?? null}
-								entryIds={v2?.entry_ids ?? []}
-								bucket={explorerBucket}
-								onBucketChange={setExplorerBucket}
-								bucketSelectSeq={bucketSelectSeq}
+				) : activeTab === 'results' ? (
+					<ResultsTab
+						screening={engData?.screening ?? d?.screening ?? null}
+						taxonomy={d?.outcome_taxonomy ?? null}
+						km={engData?.evolution?.km ?? d?.evolution?.km ?? null}
+						funnel={funnel}
+						lang={lang}
+						loading={eng.loading}
+						error={eng.error}
+					/>
+				) : activeTab === 'protocol' ? (
+					proto.data ? (
+						<div className="v6-stack-col">
+							<CliBlock cli={proto.data.cli ?? null} lang={lang} loading={false} />
+							<ProtocolInspector
+								protocols={proto.data.protocol ?? []}
+								selection={proto.data.selection ?? d?.identity?.selection ?? null}
+								repo={boot.repo}
 								lang={lang}
 								loading={false}
 							/>
-						</Suspense>
-					)}
+						</div>
+					) : proto.error ? (
+						<p className="v6-empty-line">{v.protocolError}</p>
+					) : (
+						<PanelSkeleton label={v.protocolLoading} />
+					)
+				) : (
+					<div className="v6-stack-col">
+						{eng.loading && !engData ? (
+							<PanelSkeleton label={v.engineeringLoading} />
+						) : (
+							<>
+								{eng.error && !engData && <p className="v6-empty-line">{v.engineeringError}</p>}
+								{(engData || onboarded) && (
+									<LedgerPanel
+										errata={engData?.errata ?? []}
+										acceleration={engData?.acceleration ?? []}
+										globalAcceleration={[]}
+										lang={lang}
+										loading={false}
+									/>
+								)}
+								{onboarded && (
+									<p className="v6-fine-link">
+										<a href={accelHref} target="_blank" rel="noreferrer">
+											{v.globalLink} ↗
+										</a>
+									</p>
+								)}
+								{onboarded && <LifecycleRail cells={lifecycleCells} lang={lang} sotaPublished={sotaPublished} live={mode === 'live'} enhanced />}
+								{entries.length > 1 ? (
+									<EntriesTable entries={entries} accel={engData?.acceleration ?? []} sotaRows={[]} sotaPublished={sotaPublished} lang={lang} loading={false} />
+								) : entries.length === 1 ? (
+									<p className="v6-empty-line">
+										{v.entriesOne(entries[0].id, (t.status.records as Record<string, string>)[entries[0].state] || entries[0].state)}
+									</p>
+								) : null}
+							</>
+						)}
+					</div>
+				)}
+			</div>
 
-					{/* Errata & Optimization Ledger (always for onboarded; only if non-empty for tracked) */}
-					{(isOnboarded || hasLedgerRecords) && (
-						<Suspense fallback={<SectionSuspenseFallback />}>
-							<LedgerPanel
-								errata={v2?.ledger?.errata ?? []}
-								acceleration={v2?.ledger?.acceleration ?? []}
-								globalAcceleration={v2?.ledger?.global_acceleration ?? []}
-								lang={lang}
-								loading={false}
-							/>
-						</Suspense>
-					)}
-
-					{/* Screening, Evolution, CLI, Protocol (onboarded benchmarks only — zero empty boilerplate on tracked) */}
-					{isOnboarded && (
-						<>
-							<Suspense fallback={<SectionSuspenseFallback />}>
-								<ScreeningPanel screening={v2?.screening ?? null} sotaPublished={sotaPublished} lang={lang} loading={false} />
-								<EvolutionPanel
-									boot={boot}
-									id={id}
-									evolution={v2?.evolution ?? null}
-									sotaPublished={sotaPublished}
-									lang={lang}
-									loading={false}
-								/>
-							</Suspense>
-							<CliBlock cli={cli} lang={lang} loading={false} />
-							<Suspense fallback={<SectionSuspenseFallback />}>
-								<ProtocolInspector
-									protocols={v2?.protocol ?? []}
-									selection={v2?.identity?.selection ?? null}
-									repo={boot.repo}
-									lang={lang}
-									loading={false}
-									hasExplorer={isOnboarded}
-								/>
-							</Suspense>
-						</>
-					)}
-
-					{(isOnboarded || hasEntries) && (
-						<EntriesTable
-							entries={detail ? detail.entries : null}
-							accel={v2?.ledger?.acceleration ?? []}
-							sotaRows={v2?.evolution?.tasks_inline ?? []}
-							sotaPublished={sotaPublished}
-							lang={lang}
-							loading={false}
-						/>
-					)}
-
-					<ProvenanceFooter
-						lang={lang}
-						repo={boot.repo}
-						generatedAt={v2?.provenance?.generated_at ?? null}
-						repoHead={v2?.provenance?.repo_head ?? null}
-						feedsVersion={v2?.provenance?.feeds_version ?? null}
-						upstreamUrl={upstream?.url ?? detail?.upstream ?? null}
-						upstreamRev={upstream?.revision_short ?? null}
-					/>
-				</>
+			{provenance && (
+				<p className="v6-provenance">
+					{v.provenance(shortDate(provenance.generated_at), provenance.repo_head ?? '—')}
+				</p>
 			)}
+
+			<TaskDrawer
+				task={openTask}
+				lang={lang}
+				mode={mode}
+				panel={showcase?.panel ?? null}
+				onClose={() => setOpenKey(null)}
+				shareUrl={shareUrl}
+				showBenchmarkLink={false}
+			/>
 		</article>
 	);
 }

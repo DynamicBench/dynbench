@@ -20,8 +20,14 @@ function useTheme() {
 	return [theme, toggle] as const;
 }
 
-export type Page = 'home' | 'leaderboard' | 'status' | 'console';
-const PATHS: Record<Page, string> = { home: '', leaderboard: 'leaderboard/', status: 'benchmarks/', console: 'console/' };
+export type Page = 'home' | 'leaderboard' | 'status' | 'sota-fail' | 'console';
+const PATHS: Record<Page, string> = {
+	home: '',
+	leaderboard: 'leaderboard/',
+	status: 'benchmarks/',
+	'sota-fail': 'sota-fail/',
+	console: 'console/',
+};
 
 const DOC_GROUPS: Record<Lang, { title: string; items: { label: string; href: string }[] }[]> = {
 	zh: [
@@ -161,11 +167,14 @@ export function Shell({
 					<a className="db-nav-link" href={link('', lang)} aria-current={current('home')}>
 						{t.nav.home}
 					</a>
+					<a className="db-nav-link" href={link('benchmarks/', lang)} aria-current={current('status')}>
+						{t.nav.benchmarks}
+					</a>
+					<a className="db-nav-link" href={link('sota-fail/', lang)} aria-current={current('sota-fail')}>
+						{t.nav.sotaFail}
+					</a>
 					<a className="db-nav-link" href={link('leaderboard/', lang)} aria-current={current('leaderboard')}>
 						{t.nav.leaderboard}
-					</a>
-					<a className="db-nav-link" href={link('benchmarks/', lang)} aria-current={current('status')}>
-						{t.nav.status}
 					</a>
 					<div
 						ref={menuRef}
