@@ -21,6 +21,7 @@
 ## 三 · 评测与榜单
 
 - [SOTA-Fail 与 Evolving 构建 SOP](arch/sota_fail_sop.md)：阶梯筛题漏斗、冻结多 SOTA 面板、假阴性审计、分片动态状态机与社区分级验证
+- [协同开发者筛选管线与任务分工指南](arch/collaborator_screening_handoff.md)：Cascade Dual-Gate 管线构造、5 分钟初始化、0%-FN 核查清单与零冲突并行分工包（Pack A–D）
 - [三阶段验收 SOP](arch/verification_sop.md)：静态契约与对照门禁、独立评审审查与锚点模型对齐核验
 
 ## 四 · 平台与贡献
