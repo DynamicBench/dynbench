@@ -1,8 +1,7 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import { link, numberFmt } from '../data';
 import type { BenchmarkHead } from '../dataClient';
-import { shortDate } from '../format';
 import { Inline } from '../Inline';
 
 function upstreamLabel(url: string): string {
@@ -11,8 +10,7 @@ function upstreamLabel(url: string): string {
 
 /** Insert `<wbr />` after `/` separators so long HF/GitHub URLs break cleanly at path boundaries. */
 function renderUrlWithBreaks(label: string) {
-	const parts = label.split('/');
-	return parts.map((seg, i) => (
+	return label.split('/').map((seg, i) => (
 		<Fragment key={i}>
 			{i > 0 && (
 				<>
@@ -24,80 +22,105 @@ function renderUrlWithBreaks(label: string) {
 	));
 }
 
+function pct(k: number, n: number): string {
+	return n > 0 ? `${((k / n) * 100).toFixed(1)}%` : '—';
+}
+
 /**
- * Breadcrumb, badge row, H1, mono metadata line, note and the upstream pin card. Rendered at build time as
- * static HTML (no hydration, no serialized props) from the page-head data of `benchmarkRoutes.ts`.
+ * v6 hero: breadcrumb, H1 with one calm status pill, one-line note, compact metadata line, the "run locally"
+ * action (an island passed as `children`) and a ≤ 4 KPI strip where every rate carries its sample size.
+ * Rendered at build time as static HTML from the page-head data of `benchmarkRoutes.ts`.
  */
-export function DetailHeader({ head, lang }: { head: BenchmarkHead; lang: Lang }) {
+export function DetailHeader({ head, lang, children }: { head: BenchmarkHead; lang: Lang; children?: ReactNode }) {
 	const t = ui[lang];
 	const b = t.bench;
+	const v = t.v6;
 	const areaLabel = t.areas[head.area] || head.area;
 	const overview = link('benchmarks/', lang);
-	const certifiedAt = head.lifecycle?.onboarded?.reached ? head.lifecycle.onboarded.at : null;
-	const licenseText = [head.license, b.licenseClass[head.license_class] || head.license_class].filter(Boolean).join(' · ');
+	const k = head.kpis;
+	const status = head.status || 'tracked';
+	const sotaN = k ? k.sota.active + (k.sota.candidate ?? 0) : 0;
 
 	return (
-		<header className="bd-head" id="overview">
-			<div className="bd-topline">
-				<nav className="bd-crumbs" aria-label={b.breadcrumb}>
-					<a href={overview}>{b.titleSuffix}</a>
-					<span aria-hidden="true">/</span>
-					<a href={`${overview}?area=${encodeURIComponent(head.area)}`}>{areaLabel}</a>
-					<span aria-hidden="true">/</span>
-					<span aria-current="page">{head.name}</span>
-				</nav>
-				<a className="bd-back" href={overview}>
-					← {b.back}
-				</a>
+		<header className="bd-head v6-hero" id="overview">
+			<nav className="bd-crumbs" aria-label={b.breadcrumb}>
+				<a href={overview}>{b.titleSuffix}</a>
+				<span aria-hidden="true">/</span>
+				<a href={`${overview}?area=${encodeURIComponent(head.area)}`}>{areaLabel}</a>
+			</nav>
+
+			<div className="v6-hero-title">
+				<h1 className="page-display bd-title">{head.name}</h1>
+				<span className={`v6-pill v6-pill-${status}`}>
+					<i aria-hidden="true" />
+					{v.statusPill[status] || status}
+				</span>
 			</div>
 
-			<div className="bd-head-grid">
-				<div className="bd-head-main">
-					<div className="bd-badges">
-						<span className="db-tier-chip">{head.tier}</span>
-						<span className={`ops-rung-pill ops-rung-${head.rung}`}>
-							<i className={`db-dot db-dot-${head.rung}`} />
-							{b.rung[head.rung] || head.rung}
-						</span>
-						<span className={`bd-badge bd-license-${head.license_class}`}>{licenseText}</span>
+			{head.note && (
+				<p className="v6-hero-note">
+					<Inline text={head.note} />
+				</p>
+			)}
+
+			<div className="v6-hero-meta">
+				<p className="v6-meta-line">
+					<span className="db-tier-chip">{head.tier}</span>
+					<span>{areaLabel}</span>
+					{head.license && <span>{head.license}</span>}
+					{head.pointer_only && <span title={b.pointerOnlyTitle}>{b.pointerOnly}</span>}
+					{head.upstream?.url && (
+						<a className="v6-meta-up" href={head.upstream.url} target="_blank" rel="noreferrer">
+							{renderUrlWithBreaks(upstreamLabel(head.upstream.url))}
+							{head.upstream.revision_short && <code>@{head.upstream.revision_short}</code>}
+						</a>
+					)}
+				</p>
+				{children && <div className="v6-hero-actions">{children}</div>}
+			</div>
+
+			{head.blocker && (
+				<p className="drawer-blocker bd-blocker">
+					<strong>{b.blocker}</strong> · {head.blocker}
+				</p>
+			)}
+
+			{k && (
+				<dl className="v6-kpis" aria-label={v.kpiLabel}>
+					<div className="v6-kpi">
+						<dt>{v.kpi.tasks}</dt>
+						<dd>
+							<strong>{k.tasks != null ? numberFmt(k.tasks, lang) : '—'}</strong>
+							{head.funnel && head.funnel.screened > 0 && <span>{v.kpi.tasksSub(head.funnel.screened)}</span>}
+						</dd>
 					</div>
-					<h1 className="page-display bd-title">{head.name}</h1>
-					<p className="bd-meta">
-						<code>{head.id}</code>
-						<span>{areaLabel}</span>
-						{head.tasks ? <span>{b.tasks(numberFmt(head.tasks, lang))}</span> : null}
-						{head.entries > 0 && <span>{b.entries(head.entries)}</span>}
-						{certifiedAt && <span>{b.certifiedOn(shortDate(certifiedAt))}</span>}
-						{head.pointer_only && (
-							<span className="bd-meta-pointer" title={b.pointerOnlyTitle}>
-								{b.pointerOnly}
-							</span>
-						)}
-					</p>
-					{head.note && (
-						<p className="ed-lead bd-note">
-							<Inline text={head.note} />
-						</p>
-					)}
-					{head.blocker && (
-						<p className="drawer-blocker bd-blocker">
-							<strong>{b.blocker}</strong> · {head.blocker}
-						</p>
-					)}
-				</div>
-
-				{head.upstream && (
-					<aside className="bd-pin" aria-label={b.upstreamPin}>
-						<span className="tonal-label">{b.upstreamPin}</span>
-						{head.upstream.url ? (
-							<a className="bd-pin-url" href={head.upstream.url} target="_blank" rel="noreferrer">
-								{renderUrlWithBreaks(upstreamLabel(head.upstream.url))}
-							</a>
-						) : null}
-						<code className="bd-pin-rev">{head.upstream.revision_short ? `@ ${head.upstream.revision_short}` : b.unpinned}</code>
-					</aside>
-				)}
-			</div>
+					<div className="v6-kpi">
+						<dt>{v.kpi.best}</dt>
+						<dd>
+							<strong>{k.best ? pct(k.best.passed, k.best.n) : '—'}</strong>
+							<span>{k.best ? v.kpi.bestSub(k.best.model, k.best.passed, k.best.n) : v.kpi.none}</span>
+						</dd>
+					</div>
+					<div className={`v6-kpi${sotaN > 0 ? ' is-hot' : ''}`}>
+						<dt>
+							<a href="?tab=tasks">{v.kpi.sota}</a>
+						</dt>
+						<dd>
+							<strong>{sotaN}</strong>
+							<span>{v.kpi.sotaSub(k.sota.disputed, k.sota.graduated)}</span>
+						</dd>
+					</div>
+					<div className="v6-kpi">
+						<dt>
+							<a href="?tab=engineering">{v.kpi.ledger}</a>
+						</dt>
+						<dd>
+							<strong>{k.errata + (k.accel ?? 0)}</strong>
+							<span>{v.kpi.ledgerSub(k.errata, k.accel ?? 0)}</span>
+						</dd>
+					</div>
+				</dl>
+			)}
 		</header>
 	);
 }

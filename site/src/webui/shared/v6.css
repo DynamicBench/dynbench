@@ -1,0 +1,600 @@
+/* WebUI v6 shared primitives: status badges, model dots, task cards, license gate, commands and the TaskDrawer.
+   Calm, borderless-first surfaces on the existing --db-* / --ui-* tokens (light + dark themes). */
+
+.v6-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.v6-muted {
+	color: var(--db-muted);
+	font-size: 0.86rem;
+	margin: 0;
+}
+
+.v6-fine {
+	color: var(--db-muted);
+	font-size: 0.76rem;
+	margin: 0.55rem 0 0;
+}
+
+.v6-fine code,
+.v6-kv code {
+	font-size: 0.74rem;
+	background: none;
+	padding: 0;
+	color: var(--db-ink);
+	overflow-wrap: anywhere;
+}
+
+/* ---------- Tones ---------- */
+.v6-status-active,
+.sf-count-active,
+.v6-card-active {
+	--tone: var(--db-status-red);
+	--tone-bg: var(--db-status-red-bg);
+}
+.v6-status-candidate_verified,
+.sf-count-candidate_verified,
+.v6-card-candidate_verified {
+	--tone: var(--db-lavender);
+	--tone-bg: var(--db-lavender-soft);
+}
+.v6-status-graduated,
+.sf-count-graduated,
+.v6-card-graduated {
+	--tone: var(--db-status-green);
+	--tone-bg: var(--db-status-green-bg);
+}
+.v6-status-disputed,
+.sf-count-disputed,
+.v6-card-disputed {
+	--tone: var(--db-status-amber);
+	--tone-bg: var(--db-status-amber-bg);
+}
+.v6-status-retired,
+.sf-count-retired,
+.v6-card-retired {
+	--tone: var(--db-status-gray);
+	--tone-bg: var(--db-status-gray-bg);
+}
+
+/* ---------- Status badge ---------- */
+.v6-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	flex: none;
+	padding: 0.12rem 0.55rem 0.12rem 0.45rem;
+	border-radius: 999px;
+	background: var(--tone-bg, var(--db-tonal));
+	color: var(--tone, var(--db-ink));
+	font-size: 0.72rem;
+	font-weight: 650;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+.v6-status > i {
+	width: 0.42rem;
+	height: 0.42rem;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+/* ---------- Model dots ---------- */
+.v6-dots {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.28rem;
+}
+.v6-dot {
+	display: inline-block;
+	flex: none;
+	width: 0.6rem;
+	height: 0.6rem;
+	border-radius: 50%;
+	box-sizing: border-box;
+}
+.v6-dot.is-fail {
+	background: var(--db-status-red);
+}
+.v6-dot.is-pass {
+	border: 2px solid var(--db-status-green);
+	background: transparent;
+}
+.v6-dot.is-unscored {
+	border: 1.5px dashed var(--db-status-gray);
+	background: transparent;
+}
+
+/* ---------- License glyph ---------- */
+.v6-lic {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	font-size: 0.74rem;
+	font-weight: 600;
+	color: var(--db-muted);
+}
+.v6-lic.is-open {
+	color: var(--db-status-green);
+}
+
+/* ---------- Chips & tags ---------- */
+.v6-chip {
+	display: inline-flex;
+	align-items: center;
+	max-width: 14rem;
+	padding: 0.1rem 0.5rem;
+	border-radius: 6px;
+	background: var(--db-tonal);
+	color: var(--db-ink-strong);
+	font-size: 0.74rem;
+	font-weight: 620;
+	text-decoration: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+a.v6-chip:hover {
+	background: var(--db-tonal-hover);
+	color: var(--db-ink-strong);
+}
+.v6-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+.v6-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.12rem 0.55rem;
+	border: 1px solid var(--db-rule);
+	border-radius: 6px;
+	color: var(--db-ink);
+	font-size: 0.74rem;
+	text-decoration: none;
+}
+.v6-tag code {
+	font-size: 0.72rem;
+	background: none;
+	padding: 0;
+}
+a.v6-tag.is-link:hover {
+	border-color: var(--db-line);
+	color: var(--db-ink-strong);
+}
+
+/* ---------- Task card ---------- */
+.v6-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+	min-height: 6rem;
+	padding: 0.8rem 0.95rem 0.75rem;
+	border: 1px solid var(--db-rule);
+	border-radius: 12px;
+	background: var(--ui-surface);
+	color: inherit;
+	text-decoration: none;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease;
+	content-visibility: auto;
+	contain-intrinsic-size: auto 7rem;
+}
+.v6-card:hover {
+	border-color: var(--db-line);
+	box-shadow: 0 2px 12px rgb(20 30 46 / 6%);
+	color: inherit;
+}
+.v6-card.is-selected {
+	border-color: var(--tone, var(--db-line));
+	box-shadow: inset 3px 0 0 var(--tone, var(--db-line));
+}
+.v6-card-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6rem;
+	min-width: 0;
+}
+.v6-card-tid {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding: 0;
+	background: none;
+	font: 620 0.8rem/1.35 var(--db-mono);
+	color: var(--db-ink-strong);
+}
+.v6-card-diag {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	color: var(--db-ink);
+	font-size: 0.84rem;
+	line-height: 1.5;
+}
+.v6-card-diag.is-pending {
+	color: var(--db-muted);
+}
+.v6-card-foot {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	margin-top: auto;
+	color: var(--db-muted);
+	font-size: 0.75rem;
+}
+.v6-card-area {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+.v6-card-end {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	margin-left: auto;
+	flex: none;
+}
+
+/* ---------- Commands & copy ---------- */
+.v6-copy,
+.v6-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	flex: none;
+	padding: 0.32rem 0.6rem;
+	border: 1px solid var(--db-rule);
+	border-radius: 8px;
+	background: var(--ui-surface);
+	color: var(--db-ink);
+	font: inherit;
+	font-size: 0.78rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		border-color 0.15s ease,
+		background 0.15s ease;
+}
+.v6-copy.is-icon,
+.v6-icon-btn {
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+}
+.v6-copy:hover,
+.v6-icon-btn:hover {
+	border-color: var(--db-line);
+	background: var(--db-tonal-hover);
+	color: var(--db-ink-strong);
+}
+.v6-cmd {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	min-width: 0;
+	padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+	border: 1px solid var(--db-rule);
+	border-radius: 9px;
+	background: var(--ui-code-bg);
+}
+.v6-cmd code {
+	flex: 1;
+	min-width: 0;
+	align-self: center;
+	padding: 0;
+	background: none;
+	color: var(--db-ink-strong);
+	font: 0.76rem/1.55 var(--db-mono);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.v6-cmd code > span {
+	color: var(--db-muted);
+	user-select: none;
+}
+
+/* ---------- License gate (static L0 card) ---------- */
+.v6-gate {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 0.95rem 1rem;
+	border: 1px dashed var(--db-line);
+	border-radius: 12px;
+	background: var(--db-tonal);
+}
+.v6-gate-head {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+.v6-spdx {
+	padding: 0.05rem 0.4rem;
+	border-radius: 5px;
+	background: var(--ui-surface);
+	font-size: 0.72rem;
+	color: var(--db-ink);
+}
+.v6-gate-title {
+	margin: 0;
+	font-size: 0.9rem;
+	font-weight: 680;
+	color: var(--db-ink-strong);
+}
+.v6-gate-body {
+	margin: 0;
+	font-size: 0.82rem;
+	line-height: 1.6;
+	color: var(--db-muted);
+}
+.v6-break {
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+/* ---------- Key-value & trail ---------- */
+.v6-kv {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.3rem 0.9rem;
+	margin: 0.6rem 0 0;
+	font-size: 0.8rem;
+}
+.v6-kv dt,
+.v6-kv-row dt {
+	color: var(--db-muted);
+}
+.v6-kv dd,
+.v6-kv-row dd {
+	margin: 0;
+	min-width: 0;
+	color: var(--db-ink);
+}
+.v6-kv-row {
+	display: contents;
+}
+.v6-trail {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+}
+.v6-trail li {
+	position: relative;
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.32rem 0 0.32rem 1.15rem;
+	font-size: 0.82rem;
+	color: var(--db-ink);
+}
+.v6-trail li::before {
+	content: '';
+	position: absolute;
+	left: 0.2rem;
+	top: 0.75rem;
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 50%;
+	background: var(--db-line);
+}
+.v6-trail li + li::after {
+	content: '';
+	position: absolute;
+	left: 0.39rem;
+	top: -0.35rem;
+	height: 1.05rem;
+	width: 1px;
+	background: var(--db-rule);
+}
+.v6-trail li:last-child::before {
+	background: var(--db-ink-strong);
+}
+.v6-trail time {
+	font: 0.76rem var(--db-mono);
+	color: var(--db-muted);
+	white-space: nowrap;
+}
+
+/* ---------- Matrix table ---------- */
+.v6-table-wrap {
+	overflow-x: auto;
+}
+.v6-matrix {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.82rem;
+}
+.v6-matrix th,
+.v6-matrix td {
+	padding: 0.45rem 0.5rem;
+	border-bottom: 1px solid var(--db-rule);
+	text-align: left;
+	white-space: nowrap;
+}
+.v6-matrix thead th {
+	color: var(--db-muted);
+	font-size: 0.72rem;
+	font-weight: 640;
+}
+.v6-matrix tbody th {
+	font-weight: 500;
+}
+.v6-matrix tbody th .v6-dot {
+	margin-right: 0.5rem;
+	vertical-align: -0.05rem;
+}
+.v6-matrix tbody th code {
+	background: none;
+	padding: 0;
+	font-size: 0.78rem;
+	color: var(--db-ink-strong);
+}
+.v6-matrix .num {
+	text-align: right;
+	font-family: var(--db-mono);
+	font-variant-numeric: tabular-nums;
+}
+.v6-matrix td.is-zero {
+	color: var(--db-status-red);
+	font-weight: 700;
+}
+
+/* ---------- Drawer ---------- */
+.v6-drawer-root {
+	position: fixed;
+	inset: 0;
+	z-index: 140;
+}
+.v6-drawer-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgb(12 16 22 / 40%);
+	animation: v6-fade 0.18s ease-out;
+}
+.v6-drawer {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: min(560px, 100%);
+	display: flex;
+	flex-direction: column;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: var(--ui-bg);
+	border-left: 1px solid var(--db-rule);
+	box-shadow: var(--db-shadow-float);
+	animation: v6-slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.v6-drawer.is-live {
+	width: min(920px, 100%);
+}
+.v6-drawer-head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.55rem 0.75rem;
+	padding: 1rem 1.25rem 0.85rem;
+	background: var(--ui-bg);
+	border-bottom: 1px solid var(--db-rule);
+}
+.v6-drawer-ids {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	flex-wrap: wrap;
+}
+.v6-drawer-actions {
+	display: inline-flex;
+	gap: 0.4rem;
+}
+.v6-drawer-title {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: 1.05rem;
+	line-height: 1.35;
+}
+.v6-drawer-title code {
+	padding: 0;
+	background: none;
+	font: 680 1rem/1.4 var(--db-mono);
+	color: var(--db-ink-strong);
+	overflow-wrap: anywhere;
+}
+.v6-drawer-body {
+	display: flex;
+	flex-direction: column;
+}
+.v6-dsec {
+	padding: 1.1rem 1.25rem 1.2rem;
+	border-bottom: 1px solid var(--db-rule);
+}
+.v6-dsec:last-child {
+	border-bottom: 0;
+	padding-bottom: 2rem;
+}
+.v6-dsec > h3 {
+	margin: 0 0 0.65rem;
+	color: var(--db-muted);
+	font-size: 0.74rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+.v6-diag {
+	margin: 0 0 0.75rem;
+	color: var(--db-ink-strong);
+	font-size: 0.95rem;
+	line-height: 1.7;
+}
+.v6-diag.is-pending {
+	color: var(--db-muted);
+}
+.v6-live-note {
+	margin: 0 0 0.6rem;
+	padding: 0.4rem 0.65rem;
+	border-radius: 8px;
+	background: var(--db-status-amber-bg);
+	color: var(--db-status-amber);
+	font-size: 0.8rem;
+}
+
+@keyframes v6-fade {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes v6-slide {
+	from {
+		transform: translateX(24px);
+		opacity: 0.6;
+	}
+}
+
+@media (max-width: 640px) {
+	.v6-drawer,
+	.v6-drawer.is-live {
+		width: 100%;
+		border-left: 0;
+	}
+	.v6-drawer-head,
+	.v6-dsec {
+		padding-left: 1rem;
+		padding-right: 1rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.v6-drawer,
+	.v6-drawer-backdrop {
+		animation: none;
+	}
+	.v6-card {
+		transition: none;
+	}
+}

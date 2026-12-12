@@ -32,6 +32,18 @@ export function taskKey(catalogId: string, taskId: string): string {
 const STATUS_RANK: Record<string, number> = { active: 0, candidate_verified: 1, graduated: 2, disputed: 3, retired: 4 };
 export const statusRank = (s: string) => STATUS_RANK[s] ?? 9;
 
+/** Task id without the redundant `<family>:` / `<catalog>:` prefix (full id stays in the title / drawer). */
+export function shortTaskId(task: Pick<ShowcaseTask, 'task_id' | 'family_id' | 'catalog_id'>): string {
+	let id = task.task_id;
+	for (const prefix of [`${task.catalog_id}:`, `${task.family_id}:`]) {
+		if (id.startsWith(prefix) && id.length > prefix.length) {
+			id = id.slice(prefix.length);
+			break;
+		}
+	}
+	return /^\d+$/.test(id) ? `#${id}` : id;
+}
+
 /** Panel models that failed (passed === 0 with at least one attempt). */
 export function failedModels(models: ShowcaseModelOutcome[] | null | undefined): number {
 	return (models ?? []).filter((m) => m.attempts > 0 && m.passed === 0).length;

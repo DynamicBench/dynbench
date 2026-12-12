@@ -1,0 +1,24 @@
+---
+// `/sota-fail/` and `/en/sota-fail/`: the editorial header is static HTML; the island loads the showcase feed
+// (`sota-fail/index.json`, or live `/api/sota-fail` under `dynbench console`) and renders facets, cards and drawer.
+import WebPage from '../../layouts/WebPage.astro';
+import { ui, type Lang } from '../../i18n/ui';
+import { Shell } from '../Shell';
+import { SotaFailPage } from '../sotafail/SotaFailPage';
+import { pageBootstrap } from '../bootstrap';
+
+const { lang } = Astro.props as { lang: Lang };
+const boot = pageBootstrap(lang, import.meta.env.BASE_URL);
+const s = ui[lang].sf;
+---
+
+<WebPage lang={lang} path="sota-fail/" title={s.title} description={s.metaDescription}>
+	<Shell client:load page="sota-fail" repo={boot.repo} lang={lang} wide>
+		<header class="sf-head">
+			<span class="db-eyebrow">{s.eyebrow}</span>
+			<h1 class="page-display">{s.title}</h1>
+			<p class="ed-lead sf-lead">{s.lead}</p>
+		</header>
+		<SotaFailPage client:load boot={boot} />
+	</Shell>
+</WebPage>

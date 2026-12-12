@@ -4,6 +4,7 @@
 import type { Lang } from '../../i18n/ui';
 import { LIFECYCLE_ORDER, type BenchmarkDetailFeed, type BenchmarkDetailFeedV2, type BenchmarkHead, type LifecycleStageId, type StageCell } from '../dataClient';
 import { clipProse, formatBlocker, shortDate, stripBackticks } from '../format';
+import { kpisFromDetail, statusPillKey } from '../showcase';
 
 export { clipProse, formatBlocker as blockerText, shortDate, stripBackticks };
 
@@ -41,6 +42,27 @@ export function headFromDetail(id: string, detail: BenchmarkDetailFeed, lang: La
 		lifecycle: d.lifecycle?.stages ?? null,
 		is_onboarded: d.stage === 'onboarded',
 		sota_published: d.evolution ? Boolean(d.evolution.published) : sotaPublished,
+		...v6Head(d),
+	};
+}
+
+/** v6 hero fields (KPIs, status word, run command, screening funnel) shared by SSR and client refresh. */
+export function v6Head(d: BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>): Pick<BenchmarkHead, 'kpis' | 'status' | 'cli_run' | 'funnel'> {
+	const kpis = d.stage === 'onboarded' ? kpisFromDetail(d) : null;
+	const sc = d.screening;
+	const funnel = sc
+		? {
+				screened: sc.panel_screened ?? sc.scored ?? 0,
+				fails: sc.common_fail ?? 0,
+				confirmed: (kpis?.sota.active ?? 0) + (kpis?.sota.candidate ?? 0) + (kpis?.sota.graduated ?? 0),
+				excluded: sc.excluded ?? 0,
+			}
+		: null;
+	return {
+		kpis,
+		status: statusPillKey(d, kpis),
+		cli_run: d.cli_run ?? d.cli?.run ?? d.run_cmd ?? null,
+		funnel,
 	};
 }
 

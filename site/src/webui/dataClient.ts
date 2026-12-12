@@ -284,6 +284,8 @@ export interface BenchmarkIndexItem {
 	ob?: number;
 	/** [open, graduated] public SOTA-Fail task counts (omitted when both are 0). */
 	sf?: [number, number];
+	/** Optional best single-model pass tuple [passed, n] (v6; falls back to models_summary). */
+	bp?: [number, number];
 }
 
 export interface BenchmarksIndexFeed {
@@ -975,6 +977,14 @@ export interface BenchmarkHead {
 	is_onboarded: boolean;
 	/** Whether the maintainer-committed public SOTA snapshot (stages 04-06) exists. */
 	sota_published: boolean;
+	/** v6 hero: ≤ 4 KPIs (derived from v3 `kpis` or v2 screening / taxonomy / ledger). */
+	kpis?: DetailKpis | null;
+	/** v6 hero: one calm status word. */
+	status?: StatusPillKey;
+	/** v6 hero: the "run locally" command. */
+	cli_run?: string | null;
+	/** v6 tasks tab: honest one-line reason when a benchmark has no SOTA-Fail task. */
+	funnel?: { screened: number; fails: number; confirmed: number; excluded: number } | null;
 }
 
 export interface MatrixCell {
