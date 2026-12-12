@@ -427,15 +427,15 @@ class Console:
 
         return self._cached("pipeline", build)
 
-    def _benchmark_details(self) -> dict[str, dict]:
+    def _benchmark_detail_bundles(self) -> tuple[dict[str, dict], dict[str, dict], dict[str, dict]]:
         def build():
             zh, en = self.benchmarks("zh"), self.benchmarks("en")
             if zh.get("error") or not zh.get("lifecycle"):
-                return {}
+                return {}, {}, {}
             en_lc = en.get("lifecycle") or zh["lifecycle"]
             en_groups = en.get("groups") or zh["groups"]
             caps = _read_json(self.root / "configs" / "capabilities.json") or {}
-            return feeds.build_benchmark_details(
+            return feeds.build_benchmark_detail_bundles(
                 zh["status"],
                 zh.get("catalog") or [],
                 zh["lifecycle"],
@@ -454,7 +454,10 @@ class Console:
                 root=self.root,
             )
 
-        return self._cached("benchmark_details", build)
+        return self._cached("benchmark_detail_bundles", build)
+
+    def _benchmark_details(self) -> dict[str, dict]:
+        return self._benchmark_detail_bundles()[0]
 
     def benchmark_detail(self, bid: str) -> dict:
         if not SAFE_NAME.match(bid):
@@ -464,13 +467,48 @@ class Console:
             raise LookupError(f"no benchmark {bid}")
         return detail
 
+    def benchmark_protocol(self, bid: str) -> dict:
+        if not SAFE_NAME.match(bid):
+            raise LookupError("bad benchmark id")
+        doc = self._benchmark_detail_bundles()[1].get(bid)
+        if doc is None:
+            raise LookupError(f"no protocol feed for {bid}")
+        return doc
+
+    def benchmark_engineering(self, bid: str) -> dict:
+        if not SAFE_NAME.match(bid):
+            raise LookupError("bad benchmark id")
+        doc = self._benchmark_detail_bundles()[2].get(bid)
+        if doc is None:
+            raise LookupError(f"no engineering feed for {bid}")
+        return doc
+
+    def sota_fail_index(self) -> dict:
+        def build():
+            zh, en = self.benchmarks("zh"), self.benchmarks("en")
+            en_groups = en.get("groups") or zh.get("groups") or []
+            return feeds.build_sota_showcase(
+                self.public_sota(),
+                zh.get("status") or [],
+                zh.get("catalog") or [],
+                zh.get("groups") or [],
+                en_groups,
+                entries=zh.get("entries"),
+                errata=self.ledgers()["errata"],
+                generated_at=_iso(self.clock()) or "",
+            )
+
+        return self._cached("sota_fail_index", build)
+
     def benchmark_tasks(self, bid: str, shard: int = 0) -> dict:
         if not SAFE_NAME.match(bid):
             raise LookupError("bad benchmark id")
         detail = self._benchmark_details().get(bid)
         if detail is None:
             raise LookupError(f"no benchmark {bid}")
-        if not (detail.get("evolution") or {}).get("tasks_file"):
+        eng = self._benchmark_detail_bundles()[2].get(bid) or {}
+        has_tasks = bool((eng.get("evolution") or {}).get("tasks_file") or (detail.get("evolution") or {}).get("tasks_file"))
+        if detail.get("stage") != "onboarded" or not has_tasks:
             raise LookupError(f"no public SOTA tasks for {bid}")
         shards = feeds.build_benchmark_task_index(
             bid,
@@ -1289,10 +1327,15 @@ class Console:
             counts = idx.get("counts") or {}
             sota = self.public_sota()
             details = self._benchmark_details() if sota.get("published") else {}
+            engineerings = self._benchmark_detail_bundles()[2] if sota.get("published") else {}
             tasks_index = [
                 bid
                 for bid, d in details.items()
-                if (d.get("evolution") or {}).get("tasks_file")
+                if d.get("stage") == "onboarded"
+                and (
+                    ((engineerings.get(bid) or {}).get("evolution") or {}).get("tasks_file")
+                    or (d.get("evolution") or {}).get("tasks_file")
+                )
             ]
             return feeds.build_manifest(
                 generated_at=_iso(self.clock()) or "",
@@ -1319,6 +1362,7 @@ class Console:
                     "leaderboard.en": {"path": "/api/leaderboard?lang=en"},
                     "plan": {"path": "/api/plan"},
                     "pipeline": {"path": "/api/pipeline"},
+                    "sota-fail": {"path": "/api/sota-fail/index"},
                 },
                 benchmarks_version="live",
                 tasks_index=tasks_index,
@@ -1658,8 +1702,14 @@ class Console:
                 return 200, self.benchmarks_index(first("lang", "zh"))
             if parts == ["pipeline"]:
                 return 200, self.pipeline()
+            if parts == ["sota-fail", "index"]:
+                return 200, self.sota_fail_index()
             if len(parts) == 2 and parts[0] == "benchmarks":
                 return 200, self.benchmark_detail(parts[1])
+            if len(parts) == 3 and parts[0] == "benchmarks" and parts[2] == "protocol":
+                return 200, self.benchmark_protocol(parts[1])
+            if len(parts) == 3 and parts[0] == "benchmarks" and parts[2] == "engineering":
+                return 200, self.benchmark_engineering(parts[1])
             if len(parts) == 3 and parts[0] == "benchmarks" and parts[2] == "tasks":
                 try:
                     shard = int(first("shard", "0"))
@@ -1710,10 +1760,12 @@ class Console:
                 return 200, {"endpoints": [
                     "/api/manifest", "/api/overview", "/api/site/overview?lang=zh|en",
                     "/api/benchmarks?lang=zh|en", "/api/benchmarks/index?lang=zh|en", "/api/benchmarks/<id>",
+                    "/api/benchmarks/<id>/protocol", "/api/benchmarks/<id>/engineering",
                     "/api/benchmarks/<id>/tasks",
                     "/api/benchmarks/<id>/tasks-browser?bucket=all&q=&page=1&page_size=25",
                     "/api/benchmarks/<id>/task/<task_id>",
                     "/api/benchmarks/<id>/media?path=...",
+                    "/api/sota-fail/index",
                     "/api/pipeline", "/api/matrix", "/api/leaderboard?lang=zh|en",
                     "/api/dispatch", "/api/dispatch/<wave>/<worker>/log?tail=200",
                     "/api/dispatch/<wave>/<name>/report", "/api/dispatch/<wave>/<worker>/notes",
@@ -1864,8 +1916,13 @@ def _etag_matches(header: str | None, etag: str) -> bool:
     return False
 
 
-def make_handler(console: Console, dist: Path):
+def make_handler(console: Console, dist: Path, *, initial_task: str | None = None):
     dist = dist.resolve()
+    default_redirect = (
+        BASE + "sota-fail/?task=" + quote(initial_task, safe="")
+        if initial_task
+        else BASE + "console/"
+    )
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "dynbench-console"
@@ -1925,7 +1982,7 @@ def make_handler(console: Console, dist: Path):
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 return self._send(code, body, "application/json; charset=utf-8", {"Cache-Control": "no-store"})
             if url.path in ("/", "", BASE.rstrip("/"), "/DynBench", "/DynBench/") or url.path.startswith("/DynBench/"):
-                return self._send(302, b"", "text/plain", {"Location": BASE + "console/"})
+                return self._send(302, b"", "text/plain", {"Location": default_redirect})
             if not dist.is_dir():
                 return self._send(200, FALLBACK.encode(), "text/html; charset=utf-8")
             self._static(url.path)
@@ -1990,9 +2047,10 @@ def build_site(site: Path, log=print) -> bool:
 
 
 def serve(console: Console, host: str = "127.0.0.1", port: int = 4330, dist: Path | None = None,
-          ready: Callable[[ThreadingHTTPServer], None] | None = None) -> None:
+          ready: Callable[[ThreadingHTTPServer], None] | None = None,
+          initial_task: str | None = None) -> None:
     dist = dist or console.root / "site" / "dist"
-    server = ThreadingHTTPServer((host, port), make_handler(console, dist))
+    server = ThreadingHTTPServer((host, port), make_handler(console, dist, initial_task=initial_task))
     server.daemon_threads = True
     if ready:
         ready(server)
