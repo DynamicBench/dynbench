@@ -1085,7 +1085,22 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
     if files["pipeline"]["bytes"] > PIPELINE_MAX_BYTES:
         raise SystemExit(f"pipeline.json is {files['pipeline']['bytes']} bytes (budget {PIPELINE_MAX_BYTES})")
 
-    details = feeds.build_benchmark_details(
+    sota_showcase = feeds.build_sota_showcase(
+        sota,
+        zh["status"],
+        zh["catalog"],
+        zh["inventory"]["benchmarks"],
+        en["inventory"]["benchmarks"],
+        entries=raw_entries,
+        errata=errata,
+        generated_at=generated_at,
+    )
+    _assert_pointer_only(sota_showcase, label="sota-fail/index.json")
+    sota_meta = _write_json_checked(out_dir / "sota-fail" / "index.json", sota_showcase, "sota-fail/index.json")
+    sota_meta["path"] = "sota-fail/index.json"
+    files["sota-fail"] = sota_meta
+
+    details, protocol_docs, engineering_docs = feeds.build_benchmark_detail_bundles(
         zh["status"],
         zh["catalog"],
         zh["lifecycle"],
@@ -1114,6 +1129,19 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
         _assert_pointer_only(details[bid], label=f"benchmarks/{fname}")
         meta = _write_json_checked(bdir / fname, details[bid], f"benchmarks/{fname}")
         detail_hasher.update(f"{bid}:{meta['sha256']}\n".encode("utf-8"))
+        if bid in protocol_docs:
+            pname = f"{bid}.protocol.json"
+            written_names.add(pname)
+            _assert_pointer_only(protocol_docs[bid], label=f"benchmarks/{pname}")
+            pmeta = _write_json_checked(bdir / pname, protocol_docs[bid], f"benchmarks/{pname}")
+            detail_hasher.update(f"{pname}:{pmeta['sha256']}\n".encode("utf-8"))
+        if bid in engineering_docs:
+            ename = f"{bid}.engineering.json"
+            written_names.add(ename)
+            _assert_pointer_only(engineering_docs[bid], label=f"benchmarks/{ename}")
+            emeta = _write_json_checked(bdir / ename, engineering_docs[bid], f"benchmarks/{ename}")
+            detail_hasher.update(f"{ename}:{emeta['sha256']}\n".encode("utf-8"))
+        eng = engineering_docs.get(bid) or {}
         shards = (
             feeds.build_benchmark_task_index(
                 bid,
@@ -1121,7 +1149,7 @@ def write_public_feeds(by_lang: dict[str, dict], out_dir: Path = PUBLIC_DATA_OUT
                 sota,
                 generated_at=generated_at,
             )
-            if (details[bid].get("evolution") or {}).get("tasks_file")
+            if (eng.get("evolution") or {}).get("tasks_file")
             else None
         )
         if shards:

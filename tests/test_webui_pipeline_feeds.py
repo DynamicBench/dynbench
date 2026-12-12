@@ -395,61 +395,79 @@ def test_synthetic_index_pipeline_detail(tmp_path: Path) -> None:
     counts = feeds.pipeline_lifecycle_counts(pipeline)
     assert counts == {"benchmarks": [1, 1, 1, 1, 1, 1], "tasks": [100, 100, 80, 9, 2, 2]}
 
-    details = feeds.build_benchmark_details(status, catalog, lifecycle, lifecycle, groups, groups, entries=raw,
-                                            accel=accel, errata=errata, sota=sota, generated_at=NOW,
-                                            repo_head="abc1234567", repo_url="https://github.com/o/r")
-    d = details["fam"]
-    assert d["schema"] == feeds.DETAIL_SCHEMA_V2
-    for v1_key in ("id", "name", "name_i18n", "rung", "blocker_reason", "recipe", "run_cmd", "stage", "dispatch",
-                   "area", "tasks", "level", "coverage", "tested", "upstream", "note", "plan", "entries", "workers"):
-        assert v1_key in d, v1_key
+    cores, protos, engs = feeds.build_benchmark_detail_bundles(
+        status, catalog, lifecycle, lifecycle, groups, groups, entries=raw,
+        accel=accel, errata=errata, sota=sota, generated_at=NOW,
+        repo_head="abc1234567", repo_url="https://github.com/o/r",
+    )
+    d = cores["fam"]
+    p = protos["fam"]
+    e = engs["fam"]
+    assert d["schema"] == feeds.DETAIL_SCHEMA_V3
+    for v3_key in ("id", "name", "name_i18n", "tier", "area", "year", "stage", "rung", "entry_ids",
+                   "status_pill", "identity", "kpis", "featured_tasks", "featured_total", "empty_reason",
+                   "cli_run", "console_cmd", "has_protocol", "has_engineering", "provenance", "outcome_taxonomy"):
+        assert v3_key in d, v3_key
+    assert "recipe" not in d and "qa_showcase" not in d and "global_acceleration" not in e
     assert d["entry_ids"] == ["fam-upstream"]
+    assert d["has_protocol"] is True and d["has_engineering"] is True
     ident = d["identity"]
-    assert ident["license_class"] == "permissive" and ident["pointer_only"] is False
+    assert ident["license"]["class"] == "permissive" and ident["license"]["pointer_only"] is False
     assert ident["upstream"]["url"] == "https://github.com/org/fam"
     assert ident["upstream"]["revision_short"] == "0123456789ab"
-    assert ident["selection"] == {"upstream_tasks": 120, "tasks": 100, "dropped": 20, "rule": "first 100 rows"}
-    assert d["lifecycle"]["mask"] == 63 and d["lifecycle"]["furthest"] == "sota_fail"
-    assert d["cli"]["pull"] == "dynbench data pull --select fam-upstream"
-    assert d["cli"]["run"].endswith("--role judge=<config_id>")
-    assert d["cli"]["certify"] == "dynbench bench certify fam-upstream"
-    scr = d["screening"]
+    assert p["selection"] == {"upstream_tasks": 120, "tasks": 100, "dropped": 20, "rule": "first 100 rows"}
+    assert e["lifecycle"]["mask"] == 63 and e["lifecycle"]["furthest"] == "sota_fail"
+    assert p["cli"]["pull"] == "dynbench data pull --select fam-upstream"
+    assert p["cli"]["run"].endswith("--role judge=<config_id>")
+    assert p["cli"]["certify"] == "dynbench bench certify fam-upstream"
+    assert d["cli_run"] == p["cli"]["run"]
+    scr = e["screening"]
     assert scr["source"] == "public-sota" and scr["outcomes"]["unit"] == "task×model×attempt"
     assert (scr["panel_screened"], scr["common_fail"], scr["verified"]) == (50, 12, 9)
     assert {m["model"] for m in scr["coverage"]["per_model"]} == {"gpt-6.2-sol", "claude-9"}  # G6
     assert scr["coverage"]["best_rate"] == 0.75 and scr["coverage"]["median_rate"] == 0.5
-    assert [r["task_id"] for r in d["evolution"]["tasks_inline"]] == ["done-1", "open-1"]
-    assert d["evolution"]["tasks_inline"][0]["survival_days"] == 10.0
-    assert d["evolution"]["tasks_inline"][1]["survival_days"] == 30.0
-    led = d["ledger"]
-    assert [e["id"] for e in led["errata"]] == ["errata-1", "errata-up"]
-    assert led["errata"][0]["fix_commit"]["url"] == "https://github.com/o/r/commit/24fcce6457bab9f5412b28e0d99c6627246f8fd1"
-    assert led["errata"][1]["fix_commit"] is None and led["errata"][1]["kind"] == "upstream_defect"
-    assert [a["id"] for a in led["acceleration"]] == ["accel-1"]
-    assert led["acceleration"][0]["speedup_x"] == 6.13
-    assert [g["id"] for g in led["global_acceleration"]] == ["accel-global"]
+    assert d["kpis"]["best"]["model"] == "claude-9" and d["kpis"]["best"]["rate"] == 0.75
+    assert d["kpis"]["sota"] == {"active": 1, "candidate": 0, "disputed": 0, "graduated": 1}
+    assert [r["task_id"] for r in d["featured_tasks"]] == ["open-1", "done-1"]
+    assert e["evolution"]["tasks_file"] == "fam.tasks.json"
+    assert [er["id"] for er in e["errata"]] == ["errata-1", "errata-up"]
+    assert e["errata"][0]["fix_commit"]["url"] == "https://github.com/o/r/commit/24fcce6457bab9f5412b28e0d99c6627246f8fd1"
+    assert e["errata"][1]["fix_commit"] is None and e["errata"][1]["kind"] == "upstream_defect"
+    assert [a["id"] for a in e["acceleration"]] == ["accel-1"]
+    assert e["acceleration"][0]["speedup_x"] == 6.13
+    assert e["global_accel_count"] == 1
     assert d["provenance"] == {"generated_at": NOW, "repo_head": "abc1234567", "feeds_version": feeds.FEEDS_VERSION}
-    dtext = json.dumps(details, ensure_ascii=False)
+    dtext = json.dumps({"cores": cores, "protos": protos, "engs": engs}, ensure_ascii=False)
     assert "CANDIDATE_SECRET_TASK" not in dtext and "vps-" not in dtext
-    assert ledgers.find_payload_keys(details) == []
+    assert ledgers.find_payload_keys(cores) == []
+    assert ledgers.find_payload_keys(protos) == []
+    assert ledgers.find_payload_keys(engs) == []
 
-    tracked = details["idea"]
-    assert tracked["schema"] == feeds.DETAIL_SCHEMA_V2 and tracked["cli"] is None
-    assert tracked["lifecycle"]["mask"] == 0
-    assert tracked["identity"]["license_class"] == "non-commercial" and tracked["identity"]["pointer_only"] is True
-    assert tracked["ledger"]["errata"] == [] and tracked["screening"]["coverage"]["models"] == 0
+    tracked = cores["idea"]
+    assert tracked["schema"] == feeds.DETAIL_SCHEMA_V3 and tracked["cli_run"] is None
+    assert tracked["has_protocol"] is False and tracked["has_engineering"] is False
+    assert "idea" not in protos and "idea" not in engs
+    assert tracked["identity"]["license"]["class"] == "non-commercial" and tracked["identity"]["license"]["pointer_only"] is True
+    assert tracked["kpis"]["errata"] == 0 and tracked["kpis"]["best"] is None
 
 
 def test_unpublished_snapshot_detail_falls_back_to_coverage(tmp_path: Path) -> None:
     _, status, catalog, raw, groups, lifecycle, accel, errata = _synthetic(tmp_path)
     empty = feeds.load_public_sota(tmp_path / "nowhere")
-    details = feeds.build_benchmark_details(status, catalog, lifecycle, lifecycle, groups, groups, entries=raw,
-                                            accel=accel, errata=errata, sota=empty, generated_at=NOW)
-    d = details["fam"]
-    assert d["screening"]["source"] == "coverage" and d["screening"]["outcomes"]["unit"] == "task×model"
-    assert d["screening"]["outcomes"]["passed"] == 25 and d["screening"]["outcomes"]["failed"] == 35
-    assert d["evolution"] == {"published": False, "km": None, "tasks_inline": None, "tasks_file": None}
-    assert d["lifecycle"]["mask"] == 0b000111
+    cores, _, engs = feeds.build_benchmark_detail_bundles(
+        status, catalog, lifecycle, lifecycle, groups, groups, entries=raw,
+        accel=accel, errata=errata, sota=empty, generated_at=NOW,
+    )
+    d = cores["fam"]
+    e = engs["fam"]
+    assert e["screening"]["source"] == "coverage" and e["screening"]["outcomes"]["unit"] == "task×model"
+    assert e["screening"]["outcomes"]["passed"] == 25 and e["screening"]["outcomes"]["failed"] == 35
+    assert e["evolution"] == {
+        "published": False, "km": None, "tasks_file": None,
+        "summary": {"open": 0, "graduated": 0, "disputed": 0, "retired": 0},
+    }
+    assert e["lifecycle"]["mask"] == 0b000111
+    assert d["featured_tasks"] == [] and d["empty_reason"] is not None
 
 
 # --- G2: forbidden raw-payload keys ------------------------------------------------------------------------------
@@ -652,32 +670,35 @@ class TestRealPipeline:
                 for v in sota_benches.values()
                 if isinstance(v, dict) and v.get("audit")
             )
-            pending_tasks = sum(
+            verified_tasks = sum(
                 int(((v.get("audit") or {}).get("verified") or 0))
                 for v in sota_benches.values()
                 if isinstance(v, dict) and v.get("audit")
             )
-            pending_benches = sum(
+            verified_benches = sum(
                 1
                 for v in sota_benches.values()
                 if isinstance(v, dict) and int(((v.get("audit") or {}).get("verified") or 0)) > 0
             )
-            assert stages["audited"]["benchmarks"] == audited_expected and audited_expected >= 33
-            assert stages["audited"]["tasks"] == audited_tasks_expected and audited_tasks_expected >= 10367
+            all_pub_rows = [r for rows in (self.sota.get("tasks") or {}).values() for r in rows]
+            active_tasks = sum(1 for r in all_pub_rows if r.get("status") == "active")
+            grad_tasks = sum(1 for r in all_pub_rows if r.get("status") == "graduated")
+            pending_tasks = int(self.sota.get("pending_candidates") or 0)
+            assert stages["audited"]["benchmarks"] == audited_expected and audited_expected >= 36
+            assert stages["audited"]["tasks"] == audited_tasks_expected and audited_tasks_expected >= 11000
             assert stages["archived"]["benchmarks"] == audited_expected
-            assert stages["archived"]["tasks"] == 50
-            assert stages["sota_fail"]["benchmarks"] == 0
-            assert stages["sota_fail"]["tasks"] == 0
-            assert stages["sota_fail"]["sub"]["open"] == 0
+            assert stages["archived"]["tasks"] == len(all_pub_rows) and len(all_pub_rows) == 108
+            assert active_tasks == 58 and pending_tasks == 0
+            assert stages["sota_fail"]["benchmarks"] == verified_benches and verified_benches == 12
+            assert stages["sota_fail"]["tasks"] == active_tasks + grad_tasks
+            assert stages["sota_fail"]["sub"]["open"] == 58
             assert stages["sota_fail"]["sub"]["graduated"] == 0
-            assert stages["sota_fail"]["sub"]["pending_candidates"] == pending_tasks and pending_tasks >= 54
-            assert stages["sota_fail"]["sub"]["pending_benchmarks"] == pending_benches and pending_benches >= 11
             tax = self.pipeline["outcome_taxonomy"]
             assert tax["unsolved_capability"] == {
-                "benchmarks": pending_benches,
-                "tasks": pending_tasks,
-                "active": 0,
-                "pending_review": pending_tasks,
+                "benchmarks": verified_benches,
+                "tasks": verified_tasks,
+                "active": 58,
+                "pending_review": 0,
             }
             assert tax["solved"]["benchmarks"] > 0 and tax["solved"]["tasks"] > 0
             assert tax["unsolved_blocked"]["benchmarks"] > 0 and tax["unsolved_blocked"]["tasks"] > 0
@@ -704,7 +725,7 @@ class TestRealPipeline:
         assert lc_onboarded == self.pipeline["stages"][0]["benchmarks"]
 
     def test_real_details_are_pointer_only_and_within_budget(self) -> None:
-        details = feeds.build_benchmark_details(
+        details, protos, engs = feeds.build_benchmark_detail_bundles(
             self.data["status"], self.data["catalog"], self.data["lifecycle"], self.data["lifecycle"],
             self.data["inventory"]["benchmarks"], self.data["inventory"]["benchmarks"], entries=self.entries,
             capabilities=self.data["inventory"].get("capabilities"), accel=self.accel, errata=self.errata,
@@ -712,10 +733,13 @@ class TestRealPipeline:
         )
         assert set(details) == {it["id"] for it in self.index["items"]}
         for bid, detail in details.items():
+            assert detail["schema"] == feeds.DETAIL_SCHEMA_V3, bid
             assert ledgers.find_payload_keys(detail) == [], bid
             text = json.dumps(detail, ensure_ascii=False, separators=(",", ":"))
-            assert len(text.encode("utf-8")) <= 32 * 1024, bid
+            assert len(text.encode("utf-8")) <= 12 * 1024, (bid, len(text.encode("utf-8")))
             assert not site_sync.leaks(text), bid
+            assert "synthetic_traces" not in text and "Complete, directly grounded answer" not in text, bid
+            assert "recipe" not in detail and "qa_showcase" not in detail, bid
             assert set(detail["outcome_taxonomy"]) >= {
                 "solved", "unsolved_blocked", "unsolved_capability", "unsolved_task_defect", "dataset_tasks"
             }, bid
@@ -728,21 +752,18 @@ class TestRealPipeline:
                     + ot["unsolved_task_defect"]["tasks"]
                 )
                 assert total_buckets <= ot["dataset_tasks"], (bid, total_buckets, ot)
-            if detail["stage"] == "onboarded":
-                assert detail["qa_showcase"] is not None, bid
-                wt = detail["qa_showcase"]["walkthrough"]
-                assert wt is not None and set(wt["synthetic_traces"]) == {"pass_example", "fail_example", "hedge_example"}
-            for m in (detail["screening"]["coverage"].get("per_model") or []):
-                assert feeds._PUBLIC_MODEL_PREFIX.match(m["model"]) is None, (bid, m["model"])
-        kb = details["kernelbench"]
-        assert kb["lifecycle"]["stages"]["optimized"]["reached"] is True
-        assert [a["id"] for a in kb["ledger"]["acceleration"]][:1] == ["accel-20261208-gpu-allocator-container-pool"]
-        assert any(g["id"] == "accel-20261209-nanolize-hot-paths" for g in kb["ledger"]["global_acceleration"])
-        assert details["phi-bench"]["lifecycle"]["stages"]["optimized"]["reached"] is True
-        aa = details["aa-lcr"]
-        assert aa["protocol"] and aa["protocol"][0]["catalog_id"] == "aa-lcr-upstream"
-        assert aa["protocol"][0]["skeleton"]["task_id_pattern"] == "aa-lcr-upstream:<n>"
-        assert any(f["path"] == "reference" and f.get("redacted") is True for f in aa["protocol"][0]["skeleton"]["fields"])
+            if bid in engs:
+                for m in (engs[bid]["screening"]["coverage"].get("per_model") or []):
+                    assert feeds._PUBLIC_MODEL_PREFIX.match(m["model"]) is None, (bid, m["model"])
+        kb_eng = engs["kernelbench"]
+        assert kb_eng["lifecycle"]["stages"]["optimized"]["reached"] is True
+        assert [a["id"] for a in kb_eng["acceleration"]][:1] == ["accel-20261208-gpu-allocator-container-pool"]
+        assert kb_eng["global_accel_count"] == 1
+        assert engs["phi-bench"]["lifecycle"]["stages"]["optimized"]["reached"] is True
+        aa_proto = protos["aa-lcr"]
+        assert aa_proto["protocol"] and aa_proto["protocol"][0]["catalog_id"] == "aa-lcr-upstream"
+        assert aa_proto["protocol"][0]["skeleton"]["task_id_pattern"] == "aa-lcr-upstream:<n>"
+        assert any(f["path"] == "reference" and f.get("redacted") is True for f in aa_proto["protocol"][0]["skeleton"]["fields"])
 
 
 # --- P4: G1 schema_skeleton, G3 protocol_text_gate, G8 build-output canary scan -------------------------------
@@ -791,7 +812,7 @@ def test_g1_schema_skeleton_canary_injection_zero_leak(tmp_path: Path) -> None:
     assert by_path["payload._assets.doc<n>.sha256"]["type"] == "string"
     assert by_path["reference"] == {"path": "reference", "type": "string", "redacted": True}
 
-    # End-to-end detail v2 with the canary tasks.jsonl on disk: zero canary strings in the entire detail JSON.
+    # End-to-end detail v3 + lazy siblings with the canary tasks.jsonl on disk: zero canary strings anywhere.
     sota, status, catalog, raw, groups, lifecycle, accel, errata = _synthetic(tmp_path)
     raw[0]["tasks"] = "benchmarks/fam-upstream/tasks.jsonl"
     raw[0]["composition"] = {
@@ -800,17 +821,19 @@ def test_g1_schema_skeleton_canary_injection_zero_leak(tmp_path: Path) -> None:
         "answer": {"extract": "final-line"},
         "grader": {"type": "exact"},
     }
-    details = feeds.build_benchmark_details(
+    cores, protos, engs = feeds.build_benchmark_detail_bundles(
         status, catalog, lifecycle, lifecycle, groups, groups,
         entries=raw, accel=accel, errata=errata, sota=sota,
         generated_at=NOW, root=tmp_path, leak_scan=site_sync.leaks,
     )
-    dtext = json.dumps(details, ensure_ascii=False)
+    dtext = json.dumps({"cores": cores, "protos": protos, "engs": engs}, ensure_ascii=False)
     assert canary not in dtext
     assert "DYNBENCH_CANARY_" not in dtext
-    assert ledgers.find_payload_keys(details) == []
-    assert details["fam"]["protocol"][0]["template"]["shown"] is True
-    assert details["fam"]["protocol"][0]["template"]["placeholders"] == ["question"]
+    assert ledgers.find_payload_keys(cores) == []
+    assert ledgers.find_payload_keys(protos) == []
+    assert ledgers.find_payload_keys(engs) == []
+    assert protos["fam"]["protocol"][0]["template"]["shown"] is True
+    assert protos["fam"]["protocol"][0]["template"]["placeholders"] == ["question"]
 
 
 def test_g3_protocol_text_gate_rules() -> None:
@@ -851,18 +874,19 @@ def test_g3_overlap_redacts_selection_rule_and_errata_root_cause(tmp_path: Path)
     catalog[0]["selection"] = f"Retain rows like {snippet} from upstream"
     errata[0]["root_cause"] = f"Upstream defect observed on {snippet} causing parser error"
 
-    details = feeds.build_benchmark_details(
+    cores, protos, engs = feeds.build_benchmark_detail_bundles(
         status, catalog, lifecycle, lifecycle, groups, groups,
         entries=raw, accel=accel, errata=errata, sota=sota,
         generated_at=NOW, root=tmp_path,
     )
-    d = details["fam"]
-    assert d["identity"]["selection"]["rule"] is None
-    assert d["identity"]["selection"]["rule_redacted"] is True
-    assert d["entries"][0]["selection"] is None
-    e0 = next(e for e in d["ledger"]["errata"] if e["id"] == "errata-1")
+    p = protos["fam"]
+    e = engs["fam"]
+    assert p["selection"]["rule"] is None
+    assert p["selection"]["rule_redacted"] is True
+    assert e["entries"][0]["selection"] is None
+    e0 = next(rec for rec in e["errata"] if rec["id"] == "errata-1")
     assert e0["root_cause"] == "" and e0["root_cause_redacted"] is True
-    assert snippet not in json.dumps(d)
+    assert snippet not in json.dumps({"core": cores["fam"], "proto": p, "eng": e})
 
 
 def test_g8_leak_check_catches_canary_and_forbidden_payload_keys(tmp_path: Path) -> None:
@@ -1358,30 +1382,20 @@ def test_qa_showcase_g1_canary_and_g3_overlap_safety(tmp_path: Path) -> None:
     errata[0]["resolution"] = f"Fixed parser issue triggered by {overlap_text}"
     errata[0]["task_refs"] = [{"task_id": "fam:err-1", "disposition": "excluded"}]
 
-    details = feeds.build_benchmark_details(
+    cores, protos, engs = feeds.build_benchmark_detail_bundles(
         status, catalog, lifecycle, lifecycle, groups, groups,
         entries=raw, accel=accel, errata=errata, sota=sota,
         generated_at=NOW, root=tmp_path, leak_scan=site_sync.leaks,
     )
-    qa = details["fam"]["qa_showcase"]
-    assert qa is not None
-    wt = qa["walkthrough"]
-    assert wt["shape_source"] == "gated_template"
-    assert set(wt["synthetic_traces"]) == {"pass_example", "fail_example", "hedge_example"}
-    assert wt["synthetic_traces"]["pass_example"]["verdict"]["passed"] is True
-    assert wt["synthetic_traces"]["fail_example"]["verdict"]["passed"] is False
-    assert wt["synthetic_traces"]["hedge_example"]["verdict"]["passed"] is False
-    assert all(tr["synthetic"] is True for tr in wt["synthetic_traces"].values())
-    qa_text = json.dumps(qa, ensure_ascii=False)
-    assert canary not in qa_text
-    assert overlap_text not in qa_text
-    assert "CANDIDATE_SECRET_TASK" not in qa_text
-    assert ledgers.find_payload_keys(qa) == []
-    buckets = {t["task_id"]: t["bucket"] for t in qa["notable_tasks"]}
-    assert buckets["done-1"] == "solved"
-    assert buckets["open-1"] == "capability"
-    assert buckets["fam:err-1"] == "defect"
-    assert details["idea"]["qa_showcase"] is None
+    # v3 eliminates synthetic_traces & qa_showcase and surfaces real ShowcaseTasks in featured_tasks
+    assert "qa_showcase" not in cores["fam"]
+    bundle_text = json.dumps({"core": cores["fam"], "proto": protos["fam"], "eng": engs["fam"]}, ensure_ascii=False)
+    assert "synthetic_traces" not in bundle_text
+    assert canary not in bundle_text
+    assert "CANDIDATE_SECRET_TASK" not in bundle_text
+    assert ledgers.find_payload_keys(cores["fam"]) == []
+    assert [t["task_id"] for t in cores["fam"]["featured_tasks"]] == ["open-1", "done-1"]
+    assert cores["idea"]["featured_tasks"] == []
 
 
 def test_feeds_round1_regressions(tmp_path: Path, monkeypatch) -> None:

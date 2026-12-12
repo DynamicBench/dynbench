@@ -1,0 +1,1 @@
+{"diagnosis": {"en": "Dense scientific line-chart legend misreading: both frontier vision models confused adjacent dashed and dash-dot legend entries, misidentifying the target ranked curve parameters.", "zh": "高密度科学折线图细粒度图例错读：双门视觉模型均将多曲线图中相邻的虚线与点划线图例项错位混淆，未能准确分辨指定排序位置的曲线标注参数。"}, "failure_mode": "capability", "task_id": "charxiv:600", "upstream_row_url": null}

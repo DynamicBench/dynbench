@@ -132,6 +132,7 @@ def add_sota(commands) -> None:
         help="optional 0%%-FN consolidated audit summary JSON (confirmed-all.json)",
     )
     pub.add_argument("--hf-bundle-manifest", type=Path, help="optional staged HF bundle manifest.json")
+    pub.add_argument("--showcase-dir", type=Path, help="optional curated pointer-only showcase directory (default: results/sota/showcase)")
     pub.add_argument("--output", type=Path, default=Path("results/sota"), help="output directory (default: results/sota)")
     pub.add_argument("--root", type=Path, help="optional DynBench repository root (defaults to data_root)")
 
@@ -158,6 +159,7 @@ def run_sota(args) -> int:
             verify_path=getattr(args, "verify", None),
             audit_summary_path=getattr(args, "audit_summary", None),
             hf_bundle_manifest=getattr(args, "hf_bundle_manifest", None),
+            showcase_dir=getattr(args, "showcase_dir", None),
             root=root_dir,
         )
         return _emit_json(report)
@@ -520,11 +522,13 @@ def add_console(commands) -> None:
     child.add_argument("--port", type=int, default=4330)
     child.add_argument("--host", default="127.0.0.1", help="bind address (default loopback only; the API is unauthenticated)")
     child.add_argument("--no-build", action="store_true", help="serve site/dist as it is; do not run npm run build when stale")
+    child.add_argument("--task", default=None, help="focus a specific task canonical key (opens /dynbench/sota-fail/?task=<key>)")
     # Also accepted after the subcommand (the global --state-dir stays the default).
     child.add_argument("--state-dir", type=Path, default=argparse.SUPPRESS, help="state directory to read (default .local)")
 
 
 def run_console(args) -> int:
+    from urllib.parse import quote
     from ..service.console import Console, build_site, serve, site_is_stale
     root = data_root().resolve()
     site = root / "site"
@@ -534,12 +538,22 @@ def run_console(args) -> int:
     console = Console(root, args.state_dir)
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print(f"console: warning: binding {args.host} exposes the unauthenticated read-only API to the network", file=sys.stderr)
+    task_key = getattr(args, "task", None)
 
     def ready(server):
-        print(json.dumps({"console": f"http://{args.host}:{server.server_address[1]}/dynbench/console/",
-                          "api": f"http://{args.host}:{server.server_address[1]}/api/overview",
-                          "state_dir": str(console.state), "site_built": (site / "dist").is_dir()}), flush=True)
-    serve(console, args.host, args.port, ready=ready)
+        base = f"http://{args.host}:{server.server_address[1]}"
+        info = {
+            "console": f"{base}/dynbench/console/",
+            "api": f"{base}/api/overview",
+            "sota_fail_api": f"{base}/api/sota-fail/index",
+            "state_dir": str(console.state),
+            "site_built": (site / "dist").is_dir(),
+        }
+        if task_key:
+            info["task"] = task_key
+            info["url"] = f"{base}/dynbench/sota-fail/?task={quote(task_key, safe='')}"
+        print(json.dumps(info), flush=True)
+    serve(console, args.host, args.port, ready=ready, initial_task=task_key)
     return 0
 
 

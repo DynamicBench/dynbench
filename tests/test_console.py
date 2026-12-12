@@ -328,23 +328,36 @@ class ConsoleApiTests(unittest.TestCase):
         self.assertEqual(by_id["fresh"]["workers"][0]["state"], "running")
 
         detail = self.console.benchmark_detail("toy")
-        self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v2")
-        self.assertEqual(detail["lifecycle"]["stages"]["onboarded"]["reached"], True)
+        self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v3")
         self.assertEqual(detail["entry_ids"], ["toy-upstream"])
-        self.assertIn("dynbench bench certify toy-upstream", detail["cli"]["certify"])
+        self.assertTrue(detail["has_protocol"])
+        self.assertTrue(detail["has_engineering"])
+        self.assertIn("dynbench bench run --select toy-upstream", detail["cli_run"])
+        self.assertEqual(detail["rung"], "certified")
+        self.assertNotIn("recipe", detail)
+        self.assertNotIn("qa_showcase", detail)
+        proto_code, proto = self.console.route("/api/benchmarks/toy/protocol", {})
+        self.assertEqual(proto_code, 200)
+        self.assertEqual(proto["schema"], "dynbench-benchmark-protocol/v1")
+        self.assertIn("dynbench bench certify toy-upstream", proto["cli"]["certify"])
+        eng_code, eng = self.console.route("/api/benchmarks/toy/engineering", {})
+        self.assertEqual(eng_code, 200)
+        self.assertEqual(eng["schema"], "dynbench-benchmark-engineering/v1")
+        self.assertEqual(eng["lifecycle"]["stages"]["onboarded"]["reached"], True)
+        self.assertEqual(len(eng["entries"]), 1)
+        self.assertEqual(eng["entries"][0]["id"], "toy-upstream")
+        self.assertEqual(eng["entries"][0]["tested_models"][0]["passed"], 2)
+        sf_code, sf = self.console.route("/api/sota-fail/index", {})
+        self.assertEqual(sf_code, 200)
+        self.assertEqual(sf["schema"], "dynbench-sota-fail-showcase/v1")
         pipeline_code, pipeline = self.console.route("/api/pipeline", {})
         self.assertEqual(pipeline_code, 200)
         self.assertEqual(pipeline["schema"], "dynbench-pipeline/v1")
         self.assertFalse(pipeline["sota_published"])
         self.assertEqual(pipeline["stages"][0]["benchmarks"], 1)
         self.assertEqual(manifest["files"]["pipeline"]["path"], "/api/pipeline")
+        self.assertEqual(manifest["files"]["sota-fail"]["path"], "/api/sota-fail/index")
         self.assertEqual(manifest["counts"]["lifecycle"]["benchmarks"][0], 1)
-        self.assertEqual(detail["rung"], "certified")
-        self.assertEqual([s["slot"] for s in detail["recipe"]["en"]], ["data", "model", "harness", "container", "environment", "judge"])
-        self.assertIn("dynbench bench run --select toy-upstream", detail["run_cmd"])
-        self.assertEqual(len(detail["entries"]), 1)
-        self.assertEqual(detail["entries"][0]["id"], "toy-upstream")
-        self.assertEqual(detail["entries"][0]["tested_models"][0]["passed"], 2)
 
         mat = self.console.matrix_feed()
         self.assertEqual(mat["schema"], "dynbench-matrix/v1")
@@ -686,7 +699,7 @@ class SiteSplitFeedsTests(unittest.TestCase):
             self.assertEqual(manifest["mode"], "static")
             self.assertEqual(manifest["languages"], ["zh", "en"])
             for key in ("overview.zh", "overview.en", "benchmarks-index.zh", "benchmarks-index.en",
-                        "leaderboard.zh", "leaderboard.en", "matrix", "plan", "pipeline"):
+                        "leaderboard.zh", "leaderboard.en", "matrix", "plan", "pipeline", "sota-fail"):
                 self.assertIn(key, manifest["files"])
                 meta = manifest["files"][key]
                 self.assertTrue((out_dir / meta["path"]).is_file())
@@ -702,7 +715,7 @@ class SiteSplitFeedsTests(unittest.TestCase):
                 dpath = out_dir / "benchmarks" / f"{item['id']}.json"
                 self.assertTrue(dpath.is_file(), item["id"])
                 detail = json.loads(dpath.read_text(encoding="utf-8"))
-                self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v2")
+                self.assertEqual(detail["schema"], "dynbench-benchmark-detail/v3")
                 self.assertEqual(detail["id"], item["id"])
 
             # Control is an internal experimental calibration suite, NEVER a public track or leaderboard release.

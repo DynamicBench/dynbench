@@ -18,15 +18,304 @@ Guarantees:
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from ..benchmarks import feeds, ledgers
+from ..core import privacy
 from ..core.io import file_digest, utc_now, write_text_atomic
 from ..publishing import hf_export
 from . import frozen_panel as frozen_mod
 from .dynamic_state import STATE_SCHEMA, SotaDynamicState, _safe_shard_name
+
+REFERENCE_SUBSTRING_MIN_CHARS = 12
+_REFERENCE_FIELD_NAMES = frozenset({
+    "reference",
+    "reference_answer",
+    "target",
+    "answer",
+    "gold",
+    "gold_answer",
+    "expected",
+    "solution",
+    "patch",
+    "test_patch",
+    "rubric",
+    "rubrics",
+    "criteria",
+    "oracle",
+    "tests",
+    "unit_tests",
+    "eval_script",
+})
+_VALID_FAILURE_MODES = frozenset({"capability", "upstream_defect", "grader", "harness_defect"})
+_WS_RE = re.compile(r"\s+")
+
+
+def normalize_reference_text(text: str) -> str:
+    """Lowercase and collapse whitespace for deterministic reference-substring leak checks."""
+    return _WS_RE.sub(" ", str(text or "").lower()).strip()
+
+
+def _collect_strings(obj: Any, out: list[str], *, depth: int = 0) -> None:
+    if depth > 6:
+        return
+    if isinstance(obj, str):
+        if obj.strip():
+            out.append(obj)
+    elif isinstance(obj, list):
+        for item in obj[:200]:
+            _collect_strings(item, out, depth=depth + 1)
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            _collect_strings(val, out, depth=depth + 1)
+
+
+def extract_reference_strings(row: dict[str, Any]) -> list[str]:
+    """Extract candidate reference/target/answer/rubric/test strings from one local task row."""
+    out: list[str] = []
+    for key, val in row.items():
+        if str(key).lower() in _REFERENCE_FIELD_NAMES:
+            _collect_strings(val, out)
+    payload = row.get("payload")
+    if isinstance(payload, dict):
+        for key, val in payload.items():
+            if str(key).lower() in _REFERENCE_FIELD_NAMES:
+                _collect_strings(val, out)
+    return out
+
+
+def check_reference_substrings(
+    text: str,
+    references: Iterable[str],
+    *,
+    min_len: int = REFERENCE_SUBSTRING_MIN_CHARS,
+) -> list[str]:
+    """Return any >= ``min_len``-char normalized reference substring found inside ``text``."""
+    norm_text = normalize_reference_text(text)
+    if len(norm_text) < min_len:
+        return []
+    hits: list[str] = []
+    seen: set[str] = set()
+    for raw_ref in references:
+        norm_ref = normalize_reference_text(raw_ref)
+        if len(norm_ref) < min_len:
+            continue
+        if norm_ref in norm_text:
+            snippet = norm_ref[:40]
+            if snippet not in seen:
+                seen.add(snippet)
+                hits.append(snippet)
+            continue
+        if len(norm_ref) <= 600:
+            limit = len(norm_ref) - min_len + 1
+            for idx in range(limit):
+                sub = norm_ref[idx : idx + min_len]
+                if sub != sub.strip():
+                    continue
+                if sub in norm_text:
+                    if sub not in seen:
+                        seen.add(sub)
+                        hits.append(sub)
+                    break
+        else:
+            # For very large code/rubric references, check each non-trivial line/clause cleanly.
+            for line in str(raw_ref).splitlines():
+                norm_line = normalize_reference_text(line)
+                if len(norm_line) < min_len:
+                    continue
+                if norm_line in norm_text:
+                    snippet = norm_line[:40]
+                    if snippet not in seen:
+                        seen.add(snippet)
+                        hits.append(snippet)
+                    break
+                if len(norm_line) <= 200:
+                    wlen = max(min_len, 16)
+                    if len(norm_line) >= wlen:
+                        for idx in range(len(norm_line) - wlen + 1):
+                            sub = norm_line[idx : idx + wlen]
+                            if sub == sub.strip() and sub in norm_text:
+                                if sub not in seen:
+                                    seen.add(sub)
+                                    hits.append(sub)
+                                break
+    return hits
+
+
+def load_local_benchmark_references(
+    root: Path | None,
+    benchmark_id: str,
+) -> tuple[dict[str, list[str]], list[str]]:
+    """Read-only extraction of reference strings from local ``data/benchmarks/<cid>/tasks.jsonl`` if present."""
+    if root is None or not benchmark_id:
+        return {}, []
+    base = Path(root)
+    candidates = [
+        base / "data" / "benchmarks" / benchmark_id / "tasks.jsonl",
+        base / "benchmarks" / benchmark_id / "tasks.jsonl",
+    ]
+    tasks_path = next((p for p in candidates if p.is_file()), None)
+    if tasks_path is None:
+        return {}, []
+    by_task: dict[str, list[str]] = {}
+    short_all: list[str] = []
+    try:
+        with tasks_path.open("r", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if not isinstance(row, dict):
+                    continue
+                refs = extract_reference_strings(row)
+                if not refs:
+                    continue
+                tid = str(row.get("task_id") or "")
+                if tid:
+                    by_task[tid] = refs
+                for r in refs:
+                    nr = normalize_reference_text(r)
+                    if REFERENCE_SUBSTRING_MIN_CHARS <= len(nr) <= 200:
+                        short_all.append(nr)
+    except (OSError, ValueError):
+        return {}, []
+    return by_task, short_all
+
+
+def _sanitize_model_outcomes(raw: Any) -> list[dict[str, Any]]:
+    """Convert raw ``model_outcomes`` dict or list into a sorted, label-sanitized list."""
+    merged: dict[str, dict[str, int]] = {}
+    if isinstance(raw, dict):
+        items = [(k, v) for k, v in raw.items() if isinstance(v, dict)]
+    elif isinstance(raw, list):
+        items = [(it.get("model"), it) for it in raw if isinstance(it, dict)]
+    else:
+        return []
+    for model_name, info in items:
+        label = feeds._public_model_label(model_name)
+        if not label:
+            continue
+        agg = merged.setdefault(label, {"attempts": 0, "passed": 0, "scored": 0, "truncated": 0})
+        agg["attempts"] += max(0, int(info.get("attempts") or 0))
+        agg["passed"] += max(0, int(info.get("passed") or 0))
+        agg["scored"] += max(0, int(info.get("scored") or 0))
+        trunc = info.get("truncated")
+        if trunc is None:
+            trunc = info.get("truncated_failures")
+        agg["truncated"] += max(0, int(trunc or 0))
+    out: list[dict[str, Any]] = []
+    for label, agg in sorted(merged.items()):
+        entry = {"model": label, **agg}
+        extra = sorted(set(entry) - feeds.PUBLIC_SOTA_MODEL_OUTCOME_KEYS)
+        if extra:
+            raise ValueError(f"model_outcomes entry for {label!r} has non-whitelisted keys {extra}")
+        out.append(entry)
+    return out
+
+
+def _load_curated_showcase(
+    showcase_dir: Path | None,
+    *,
+    root: Path | None = None,
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """Load and validate curated pointer-only bilingual showcase rows under ``results/sota/showcase/``."""
+    if showcase_dir is None or not Path(showcase_dir).is_dir():
+        return {}
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for path in sorted(Path(showcase_dir).glob("*.jsonl")):
+        cid = path.stem
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            where = f"{path.name}:{lineno}"
+            row = json.loads(line)
+            if not isinstance(row, dict):
+                raise ValueError(f"showcase {where}: expected JSON object")
+            extra = sorted(set(row) - feeds.PUBLIC_SHOWCASE_INPUT_KEYS)
+            if extra:
+                raise ValueError(f"showcase {where}: non-whitelisted keys {extra}")
+            ledgers.check_payload_keys(row, table=f"results/sota/showcase/{path.name}")
+            tid = str(row.get("task_id") or "").strip()
+            if not tid:
+                raise ValueError(f"showcase {where}: missing task_id")
+            fmode = str(row.get("failure_mode") or "capability").strip()
+            if fmode not in _VALID_FAILURE_MODES:
+                raise ValueError(f"showcase {where}: unsupported failure_mode {fmode!r}")
+            diag = row.get("diagnosis")
+            if diag is not None:
+                if not isinstance(diag, dict) or set(diag) != {"zh", "en"}:
+                    raise ValueError(f"showcase {where}: diagnosis must have exact keys zh and en")
+                for lk in ("zh", "en"):
+                    val = diag[lk]
+                    if not isinstance(val, str) or not val.strip() or len(val) > 300:
+                        raise ValueError(f"showcase {where}: diagnosis.{lk} must be non-empty string <= 300 chars")
+                    leaks_found = sorted(
+                        set(privacy.scan_text_for_leaks(val, root=root))
+                        | set(hf_export.scan_text_for_leaks(val, root=root))
+                    )
+                    if leaks_found:
+                        raise ValueError(f"showcase {where}: privacy/leak check refused diagnosis.{lk}: {leaks_found}")
+            row_url = row.get("upstream_row_url")
+            if row_url is not None and (not isinstance(row_url, str) or not row_url.startswith(("http://", "https://"))):
+                raise ValueError(f"showcase {where}: upstream_row_url must be null or http(s) URL")
+            out[(cid, tid)] = {
+                "failure_mode": fmode,
+                "diagnosis": diag,
+                "upstream_row_url": row_url,
+                "errata_id": str(row["errata_id"]) if row.get("errata_id") else None,
+            }
+    return out
+
+
+def _resolve_disputed_metadata(
+    bid: str,
+    tid: str,
+    review_event: dict[str, Any] | None,
+    errata_recs: list[dict[str, Any]],
+) -> tuple[str, str | None, dict[str, str]]:
+    """Map a disputed task to clean pointer-only ``(failure_mode, errata_id, diagnosis)`` without raw event text."""
+    reason_raw = str((review_event or {}).get("reason") or "")
+    reason_upper = reason_raw.upper()
+    if "DISPUTED_GRADER" in reason_upper or "DISPUTED_JUDGE" in reason_upper:
+        failure_mode = "grader"
+    elif "HARNESS" in reason_upper and "UPSTREAM" not in reason_upper:
+        failure_mode = "harness_defect"
+    else:
+        failure_mode = "upstream_defect"
+
+    bid_errata = [r for r in errata_recs if bid in (r.get("benchmark_ids") or [])]
+    errata_id: str | None = None
+    # 1. Exact task_refs match
+    for rec in bid_errata:
+        if any(str(ref.get("task_id") or "") == tid for ref in (rec.get("task_refs") or [])):
+            errata_id = str(rec["id"])
+            break
+    # 2. Category-matched benchmark errata
+    if errata_id is None and bid_errata:
+        want_kind = "dynbench_fix" if failure_mode in ("grader", "harness_defect") else "upstream_defect"
+        matched = [r for r in bid_errata if ledgers.errata_kind(str(r.get("defect_category") or "")) == want_kind]
+        chosen = matched[-1] if matched else bid_errata[-1]
+        errata_id = str(chosen["id"])
+
+    if failure_mode == "grader":
+        diagnosis = {
+            "zh": "0%-FN 独立复核认定为评分器严格度或裁判假阴性争议题，已移出有效 SOTA-Fail 集合并关联勘误记录。",
+            "en": "Flagged during 0%-FN re-audit as a grader strictness or judge false negative, excluded from active SOTA-Fail and linked to errata.",
+        }
+    elif failure_mode == "harness_defect":
+        diagnosis = {
+            "zh": "0%-FN 独立复核认定为评测脚手架或运行环境假阴性争议题，已移出有效 SOTA-Fail 集合并关联勘误记录。",
+            "en": "Flagged during 0%-FN re-audit as a harness or runtime false negative, excluded from active SOTA-Fail and linked to errata.",
+        }
+    else:
+        diagnosis = {
+            "zh": "0%-FN 独立复核确认为上游题目、测试脚手架或评分细则缺陷，已标记为争议坏题并关联勘误记录。",
+            "en": "Confirmed during 0%-FN re-audit as an upstream task, test-harness, or rubric defect, marked disputed and linked to errata.",
+        }
+    return failure_mode, errata_id, diagnosis
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -111,6 +400,7 @@ def publish_site_snapshot(
     verify_path: Path | None = None,
     audit_summary_path: Path | None = None,
     hf_bundle_manifest: Path | None = None,
+    showcase_dir: Path | None = None,
     root: Path | None = None,
     generated_at: str | None = None,
 ) -> dict[str, Any]:
@@ -146,6 +436,22 @@ def publish_site_snapshot(
             grad_events[key] = ev
 
     area_map = _benchmark_areas(root)
+    errata_recs = ledgers.load_errata(Path(root), missing_ok=True) if root is not None else []
+    resolved_showcase_dir = showcase_dir
+    if resolved_showcase_dir is None:
+        candidate_dirs = [Path(output_dir) / "showcase"]
+        if root is not None:
+            candidate_dirs.append(Path(root) / "results" / "sota" / "showcase")
+        resolved_showcase_dir = next((p for p in candidate_dirs if p.is_dir()), None)
+    curated_showcase = _load_curated_showcase(resolved_showcase_dir, root=root)
+    ref_cache: dict[str, tuple[dict[str, list[str]], list[str]]] = {}
+
+    def _refs_for(bid_: str, tid_: str) -> list[str]:
+        if bid_ not in ref_cache:
+            ref_cache[bid_] = load_local_benchmark_references(root, bid_)
+        by_tid, short_all = ref_cache[bid_]
+        return list(by_tid.get(tid_) or []) + short_all
+
     by_bench: dict[str, list[dict[str, Any]]] = defaultdict(list)
     pending_by_bid: Counter[str] = Counter()
     disputed_by_bid: Counter[str] = Counter()
@@ -193,6 +499,44 @@ def publish_site_snapshot(
             else:
                 graduated_at = rec.get("updated_at")
 
+        model_outcomes = _sanitize_model_outcomes(rec.get("model_outcomes"))
+        curated = curated_showcase.get((bid, tid))
+        review_ev = events_by_id.get(str(rec.get("review_ref") or ""))
+        if curated is not None:
+            failure_mode = curated["failure_mode"]
+            diagnosis = curated["diagnosis"]
+            upstream_row_url = curated["upstream_row_url"]
+            errata_id = curated.get("errata_id")
+        elif status == "disputed":
+            failure_mode, errata_id, diagnosis = _resolve_disputed_metadata(bid, tid, review_ev, errata_recs)
+            upstream_row_url = None
+        else:
+            failure_mode = str(rec.get("failure_mode") or rec.get("failure_category") or "capability")
+            errata_id = str(rec["errata_id"]) if rec.get("errata_id") else None
+            diagnosis = None
+            upstream_row_url = None
+
+        # Reference-Substring Leak Guard (zero model calls, read-only check against local tasks.jsonl)
+        if diagnosis is not None:
+            local_refs = _refs_for(bid, tid)
+            for lk in ("zh", "en"):
+                dval = diagnosis.get(lk)
+                if not dval:
+                    continue
+                leaks_found = sorted(
+                    set(privacy.scan_text_for_leaks(dval, root=root))
+                    | set(hf_export.scan_text_for_leaks(dval, root=root))
+                )
+                if leaks_found:
+                    raise ValueError(f"{key}: privacy/leak check refused diagnosis.{lk}: {leaks_found}")
+                if local_refs:
+                    ref_hits = check_reference_substrings(dval, local_refs)
+                    if ref_hits:
+                        raise ValueError(
+                            f"{key}: reference-substring leak guard refused diagnosis.{lk} "
+                            f"(matched >= {REFERENCE_SUBSTRING_MIN_CHARS}-char reference substring: {ref_hits[:3]})"
+                        )
+
         pub_row: dict[str, Any] = {
             "canonical_key": key,
             "benchmark_id": bid,
@@ -203,9 +547,14 @@ def publish_site_snapshot(
             "graduated_at": graduated_at,
             "first_solver": first_solver,
             "confirm_passes": confirm_passes,
-            "failure_category": str(rec.get("failure_category") or "capability"),
+            "failure_category": str(rec.get("failure_category") or failure_mode),
+            "failure_mode": failure_mode,
+            "errata_id": errata_id,
             "area": area_map.get(bid) or rec.get("area"),
             "review_ref": rec.get("review_ref"),
+            "model_outcomes": model_outcomes,
+            "diagnosis": diagnosis,
+            "upstream_row_url": upstream_row_url,
         }
         # Strict G4 whitelist + G2 raw-payload key check
         extra = sorted(set(pub_row) - feeds.PUBLIC_SOTA_TASK_KEYS)
@@ -219,11 +568,18 @@ def publish_site_snapshot(
     panel_fp: str | None = None
     panel_size: int | None = None
     min_attempts: int | None = None
+    panel_models: list[str] | None = None
     if frozen_panel is not None:
         panel_doc = frozen_mod.load_panel(Path(frozen_panel))
         panel_fp = str(panel_doc.get("panel_hash") or "")[:16] or None
-        panel_size = len(panel_doc.get("members") or [])
+        members = panel_doc.get("members") or []
+        panel_size = len(members)
         min_attempts = int(panel_doc.get("min_attempts") or 1)
+        panel_models = sorted({
+            feeds._public_model_label(m.get("model_config_id") if isinstance(m, dict) else m)
+            for m in members
+            if feeds._public_model_label(m.get("model_config_id") if isinstance(m, dict) else m)
+        }) or None
 
     hf_bundle_info: dict[str, Any] | None = None
     hf_archived_at: str | None = None
@@ -303,6 +659,14 @@ def publish_site_snapshot(
     if audit_summary_path is not None:
         adoc = _read_json(Path(audit_summary_path))
         audited_at = str(adoc.get("generated_at_utc") or adoc.get("generated_at") or now)
+        if panel_models is None and isinstance(adoc.get("dual_gates"), list):
+            clean_gates = [feeds._public_model_label(m) for m in adoc["dual_gates"] if feeds._public_model_label(m)]
+            if clean_gates:
+                panel_models = clean_gates
+                if panel_size is None:
+                    panel_size = len(clean_gates)
+                if min_attempts is None:
+                    min_attempts = 1
         flag_by_bid = defaultdict(list)
         for item in adoc.get("flagged_for_audit") or []:
             if isinstance(item, dict) and item.get("benchmark_id"):
@@ -408,6 +772,7 @@ def publish_site_snapshot(
             "panel_fingerprint": panel_fp,
             "panel_size": panel_size,
             "min_attempts": min_attempts,
+            "panel_models": panel_models,
             "hf_bundle": hf_bundle_info,
         },
         "pending_candidates": pending_total,
@@ -418,7 +783,10 @@ def publish_site_snapshot(
     # G2 + Leak scan before writing anything to disk
     ledgers.check_payload_keys(summary, table="results/sota/summary.json")
     summary_text = json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
-    summary_leaks = hf_export.scan_text_for_leaks(summary_text, root=root)
+    summary_leaks = sorted(
+        set(hf_export.scan_text_for_leaks(summary_text, root=root))
+        | set(privacy.scan_text_for_leaks(summary_text, root=root))
+    )
     if summary_leaks:
         raise ValueError(f"Privacy/leak check refused results/sota/summary.json: {', '.join(summary_leaks)}")
 
@@ -427,7 +795,10 @@ def publish_site_snapshot(
         rows.sort(key=lambda r: (str(r.get("activated_at") or ""), str(r.get("task_id") or "")))
         shard_name = _safe_shard_name(bid)
         body = "\n".join(json.dumps(r, sort_keys=True, ensure_ascii=False) for r in rows) + "\n"
-        shard_leaks = hf_export.scan_text_for_leaks(body, root=root)
+        shard_leaks = sorted(
+            set(hf_export.scan_text_for_leaks(body, root=root))
+            | set(privacy.scan_text_for_leaks(body, root=root))
+        )
         if shard_leaks:
             raise ValueError(f"Privacy/leak check refused results/sota/tasks/{shard_name}: {', '.join(shard_leaks)}")
         serialized_shards[shard_name] = body
