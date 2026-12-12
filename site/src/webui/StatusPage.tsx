@@ -17,8 +17,11 @@ type StatusKey = 'sota_fail' | 'audited' | 'evaluated' | 'onboarded' | 'tracked'
 const STATUS_RANK: Record<StatusKey, number> = { sota_fail: 0, audited: 1, evaluated: 2, onboarded: 3, tracked: 4 };
 const PAGE_SIZE = 150;
 
-/** Index rows may one day ship `bp: [passed, n]` for the best model; fall back to the aggregate models summary. */
-type IndexRow = BenchmarkIndexItem & { bp?: [number, number] | null };
+/** v3 index rows ship `best_rate` (best panel model with n); `bp: [passed, n]` is the compact variant. Both fall back to the aggregate models summary. */
+type IndexRow = BenchmarkIndexItem & {
+	best_rate?: { model?: string | null; rate?: number | null; passed: number; n: number } | null;
+	bp?: [number, number] | null;
+};
 
 interface Row {
 	it: IndexRow;
@@ -39,6 +42,8 @@ interface Spot {
 }
 
 function passOf(it: IndexRow): { k: number; n: number } | null {
+	const br = it.best_rate;
+	if (br && typeof br.passed === 'number' && typeof br.n === 'number' && br.n > 0) return { k: br.passed, n: br.n };
 	if (Array.isArray(it.bp) && it.bp.length === 2 && it.bp[1] > 0) return { k: it.bp[0], n: it.bp[1] };
 	const ms = it.models_summary;
 	if (ms && ms.tasks > 0) return { k: ms.passed, n: ms.tasks };
