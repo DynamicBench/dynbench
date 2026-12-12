@@ -90,7 +90,7 @@ export function TaskDrawer({
 	const trail: { label: string; value: string | null | undefined; mono?: boolean }[] = [
 		{ label: d.screened, value: audit.screened_at ? shortDate(audit.screened_at) : null },
 		{ label: d.audited, value: audit.audited_at ? shortDate(audit.audited_at) : null },
-		{ label: d.activated, value: audit.activated_at ? shortDate(audit.activated_at) : null },
+		{ label: task.status === 'disputed' ? d.disputedAt : d.activated, value: audit.activated_at ? shortDate(audit.activated_at) : null },
 		{ label: d.graduated, value: audit.graduated_at ? shortDate(audit.graduated_at) : null },
 	].filter((x) => x.value);
 	const facts: { label: string; value: string }[] = [
@@ -175,7 +175,13 @@ export function TaskDrawer({
 					<section className="v6-dsec" aria-labelledby={`${titleId}-content`}>
 						<h3 id={`${titleId}-content`}>{live ? d.liveTitle : d.content}</h3>
 						{live ? (
-							<LiveTaskInspector familyId={task.family_id} taskId={task.task_id} mode={mode} lang={lang} />
+							<LiveTaskInspector
+								familyId={task.family_id}
+								taskId={task.task_id}
+								mode={mode}
+								lang={lang}
+								fallback={<LicenseGate task={task} lang={lang} />}
+							/>
 						) : (
 							<LicenseGate task={task} lang={lang} />
 						)}

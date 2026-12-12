@@ -189,8 +189,6 @@ a.v6-tag.is-link:hover {
 	transition:
 		border-color 0.15s ease,
 		box-shadow 0.15s ease;
-	content-visibility: auto;
-	contain-intrinsic-size: auto 7rem;
 }
 .v6-card:hover {
 	border-color: var(--db-line);

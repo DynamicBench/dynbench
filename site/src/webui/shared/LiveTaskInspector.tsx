@@ -1,7 +1,7 @@
 // Live `dynbench console` task inspector, extracted from the retired TaskExplorer. Renders the full local payload
 // (prompt, media, gold reference / rubric / tests, side-by-side raw model responses with verdicts and judge
 // reasoning). Only ever fed by `/api/*` on localhost: GitHub Pages never reaches these components with data.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ui, type Lang } from '../../i18n/ui';
 import {
 	useTaskDetail,
@@ -257,7 +257,20 @@ export function TaskPayloadView({ detail, lang, compact = false }: { detail: Tas
  * Live single-task inspector used inside the TaskDrawer. Keeps the last good payload visible when the console
  * goes transiently `offline` (the hook only refetches while `mode === 'live'`).
  */
-export function LiveTaskInspector({ familyId, taskId, mode, lang }: { familyId: string; taskId: string; mode: DataMode; lang: Lang }) {
+export function LiveTaskInspector({
+	familyId,
+	taskId,
+	mode,
+	lang,
+	fallback = null,
+}: {
+	familyId: string;
+	taskId: string;
+	mode: DataMode;
+	lang: Lang;
+	/** Rendered when the console cannot serve the task (e.g. data not pulled yet): the static pointer card. */
+	fallback?: ReactNode;
+}) {
 	const d = ui[lang].sf.drawer;
 	const { data, loading, error } = useTaskDetail(familyId, taskId, mode === 'live');
 	const current = data && data.task_id === taskId ? data : null;
@@ -269,7 +282,12 @@ export function LiveTaskInspector({ familyId, taskId, mode, lang }: { familyId: 
 				</p>
 			)}
 			{!current && loading && <p className="v6-muted">{d.liveLoading}</p>}
-			{!current && !loading && error && <p className="error-note">{d.liveError}</p>}
+			{!current && !loading && error && (
+				<>
+					<p className="v6-live-note">{d.liveError}</p>
+					{fallback}
+				</>
+			)}
 			{current && <TaskPayloadView detail={current} lang={lang} compact />}
 		</div>
 	);
