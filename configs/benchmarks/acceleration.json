@@ -263,28 +263,39 @@
       "benchmark_ids": [
         "aa-lcr-upstream",
         "aime-2026-upstream",
+        "apex-agents-upstream",
         "arc-agi-2-upstream",
+        "baxbench-upstream",
         "bbeh-upstream",
         "bigcodebench-upstream",
         "charxiv-upstream",
+        "deepresearch-bench-ii-upstream",
+        "devrev-enterprise-bench-upstream",
         "erqa-upstream",
         "facts-grounding-upstream",
         "forecastbench-upstream",
+        "gaia2-upstream",
         "game-arena-upstream",
         "hle-upstream",
         "ifbench-upstream",
         "imo-proofbench-upstream",
         "intphys2-upstream",
+        "labbench2-upstream",
         "livecodebench-upstream",
+        "loca-bench-upstream",
         "longmemeval-upstream",
         "matharena-apex-upstream",
         "mcpmark-upstream",
+        "mle-bench-upstream",
         "mmmu-pro-upstream",
         "multichallenge-upstream",
         "nolima-upstream",
         "osworld-g-upstream",
         "schemearena-upstream",
-        "screenspot-pro-upstream"
+        "screenspot-pro-upstream",
+        "spreadsheetbench-2-upstream",
+        "tau2-bench-upstream",
+        "vision-deepresearch-upstream"
       ],
       "optimization_category": "cascade_screening",
       "commit_shas": [
@@ -293,10 +304,10 @@
         "a9d0588984d295d8afc8662bd3b02a6f0dbbeb24",
         "13a3b052aec2240960bee4d6d2aec28e1c7c21ff"
       ],
-      "verified_at": "2026-12-11T13:27:00Z",
-      "baseline_summary": "Exhaustive multi-SOTA panel evaluation ran every frontier gate model across 100% of dataset tasks even when cheaper or earlier stages already solved 70%-100% of items.",
+      "verified_at": "2026-12-12T02:30:00Z",
+      "baseline_summary": "Exhaustive multi-SOTA panel evaluation ran every frontier gate model across 100% of dataset tasks even when cheaper or earlier stages already solved 18%-100% of items.",
       "optimization_summary": "Staged monotonic pass-filtering (run_cascade.py with --stop-on-pass and dual-gate admission) drops solved tasks after each stage before invoking expensive frontier gates, preserving exact unanimous-failure screening semantics.",
-      "measured_speedup": "Stage-1/2 frontier-call elimination 45.8%-100.0% across 24 T0 benchmarks (schemearena 100%, nolima 96.9% / 2.85x total calls, arc-agi-2 96.6% / 1.95x, facts-grounding 95.0% / 1.90x, livecodebench 94.5% / 1.90x, mmmu-pro 94.0% / 1.90x, screenspot-pro 91.4%, charxiv 89.8%, bbeh 81.6%, ifbench 80.3% / 2.80x, multichallenge 79.5% / 2.84x, intphys2 78.4% / 1.79x)",
+      "measured_speedup": "Stage-1/multi-stage frontier-call elimination across 35 T0 benchmarks: schemearena 100%, mle-bench 100% (2/2), nolima 96.9% (2.85x calls), arc-agi-2 96.6% (1.95x), facts-grounding 95.0% (1.90x), livecodebench 94.5% (1.90x), mmmu-pro 94.0% (1.90x), gaia2 91.9% (147/160), screenspot-pro 91.4%, charxiv 89.8%, bbeh 81.6%, ifbench 80.3% (2.80x), loca-bench 80.0% (28/35, 1.31x 3-stage calls), multichallenge 79.5% (2.84x), intphys2 78.4% (1.79x), baxbench 76.5% (150/196, 1.71x calls), tau2-bench 70.2% (80/114), devrev-enterprise-bench 38.1% (16/42), apex-agents 37.5% (75/200), labbench2 19.8% (99/500), spreadsheetbench-2 17.8% (44/247), vision-deepresearch 17.6% (88/500), deepresearch-bench-ii 5.3% (7/132)",
       "metrics": {
         "nolima_panel_call_speedup_x": 2.85,
         "multichallenge_panel_call_speedup_x": 2.84,
@@ -309,17 +320,154 @@
         "aa_lcr_panel_call_speedup_x": 1.82,
         "intphys2_panel_call_speedup_x": 1.79,
         "bbeh_panel_call_speedup_x": 1.75,
+        "baxbench_panel_call_speedup_x": 1.71,
         "erqa_panel_call_speedup_x": 1.69,
         "mcpmark_panel_call_speedup_x": 1.68,
         "forecastbench_panel_call_speedup_x": 1.56,
+        "loca_bench_panel_call_speedup_x": 1.31,
         "schemearena_stage1_drop_pct": 100.0,
+        "mle_bench_stage1_drop_pct": 100.0,
+        "gaia2_stage1_drop_pct": 91.9,
         "screenspot_pro_stage1_drop_pct": 91.4,
         "charxiv_stage1_drop_pct": 89.8,
+        "loca_bench_cumulative_drop_pct": 80.0,
+        "baxbench_cumulative_drop_pct": 76.5,
+        "tau2_bench_stage1_drop_pct": 70.2,
         "bigcodebench_stage1_drop_pct": 64.6,
-        "benchmarks_screened": 24,
+        "devrev_enterprise_bench_stage1_drop_pct": 38.1,
+        "apex_agents_stage1_drop_pct": 37.5,
+        "labbench2_stage1_drop_pct": 19.8,
+        "spreadsheetbench_2_stage1_drop_pct": 17.8,
+        "vision_deepresearch_stage1_drop_pct": 17.6,
+        "deepresearch_bench_ii_stage1_drop_pct": 5.3,
+        "benchmarks_screened": 35,
         "false_negatives": 0
       },
-      "equivalence_proof": "Mathematical monotonicity: a task solved cleanly by any earlier stage cannot be a unanimous SOTA-Fail across the full panel; verified with 0 false negatives across all 24 audited cascades and independent false-negative verification audits (96/96 confirmed SOTA-Fail tasks had 0 closed-book passes).",
+      "equivalence_proof": "Mathematical monotonicity: a task solved cleanly by any earlier stage cannot be a unanimous SOTA-Fail across the full panel; verified with 0 false negatives across all 35 audited cascades and independent false-negative verification audits (96/96 confirmed SOTA-Fail tasks had 0 closed-book passes).",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261212-wave2-fused-pool-script-graders",
+      "title": "Fused 3-Exec Warm ContainerPool & --grade-jobs Verification for Multimodal, Security & Formal-Math Graders",
+      "component": "src/dynbench/execution/pool.py, src/dynbench/compose/runners.py",
+      "benchmark_ids": [
+        "arxivlean-upstream",
+        "baxbench-upstream",
+        "video-mme-v2-upstream",
+        "vsi-bench-upstream"
+      ],
+      "optimization_category": "docker_container_pool",
+      "commit_shas": [
+        "8eb968cc5575e703e5eaa27b7b6c29996e969c04",
+        "99ee356ca027481612cd090860f5860e20bf329c"
+      ],
+      "verified_at": "2026-12-12T02:24:19Z",
+      "baseline_summary": "Cold sequential docker run per task on script-grader, BaxBench security grader (1.4 GB image), and ArXivLean Lean 4.34.1 + Mathlib grader (11.6 GB image).",
+      "optimization_summary": "Verified fused 3-exec warm ContainerPool reuse with per-job non-root workspace scrubbing and --grade-jobs 4 concurrency across video-mme-v2, vsi-bench, baxbench, and arxivlean graders.",
+      "measured_speedup": "video-mme-v2 4.63x (6.248s -> 1.350s); vsi-bench 4.54x (5.893s -> 1.297s); arxivlean 4.03x (3.288s -> 0.815s); baxbench 3.78x (12.178s -> 3.224s)",
+      "metrics": {
+        "video_mme_v2_par4_speedup_x": 4.63,
+        "vsi_bench_par4_speedup_x": 4.54,
+        "arxivlean_par4_speedup_x": 4.03,
+        "baxbench_par4_speedup_x": 3.78,
+        "tasks_verified": 48,
+        "container_evictions": 0
+      },
+      "equivalence_proof": "100% bit-for-bit identical passed, score, grader_status, and grader_detail verdicts across all 48/48 measured tasks (video-mme-v2 16/16, vsi-bench 16/16, baxbench 8/8, arxivlean 8/8) between cold sequential DockerRunner and warm fused ContainerPool + --grade-jobs 4 with 0 container evictions.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261212-multimodal-media-parquet-xor",
+      "title": "Parallel Video Frame Pipeline, Parquet Row-Group LRU, Streaming Asset Hashing & Fast XOR Decryption",
+      "component": "src/dynbench/compose/media.py, src/dynbench/compose/assets.py, src/dynbench/benchmarks/kinds/composed.py, src/dynbench/execution/locality.py",
+      "benchmark_ids": [
+        "audiobench-upstream",
+        "browsecomp-upstream",
+        "video-mme-v2-upstream",
+        "vsi-bench-upstream"
+      ],
+      "optimization_category": "multimodal_data_pipeline",
+      "commit_shas": [
+        "99ee356ca027481612cd090860f5860e20bf329c"
+      ],
+      "verified_at": "2026-12-12T02:24:19Z",
+      "baseline_summary": "Video frame extraction re-hashed full MP4 files on every question, ran redundant concurrent ffmpeg processes without single-flight locking, decoded unused audio/subtitle streams, and re-read JPEGs from disk; large Parquet shards rescanned O(N^2) via batch_size=1; asset verification loaded whole files via read_bytes(); BrowseComp XOR decryption used a Python byte-by-byte loop.",
+      "optimization_summary": "Added pre-verified src_sha256 pass-through, ffmpeg -an -sn -dn stream skipping, per-key single-flight dedup, bounded 64 MiB in-memory frame LRU, parallel extract_video_frames_batch in Composed.prepare(), bounded Parquet row-group LRU (<=128 MiB safe against PyArrow 2 GiB string offset limit), streaming file_digest verification, video/shard locality grouping, and C-level int.from_bytes XOR decryption.",
+      "measured_speedup": "video cold batch 2.60x (18.628s -> 7.165s) & warm multi-question hit 154.7x (851.73ms -> 5.50ms); audiobench Parquet shard 28.63x (3.278s -> 0.115s, 200 rows); browsecomp XOR decrypt 17.65x (247.57ms -> 14.02ms, 1,266 rows)",
+      "metrics": {
+        "video_cold_batch4_speedup_x": 2.6,
+        "video_warm_hit_speedup_x": 154.7,
+        "video_frames_verified": 256,
+        "parquet_row_lru_speedup_x": 28.63,
+        "parquet_rows_verified": 200,
+        "xor_decrypt_speedup_x": 17.65,
+        "xor_rows_verified": 1266
+      },
+      "equivalence_proof": "Bit-for-bit identical bytes verified across 256/256 extracted JPEG frames (cold and warm paths), 200/200 AudioBench-structured Parquet audio rows vs batch_size=1 streaming, and 1,266/1,266 BrowseComp-scale XOR-decrypted UTF-8 payloads; single-flight dedup and cache invalidation verified in tests/test_wave2_t0_accel.py.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261212-container-agent-locality-prefetch-prepare",
+      "title": "Digest-Pinned Image Locality, AsyncImagePrefetcher Coverage, Parallel prepare() & Fused Harbor Exec",
+      "component": "src/dynbench/execution/locality.py, src/dynbench/benchmarks/kinds/harbor.py, src/dynbench/benchmarks/kinds/repo_patch.py, src/dynbench/benchmarks/kinds/featurebench.py, src/dynbench/benchmarks/kinds/livecve.py",
+      "benchmark_ids": [
+        "featurebench-upstream",
+        "hwe-bench-upstream",
+        "livecvebench-upstream",
+        "long-horizon-terminal-bench-upstream",
+        "swe-bench-pro-upstream",
+        "swe-rebench-v2-upstream",
+        "terminal-bench-4-upstream"
+      ],
+      "optimization_category": "container_agent_orchestration",
+      "commit_shas": [
+        "99ee356ca027481612cd090860f5860e20bf329c"
+      ],
+      "verified_at": "2026-12-12T02:25:14Z",
+      "baseline_summary": "locality.py missed livecve reference.image_ref, harbor reference.image_pins, and digest-pinned repo-patch/featurebench (image, image_digest) refs so AsyncImagePrefetcher skipped them; prepare() inspected/pulled task images strictly sequentially with duplicate docker image inspect calls; Harbor verifier setup ran separate rm and mkdir docker exec round-trips.",
+      "optimization_summary": "Extended default_locality_key and extract_image_refs to resolve digest-pinned refs across repo-patch, featurebench, livecve, and harbor; added bounded parallel_prepare_records with deterministic output ordering and single-call docker image inspect --format={{.Id}}; fused Harbor /tests and /logs/verifier setup into one docker exec; verified --grade-jobs parallel container execution across all 7 container-agent T0s.",
+      "measured_speedup": "prepare() 5.30x livecve (5 images), 3.18x swe-rebench-v2 (6 images), 2.72x featurebench (3x17 GB images), 2.40x hwe-bench (3 images); parallel container grading 3.93x swe-rebench-v2, 3.73x harbor, 3.58x livecvebench, 2.88x hwe-bench, 2.82x featurebench; Harbor setup exec 1.95x",
+      "metrics": {
+        "livecve_prepare_speedup_x": 5.3,
+        "swe_rebench_v2_prepare_speedup_x": 3.18,
+        "featurebench_prepare_speedup_x": 2.72,
+        "hwe_bench_prepare_speedup_x": 2.4,
+        "swe_rebench_v2_par4_grade_speedup_x": 3.93,
+        "harbor_par4_grade_speedup_x": 3.73,
+        "livecve_par4_grade_speedup_x": 3.58,
+        "hwe_bench_par3_grade_speedup_x": 2.88,
+        "featurebench_par3_grade_speedup_x": 2.82,
+        "harbor_fused_setup_exec_speedup_x": 1.95
+      },
+      "equivalence_proof": "100% identical image-metadata dicts and deterministic task ordering verified between sequential and parallel prepare() across all 17 cached images, 100% identical container execution outputs across parallel vs sequential runs, 100% digest-pinned ref resolution verified in tests/test_wave2_t0_accel.py, and live AsyncImagePrefetcher lookahead verified with 0 leftover containers.",
+      "zero_leak_verified": true,
+      "pointer_only": true
+    },
+    {
+      "id": "accel-20261212-android-kvm-warm-vm-pool",
+      "title": "WarmVMPool Pre-Boot & Read-Only AVD QuickBoot Isolation for AndroidWorld KVM",
+      "component": "src/dynbench/platforms/environments.py, src/dynbench/benchmarks/kinds/desktop.py",
+      "benchmark_ids": [
+        "androidworld-upstream"
+      ],
+      "optimization_category": "desktop_virtualization",
+      "commit_shas": [
+        "99ee356ca027481612cd090860f5860e20bf329c"
+      ],
+      "verified_at": "2026-12-12T02:30:42Z",
+      "baseline_summary": "DesktopTask routed only QemuDockerVM through WarmVMPool, leaving AndroidEnvironment to cold-boot the KVM API 33 AVD QuickBoot container (~38.5s boot wait) sequentially before every AndroidWorld episode.",
+      "optimization_summary": "Extended WarmVMPool, warm_vm_pool_key, _assert_running health probing, and cooperative _abort_event boot cancellation to AndroidEnvironment so the next isolated QuickBoot AVD container (backed by immutable :ro android-base snapshot and fresh loopback console/ADB/gRPC ports) pre-boots in the background during the active episode.",
+      "measured_speedup": "androidworld KVM QuickBoot wait 867.8x (38.547s -> 0.044s warm hit)",
+      "metrics": {
+        "boot_wait_speedup_x": 867.8,
+        "boot_wait_before_s": 38.547,
+        "boot_wait_after_s": 0.044,
+        "leftover_containers": 0
+      },
+      "equivalence_proof": "Live KVM verification confirmed every episode receives a distinct container and distinct (console, adb, grpc) port triple mounted over the read-only (:ro) android-base snapshot with identical 1080x2400 screencaps and 0 leftover containers after pool.close(); unit isolation verified in tests/test_wave2_t0_accel.py.",
       "zero_leak_verified": true,
       "pointer_only": true
     }
