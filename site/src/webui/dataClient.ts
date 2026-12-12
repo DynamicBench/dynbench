@@ -825,8 +825,8 @@ export interface DetailScreening {
 }
 
 /** `benchmarks/<id>.json` v2 — a strict superset of v1 (every v1 field is kept). */
-export interface BenchmarkDetailFeedV2 extends Omit<BenchmarkDetailFeed, 'schema'> {
-	schema: 'dynbench-benchmark-detail/v2';
+export interface BenchmarkDetailFeedV2 extends Omit<BenchmarkDetailFeed, 'schema'>, DetailV3Fields {
+	schema: 'dynbench-benchmark-detail/v2' | 'dynbench-benchmark-detail/v3';
 	entry_ids: string[];
 	identity: DetailIdentity;
 	lifecycle: { stages: Record<LifecycleStageId, StageCell>; furthest: LifecycleStageId | null; mask: number };
@@ -844,8 +844,115 @@ export interface BenchmarkDetailFeedV2 extends Omit<BenchmarkDetailFeed, 'schema
 	provenance: { generated_at: string; repo_head: string | null; feeds_version: string };
 }
 
+/** True for the v2 detail feed and for the slim v3 feed (v3 moves protocol / ledger / lifecycle into lazy parts). */
 export function isDetailV2(detail: BenchmarkDetailFeed | null | undefined): detail is BenchmarkDetailFeed & BenchmarkDetailFeedV2 {
-	return Boolean(detail && detail.schema === 'dynbench-benchmark-detail/v2' && 'lifecycle' in detail);
+	if (!detail) return false;
+	if (detail.schema === 'dynbench-benchmark-detail/v3') return true;
+	return detail.schema === 'dynbench-benchmark-detail/v2' && 'lifecycle' in detail;
+}
+
+/* ---------- WebUI v6: task-first SOTA-Fail showcase (`sota-fail/index.json`) and slim detail v3 ---------- */
+
+export type ShowcaseStatus = 'active' | 'candidate_verified' | 'graduated' | 'disputed' | 'retired';
+export const SHOWCASE_STATUS_ORDER: readonly ShowcaseStatus[] = ['active', 'candidate_verified', 'graduated', 'disputed', 'retired'];
+
+export type LocalizedText = string | { zh?: string | null; en?: string | null };
+
+export interface ShowcaseModelOutcome {
+	/** Public model label (G6). */
+	model: string;
+	attempts: number;
+	passed: number;
+	truncated?: number | null;
+	scored?: number | null;
+}
+
+/** One pointer-only SOTA-Fail task row shared by `/sota-fail/` and `/benchmarks/<id>/` (L0 disclosure). */
+export interface ShowcaseTask {
+	key: string;
+	family_id: string;
+	catalog_id: string;
+	task_id: string;
+	revision_short?: string | null;
+	status: ShowcaseStatus | string;
+	review_state?: 'signed_off' | 'pending_signoff' | 'disputed' | string | null;
+	area?: string | null;
+	failure_mode?: string | null;
+	diagnosis?: LocalizedText | null;
+	models?: ShowcaseModelOutcome[] | null;
+	audit?: {
+		screened_at?: string | null;
+		audited_at?: string | null;
+		activated_at?: string | null;
+		graduated_at?: string | null;
+		first_solver?: string | null;
+		review_ref?: string | null;
+		errata_id?: string | null;
+	} | null;
+	license?: { spdx?: string | null; class?: string | null; preview?: boolean | null } | null;
+	upstream?: { url?: string | null; row_url?: string | null } | null;
+	/** Only under decision D2B (curated stem); never rendered when absent. */
+	excerpt?: { text?: LocalizedText | null; attribution?: string | null } | null;
+	console?: string | null;
+	/** Display name of the family (filled client-side from facets when absent). */
+	benchmark_name?: string | null;
+}
+
+export interface ShowcaseBenchmarkFacet {
+	id: string;
+	catalog_id?: string | null;
+	name?: string | null;
+	n?: number;
+}
+
+export interface SotaShowcaseFeed {
+	schema: 'dynbench-sota-fail-showcase/v1' | string;
+	generated_at: string | null;
+	panel?: { models?: string[]; fingerprint?: string | null; min_attempts?: number | null } | null;
+	counts?: Partial<Record<ShowcaseStatus, number>>;
+	facets?: { benchmarks?: ShowcaseBenchmarkFacet[] } | null;
+	tasks: ShowcaseTask[];
+	/** Set by the client when the feed was derived from v2 detail feeds (backend feed not yet published). */
+	derived?: boolean;
+}
+
+export interface DetailKpis {
+	tasks: number | null;
+	best: { model: string; passed: number; n: number; rate?: number | null; ci95?: [number, number] | null } | null;
+	sota: { active: number; candidate?: number; disputed: number; graduated: number };
+	errata: number;
+	accel?: number;
+}
+
+export type StatusPillKey = 'sota_fail' | 'audited' | 'evaluated' | 'onboarded' | 'tracked' | string;
+
+/** Optional v3 fields (all optional so v2 payloads type-check and degrade through `showcase.ts` derivations). */
+export interface DetailV3Fields {
+	kpis?: DetailKpis | null;
+	status_pill?: { key: StatusPillKey; label?: LocalizedText | null } | null;
+	featured_tasks?: ShowcaseTask[] | null;
+	featured_total?: number | null;
+	empty_reason?: LocalizedText | null;
+	cli_run?: string | null;
+	parts?: { protocol?: string | null; engineering?: string | null } | null;
+}
+
+/** `benchmarks/<id>.protocol.json` (lazy, v3). */
+export interface DetailProtocolPart {
+	schema?: string;
+	protocol: ProtocolSpec[];
+	cli?: { pull?: string; run?: string; certify?: string } | null;
+}
+
+/** `benchmarks/<id>.engineering.json` (lazy, v3). */
+export interface DetailEngineeringPart {
+	schema?: string;
+	ledger?: BenchmarkDetailFeedV2['ledger'] | null;
+	lifecycle?: BenchmarkDetailFeedV2['lifecycle'] | null;
+	entries?: EntryDetail[] | null;
+	screening?: DetailScreening | null;
+	km?: KmSummary | null;
+	provenance?: BenchmarkDetailFeedV2['provenance'] | null;
 }
 
 /** Build-time page-head data for one benchmark route (server-rendered header + lifecycle rail; < 1 KB). */
@@ -1115,7 +1222,12 @@ export function shouldProbeLiveApi(): boolean {
 	const host = window.location.hostname;
 	if (host !== 'localhost' && host !== '127.0.0.1') return false;
 	const path = window.location.pathname;
-	return path.includes('/console') || path.includes('/benchmarks/') || Boolean(document.querySelector('meta[name="dynbench-live"]'));
+	return (
+		path.includes('/console') ||
+		path.includes('/benchmarks/') ||
+		path.includes('/sota-fail') ||
+		Boolean(document.querySelector('meta[name="dynbench-live"]'))
+	);
 }
 
 /** Detect whether `dynbench console` live API is reachable; skips 404 probe on static hosts. */
@@ -1600,6 +1712,151 @@ export function useTaskDetail(id: string, taskId: string | null, enabled: boolea
 			cancelled = true;
 		};
 	}, [id, taskId, enabled]);
+
+	return { data, loading, error };
+}
+
+/* ---------- WebUI v6 loaders: showcase feed + lazy detail parts ---------- */
+
+let showcaseCache: { key: string; feed: SotaShowcaseFeed } | null = null;
+let showcaseInflight: Promise<SotaShowcaseFeed> | null = null;
+
+/**
+ * Load the cross-benchmark SOTA-Fail showcase: live `/api/sota-fail` (console), then static `sota-fail/index.json`,
+ * then a client-side derivation from the v2 detail feeds of `manifest.tasks_index` (pre-backend fallback).
+ */
+export async function loadSotaShowcase(mode: DataMode, manifest: SiteManifest | null, dataBase: string): Promise<SotaShowcaseFeed> {
+	const key = `${mode}:${manifest?.generated_at ?? ''}`;
+	if (showcaseCache?.key === key) return showcaseCache.feed;
+	if (showcaseInflight) return showcaseInflight;
+	showcaseInflight = (async () => {
+		let feed: SotaShowcaseFeed | null = null;
+		if (mode === 'live') {
+			try {
+				feed = await fetchLiveJson<SotaShowcaseFeed>('/api/sota-fail', 8000);
+			} catch {
+				feed = null;
+			}
+		}
+		if (!feed) {
+			try {
+				feed = await fetchStaticJson<SotaShowcaseFeed>(staticFeedUrl('sota_fail', 'sota-fail/index.json', manifest, dataBase));
+			} catch {
+				feed = null;
+			}
+		}
+		if (!feed || !Array.isArray(feed.tasks)) {
+			const { showcaseFromDetails } = await import('./showcase');
+			const ids = manifest?.tasks_index ?? [];
+			const details = await Promise.all(
+				ids.map((id) => loadBenchmarkDetail(id, mode, manifest, dataBase).catch(() => null)),
+			);
+			feed = showcaseFromDetails(details.filter(Boolean) as (BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>)[]);
+		}
+		showcaseCache = { key, feed };
+		return feed;
+	})().finally(() => {
+		showcaseInflight = null;
+	});
+	return showcaseInflight;
+}
+
+/** `/sota-fail/` data hook (loads once; the drawer's live inspector polls nothing). */
+export function useSotaShowcase(boot: PageBootstrap) {
+	const [data, setData] = useState<SotaShowcaseFeed | null>(null);
+	const [mode, setMode] = useState<DataMode>('detecting');
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		let cancelled = false;
+		detectDataSource(boot.baseUrl)
+			.then(async (det) => {
+				const feed = await loadSotaShowcase(det.mode, det.manifest, det.dataBase);
+				if (cancelled) return;
+				setData(feed);
+				setMode(det.mode);
+				setError(null);
+			})
+			.catch((err) => {
+				if (cancelled) return;
+				setError(err instanceof Error ? err.message : String(err));
+				setMode('static');
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [boot.baseUrl]);
+
+	return { data, mode, error, loading: !data && !error };
+}
+
+export type DetailPartKind = 'protocol' | 'engineering';
+const partCache = new Map<string, unknown>();
+
+/** Lazy `benchmarks/<id>.<part>.json` (static) or `/api/benchmarks/<id>/<part>` (live, falling back to static). */
+export async function loadDetailPart<T>(
+	id: string,
+	part: DetailPartKind,
+	mode: DataMode,
+	manifest: SiteManifest | null,
+	dataBase: string,
+): Promise<T> {
+	const key = `${mode}:${manifest?.benchmarks_version ?? ''}:${id}:${part}`;
+	if (partCache.has(key)) return partCache.get(key) as T;
+	let out: T | null = null;
+	if (mode === 'live') {
+		try {
+			out = await fetchLiveJson<T>(`/api/benchmarks/${encodeURIComponent(id)}/${part}`);
+		} catch {
+			out = null;
+		}
+	}
+	if (!out) {
+		out = await fetchStaticJson<T>(
+			`${dataBase}${manifest?.benchmarks_dir ?? 'benchmarks'}/${encodeURIComponent(id)}.${part}.json${
+				manifest?.benchmarks_version ? `?v=${encodeURIComponent(manifest.benchmarks_version)}` : ''
+			}`,
+		);
+	}
+	partCache.set(key, out);
+	return out;
+}
+
+/**
+ * Lazy detail part hook. When the main detail feed already carries the data inline (v2), pass it as `inline`
+ * and nothing is fetched; otherwise the part is fetched once `enabled` turns true (i.e. its tab is opened).
+ */
+export function useDetailPart<T>(boot: PageBootstrap, id: string, part: DetailPartKind, enabled: boolean, inline: T | null) {
+	const [data, setData] = useState<T | null>(inline);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (inline) {
+			setData(inline);
+			return;
+		}
+		if (!enabled) return;
+		let cancelled = false;
+		setLoading(true);
+		detectDataSource(boot.baseUrl)
+			.then((det) => loadDetailPart<T>(id, part, det.mode, det.manifest, det.dataBase))
+			.then((d) => {
+				if (!cancelled) {
+					setData(d);
+					setError(null);
+				}
+			})
+			.catch((err) => {
+				if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [boot.baseUrl, id, part, enabled, inline]);
 
 	return { data, loading, error };
 }
