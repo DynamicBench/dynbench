@@ -446,20 +446,27 @@ class FeatureBenchTask(TerminalTask):
             digest = record.task.payload.get("image_digest")
             target_ref = _pull_ref(raw_image, digest)
             chosen_ref = None
-            if docker("image", "inspect", target_ref, check=False).returncode == 0:
+            image_id = ""
+            insp = docker("image", "inspect", "--format={{.Id}}", target_ref, check=False)
+            if insp.returncode == 0 and (insp.stdout or b"").strip():
                 chosen_ref = target_ref
-            elif raw_image != target_ref and docker("image", "inspect", raw_image, check=False).returncode == 0:
-                rd = docker("image", "inspect", "--format={{json .RepoDigests}}", raw_image, check=False)
-                try:
-                    repo_digests = json.loads((rd.stdout or b"[]").decode()) or []
-                except ValueError:
-                    repo_digests = []
-                if any(d.endswith("@" + digest) for d in repo_digests if isinstance(d, str)):
-                    chosen_ref = raw_image
+                image_id = insp.stdout.decode().strip()
+            elif raw_image != target_ref:
+                rd = docker("image", "inspect", "--format={{.Id}}\t{{json .RepoDigests}}", raw_image, check=False)
+                if rd.returncode == 0:
+                    raw_out = (rd.stdout or b"").decode("utf-8", "replace").strip()
+                    id_part, _, digests_part = raw_out.partition("\t")
+                    try:
+                        repo_digests = json.loads(digests_part or "[]") or []
+                    except ValueError:
+                        repo_digests = []
+                    if id_part.strip() and any(d.endswith("@" + digest) for d in repo_digests if isinstance(d, str)):
+                        chosen_ref = raw_image
+                        image_id = id_part.strip()
             if chosen_ref is None:
                 docker("pull", "-q", "--platform", self.image_platform, target_ref, timeout=3600)
                 chosen_ref = target_ref
-            image_id = docker("image", "inspect", "--format={{.Id}}", chosen_ref).stdout.decode().strip()
+                image_id = docker("image", "inspect", "--format={{.Id}}", chosen_ref).stdout.decode().strip()
             slug = re.sub(r"[^a-z0-9._-]+", "-", record.task.task_id.lower()).strip("-")[:80] or "task"
             docker("tag", image_id, f"dynbench-featurebench/{slug}:{sha(chosen_ref)[:12]}", check=False)
             return {
@@ -473,12 +480,13 @@ class FeatureBenchTask(TerminalTask):
         return ctx.cached(f"fb-image:{entry['benchmark_id']}:{record.task.payload['image']}", pull)
 
     def prepare(self, ctx, entry, records) -> dict:
-        images, failed = {}, {}
-        for r in records:
-            try:
-                images[r.task.task_id] = self.task_image(ctx, entry, r)
-            except Exception as error:
-                failed[r.task.task_id] = f"{type(error).__name__}: {str(error)[-600:]}"
+        from ...execution.locality import parallel_prepare_records, resolve_prepare_jobs
+        jobs = resolve_prepare_jobs(ctx, len(records))
+        images, failed = parallel_prepare_records(
+            records,
+            lambda r: self.task_image(ctx, entry, r),
+            max_workers=jobs,
+        )
         return {"benchmark_id": entry["benchmark_id"], "prepared": not failed, "images": images, "failed": failed}
 
     def _environment(self, info: dict, ctx=None) -> dict:

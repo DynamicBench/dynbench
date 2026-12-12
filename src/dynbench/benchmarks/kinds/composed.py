@@ -346,7 +346,14 @@ class Composed(TaskKind):
                 canary = str(xspec.get("canary") or "")
             key = hashlib.sha256(canary.encode("utf-8")).digest()
             raw_bytes = base64.b64decode(value)
-            value = bytes(b ^ key[i % len(key)] for i, b in enumerate(raw_bytes)).decode("utf-8")
+            n = len(raw_bytes)
+            if n == 0:
+                value = ""
+            else:
+                klen = len(key)
+                keystream = (key * ((n // klen) + 1))[:n]
+                decrypted = (int.from_bytes(raw_bytes, "big") ^ int.from_bytes(keystream, "big")).to_bytes(n, "big")
+                value = decrypted.decode("utf-8")
         if source.get("format_options") and isinstance(value, list):
             letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
             value = "\n".join(f"{letters[i]}. {opt}" for i, opt in enumerate(value) if i < len(letters))
@@ -424,12 +431,43 @@ class Composed(TaskKind):
             _prep_grader(comp.get("grader") or {})
 
         _prep_comp(entry.get("composition") or {})
+        video_requests: list[dict] = []
+        base_inputs = (entry.get("composition") or {}).get("inputs") or {}
+        video_cfg = base_inputs.get("video")
+        v_specs = (video_cfg if isinstance(video_cfg, list) else [video_cfg]) if video_cfg else []
         for record in records:
-            for name, spec in self._assets(entry, record, grader=True).items():
+            rec_assets = self._assets(entry, record, grader=True)
+            for name, spec in rec_assets.items():
                 self._fetch(ctx, name, spec)
                 fetched.add(spec["sha256"])
+            if v_specs:
+                payload = record.task.payload
+                for vspec in v_specs:
+                    raw_name = vspec["asset"] if isinstance(vspec, dict) else vspec
+                    vnames = payload.get(raw_name[8:], []) if isinstance(raw_name, str) and raw_name.startswith("payload.") else [raw_name]
+                    if isinstance(vnames, str):
+                        vnames = [vnames]
+                    opts = vspec if isinstance(vspec, dict) else {}
+                    for vname in vnames:
+                        if vname in rec_assets:
+                            vpath = self._fetch(ctx, vname, rec_assets[vname])
+                            video_requests.append({
+                                "video_path": vpath,
+                                "num_frames": int(opts.get("num_frames", 8)),
+                                "fps": opts.get("fps"),
+                                "max_dim": int(opts.get("max_dim", 768)),
+                                "image_format": opts.get("format", "jpg"),
+                                "src_sha256": rec_assets[vname].get("sha256"),
+                            })
             if isinstance((record.reference or {}).get("composition"), dict):
                 _prep_comp(self.composition(entry, record))
+        if video_requests:
+            import shutil
+            if shutil.which("ffmpeg"):
+                from ...compose.media import extract_video_frames_batch
+                from ...execution.locality import resolve_prepare_jobs
+                pjobs = resolve_prepare_jobs(ctx, len(video_requests))
+                extract_video_frames_batch(video_requests, ctx.state_dir, max_workers=pjobs)
         return {"benchmark_id": entry["benchmark_id"], "prepared": True, "assets": len(fetched)}
 
     # ---- model input
@@ -483,6 +521,7 @@ class Composed(TaskKind):
                         fps=opts.get("fps"),
                         max_dim=int(opts.get("max_dim", 768)),
                         image_format=opts.get("format", "jpg"),
+                        src_sha256=assets[vname].get("sha256"),
                     ))
         messages = []
         if inputs.get("system"):

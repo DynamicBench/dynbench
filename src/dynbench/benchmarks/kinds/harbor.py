@@ -515,12 +515,13 @@ class HarborTask(TerminalTask):
         return env
 
     def prepare(self, ctx, entry, records) -> dict:
-        images, failed = {}, {}
-        for r in records:
-            try:
-                images[r.task.task_id] = self.task_image(ctx, entry, r)
-            except Exception as error:  # one task that will not build must not stop the others
-                failed[r.task.task_id] = f"{type(error).__name__}: {str(error)[-600:]}"
+        from ...execution.locality import parallel_prepare_records, resolve_prepare_jobs
+        jobs = resolve_prepare_jobs(ctx, len(records))
+        images, failed = parallel_prepare_records(
+            records,
+            lambda r: self.task_image(ctx, entry, r),
+            max_workers=jobs,
+        )
         return {"benchmark_id": entry["benchmark_id"], "prepared": not failed, "images": images, "failed": failed}
 
     def _start(self, ctx, image_id: str, name: str, network: str = "none", platform: str | None = None,
@@ -620,9 +621,8 @@ class HarborTask(TerminalTask):
                         docker("exec", target, "rm", "-rf", str(path), check=False)
                         docker("exec", target, "mkdir", "-p", str(path.parent), check=False)
                         docker("cp", "-", f"{target}:{path.parent}", input_bytes=out.stdout)
-            # The agent had root in its container: drop anything it may have planted where the tests go.
-            docker("exec", target, "rm", "-rf", "/tests", "/logs/verifier", check=False)
-            docker("exec", target, "mkdir", "-p", "/logs/verifier", check=False)
+            # The agent had root in its container: drop anything it may have planted where the tests go (fused single exec).
+            docker("exec", target, "sh", "-c", "rm -rf /tests /logs/verifier && mkdir -p /logs/verifier", check=False)
             docker("cp", str(task_dir / "tests"), f"{target}:/tests")
             grader_network = entry["harbor"].get("verifier_network", "none") if separate else "none"
             try:

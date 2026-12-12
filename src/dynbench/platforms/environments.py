@@ -873,6 +873,14 @@ class AndroidEnvironment(DesktopEnvironment):
         self.grpc_port: int | None = None
         self.screen = (0, 0)
         self._evidence: dict = {}
+        self._abort_event: threading.Event | None = None
+
+    def _assert_running(self) -> None:
+        if not self.container:
+            raise EnvironmentError_(f"{self.name}: container not started")
+        inspect = self.docker(["docker", "inspect", "-f", "{{.State.Running}}", self.container])
+        if inspect.returncode != 0 or (inspect.stdout or "").strip() != "true":
+            raise EnvironmentError_(f"{self.name}: container {self.container} is not running")
 
     def _use_host_network(self) -> bool:
         return self.backend == "kvm" and (
@@ -1019,12 +1027,20 @@ class AndroidEnvironment(DesktopEnvironment):
             self._guest = self.guest_factory(port)
         deadline = started + self.boot_timeout
         while self.clock() < deadline:
+            if self._abort_event is not None and self._abort_event.is_set():
+                self.stop()
+                raise EnvironmentError_(f"{self.name}: aborted during boot")
             if self._guest.ready():
                 break
             inspect = self.docker(["docker", "inspect", "-f", "{{.State.Running}}", self.container])
             if inspect.returncode == 0 and inspect.stdout.strip() == "false":
                 raise EnvironmentError_(f"{self.name}: container {self.container} exited during boot")
-            self.sleep(2)
+            if self._abort_event is not None and self.sleep is time.sleep:
+                if self._abort_event.wait(timeout=1.0):
+                    self.stop()
+                    raise EnvironmentError_(f"{self.name}: aborted during boot")
+            else:
+                self.sleep(1.0)
         else:
             raise EnvironmentError_(f"{self.name}: adb guest not ready after {self.boot_timeout}s")
         from .x11 import decode_png
@@ -1575,8 +1591,16 @@ class WarmVMPool:
         return False
 
 
-def warm_vm_pool_key(vm: QemuDockerVM) -> tuple[str, str, str, tuple[tuple[str, str], ...]]:
-    """Canonical pool key ``(os_name, layer_name, image, runtime_env_extra)`` for ``WarmVMPoolRegistry``."""
+def warm_vm_pool_key(vm: DesktopEnvironment) -> tuple[str, str, str, tuple[tuple[str, str], ...]]:
+    """Canonical pool key ``(os_name, layer_or_backend, image, runtime_env_extra)`` for ``WarmVMPoolRegistry``."""
+    if isinstance(vm, AndroidEnvironment):
+        extra_items: list[tuple[str, str]] = [
+            (str(k), str(v)) for k, v in (vm.options.get("env") or {}).items()
+        ]
+        avd_dir = vm.options.get("avd_dir")
+        if avd_dir:
+            extra_items.append(("__avd_dir__", str(avd_dir)))
+        return (vm.os_name, f"android-{vm.backend}", vm.image, tuple(sorted(extra_items)))
     extra = vm.options.get("runtime_env_extra") or {}
     canonical_extra = tuple(sorted((str(k), str(v)) for k, v in extra.items()))
     return (vm.os_name, vm.top_layer, vm.image, canonical_extra)

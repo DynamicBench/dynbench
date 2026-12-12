@@ -27,10 +27,25 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import threading
 import urllib.parse
 import urllib.request
 import zipfile
+from collections import OrderedDict
 from pathlib import Path
+
+from ..core.io import file_digest as _file_sha256
+
+_PARQUET_CACHE_LOCK = threading.Lock()
+_PARQUET_RG_CACHE: OrderedDict[tuple, object] = OrderedDict()
+_PARQUET_RG_MAX_ENTRIES = 2
+_PARQUET_RG_MAX_BYTES = 128 * 1024 * 1024
+
+
+def clear_parquet_cache() -> None:
+    """Clear the bounded in-process Parquet row-group LRU cache (for tests/benchmarks)."""
+    with _PARQUET_CACHE_LOCK:
+        _PARQUET_RG_CACHE.clear()
 
 HF = re.compile(r"hf://datasets/(?P<repo>[^@]+?)@(?P<rev>[0-9a-fA-F]{7,64}|[\w.-]+)/(?P<path>.+)")
 GIT = re.compile(r"git\+(?P<url>https://[^@#]+)@(?P<commit>[0-9a-fA-F]{7,40})#(?P<path>.+)")
@@ -424,7 +439,7 @@ def fetch(root: Path, state_dir: Path, name: str, spec: dict) -> Path:
     path = store / spec["sha256"]
     legacy = state_dir / "assets" / spec["sha256"]
     if not path.exists() and legacy != path and legacy.is_file():
-        if hashlib.sha256(legacy.read_bytes()).hexdigest() == spec["sha256"]:
+        if _file_sha256(legacy) == spec["sha256"]:
             path = legacy
             store = legacy.parent
     if not path.exists():
@@ -477,7 +492,7 @@ def fetch(root: Path, state_dir: Path, name: str, spec: dict) -> Path:
             temp.replace(path)
         finally:
             temp.unlink(missing_ok=True)
-    elif hashlib.sha256(path.read_bytes()).hexdigest() != spec["sha256"]:
+    elif _file_sha256(path) != spec["sha256"]:
         raise AssetError(f"asset {name}: cached file changed on disk")
     if spec.get("member"):
         return _member(path, spec["member"], store)
@@ -533,16 +548,21 @@ def is_parquet(spec: dict, path: Path) -> bool:
 
 
 def parquet_row(path: Path, spec: dict, row_index: int) -> dict:
-    """Read a single row from a Parquet file via batch_size=1 streaming.
+    """Read a single row from a Parquet file with bounded row-group LRU caching.
 
-    Avoids PyArrow's 32-bit 2 GiB string-array offset limit on large single-row-group
-    shards and keeps peak memory proportional to one row instead of the full shard.
+    For normal row groups (``total_byte_size <= 128 MiB``), caches up to 2 decoded Arrow tables
+    keyed by ``(path, mtime_ns, size, rg, columns)`` so scanning N tasks in the same shard runs
+    in O(1) per row instead of O(N^2) via repeated ``batch_size=1`` rescans. For giant row
+    groups (> 128 MiB), falls back to ``batch_size=1`` streaming to stay immune to PyArrow's
+    32-bit 2 GiB string-array offset limit.
     """
     import pyarrow.parquet as pq
 
     if row_index < 0:
         raise IndexError(f"row index {row_index} out of range for {path.name}")
     columns = spec.get("columns")
+    col_key = tuple(columns) if columns is not None else None
+    st = path.stat()
     pf = pq.ParquetFile(path)
     if spec.get("row_groups") is not None:
         rgs = [int(i) for i in spec["row_groups"] if 0 <= int(i) < pf.num_row_groups]
@@ -551,9 +571,24 @@ def parquet_row(path: Path, spec: dict, row_index: int) -> dict:
 
     seen = 0
     for rg in rgs:
-        rg_rows = pf.metadata.row_group(rg).num_rows
+        rg_meta = pf.metadata.row_group(rg)
+        rg_rows = rg_meta.num_rows
         if row_index < seen + rg_rows:
             offset = row_index - seen
+            if rg_meta.total_byte_size <= _PARQUET_RG_MAX_BYTES:
+                cache_key = (str(path.resolve()), st.st_mtime_ns, st.st_size, rg, col_key)
+                with _PARQUET_CACHE_LOCK:
+                    tbl = _PARQUET_RG_CACHE.get(cache_key)
+                    if tbl is not None:
+                        _PARQUET_RG_CACHE.move_to_end(cache_key)
+                if tbl is None:
+                    tbl = pf.read_row_group(rg, columns=columns)
+                    with _PARQUET_CACHE_LOCK:
+                        _PARQUET_RG_CACHE[cache_key] = tbl
+                        _PARQUET_RG_CACHE.move_to_end(cache_key)
+                        while len(_PARQUET_RG_CACHE) > _PARQUET_RG_MAX_ENTRIES:
+                            _PARQUET_RG_CACHE.popitem(last=False)
+                return tbl.slice(offset, 1).to_pylist()[0]
             for idx, batch in enumerate(pf.iter_batches(batch_size=1, columns=columns, row_groups=[rg])):
                 if idx == offset:
                     return batch.to_pylist()[0]

@@ -248,6 +248,7 @@ class DesktopTask(TaskKind):
         from ...platforms.adapters import adapter_from_config
         from ...platforms.agent import AdapterModelClient, ModelClient, run_episode
         from ...platforms.environments import (
+            AndroidEnvironment,
             QemuDockerVM,
             WarmVMLease,
             environment_from_config,
@@ -289,7 +290,7 @@ class DesktopTask(TaskKind):
             prof = {**prof, "selected": "android-redroid", "status": "lite-unverified" if prof.get("status") != "lite-aligned" else "lite-aligned"}
 
         use_warm_pool, max_warm, external_registry = self._warm_pool_config(ctx)
-        if use_warm_pool and isinstance(env, QemuDockerVM):
+        if use_warm_pool and isinstance(env, (QemuDockerVM, AndroidEnvironment)):
             pool_key = warm_vm_pool_key(env)
             registry = self._get_warm_pool_registry(ctx, max_warm, external_registry=external_registry)
             pool = registry.get_or_create(

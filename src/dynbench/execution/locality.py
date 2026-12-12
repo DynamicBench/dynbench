@@ -7,19 +7,104 @@ or result ordering.
 """
 from __future__ import annotations
 
+import os
 import queue
 import re
 import subprocess
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Any, Callable, Generic, Iterable, Mapping, Sequence, TypeVar
 
 T = TypeVar("T")
 
 _SAFE_IMAGE_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}$")
+_VALID_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 RunnerFn = Callable[..., subprocess.CompletedProcess]
+
+
+def resolve_prepare_jobs(ctx: Any, total_items: int, *, default_cap: int = 4) -> int:
+    """Resolve bounded concurrency for parallel ``prepare()`` (image pulls / media extraction).
+
+    Checks ``ctx.options["prepare_jobs"]`` then ``DYNBENCH_PREPARE_JOBS``; defaults to
+    ``min(default_cap, total_items)`` when running on real hosts (and ``1`` when ``total_items <= 1``).
+    """
+    if total_items <= 1:
+        return 1
+    opts = getattr(ctx, "options", None)
+    raw = opts.get("prepare_jobs") if isinstance(opts, Mapping) else None
+    if raw is None:
+        env_raw = os.environ.get("DYNBENCH_PREPARE_JOBS")
+        if env_raw is not None and env_raw.strip():
+            raw = int(env_raw.strip())
+    if raw is None:
+        return max(1, min(default_cap, total_items))
+    if isinstance(raw, bool):
+        raise ValueError("prepare_jobs must be an integer between 1 and 16")
+    val = int(raw)
+    if not 1 <= val <= 16:
+        raise ValueError("prepare_jobs must be an integer between 1 and 16")
+    return min(val, total_items)
+
+
+def parallel_prepare_records(
+    records: Sequence[Any],
+    worker_fn: Callable[[Any], Any],
+    *,
+    max_workers: int = 1,
+    format_error: Callable[[Exception], str] | None = None,
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Run ``worker_fn(record)`` across ``records`` with bounded concurrency and deterministic key order."""
+    if not records:
+        return {}, {}
+    fmt_err = format_error or (lambda err: f"{type(err).__name__}: {str(err)[-600:]}")
+    workers = max(1, min(int(max_workers), 16, len(records)))
+    if workers == 1:
+        images: dict[str, Any] = {}
+        failed: dict[str, str] = {}
+        for r in records:
+            try:
+                images[r.task.task_id] = worker_fn(r)
+            except Exception as error:
+                failed[r.task.task_id] = fmt_err(error)
+        return images, failed
+
+    outcomes: dict[int, tuple[bool, Any]] = {}
+
+    def _run(idx: int, rec: Any) -> tuple[bool, Any]:
+        try:
+            return True, worker_fn(rec)
+        except Exception as error:
+            return False, fmt_err(error)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = {pool.submit(_run, idx, r): idx for idx, r in enumerate(records)}
+        for fut in as_completed(futs):
+            outcomes[futs[fut]] = fut.result()
+
+    images = {}
+    failed = {}
+    for idx, r in enumerate(records):
+        ok, val = outcomes[idx]
+        if ok:
+            images[r.task.task_id] = val
+        else:
+            failed[r.task.task_id] = val
+    return images, failed
+
+
+def _resolve_pinned_image(image: str, digest: Any = None) -> str:
+    """Combine a tag and optional ``sha256:...`` digest into a canonical digest-pinned OCI ref."""
+    ref = image.strip()
+    if "@sha256:" in ref or not isinstance(digest, str):
+        return ref
+    d = digest.strip()
+    if not _VALID_DIGEST_RE.fullmatch(d):
+        return ref
+    repo = ref.rsplit(":", 1)[0] if ":" in ref.rsplit("/", 1)[-1] else ref
+    return f"{repo}@{d}"
 
 
 @dataclass(frozen=True)
@@ -66,19 +151,52 @@ def _payload_from_object(obj: Any) -> Mapping[str, Any] | None:
     return None
 
 
+def _reference_from_object(obj: Any) -> Mapping[str, Any] | None:
+    ref = getattr(obj, "reference", None)
+    return ref if isinstance(ref, Mapping) else None
+
+
+def _extract_pinned_refs_from_reference(ref: Mapping[str, Any]) -> list[str]:
+    """Extract digest-pinned container image refs from task reference metadata (never answers/tests)."""
+    refs: list[str] = []
+    raw_ref = ref.get("image_ref")
+    if isinstance(raw_ref, str) and raw_ref.strip() and _SAFE_IMAGE_REF.fullmatch(raw_ref.strip()):
+        refs.append(raw_ref.strip())
+    pins = ref.get("image_pins")
+    if isinstance(pins, Mapping):
+        for tag, pin in sorted(pins.items()):
+            if not isinstance(tag, str) or not tag.strip():
+                continue
+            digest = pin.get("digest") if isinstance(pin, Mapping) else pin
+            resolved = _resolve_pinned_image(tag, digest)
+            if resolved and _SAFE_IMAGE_REF.fullmatch(resolved) and resolved not in refs:
+                refs.append(resolved)
+    return refs
+
+
 def _extract_from_mapping(data: Mapping[str, Any]) -> str | None:
+    img_digest = data.get("image_digest")
     for field in ("image", "docker_image", "container_image", "eval_image", "runtime_image"):
         val = data.get(field)
         if isinstance(val, str) and val.strip():
-            return f"image:{val.strip()}"
+            return f"image:{_resolve_pinned_image(val, img_digest)}"
         if isinstance(val, Mapping) and isinstance(val.get("image"), str) and val["image"].strip():
-            return f"image:{val['image'].strip()}"
+            return f"image:{_resolve_pinned_image(val['image'], val.get('image_digest') or img_digest)}"
     for field in ("sites", "site_names", "webarena_sites"):
         val = data.get(field)
         if isinstance(val, (list, tuple, set, frozenset)) and val:
             return canonical_locality_key(val)
         if isinstance(val, str) and val.strip():
             return f"sites:{val.strip()}"
+    for field in ("video_asset",):
+        val = data.get(field)
+        if isinstance(val, str) and val.strip():
+            return f"video:{val.strip()}"
+    assets = data.get("_assets")
+    if isinstance(assets, Mapping):
+        shard = assets.get("shard")
+        if isinstance(shard, Mapping) and isinstance(shard.get("sha256"), str) and shard["sha256"].strip():
+            return f"shard:{shard['sha256'].strip()[:16]}"
     for field in ("repo", "repository", "base_repo"):
         val = data.get(field)
         if isinstance(val, str) and val.strip():
@@ -125,6 +243,11 @@ def default_locality_key(item: Any) -> str:
                             return found
             if benchmark_fallback is None and isinstance(mapping.get("benchmark_id"), str):
                 benchmark_fallback = f"bench:{mapping['benchmark_id'].strip()}"
+        ref_map = _reference_from_object(cand)
+        if ref_map is not None:
+            ref_imgs = _extract_pinned_refs_from_reference(ref_map)
+            if ref_imgs:
+                return f"image:{ref_imgs[0]}"
         if benchmark_fallback is None:
             task = getattr(cand, "task", None)
             bid = getattr(task, "benchmark_id", None) if task is not None else getattr(cand, "benchmark_id", None)
@@ -166,12 +289,15 @@ def extract_image_refs(item: Any) -> tuple[str, ...]:
                 _add(val)
         mapping = _payload_from_object(cand)
         if mapping is not None:
+            img_digest = mapping.get("image_digest")
             for field in ("image", "docker_image", "container_image", "eval_image", "runtime_image", "site_images"):
                 if field in mapping:
                     val = mapping[field]
                     if isinstance(val, Mapping) and field == "site_images":
                         for img in val.values():
                             _add(img)
+                    elif isinstance(val, str) and field in ("image", "docker_image", "container_image", "eval_image", "runtime_image"):
+                        _add(_resolve_pinned_image(val, img_digest))
                     else:
                         _add(val)
             comp = mapping.get("composition")
@@ -185,6 +311,10 @@ def extract_image_refs(item: Any) -> tuple[str, ...]:
                             for svc in sec.get(svc_key) or ():
                                 if isinstance(svc, Mapping) and "image" in svc:
                                     _add(svc["image"])
+        ref_map = _reference_from_object(cand)
+        if ref_map is not None:
+            for pinned_ref in _extract_pinned_refs_from_reference(ref_map):
+                _add(pinned_ref)
     return tuple(refs)
 
 

@@ -224,9 +224,12 @@ class LiveCVETask(TerminalTask):
         if not DIGEST_RE.fullmatch(image):
             raise ValueError(f"{record.task.task_id}: image_ref {image!r} must be pinned by @sha256 digest")
         docker = self._docker(ctx)
-        if docker("image", "inspect", image, check=False).returncode != 0:
+        insp = docker("image", "inspect", "--format={{.Id}}", image, check=False)
+        if insp.returncode == 0 and (insp.stdout or b"").strip():
+            image_id = insp.stdout.decode().strip()
+        else:
             docker("pull", image, timeout=3600)
-        image_id = docker("image", "inspect", "--format={{.Id}}", image).stdout.decode().strip()
+            image_id = docker("image", "inspect", "--format={{.Id}}", image).stdout.decode().strip()
         info = {
             "image": image,
             "image_id": image_id,
@@ -245,13 +248,14 @@ class LiveCVETask(TerminalTask):
         )
 
     def prepare(self, ctx, entry, records) -> dict:
+        from ...execution.locality import parallel_prepare_records, resolve_prepare_jobs
         site = self._pytest_site(ctx, entry)
-        images, failed = {}, {}
-        for r in records:
-            try:
-                images[r.task.task_id] = self.task_image(ctx, entry, r)
-            except Exception as error:
-                failed[r.task.task_id] = f"{type(error).__name__}: {str(error)[-600:]}"
+        jobs = resolve_prepare_jobs(ctx, len(records))
+        images, failed = parallel_prepare_records(
+            records,
+            lambda r: self.task_image(ctx, entry, r),
+            max_workers=jobs,
+        )
         return {
             "benchmark_id": entry["benchmark_id"],
             "prepared": not failed,
