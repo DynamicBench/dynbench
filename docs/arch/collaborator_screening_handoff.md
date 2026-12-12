@@ -237,13 +237,14 @@ dynbench sota verify --journal .local/screening/<benchmark_id>/stage*.jsonl \
 
 ## 6. 当前进度与推荐分工包（零冲突并行）
 
-截至当前基线：**74 个已认证基准**（62 T0 + 12 T1），**62/62 T0 已完成等价加速优化**。
+截至当前基线：**74 个已认证基准**（62 T0 + 12 T1，共 80,796 题），**62/62（100%）T0 已完成等价加速优化**（15 条实测加速记录，含答案哈希裁判缓存、解耦长尾流水线与单点熔断隔离），**40 / 62 个 T0 已完成 0%-FN 逐题核查**（累计确认 **74 道**有效 SOTA-Fail：`58 active` 已上线 + `16 hle-upstream candidate` 待签发）。
 
 ### 主节点（Docker / KVM / GPU）已完成 / 独占负责（无 Docker 协作者无需重复）
-- **已完成 0%-FN 核查（37 个 T0）**：`aa-lcr`、`aa-omniscience`、`aethercode`、`agentif`、`aime-2026`、`arc-agi-2`、`baxbench`、`bbeh`、`bigcodebench`（v2）、`charxiv`、`control-arena`、`devrev-enterprise-bench`、`erqa`、`evmbench`、`facts-grounding`、`forecastbench`、`frontierscience`、`gaia2`、`game-arena`、`ifbench`、`imo-proofbench`、`intphys2`、`kernelbench`、`livecodebench`、`loca-bench`、`longmemeval`、`matharena-apex`、`mcpmark`、`mle-bench`、`mmmu-pro`、`multichallenge`、`nolima`、`osworld-g`、`phi-bench`、`schemearena`、`screenspot-pro`、`sol-execbench`。
-- **主节点运行中 & 独占的全部 Docker / KVM / GPU 基准（共 18 个未核查 T0）**：
-  - 容器 / SWE / Harbor / 安全 / 工具（14 个）：`swe-bench-pro-upstream`、`swe-rebench-v2-upstream`、`featurebench-upstream`、`livecvebench-upstream`、`hwe-bench-upstream`、`long-horizon-terminal-bench-upstream`、`terminal-bench-4-upstream`、`spreadsheetbench-2-upstream`、`arxivlean-upstream`、`apex-agents-upstream`、`tau2-bench-upstream`、`video-mme-v2-upstream`、`vsi-bench-upstream`、`webarena-pro-upstream`；
+- **已完成 0%-FN 核查（40 个 T0）**：`aa-lcr`、`aa-omniscience`、`aethercode`、`agentif`、`aime-2026`、`arc-agi-2`、`baxbench`、`bbeh`、`bigcodebench`（v2）、`charxiv`、`control-arena`、`devrev-enterprise-bench`、`erqa`、`evmbench`、`facts-grounding`、`forecastbench`、`frontierscience`、`gaia2`、`game-arena`、`hle`、`ifbench`、`imo-proofbench`、`intphys2`、`kernelbench`、`livecodebench`、`loca-bench`、`longmemeval`、`matharena-apex`、`mcpmark`、`mle-bench`、`mmmu-pro`、`multichallenge`、`nolima`、`osworld-g`、`phi-bench`、`schemearena`、`screenspot-pro`、`sol-execbench`、`video-mme-v2`、`vsi-bench`。
+- **主节点运行中 & 独占的全部 Docker / KVM / GPU 基准（共 16 个未核查 T0）**：
+  - 容器 / SWE / Harbor / 安全 / 工具（12 个）：`swe-bench-pro-upstream`、`swe-rebench-v2-upstream`、`featurebench-upstream`、`livecvebench-upstream`、`hwe-bench-upstream`、`long-horizon-terminal-bench-upstream`、`terminal-bench-4-upstream`、`spreadsheetbench-2-upstream`、`arxivlean-upstream`、`apex-agents-upstream`、`tau2-bench-upstream`、`webarena-pro-upstream`；
   - 桌面 / 移动 KVM（4 个）：`osworld-linux`、`androidworld-upstream`、`waa-windows`、`macagentbench-upstream`。
+- **主节点运行中的其余非容器 T0**：`deepresearch-bench-ii-upstream`、`labbench2-upstream`（前 500）、`healthbench-upstream`（前 500）、`vision-deepresearch-upstream`。
 
 ### 按宿主机能力拆分：无 Docker 协作者 vs Docker 主节点分工包
 
@@ -263,7 +264,7 @@ dynbench sota verify --journal .local/screening/<benchmark_id>/stage*.jsonl \
 
 | 分工包 | 适用机器 | 基准范围 |
 | :--- | :--- | :--- |
-| **Pack B · 重型容器 / SWE / Harbor / 安全包** | Linux x86_64 + Docker（≥128 GB 磁盘） | 上述 14 个未核查容器 T0 + 待接入 Docker T1（`deepswe`、`airs-bench`、`clawmark`、`exploitgym`、`discoverphysics`、`evo-bench`、`enterpriseclawbench`） |
+| **Pack B · 重型容器 / SWE / Harbor / 安全包** | Linux x86_64 + Docker（≥128 GB 磁盘） | 上述 12 个未核查容器 T0 + 待接入 Docker T1（`deepswe`、`airs-bench`、`clawmark`、`exploitgym`、`discoverphysics`、`evo-bench`、`enterpriseclawbench`） |
 | **Pack C · 桌面与移动 KVM 包** | Linux x86_64 + `/dev/kvm` + Docker | `osworld-linux`、`waa-windows`、`androidworld-upstream`、`macagentbench-upstream`、`egousebench`（启用 `DYNBENCH_KVM_WARM_POOL=1` 热池提速 42×–867×） |
 
 ---
