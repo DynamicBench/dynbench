@@ -239,20 +239,32 @@ dynbench sota verify --journal .local/screening/<benchmark_id>/stage*.jsonl \
 
 截至当前基线：**74 个已认证基准**（62 T0 + 12 T1），**62/62 T0 已完成等价加速优化**。
 
-### 主节点已完成 / 运行中（协同开发者无需重复）
+### 主节点（Docker / KVM / GPU）已完成 / 独占负责（无 Docker 协作者无需重复）
 - **已完成 0%-FN 核查（37 个 T0）**：`aa-lcr`、`aa-omniscience`、`aethercode`、`agentif`、`aime-2026`、`arc-agi-2`、`baxbench`、`bbeh`、`bigcodebench`（v2）、`charxiv`、`control-arena`、`devrev-enterprise-bench`、`erqa`、`evmbench`、`facts-grounding`、`forecastbench`、`frontierscience`、`gaia2`、`game-arena`、`ifbench`、`imo-proofbench`、`intphys2`、`kernelbench`、`livecodebench`、`loca-bench`、`longmemeval`、`matharena-apex`、`mcpmark`、`mle-bench`、`mmmu-pro`、`multichallenge`、`nolima`、`osworld-g`、`phi-bench`、`schemearena`、`screenspot-pro`、`sol-execbench`。
-- **主节点运行中**：`tau2-bench-upstream`、`apex-agents-upstream`、`deepresearch-bench-ii-upstream`、`labbench2-upstream`、`healthbench-upstream`、`vision-deepresearch-upstream`、`hle-upstream`、`spreadsheetbench-2-upstream`、`video-mme-v2-upstream`、`vsi-bench-upstream`。
+- **主节点运行中 & 独占的全部 Docker / KVM / GPU 基准（共 18 个未核查 T0）**：
+  - 容器 / SWE / Harbor / 安全 / 工具（14 个）：`swe-bench-pro-upstream`、`swe-rebench-v2-upstream`、`featurebench-upstream`、`livecvebench-upstream`、`hwe-bench-upstream`、`long-horizon-terminal-bench-upstream`、`terminal-bench-4-upstream`、`spreadsheetbench-2-upstream`、`arxivlean-upstream`、`apex-agents-upstream`、`tau2-bench-upstream`、`video-mme-v2-upstream`、`vsi-bench-upstream`、`webarena-pro-upstream`；
+  - 桌面 / 移动 KVM（4 个）：`osworld-linux`、`androidworld-upstream`、`waa-windows`、`macagentbench-upstream`。
 
-### 推荐协同开发者认领的 4 个零冲突分工包
+### 按宿主机能力拆分：无 Docker 协作者 vs Docker 主节点分工包
 
-| 分工包 | 适用机器 | 基准列表（均为已认证 `certified`） | 预计题量 | 关键参数与提示 |
+#### A. 无 Docker / 纯 API 协作者专属分工（任意 macOS / Linux，零容器、零 KVM、零 GPU）
+
+| 分工包 | 类型 | 基准列表（100% 零 Docker） | 预计题量 | 关键参数与提示 |
 | :--- | :--- | :--- | :---: | :--- |
-| **Pack A · 纯 CPU / 零 Docker 高产 T1 科学数学包**（**最快上手**） | 任意 macOS / Linux | `beyond-aime-upstream`（100）<br>`amo-bench-upstream`（50，需 `--judge`）<br>`cmphysbench-upstream`（98，需 `--judge`）<br>`climaqa-upstream`（562，需 `--judge`）<br>`culturalbench-upstream`（1,227）<br>`assaybench-upstream`（1,919） | **3,956** | 零容器依赖，直接 `--jobs 6 --max-output-tokens 16384`；最快产出首批 T1 SOTA-Fail。 |
-| **Pack B · 重型 SWE / 安全容器 T0 包** | Linux x86_64 + Docker（≥128 GB 磁盘 / ≥32 GB 内存） | `swe-bench-pro-upstream`、`swe-rebench-v2-upstream`、`featurebench-upstream`、`livecvebench-upstream`、`hwe-bench-upstream`、`long-horizon-terminal-bench-upstream` | ~1,500+ | 先 `dynbench env pull`；推荐 `--jobs 2 --grade-jobs 4`；已内置镜像聚簇与异步预拉取。 |
-| **Pack C · 桌面与离线 Web GUI KVM 包** | Linux x86_64 + `/dev/kvm` + Docker | `osworld-linux`、`waa-windows`、`webarena-pro-upstream`、`androidworld-upstream`、`macagentbench-upstream` | ~800+ | 详见 [统一桌面平台](../platform/desktop_platform.md)；启用 `DYNBENCH_KVM_WARM_POOL=1` 热池提速 42×–867×。 |
-| **Pack D · 音频与门控 T0 专项包** | 原生音频 API 或已签 HF 协议账号 | `audiobench-upstream`（需 `audio_data_uri = true`）<br>`terminal-bench-4-upstream`（需 HF 页面点击 Agree） | ~500+ | 音频模型在 `.local/models.toml` 声明 `capabilities = ["text", "audio"]` 与 `audio_data_uri = true`。 |
+| **Pack A1 · 新认证 T1 科学数学筛选包**（**最优先、零冲突**） | 筛选 + 0%-FN 核查 | `beyond-aime-upstream`（100）<br>`amo-bench-upstream`（50，需 `--judge`）<br>`cmphysbench-upstream`（98，需 `--judge`）<br>`climaqa-upstream`（562，需 `--judge`）<br>`culturalbench-upstream`（1,227）<br>`assaybench-upstream`（1,919） | **3,956** | 全为纯 Python + API，直接 `--jobs 6 --max-output-tokens 16384`；无需 Docker 即可产出首批 T1 SOTA-Fail。 |
+| **Pack A2 · 剩余零 Docker T0 与经典 T1 对照筛选包** | 筛选 + 0%-FN 核查 | T0：`browsecomp-upstream`（1,266，需 `--judge`）、`audiobench-upstream`（1,913，需音频 API）<br>T1 对照：`ifeval-upstream`（100）、`omni-math-upstream`（100）、`simpleqa-upstream`（100，需 `--judge`）、`mmlu_pro-upstream`（102）、`supergpqa-upstream`（102） | **3,683** | `browsecomp-upstream` 在内存中 XOR 解密，零容器；音频题在 `models.toml` 声明 `capabilities = ["text", "audio"]` 与 `audio_data_uri = true`。 |
+| **Pack A3 · 零 Docker `composed` 新基准批量接入**（289 个就绪公开 T1） | 新基准接入 PR（`onboard/<id>`） | **2026 P1 优先队列**：<br>• 数学推理：`ma-proofbench`、`matharena-brokenarxiv`、`combibench`、`brokenmath`<br>• 科学领域：`physics-yale`、`livemedbench`、`bioprobench`、`chemcotbench`<br>• 多模态/音视频：`cc-ocr-v2`、`holi-spatial`、`lvomnibench`、`revsi`、`audiomarathon`<br>• 安全/评测：`diagsafe`、`reviewbench`、`browsecomp-plus` | 按批认领（每批 3–5 个） | 严选 `kind` 为 `composed` / `mcq` / `math-expr` / `judge-qa` / `instruction-following` 且 `host_needs == []` 的公开基准；全程纯 Python 即可跑通 `bench certify` 与 PR 门禁。 |
 
-> 若希望继续扩展 T1 接入，直接运行 `dynbench bench queue` 认领 `ready` 项，按第 1 节 SOP 开 `onboard/<id>` 分支提 PR 即可。
+> **如何一键确认某基准不需要 Docker？**
+> - 已接入基准：查看 `configs/benchmarks/entries/<id>.json` 中无 `host_needs: ["docker"|"kvm"|"gpu"]` 且无 `Dockerfile`；
+> - 待接入队列：运行 `dynbench bench queue` 优先选择 `kind=composed` / `math-expr` / `mcq` / `judge-qa` 且不需要代码/系统沙箱执行的基准；凡需 `harbor` / `repo-patch` / `featurebench` / `livecve` / `desktop` / `webarena` / 自定义 `Dockerfile` 的基准统一留给 Docker/KVM 主节点。
+
+#### B. Docker / KVM / GPU 主节点分工（仅限具备 Docker / `/dev/kvm` / GPU 的 Linux 机器）
+
+| 分工包 | 适用机器 | 基准范围 |
+| :--- | :--- | :--- |
+| **Pack B · 重型容器 / SWE / Harbor / 安全包** | Linux x86_64 + Docker（≥128 GB 磁盘） | 上述 14 个未核查容器 T0 + 待接入 Docker T1（`deepswe`、`airs-bench`、`clawmark`、`exploitgym`、`discoverphysics`、`evo-bench`、`enterpriseclawbench`） |
+| **Pack C · 桌面与移动 KVM 包** | Linux x86_64 + `/dev/kvm` + Docker | `osworld-linux`、`waa-windows`、`androidworld-upstream`、`macagentbench-upstream`、`egousebench`（启用 `DYNBENCH_KVM_WARM_POOL=1` 热池提速 42×–867×） |
 
 ---
 
