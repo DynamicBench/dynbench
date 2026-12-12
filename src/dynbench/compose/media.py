@@ -14,13 +14,80 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import threading
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 from ..core.io import file_digest as _file_sha256
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_MEDIA_LOCKS_GUARD = threading.Lock()
+_MEDIA_LOCKS: dict[str, threading.Lock] = {}
+_FRAME_MEM_LOCK = threading.Lock()
+_FRAME_MEM_CACHE: OrderedDict[tuple[str, str], tuple[int, tuple[bytes, ...]]] = OrderedDict()
+_FRAME_MEM_BYTES = 0
+_FRAME_MEM_MAX_ENTRIES = 32
+_FRAME_MEM_MAX_BYTES = 64 * 1024 * 1024
+
+
+def clear_media_memory_cache() -> None:
+    """Clear the bounded in-process frame cache (primarily for testing and benchmarking)."""
+    global _FRAME_MEM_BYTES
+    with _FRAME_MEM_LOCK:
+        _FRAME_MEM_CACHE.clear()
+        _FRAME_MEM_BYTES = 0
+
+
+def _media_lock(lock_key: str) -> threading.Lock:
+    with _MEDIA_LOCKS_GUARD:
+        lock = _MEDIA_LOCKS.get(lock_key)
+        if lock is None:
+            lock = threading.Lock()
+            _MEDIA_LOCKS[lock_key] = lock
+        return lock
+
+
+def _resolve_src_sha256(path: Path, src_sha256: str | None) -> str:
+    if src_sha256 is not None:
+        norm = str(src_sha256).strip().lower()
+        if _SHA256_RE.fullmatch(norm):
+            return norm
+    return _file_sha256(path)
+
+
+def _mem_cache_get(mem_key: tuple[str, str]) -> list[bytes] | None:
+    with _FRAME_MEM_LOCK:
+        entry = _FRAME_MEM_CACHE.get(mem_key)
+        if entry is None:
+            return None
+        _FRAME_MEM_CACHE.move_to_end(mem_key)
+        return list(entry[1])
+
+
+def _mem_cache_put(mem_key: tuple[str, str], frames: list[bytes]) -> None:
+    global _FRAME_MEM_BYTES
+    size = sum(len(b) for b in frames)
+    if size > _FRAME_MEM_MAX_BYTES:
+        return
+    frozen = tuple(frames)
+    with _FRAME_MEM_LOCK:
+        old = _FRAME_MEM_CACHE.pop(mem_key, None)
+        if old is not None:
+            _FRAME_MEM_BYTES -= old[0]
+        while _FRAME_MEM_CACHE and (
+            len(_FRAME_MEM_CACHE) >= _FRAME_MEM_MAX_ENTRIES
+            or _FRAME_MEM_BYTES + size > _FRAME_MEM_MAX_BYTES
+        ):
+            _, (evicted_size, _) = _FRAME_MEM_CACHE.popitem(last=False)
+            _FRAME_MEM_BYTES -= evicted_size
+        _FRAME_MEM_CACHE[mem_key] = (size, frozen)
+        _FRAME_MEM_BYTES += size
 
 
 class MediaError(OSError):
@@ -49,28 +116,50 @@ def _probe_duration(video_path: Path, ffprobe: str) -> float | None:
 
 
 def _cached_frame_dir(cache_dir: Path, key: str, populate: Callable[[Path], list[Path]]) -> list[bytes]:
-    """Return cached image bytes from ``cache_dir``, atomically populating via ``populate(tmp_dir)`` on miss."""
+    """Return cached image bytes from ``cache_dir``, atomically populating via ``populate(tmp_dir)`` on miss.
+
+    Uses per-key single-flight locking so concurrent workers sharing a video/PDF asset run
+    ``ffmpeg``/``pdftoppm`` once instead of duplicating work, plus a bounded in-memory LRU cache
+    so multi-question tasks referencing the same video skip repeated disk reads.
+    """
+    mem_key = (str(cache_dir.resolve()), key)
+    cached = _mem_cache_get(mem_key)
+    if cached is not None:
+        return cached
     marker = cache_dir / ".done.json"
     if marker.is_file():
         names = json.loads(marker.read_text(encoding="utf-8"))
-        return [(cache_dir / n).read_bytes() for n in names]
-    cache_dir.parent.mkdir(parents=True, exist_ok=True)
-    tmp_dir = Path(tempfile.mkdtemp(prefix=f".{key}-", dir=cache_dir.parent))
-    try:
-        files = populate(tmp_dir)
-        names = [f.name for f in files]
-        (tmp_dir / ".done.json").write_text(json.dumps(names), encoding="utf-8")
-        try:
-            os.replace(tmp_dir, cache_dir)
-        except OSError:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
-            if not marker.is_file():
-                raise
+        frames = [(cache_dir / n).read_bytes() for n in names]
+        _mem_cache_put(mem_key, frames)
+        return frames
+    with _media_lock(f"frame:{mem_key[0]}"):
+        cached = _mem_cache_get(mem_key)
+        if cached is not None:
+            return cached
+        if marker.is_file():
             names = json.loads(marker.read_text(encoding="utf-8"))
-        return [(cache_dir / n).read_bytes() for n in names]
-    except Exception:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        raise
+            frames = [(cache_dir / n).read_bytes() for n in names]
+            _mem_cache_put(mem_key, frames)
+            return frames
+        cache_dir.parent.mkdir(parents=True, exist_ok=True)
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f".{key}-", dir=cache_dir.parent))
+        try:
+            files = populate(tmp_dir)
+            names = [f.name for f in files]
+            (tmp_dir / ".done.json").write_text(json.dumps(names), encoding="utf-8")
+            try:
+                os.replace(tmp_dir, cache_dir)
+            except OSError:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+                if not marker.is_file():
+                    raise
+                names = json.loads(marker.read_text(encoding="utf-8"))
+            frames = [(cache_dir / n).read_bytes() for n in names]
+            _mem_cache_put(mem_key, frames)
+            return frames
+        except Exception:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            raise
 
 
 def _run_ffmpeg_audio(
@@ -121,6 +210,7 @@ def extract_video_frames(
     fps: float | None = None,
     max_dim: int = 768,
     image_format: str = "jpg",
+    src_sha256: str | None = None,
 ) -> list[bytes]:
     """Deterministically sample frames from a video asset and cache them content-addressed."""
     if image_format not in ("jpg", "png"):
@@ -133,7 +223,7 @@ def extract_video_frames(
         raise ValueError("fps must be a positive finite number")
 
     video_path = Path(video_path)
-    src_hash = _file_sha256(video_path)
+    src_hash = _resolve_src_sha256(video_path, src_sha256)
     key = recipe_digest({
         "op": "video_frames/v1",
         "src_sha256": src_hash,
@@ -155,7 +245,8 @@ def extract_video_frames(
         else:
             eff_fps = float(fps)
         vf = f"fps={eff_fps:.6f},scale='min({max_dim},iw)':'min({max_dim},ih)':force_original_aspect_ratio=decrease"
-        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(video_path),
+        # Skip decoding audio/subtitle/data streams (-an -sn -dn); produces bit-for-bit identical video frames.
+        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-an", "-sn", "-dn", "-i", str(video_path),
                "-vf", vf, "-frames:v", str(num_frames), str(tmp_dir / f"frame_%04d.{image_format}")]
         done = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
         if done.returncode != 0:
@@ -168,6 +259,65 @@ def extract_video_frames(
     return _cached_frame_dir(cache_dir, key, _populate)
 
 
+def extract_video_frames_batch(
+    requests: Sequence[dict],
+    state_dir: Path,
+    *,
+    max_workers: int = 4,
+) -> list[list[bytes]]:
+    """Extract frames for multiple video requests in parallel with automatic deduplication.
+
+    Each request dict has ``video_path`` and optional ``num_frames``, ``fps``, ``max_dim``,
+    ``image_format``, and ``src_sha256``. Returns frame lists in the exact input order.
+    """
+    if not requests:
+        return []
+    workers = max(1, min(int(max_workers), 8, len(requests)))
+
+    def _run_one(req: dict) -> list[bytes]:
+        return extract_video_frames(
+            Path(req["video_path"]),
+            state_dir,
+            num_frames=int(req.get("num_frames", 8)),
+            fps=req.get("fps"),
+            max_dim=int(req.get("max_dim", 768)),
+            image_format=str(req.get("image_format", "jpg")),
+            src_sha256=req.get("src_sha256"),
+        )
+
+    if workers == 1:
+        return [_run_one(r) for r in requests]
+
+    # Deduplicate identical (path, recipe) work items before launching threads.
+    unique_keys: list[tuple] = []
+    key_to_req: dict[tuple, dict] = {}
+    req_keys: list[tuple] = []
+    for req in requests:
+        k = (
+            str(Path(req["video_path"]).resolve()),
+            req.get("src_sha256"),
+            int(req.get("num_frames", 8)),
+            req.get("fps"),
+            int(req.get("max_dim", 768)),
+            str(req.get("image_format", "jpg")),
+        )
+        req_keys.append(k)
+        if k not in key_to_req:
+            unique_keys.append(k)
+            key_to_req[k] = req
+
+    eff_workers = min(workers, len(unique_keys))
+    if eff_workers <= 1:
+        results = {k: _run_one(key_to_req[k]) for k in unique_keys}
+    else:
+        results: dict[tuple, list[bytes]] = {}
+        with ThreadPoolExecutor(max_workers=eff_workers) as pool:
+            futs = {pool.submit(_run_one, key_to_req[k]): k for k in unique_keys}
+            for fut in as_completed(futs):
+                results[futs[fut]] = fut.result()
+    return [list(results[k]) for k in req_keys]
+
+
 def normalize_audio(
     audio_path: Path,
     state_dir: Path,
@@ -177,6 +327,7 @@ def normalize_audio(
     target_format: str = "wav",
     max_bytes: int = 24 * 1024 * 1024,
     passthrough_if_no_ffmpeg: bool = True,
+    src_sha256: str | None = None,
 ) -> tuple[bytes, str]:
     """Normalize an audio asset via ffmpeg (or validate raw bytes) with a strict size guard."""
     if target_format not in ("wav", "mp3", "flac"):
@@ -194,7 +345,7 @@ def normalize_audio(
             return audio_path.read_bytes(), ext
         raise MediaError("ffmpeg is required for audio normalization but was not found on PATH")
 
-    src_hash = _file_sha256(audio_path)
+    src_hash = _resolve_src_sha256(audio_path, src_sha256)
     key = recipe_digest({
         "op": "audio_norm/v1",
         "src_sha256": src_hash,
@@ -298,6 +449,7 @@ def render_pdf_pages(
     *,
     dpi: int = 150,
     max_pages: int = 16,
+    src_sha256: str | None = None,
 ) -> list[bytes]:
     """Render PDF pages to PNG images deterministically via pdftoppm."""
     if max_pages < 1 or max_pages > 128:
@@ -305,7 +457,7 @@ def render_pdf_pages(
     if dpi < 36 or dpi > 600:
         raise ValueError("dpi must be between 36 and 600")
     pdf_path = Path(pdf_path)
-    src_hash = _file_sha256(pdf_path)
+    src_hash = _resolve_src_sha256(pdf_path, src_sha256)
     key = recipe_digest({"op": "pdf_pages/v1", "src_sha256": src_hash, "dpi": dpi, "max_pages": max_pages})[:24]
     cache_dir = Path(state_dir) / "media" / "pdf" / key
 
