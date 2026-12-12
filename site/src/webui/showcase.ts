@@ -3,10 +3,13 @@
 // legacy v2 payload (derived from `screening`, `outcome_taxonomy`, `evolution.tasks_inline`, `qa_showcase`), so
 // the frontend works before and after the backend data plane lands.
 import type { Lang } from '../i18n/ui';
+import { ui } from '../i18n/ui';
 import type {
 	BenchmarkDetailFeed,
 	BenchmarkDetailFeedV2,
+	DetailEngineeringPart,
 	DetailKpis,
+	DetailProtocolPart,
 	LocalizedText,
 	ShowcaseModelOutcome,
 	ShowcaseStatus,
@@ -16,6 +19,66 @@ import type {
 } from './dataClient';
 
 type AnyDetail = BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>;
+
+export interface NormalizedIdentity {
+	tier: string | null;
+	license: string | null;
+	license_class: string;
+	pointer_only: boolean;
+	upstream: { url: string | null; revision_short: string | null } | null;
+	note: Record<string, string> | string | null;
+	blocker: Record<string, string> | string | null;
+}
+
+/** One identity view over v2 (`identity.license` SPDX string) and v3 (`identity.license` object, top-level tier). */
+export function identityOf(detail: AnyDetail | null | undefined): NormalizedIdentity {
+	const id = detail?.identity;
+	const lic = id?.license;
+	const licObj = lic && typeof lic === 'object' ? lic : null;
+	const upstreamUrl = id?.upstream?.url ?? detail?.upstream ?? null;
+	return {
+		tier: detail?.tier || id?.tier || detail?.plan?.tier || null,
+		license: licObj ? licObj.spdx ?? null : (lic as string | null | undefined) ?? detail?.plan?.license ?? null,
+		license_class: (licObj ? licObj.class : id?.license_class) || detail?.entries?.[0]?.license_class || 'unknown',
+		pointer_only: Boolean(licObj ? licObj.pointer_only : id?.pointer_only ?? true),
+		upstream: upstreamUrl || id?.upstream?.revision_short ? { url: upstreamUrl, revision_short: id?.upstream?.revision_short ?? null } : null,
+		note: id?.note ?? detail?.note ?? null,
+		blocker: id?.blocker ?? detail?.blocker_reason ?? null,
+	};
+}
+
+/** Total featured rows (v3 `featured_total` is an object of per-status counts). */
+export function featuredTotal(detail: AnyDetail | null | undefined, fallback: number): number {
+	const ft = detail?.featured_total;
+	if (typeof ft === 'number') return ft;
+	if (ft && typeof ft === 'object') return Object.values(ft).reduce<number>((a, b) => a + (typeof b === 'number' ? b : 0), 0);
+	return fallback;
+}
+
+/** Engineering part view: v3 lazy file as-is, or derived from the inline v2 blocks (null when v2 lacks them). */
+export function engineeringFromDetail(detail: AnyDetail | null | undefined): DetailEngineeringPart | null {
+	if (!detail || !detail.ledger) return null;
+	return {
+		errata: detail.ledger.errata ?? [],
+		acceleration: detail.ledger.acceleration ?? [],
+		global_accel_count: detail.ledger.global_acceleration?.length ?? 0,
+		lifecycle: detail.lifecycle ?? null,
+		entries: detail.entries ?? [],
+		screening: detail.screening ?? null,
+		evolution: detail.evolution ? { published: detail.evolution.published, km: detail.evolution.km, tasks_file: detail.evolution.tasks_file } : null,
+		provenance: detail.provenance ?? null,
+	};
+}
+
+/** Protocol part view: v3 lazy file as-is, or derived from inline v2 `protocol` / `cli`. */
+export function protocolFromDetail(detail: AnyDetail | null | undefined): DetailProtocolPart | null {
+	if (!detail || !Array.isArray(detail.protocol)) return null;
+	return {
+		protocol: detail.protocol,
+		cli: detail.cli ?? (detail.run_cmd ? { run: detail.run_cmd } : null),
+		selection: detail.identity?.selection ?? null,
+	};
+}
 
 /** Resolve a `{zh, en}` / plain string to one language (falls back to the other language, then ''). */
 export function localText(text: LocalizedText | null | undefined, lang: Lang): string {
@@ -57,10 +120,9 @@ export function featuredFromDetail(detail: AnyDetail | null | undefined): Showca
 	}
 	const familyId = detail.id;
 	const name = detail.name_i18n?.zh || detail.name || familyId;
-	const license = detail.identity
-		? { spdx: detail.identity.license ?? null, class: detail.identity.license_class ?? null, preview: false }
-		: null;
-	const upstreamUrl = detail.identity?.upstream?.url ?? detail.upstream ?? null;
+	const ident = identityOf(detail);
+	const license = { spdx: ident.license, class: ident.license_class, preview: false };
+	const upstreamUrl = ident.upstream?.url ?? null;
 	const notable = new Map((detail.qa_showcase?.notable_tasks ?? []).map((n) => [n.task_id, n]));
 	const rows = new Map<string, ShowcaseTask>();
 	for (const r of detail.evolution?.tasks_inline ?? []) {
@@ -148,7 +210,9 @@ export function kpisFromDetail(detail: AnyDetail | null | undefined): DetailKpis
 	};
 }
 
-/** One calm status word for the hero pill and the overview table. */
+const KEY_TONE: Record<string, string> = { sota_fail: 'rose', audited: 'emerald', evaluated: 'sky', onboarded: 'slate', tracked: 'slate' };
+
+/** One calm status word for the hero pill and the overview table (v2 derivation). */
 export function statusPillKey(detail: AnyDetail | null | undefined, kpis: DetailKpis | null): StatusPillKey {
 	if (!detail) return 'tracked';
 	if (detail.status_pill?.key) return detail.status_pill.key;
@@ -158,6 +222,15 @@ export function statusPillKey(detail: AnyDetail | null | undefined, kpis: Detail
 	if (st?.audited?.reached) return 'audited';
 	if (st?.evaluated?.reached) return 'evaluated';
 	return 'onboarded';
+}
+
+/** Hero pill `{label, tone}`: the v3 `status_pill` wins, else the v2 derived key + localized label. */
+export function statusPill(detail: AnyDetail | null | undefined, kpis: DetailKpis | null, lang: Lang): { label: string; tone: string } {
+	const sp = detail?.status_pill;
+	const label = sp ? (lang === 'en' ? sp.en || sp.zh : sp.zh || sp.en) : null;
+	if (sp && label) return { label, tone: sp.tone || KEY_TONE[sp.key ?? ''] || 'slate' };
+	const key = statusPillKey(detail, kpis);
+	return { label: ui[lang].v6.statusPill[key] || key, tone: KEY_TONE[key] || 'slate' };
 }
 
 /** Aggregate per-benchmark featured rows into a showcase feed (client fallback before `sota-fail/index.json` ships). */

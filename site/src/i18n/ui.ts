@@ -910,6 +910,7 @@ const zh = {
 			sotaSub: (disputed: number, graduated: number) =>
 				[disputed ? `${disputed} 道争议` : '', graduated ? `${graduated} 道已解决` : ''].filter(Boolean).join(' · ') || '正式 Active',
 			ledgerSub: (errata: number, accel: number) => `${errata} 条勘误 · ${accel} 项加速`,
+			errataSub: (errata: number) => `${errata} 条勘误 · 加速见工程记录`,
 		},
 		statusPill: {
 			sota_fail: '含 SOTA-Fail 题',
@@ -936,6 +937,7 @@ const zh = {
 			browseTitle: '在本地浏览全部题目',
 			browseBody: '拉取数据后启动本地控制台，即可逐题查看题面、参考答案与各模型原始回答。',
 			liveTitle: '本地题目浏览器',
+			more: (n: number) => `另有 ${n} 道 · 在题库中查看`,
 		},
 		results: {
 			perModel: '逐模型通过率',
@@ -2247,6 +2249,7 @@ const en: Strings = {
 			sotaSub: (disputed: number, graduated: number) =>
 				[disputed ? `${disputed} disputed` : '', graduated ? `${graduated} graduated` : ''].filter(Boolean).join(' · ') || 'Active',
 			ledgerSub: (errata: number, accel: number) => `${errata} errata · ${accel} speedups`,
+			errataSub: (errata: number) => `${errata} errata · speedups in Engineering`,
 		},
 		statusPill: {
 			sota_fail: 'Has SOTA-Fail tasks',
@@ -2273,6 +2276,7 @@ const en: Strings = {
 			browseTitle: 'Browse every task locally',
 			browseBody: 'Pull the data and start the local console to inspect each prompt, reference answer and raw model response.',
 			liveTitle: 'Local task browser',
+			more: (n: number) => `${n} more in the SOTA-Fail library`,
 		},
 		results: {
 			perModel: 'Per-model pass rate',

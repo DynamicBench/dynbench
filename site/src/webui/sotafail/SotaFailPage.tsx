@@ -84,9 +84,12 @@ export function SotaFailPage({ boot }: { boot: PageBootstrap }) {
 
 	const benchNames = useMemo(() => {
 		const map = new Map<string, string>();
-		for (const b of feed?.facets?.benchmarks ?? []) if (b.name) map.set(b.id, b.name);
+		for (const b of feed?.facets?.benchmarks ?? []) {
+			const nm = b.name_i18n?.[lang] || b.name;
+			if (nm) map.set(b.id, nm);
+		}
 		return map;
-	}, [feed]);
+	}, [feed, lang]);
 
 	const tasks = useMemo<ShowcaseTask[]>(
 		() =>

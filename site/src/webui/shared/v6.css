@@ -373,11 +373,21 @@ a.v6-tag.is-link:hover {
 	display: contents;
 }
 .v6-trail {
+	position: relative;
 	list-style: none;
 	margin: 0;
 	padding: 0;
 	display: flex;
 	flex-direction: column;
+}
+.v6-trail::before {
+	content: '';
+	position: absolute;
+	left: 0.415rem;
+	top: 0.9rem;
+	bottom: 0.9rem;
+	width: 1px;
+	background: var(--db-rule);
 }
 .v6-trail li {
 	position: relative;
@@ -391,21 +401,13 @@ a.v6-tag.is-link:hover {
 .v6-trail li::before {
 	content: '';
 	position: absolute;
+	z-index: 1;
 	left: 0.2rem;
-	top: 0.75rem;
+	top: 0.72rem;
 	width: 0.45rem;
 	height: 0.45rem;
 	border-radius: 50%;
 	background: var(--db-line);
-}
-.v6-trail li + li::after {
-	content: '';
-	position: absolute;
-	left: 0.39rem;
-	top: -0.35rem;
-	height: 1.05rem;
-	width: 1px;
-	background: var(--db-rule);
 }
 .v6-trail li:last-child::before {
 	background: var(--db-ink-strong);
@@ -597,4 +599,24 @@ a.v6-tag.is-link:hover {
 	.v6-card {
 		transition: none;
 	}
+}
+
+/* Beat the global `table:not(.db-table) th` panel styles inside the drawer matrix. */
+.v6-table-wrap table.v6-matrix th,
+.v6-table-wrap table.v6-matrix td {
+	padding: 0.45rem 0.5rem;
+	background: none;
+	border-top: 0;
+	border-bottom: 1px solid var(--db-rule);
+}
+.v6-table-wrap table.v6-matrix thead th {
+	font-size: 0.72rem;
+	color: var(--db-muted);
+}
+.v6-table-wrap table.v6-matrix tbody th {
+	color: var(--db-ink-strong);
+	font-size: 0.82rem;
+}
+.v6-table-wrap table.v6-matrix .num {
+	text-align: right;
 }

@@ -720,19 +720,24 @@ export interface BenchmarkTasksFeed {
 }
 
 export interface DetailIdentity {
-	tier: string;
-	license: string | null;
-	license_class: 'permissive' | 'project' | 'non-commercial' | 'none-declared' | 'unknown' | string;
-	pointer_only: boolean;
+	tier?: string;
+	/** v2: SPDX string · v3: `{spdx, class, pointer_only}` (normalized by `showcase.identityOf`). */
+	license: string | null | { spdx?: string | null; class?: string | null; pointer_only?: boolean | null };
+	/** v3 only. */
+	note?: Record<string, string> | string | null;
+	/** v3 only. */
+	blocker?: Record<string, string> | string | null;
+	license_class?: 'permissive' | 'project' | 'non-commercial' | 'none-declared' | 'unknown' | string;
+	pointer_only?: boolean;
 	upstream: {
 		url: string | null;
-		location: string | null;
-		revision: string | null;
+		location?: string | null;
+		revision?: string | null;
 		revision_short: string | null;
-		observer: string | null;
-		adapter: string | null;
+		observer?: string | null;
+		adapter?: string | null;
 	} | null;
-	selection: {
+	selection?: {
 		upstream_tasks: number | null;
 		tasks: number | null;
 		dropped: number | null;
@@ -902,6 +907,7 @@ export interface ShowcaseTask {
 
 export interface ShowcaseBenchmarkFacet {
 	id: string;
+	name_i18n?: Record<string, string> | null;
 	catalog_id?: string | null;
 	name?: string | null;
 	n?: number;
@@ -920,6 +926,7 @@ export interface SotaShowcaseFeed {
 
 export interface DetailKpis {
 	tasks: number | null;
+	tested?: number | null;
 	best: { model: string; passed: number; n: number; rate?: number | null; ci95?: [number, number] | null } | null;
 	sota: { active: number; candidate?: number; disputed: number; graduated: number };
 	errata: number;
@@ -930,13 +937,18 @@ export type StatusPillKey = 'sota_fail' | 'audited' | 'evaluated' | 'onboarded' 
 
 /** Optional v3 fields (all optional so v2 payloads type-check and degrade through `showcase.ts` derivations). */
 export interface DetailV3Fields {
+	tier?: string | null;
+	year?: number | null;
 	kpis?: DetailKpis | null;
-	status_pill?: { key: StatusPillKey; label?: LocalizedText | null } | null;
+	/** v3: `{zh, en, tone}` (`tone`: rose / emerald / amber / slate …). */
+	status_pill?: { key?: StatusPillKey; zh?: string; en?: string; tone?: string | null } | null;
 	featured_tasks?: ShowcaseTask[] | null;
-	featured_total?: number | null;
+	featured_total?: number | { active?: number; graduated?: number; disputed?: number; candidate?: number } | null;
 	empty_reason?: LocalizedText | null;
 	cli_run?: string | null;
-	parts?: { protocol?: string | null; engineering?: string | null } | null;
+	console_cmd?: string | null;
+	has_protocol?: boolean | null;
+	has_engineering?: boolean | null;
 }
 
 /** `benchmarks/<id>.protocol.json` (lazy, v3). */
@@ -944,16 +956,19 @@ export interface DetailProtocolPart {
 	schema?: string;
 	protocol: ProtocolSpec[];
 	cli?: { pull?: string; run?: string; certify?: string } | null;
+	selection?: DetailIdentity['selection'] | null;
 }
 
 /** `benchmarks/<id>.engineering.json` (lazy, v3). */
 export interface DetailEngineeringPart {
 	schema?: string;
-	ledger?: BenchmarkDetailFeedV2['ledger'] | null;
+	errata?: ErrataRow[] | null;
+	acceleration?: AccelRow[] | null;
+	global_accel_count?: number | null;
 	lifecycle?: BenchmarkDetailFeedV2['lifecycle'] | null;
 	entries?: EntryDetail[] | null;
 	screening?: DetailScreening | null;
-	km?: KmSummary | null;
+	evolution?: { published?: boolean; km?: KmSummary | null; tasks_file?: string | null; summary?: Record<string, number> | null } | null;
 	provenance?: BenchmarkDetailFeedV2['provenance'] | null;
 }
 
@@ -979,8 +994,10 @@ export interface BenchmarkHead {
 	sota_published: boolean;
 	/** v6 hero: ≤ 4 KPIs (derived from v3 `kpis` or v2 screening / taxonomy / ledger). */
 	kpis?: DetailKpis | null;
-	/** v6 hero: one calm status word. */
+	/** v6 hero: one calm status word (v2 derivation key). */
 	status?: StatusPillKey;
+	/** v6 hero: localized pill label + tone (v3 `status_pill` or derived). */
+	pill?: { label: string; tone: string } | null;
 	/** v6 hero: the "run locally" command. */
 	cli_run?: string | null;
 	/** v6 tasks tab: honest one-line reason when a benchmark has no SOTA-Fail task. */
@@ -1750,7 +1767,8 @@ export async function loadSotaShowcase(mode: DataMode, manifest: SiteManifest | 
 		}
 		if (!feed) {
 			try {
-				feed = await fetchStaticJson<SotaShowcaseFeed>(staticFeedUrl('sota_fail', 'sota-fail/index.json', manifest, dataBase));
+				const feedKey = manifest?.files?.['sota-fail'] ? 'sota-fail' : 'sota_fail';
+				feed = await fetchStaticJson<SotaShowcaseFeed>(staticFeedUrl(feedKey, 'sota-fail/index.json', manifest, dataBase));
 			} catch {
 				feed = null;
 			}
@@ -1772,12 +1790,13 @@ export async function loadSotaShowcase(mode: DataMode, manifest: SiteManifest | 
 }
 
 /** `/sota-fail/` data hook (loads once; the drawer's live inspector polls nothing). */
-export function useSotaShowcase(boot: PageBootstrap) {
+export function useSotaShowcase(boot: PageBootstrap, enabled = true) {
 	const [data, setData] = useState<SotaShowcaseFeed | null>(null);
 	const [mode, setMode] = useState<DataMode>('detecting');
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
+		if (!enabled) return;
 		let cancelled = false;
 		detectDataSource(boot.baseUrl)
 			.then(async (det) => {
@@ -1795,9 +1814,9 @@ export function useSotaShowcase(boot: PageBootstrap) {
 		return () => {
 			cancelled = true;
 		};
-	}, [boot.baseUrl]);
+	}, [boot.baseUrl, enabled]);
 
-	return { data, mode, error, loading: !data && !error };
+	return { data, mode, error, loading: enabled && !data && !error };
 }
 
 export type DetailPartKind = 'protocol' | 'engineering';

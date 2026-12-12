@@ -4,7 +4,7 @@
 import type { Lang } from '../../i18n/ui';
 import { LIFECYCLE_ORDER, type BenchmarkDetailFeed, type BenchmarkDetailFeedV2, type BenchmarkHead, type LifecycleStageId, type StageCell } from '../dataClient';
 import { clipProse, formatBlocker, shortDate, stripBackticks } from '../format';
-import { kpisFromDetail, statusPillKey } from '../showcase';
+import { identityOf, kpisFromDetail, statusPill, statusPillKey } from '../showcase';
 
 export { clipProse, formatBlocker as blockerText, shortDate, stripBackticks };
 
@@ -22,32 +22,35 @@ function blockerSummary(text: string | null, note: string): string | null {
 
 export function headFromDetail(id: string, detail: BenchmarkDetailFeed, lang: Lang, sotaPublished: boolean): BenchmarkHead {
 	const d = detail as BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>;
-	const note = typeof d.note === 'string' ? d.note : d.note?.[lang] || d.note?.zh || d.note?.en || '';
-	const upstream = d.identity?.upstream ?? null;
-	const upstreamUrl = upstream?.url ?? d.upstream ?? null;
+	const ident = identityOf(d);
+	const rawNote = ident.note;
+	const note = typeof rawNote === 'string' ? rawNote : rawNote?.[lang] || rawNote?.zh || rawNote?.en || '';
 	return {
 		id,
 		name: d.name_i18n?.[lang] || d.name || id,
-		tier: d.identity?.tier || d.plan?.tier || 'T2',
+		tier: ident.tier || 'T2',
 		rung: d.rung || 'researched',
 		area: d.area,
-		tasks: d.tasks ?? null,
-		license: d.identity?.license ?? d.plan?.license ?? null,
-		license_class: d.identity?.license_class ?? d.entries?.[0]?.license_class ?? 'unknown',
-		pointer_only: d.identity?.pointer_only ?? true,
+		tasks: d.tasks ?? d.kpis?.tasks ?? null,
+		license: ident.license,
+		license_class: ident.license_class,
+		pointer_only: ident.pointer_only,
 		note: clipProse(note, NOTE_MAX),
-		entries: d.entries?.length ?? 0,
-		upstream: upstreamUrl || upstream?.revision_short ? { url: upstreamUrl, revision_short: upstream?.revision_short ?? null } : null,
-		blocker: blockerSummary(formatBlocker(d.blocker_reason, lang), note),
+		entries: d.entries?.length ?? d.entry_ids?.length ?? 0,
+		upstream: ident.upstream,
+		blocker: blockerSummary(formatBlocker(ident.blocker, lang), note),
 		lifecycle: d.lifecycle?.stages ?? null,
 		is_onboarded: d.stage === 'onboarded',
 		sota_published: d.evolution ? Boolean(d.evolution.published) : sotaPublished,
-		...v6Head(d),
+		...v6Head(d, lang),
 	};
 }
 
-/** v6 hero fields (KPIs, status word, run command, screening funnel) shared by SSR and client refresh. */
-export function v6Head(d: BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>): Pick<BenchmarkHead, 'kpis' | 'status' | 'cli_run' | 'funnel'> {
+/** v6 hero fields (KPIs, status pill, run command, screening funnel) shared by SSR and client refresh. */
+export function v6Head(
+	d: BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>,
+	lang: Lang,
+): Pick<BenchmarkHead, 'kpis' | 'status' | 'pill' | 'cli_run' | 'funnel'> {
 	const kpis = d.stage === 'onboarded' ? kpisFromDetail(d) : null;
 	const sc = d.screening;
 	const funnel = sc
@@ -61,6 +64,7 @@ export function v6Head(d: BenchmarkDetailFeed & Partial<BenchmarkDetailFeedV2>):
 	return {
 		kpis,
 		status: statusPillKey(d, kpis),
+		pill: statusPill(d, kpis, lang),
 		cli_run: d.cli_run ?? d.cli?.run ?? d.run_cmd ?? null,
 		funnel,
 	};

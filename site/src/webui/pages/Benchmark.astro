@@ -1,7 +1,7 @@
 ---
-// `/benchmarks/<id>/` and `/en/benchmarks/<id>/`. Build-time head data server-renders the header (static HTML,
-// no props shipped) and the lifecycle rail (inside the island, from a compact reached-stages prop), keeping each
-// page <= 16 KB. The island then loads the detail feed (static or live) for the recipe, CLI and entries.
+// `/benchmarks/<id>/` and `/en/benchmarks/<id>/`. Build-time head data server-renders the v6 hero (title, status
+// pill, metadata, ≤ 4 KPIs) as static HTML; the "run locally" button is a tiny island; the main island then loads
+// the detail feed (static or live) for the Tasks / Results / Protocol / Engineering tabs.
 import WebPage from '../../layouts/WebPage.astro';
 import { ui, type Lang } from '../../i18n/ui';
 import { Shell } from '../Shell';
@@ -10,17 +10,23 @@ import { DetailHeader } from '../benchmark/DetailHeader';
 import { clipProse, compactLifecycle, stripBackticks } from '../benchmark/head';
 import { pageBootstrap } from '../bootstrap';
 import { benchmarkHead } from '../benchmarkRoutes';
+import { CopyButton } from '../shared/CopyButton';
 
 const { lang, id } = Astro.props as { lang: Lang; id: string };
 const boot = pageBootstrap(lang, import.meta.env.BASE_URL);
 const head = benchmarkHead(id, lang);
 const t = ui[lang].bench;
+const v = ui[lang].v6;
 const description = t.metaDescription({ ...head, note: clipProse(stripBackticks(head.note), 100) });
 ---
 
 <WebPage lang={lang} path={`benchmarks/${id}/`} title={`${head.name} · ${t.titleSuffix}`} description={description}>
 	<Shell client:load page="status" path={`benchmarks/${id}/`} repo={boot.repo} lang={lang} wide>
-		<DetailHeader head={head} lang={lang} />
+		<DetailHeader head={head} lang={lang}>
+			{head.is_onboarded && head.cli_run && (
+				<CopyButton client:idle text={head.cli_run} label={v.runLocally} copiedLabel={v.copied} className="v6-run" />
+			)}
+		</DetailHeader>
 		<BenchmarkDetailPage
 			client:load
 			boot={boot}
@@ -28,6 +34,7 @@ const description = t.metaDescription({ ...head, note: clipProse(stripBackticks(
 			lifecycle={compactLifecycle(head.lifecycle)}
 			sotaPublished={head.sota_published}
 			isOnboarded={head.is_onboarded}
+			funnel={head.funnel ?? null}
 		/>
 	</Shell>
 </WebPage>

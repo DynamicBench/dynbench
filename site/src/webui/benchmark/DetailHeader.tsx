@@ -38,23 +38,25 @@ export function DetailHeader({ head, lang, children }: { head: BenchmarkHead; la
 	const areaLabel = t.areas[head.area] || head.area;
 	const overview = link('benchmarks/', lang);
 	const k = head.kpis;
-	const status = head.status || 'tracked';
+	const pill = head.pill ?? { label: v.statusPill[head.status || 'tracked'] || '', tone: 'slate' };
 	const sotaN = k ? k.sota.active + (k.sota.candidate ?? 0) : 0;
 
 	return (
 		<header className="bd-head v6-hero" id="overview">
 			<nav className="bd-crumbs" aria-label={b.breadcrumb}>
-				<a href={overview}>{b.titleSuffix}</a>
+				<a href={overview}>{t.nav.benchmarks}</a>
 				<span aria-hidden="true">/</span>
 				<a href={`${overview}?area=${encodeURIComponent(head.area)}`}>{areaLabel}</a>
 			</nav>
 
 			<div className="v6-hero-title">
 				<h1 className="page-display bd-title">{head.name}</h1>
-				<span className={`v6-pill v6-pill-${status}`}>
-					<i aria-hidden="true" />
-					{v.statusPill[status] || status}
-				</span>
+				{pill.label && (
+					<span className={`v6-pill v6-tone-${pill.tone}`}>
+						<i aria-hidden="true" />
+						{pill.label}
+					</span>
+				)}
 			</div>
 
 			{head.note && (
@@ -91,7 +93,7 @@ export function DetailHeader({ head, lang, children }: { head: BenchmarkHead; la
 						<dt>{v.kpi.tasks}</dt>
 						<dd>
 							<strong>{k.tasks != null ? numberFmt(k.tasks, lang) : '—'}</strong>
-							{head.funnel && head.funnel.screened > 0 && <span>{v.kpi.tasksSub(head.funnel.screened)}</span>}
+							{(head.funnel?.screened || k.tested) ? <span>{v.kpi.tasksSub(head.funnel?.screened || k.tested || 0)}</span> : null}
 						</dd>
 					</div>
 					<div className="v6-kpi">
@@ -116,7 +118,7 @@ export function DetailHeader({ head, lang, children }: { head: BenchmarkHead; la
 						</dt>
 						<dd>
 							<strong>{k.errata + (k.accel ?? 0)}</strong>
-							<span>{v.kpi.ledgerSub(k.errata, k.accel ?? 0)}</span>
+							<span>{k.accel == null ? v.kpi.errataSub(k.errata) : v.kpi.ledgerSub(k.errata, k.accel)}</span>
 						</dd>
 					</div>
 				</dl>
