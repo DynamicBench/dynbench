@@ -39,7 +39,7 @@ export function DetailHeader({ head, lang, children }: { head: BenchmarkHead; la
 	const overview = link('benchmarks/', lang);
 	const k = head.kpis;
 	const pill = head.pill ?? { label: v.statusPill[head.status || 'tracked'] || '', tone: 'slate' };
-	const sotaN = k ? k.sota.active + (k.sota.candidate ?? 0) : 0;
+	const sotaN = k ? k.sota.active : 0;
 
 	return (
 		<header className="bd-head v6-hero" id="overview">
@@ -109,7 +109,7 @@ export function DetailHeader({ head, lang, children }: { head: BenchmarkHead; la
 						</dt>
 						<dd>
 							<strong>{sotaN}</strong>
-							<span>{v.kpi.sotaSub(k.sota.disputed, k.sota.graduated)}</span>
+							<span>{v.kpi.sotaSub(k.sota.disputed, k.sota.graduated, k.sota.candidate ?? 0)}</span>
 						</dd>
 					</div>
 					<div className="v6-kpi">

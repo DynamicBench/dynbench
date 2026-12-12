@@ -1765,7 +1765,8 @@ export async function loadSotaShowcase(mode: DataMode, manifest: SiteManifest | 
 				feed = null;
 			}
 		}
-		if (!feed) {
+		const listed = !manifest || Boolean(manifest.files?.['sota-fail'] || manifest.files?.['sota_fail']);
+		if (!feed && listed) {
 			try {
 				const feedKey = manifest?.files?.['sota-fail'] ? 'sota-fail' : 'sota_fail';
 				feed = await fetchStaticJson<SotaShowcaseFeed>(staticFeedUrl(feedKey, 'sota-fail/index.json', manifest, dataBase));

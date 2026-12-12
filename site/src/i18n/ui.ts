@@ -907,8 +907,10 @@ const zh = {
 			none: '暂无',
 			tasksSub: (screened: number) => `已筛查 ${screened} 题`,
 			bestSub: (model: string, k: number, n: number) => `${model} · ${k}/${n}`,
-			sotaSub: (disputed: number, graduated: number) =>
-				[disputed ? `${disputed} 道争议` : '', graduated ? `${graduated} 道已解决` : ''].filter(Boolean).join(' · ') || '正式 Active',
+			sotaSub: (disputed: number, graduated: number, pending = 0) =>
+				[pending ? `${pending} 道待签发` : '', disputed ? `${disputed} 道争议` : '', graduated ? `${graduated} 道已解决` : '']
+					.filter(Boolean)
+					.join(' · ') || '正式 Active',
 			ledgerSub: (errata: number, accel: number) => `${errata} 条勘误 · ${accel} 项加速`,
 			errataSub: (errata: number) => `${errata} 条勘误 · 加速见工程记录`,
 		},
@@ -933,6 +935,7 @@ const zh = {
 				fails > 0
 					? `${fails} 道双门共同失败题经核查排除 ${excluded} 道 · 未计入 SOTA-Fail`
 					: '冻结面板中没有所有模型都失败的题目',
+			pendingReason: (n: number) => `${n} 道题已通过 0%-FN 核查 · 等待维护者签发后公开`,
 			notOnboarded: '本基准尚未接入 · 暂无可浏览的题目',
 			browseTitle: '在本地浏览全部题目',
 			browseBody: '拉取数据后启动本地控制台，即可逐题查看题面、参考答案与各模型原始回答。',
@@ -2246,8 +2249,10 @@ const en: Strings = {
 			none: 'None yet',
 			tasksSub: (screened: number) => `${screened} screened`,
 			bestSub: (model: string, k: number, n: number) => `${model} · ${k}/${n}`,
-			sotaSub: (disputed: number, graduated: number) =>
-				[disputed ? `${disputed} disputed` : '', graduated ? `${graduated} graduated` : ''].filter(Boolean).join(' · ') || 'Active',
+			sotaSub: (disputed: number, graduated: number, pending = 0) =>
+				[pending ? `${pending} pending sign-off` : '', disputed ? `${disputed} disputed` : '', graduated ? `${graduated} graduated` : '']
+					.filter(Boolean)
+					.join(' · ') || 'Active',
 			ledgerSub: (errata: number, accel: number) => `${errata} errata · ${accel} speedups`,
 			errataSub: (errata: number) => `${errata} errata · speedups in Engineering`,
 		},
@@ -2272,6 +2277,7 @@ const en: Strings = {
 				fails > 0
 					? `${excluded} of ${fails} dual-gate failures were excluded by the audit · not counted as SOTA-Fail`
 					: 'No task was failed by every model on the frozen panel',
+			pendingReason: (n: number) => `${n} tasks passed the 0%-FN audit · published once a maintainer signs them off`,
 			notOnboarded: 'This benchmark is not onboarded yet · no tasks to browse',
 			browseTitle: 'Browse every task locally',
 			browseBody: 'Pull the data and start the local console to inspect each prompt, reference answer and raw model response.',

@@ -22,6 +22,7 @@ export function FeaturedTasks({
 	funnel,
 	selectTarget,
 	consoleCmd = null,
+	pending = 0,
 	hrefFor,
 	onOpen,
 	openKey,
@@ -36,6 +37,7 @@ export function FeaturedTasks({
 	funnel: { screened: number; fails: number; confirmed: number; excluded: number } | null;
 	selectTarget: string;
 	consoleCmd?: string | null;
+	pending?: number;
 	hrefFor: (key: string) => string;
 	onOpen: (task: ShowcaseTask) => void;
 	openKey: string | null;
@@ -53,7 +55,8 @@ export function FeaturedTasks({
 		return <p className="v6-empty-line">{v.notOnboarded}</p>;
 	}
 
-	const reason = localText(emptyReason, lang) || (funnel ? v.emptyReason(funnel.fails, funnel.excluded) : '');
+	const reason =
+		localText(emptyReason, lang) || (pending > 0 ? v.pendingReason(pending) : funnel ? v.emptyReason(funnel.fails, funnel.excluded) : '');
 	// The v3 `empty_reason` already opens with "no SOTA-Fail tasks"; never say it twice.
 	const reasonIsFull = /暂无 ?SOTA-Fail|^No SOTA-Fail/i.test(reason);
 

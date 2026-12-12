@@ -19,7 +19,7 @@ import {
 } from '../dataClient';
 import { shortDate } from '../format';
 import { TaskDrawer } from '../shared/TaskDrawer';
-import { engineeringFromDetail, featuredFromDetail, featuredTotal, protocolFromDetail, statusRank } from '../showcase';
+import { engineeringFromDetail, featuredFromDetail, featuredTotal, kpisFromDetail, protocolFromDetail, statusRank } from '../showcase';
 import { CliBlock } from './CliBlock';
 import { EntriesTable } from './EntriesTable';
 import { FeaturedTasks } from './FeaturedTasks';
@@ -237,6 +237,7 @@ export function BenchmarkDetailPage({
 						funnel={funnel}
 						selectTarget={selectTarget}
 						consoleCmd={d?.console_cmd ?? null}
+						pending={kpisFromDetail(d)?.sota.candidate ?? 0}
 						hrefFor={hrefFor}
 						onOpen={(task: ShowcaseTask) => setOpenKey(task.key)}
 						openKey={openKey}

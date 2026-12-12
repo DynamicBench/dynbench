@@ -371,3 +371,8 @@
 .sf-facet li:focus-within label {
 	box-shadow: 0 0 0 2px var(--ui-lavender);
 }
+
+.sf-empty p.v6-muted {
+	color: var(--db-muted);
+	font-weight: 400;
+}

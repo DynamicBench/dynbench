@@ -61,6 +61,17 @@ export function SotaFailPage({ boot }: { boot: PageBootstrap }) {
 		setReady(true);
 	}, []);
 
+	// Before any task is signed off (0 active / graduated), open on the disputed set instead of an empty grid.
+	const autoWidened = useRef(false);
+	useEffect(() => {
+		if (!ready || !feed || autoWidened.current || readQueryParam('status')) return;
+		autoWidened.current = true;
+		const c = showcaseCounts(feed);
+		if (c.active + c.candidate_verified + c.graduated === 0 && c.disputed > 0) {
+			setState((prev) => (sameSet(prev.status, DEFAULT_STATUS) ? { ...prev, status: [...DEFAULT_STATUS, 'disputed'] } : prev));
+		}
+	}, [ready, feed]);
+
 	// Mirror filter state into the URL (defaults are omitted so shared links stay short).
 	useEffect(() => {
 		if (!ready) return;
