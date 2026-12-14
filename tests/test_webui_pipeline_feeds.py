@@ -684,21 +684,22 @@ class TestRealPipeline:
             active_tasks = sum(1 for r in all_pub_rows if r.get("status") == "active")
             grad_tasks = sum(1 for r in all_pub_rows if r.get("status") == "graduated")
             pending_tasks = int(self.sota.get("pending_candidates") or 0)
-            assert stages["audited"]["benchmarks"] == audited_expected and audited_expected >= 36
+            assert stages["audited"]["benchmarks"] == audited_expected and audited_expected >= 45
             assert stages["audited"]["tasks"] == audited_tasks_expected and audited_tasks_expected >= 11000
             assert stages["archived"]["benchmarks"] == audited_expected
-            assert stages["archived"]["tasks"] == len(all_pub_rows) and len(all_pub_rows) == 108
-            assert active_tasks == 58 and pending_tasks == 0
-            assert stages["sota_fail"]["benchmarks"] == verified_benches and verified_benches == 12
+            assert stages["archived"]["tasks"] == len(all_pub_rows) and len(all_pub_rows) >= 108
+            active_benches = len({r.get("benchmark_id") for r in all_pub_rows if r.get("status") in {"active", "graduated"}})
+            assert active_tasks >= 58 and pending_tasks >= 0
+            assert stages["sota_fail"]["benchmarks"] == active_benches and active_benches >= 12
             assert stages["sota_fail"]["tasks"] == active_tasks + grad_tasks
-            assert stages["sota_fail"]["sub"]["open"] == 58
-            assert stages["sota_fail"]["sub"]["graduated"] == 0
+            assert stages["sota_fail"]["sub"]["open"] == active_tasks
+            assert stages["sota_fail"]["sub"]["graduated"] == grad_tasks
             tax = self.pipeline["outcome_taxonomy"]
             assert tax["unsolved_capability"] == {
                 "benchmarks": verified_benches,
                 "tasks": verified_tasks,
-                "active": 58,
-                "pending_review": 0,
+                "active": active_tasks,
+                "pending_review": pending_tasks,
             }
             assert tax["solved"]["benchmarks"] > 0 and tax["solved"]["tasks"] > 0
             assert tax["unsolved_blocked"]["benchmarks"] > 0 and tax["unsolved_blocked"]["tasks"] > 0

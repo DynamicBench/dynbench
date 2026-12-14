@@ -1,6 +1,6 @@
 {
   "schema": "dynbench-public-sota/v1",
-  "generated_at": "2026-12-12T03:07:38Z",
+  "generated_at": "2026-12-14T03:49:44Z",
   "source": {
     "state_schema": "dynbench-sota-state/v1",
     "panel_fingerprint": null,
@@ -11,19 +11,19 @@
       "gpt-6.2-astra"
     ],
     "hf_bundle": {
-      "exported_at": "2026-12-12T02:42:12Z",
-      "manifest_sha256": "18e603c089eb671f",
+      "exported_at": "2026-12-12T09:29:11Z",
+      "manifest_sha256": "2a56d77a8da7800d",
       "tables": {
-        "accel_equivalence": 14,
+        "accel_equivalence": 6,
         "benchmarks_status": 1163,
-        "errata_and_fixes": 28,
-        "sota_events": 100,
-        "sota_fail": 50
+        "errata_and_fixes": 23,
+        "sota_events": 232,
+        "sota_fail": 124
       }
     }
   },
-  "pending_candidates": 0,
-  "pending_benchmarks": 0,
+  "pending_candidates": 16,
+  "pending_benchmarks": 1,
   "benchmarks": {
     "aa-lcr-upstream": {
       "audit": {
@@ -42,7 +42,7 @@
           "upstream_defect": 0,
           "truncation": 9
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 79,
@@ -52,14 +52,15 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 9,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening",
-          "accel-20261211-fast-calibrated-judge-routing"
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ]
       }
     },
@@ -80,7 +81,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 300,
@@ -90,13 +91,14 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 6,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
-          "accel-20261211-fast-calibrated-judge-routing"
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ]
       }
     },
@@ -117,7 +119,7 @@
           "upstream_defect": 2,
           "truncation": 15
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 400,
@@ -127,10 +129,10 @@
         "failed": null,
         "unscored": 15,
         "common_fail": 21,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261210-aethercode-60626-coordinate-swap"
         ],
@@ -142,35 +144,35 @@
     },
     "agentif-upstream": {
       "audit": {
-        "audited_tasks": 707,
-        "strict_dual_gate_fails": 155,
+        "audited_tasks": 632,
+        "strict_dual_gate_fails": 205,
         "verified": 0,
         "pending_candidates": 0,
-        "suspect": 155,
-        "excluded": 155,
+        "suspect": 205,
+        "excluded": 205,
         "disputed": 0,
-        "unscored_retry": 2,
+        "unscored_retry": 3,
         "excluded_by_class": {
-          "extraction": 132,
-          "grader": 1,
+          "extraction": 14,
+          "grader": 93,
           "environment": 0,
-          "upstream_defect": 22,
+          "upstream_defect": 98,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
-        "tasks_total": 707,
-        "scored": 705,
-        "panel_screened": 705,
+        "tasks_total": 632,
+        "scored": 629,
+        "panel_screened": 629,
         "passed": null,
         "failed": null,
-        "unscored": 2,
-        "common_fail": 155,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "unscored": 3,
+        "common_fail": 205,
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261209-agentif-context-code-hybrid-grader"
         ],
@@ -196,7 +198,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 30,
@@ -206,10 +208,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -233,7 +235,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 167,
@@ -243,10 +245,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 3,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -270,7 +272,7 @@
           "upstream_defect": 5,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 196,
@@ -280,10 +282,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 19,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261210-baxbench-js-harness-bugs"
         ],
@@ -311,7 +313,7 @@
           "upstream_defect": 8,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -321,10 +323,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 49,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261211-bbeh-boardgame-qa-upstream-defects",
           "errata-20261211-bbeh-official-grader-alignment"
@@ -351,7 +353,7 @@
           "upstream_defect": 238,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 1140,
@@ -361,10 +363,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 253,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261211-bigcodebench-offline-network-tasks",
           "errata-20261211-bigcodebench-py310-deps-complete-prompt"
@@ -392,7 +394,7 @@
           "upstream_defect": 25,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -402,10 +404,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 28,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -429,7 +431,7 @@
           "upstream_defect": 11,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 257,
@@ -439,13 +441,51 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 83,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-fused-container-pool-parallel-grade"
+        ]
+      }
+    },
+    "deepresearch-bench-ii-upstream": {
+      "audit": {
+        "audited_tasks": 132,
+        "strict_dual_gate_fails": 91,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 91,
+        "excluded": 91,
+        "disputed": 0,
+        "unscored_retry": 6,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 90,
+          "environment": 0,
+          "upstream_defect": 1,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 132,
+        "scored": 126,
+        "panel_screened": 126,
+        "passed": null,
+        "failed": null,
+        "unscored": 6,
+        "common_fail": 91,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ]
       }
     },
@@ -466,7 +506,7 @@
           "upstream_defect": 0,
           "truncation": 32
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 42,
@@ -476,10 +516,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 33,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261208-devrev-oom-mcp-fail-closed"
         ],
@@ -505,7 +545,7 @@
           "upstream_defect": 28,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 400,
@@ -515,10 +555,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 28,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261210-erqa-upstream-gt-noise"
         ],
@@ -544,7 +584,7 @@
           "upstream_defect": 0,
           "truncation": 11
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 40,
@@ -554,14 +594,15 @@
         "failed": null,
         "unscored": 11,
         "common_fail": 14,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-fast-calibrated-judge-routing",
-          "accel-20261211-parallel-rubric-pairwise-judge"
+          "accel-20261211-parallel-rubric-pairwise-judge",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ]
       }
     },
@@ -582,7 +623,7 @@
           "upstream_defect": 2,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -592,17 +633,18 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 4,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261211-facts-grounding-full-prompt-judge-alignment",
           "errata-20261211-facts-grounding-upstream-csv-column-mismatch"
         ],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening",
-          "accel-20261211-fast-calibrated-judge-routing"
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ]
       }
     },
@@ -623,7 +665,7 @@
           "upstream_defect": 103,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -633,10 +675,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 103,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -660,7 +702,7 @@
           "upstream_defect": 24,
           "truncation": 4
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 160,
@@ -670,17 +712,55 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 36,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261210-frontierscience-upstream-rubric-defects"
         ],
         "accel_ids": [
-          "accel-20261211-fast-calibrated-judge-routing"
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ],
         "disputed_tasks": 16
+      }
+    },
+    "gaia2-upstream": {
+      "audit": {
+        "audited_tasks": 160,
+        "strict_dual_gate_fails": 13,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 13,
+        "excluded": 13,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 13
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 160,
+        "scored": 160,
+        "panel_screened": 160,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 13,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
+        ]
       }
     },
     "game-arena-upstream": {
@@ -700,7 +780,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 40,
@@ -710,13 +790,90 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 3,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
+        ]
+      }
+    },
+    "healthbench-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 314,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 314,
+        "excluded": 314,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 1,
+          "grader": 312,
+          "environment": 0,
+          "upstream_defect": 1,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 314,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261211-parallel-rubric-pairwise-judge",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
+        ]
+      }
+    },
+    "hle-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 161,
+        "verified": 16,
+        "pending_candidates": 16,
+        "suspect": 145,
+        "excluded": 145,
+        "disputed": 0,
+        "unscored_retry": 2,
+        "excluded_by_class": {
+          "extraction": 1,
+          "grader": 1,
+          "environment": 2,
+          "upstream_defect": 140,
+          "truncation": 1
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 498,
+        "panel_screened": 498,
+        "passed": null,
+        "failed": null,
+        "unscored": 2,
+        "common_fail": 161,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ]
       }
     },
@@ -737,7 +894,7 @@
           "upstream_defect": 17,
           "truncation": 6
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 300,
@@ -747,10 +904,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 24,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261210-ifbench-prompt-level-loose",
           "errata-20261210-ifbench-upstream-verifier-defects"
@@ -779,7 +936,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 60,
@@ -789,14 +946,15 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening",
-          "accel-20261211-fast-calibrated-judge-routing"
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ]
       }
     },
@@ -817,7 +975,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -827,10 +985,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 3,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261209-intphys2-temporal-aliasing"
         ],
@@ -842,7 +1000,7 @@
     "kernelbench-upstream": {
       "audit": {
         "audited_tasks": 374,
-        "strict_dual_gate_fails": 10,
+        "strict_dual_gate_fails": 34,
         "verified": 8,
         "pending_candidates": 0,
         "suspect": 2,
@@ -856,7 +1014,7 @@
           "upstream_defect": 1,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 374,
@@ -865,11 +1023,11 @@
         "passed": null,
         "failed": null,
         "unscored": 1,
-        "common_fail": 10,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "common_fail": 34,
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261209-kernel-opt-pipe-ipc-timing",
           "errata-20261211-kernelbench-l3-48-mamba2-randn-overflow"
@@ -877,6 +1035,43 @@
         "accel_ids": [
           "accel-20261208-gpu-allocator-container-pool",
           "accel-20261208-triton-driver-cache-ro"
+        ]
+      }
+    },
+    "labbench2-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 377,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 377,
+        "excluded": 377,
+        "disputed": 0,
+        "unscored_retry": 2,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 375,
+          "environment": 2,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 498,
+        "panel_screened": 498,
+        "passed": null,
+        "failed": null,
+        "unscored": 2,
+        "common_fail": 377,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening"
         ]
       }
     },
@@ -897,7 +1092,7 @@
           "upstream_defect": 28,
           "truncation": 14
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 1055,
@@ -907,10 +1102,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 42,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261210-livecodebench-float-tol-cpu-limit",
           "errata-20261210-livecodebench-upstream-dataset-defects"
@@ -938,7 +1133,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 35,
@@ -948,10 +1143,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -975,7 +1170,7 @@
           "upstream_defect": 0,
           "truncation": 19
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -985,10 +1180,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 19,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -1012,7 +1207,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 59,
@@ -1022,10 +1217,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -1049,7 +1244,7 @@
           "upstream_defect": 0,
           "truncation": 1
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 71,
@@ -1059,10 +1254,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 1,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261209-mcpmark-zip-ut-mtime-turns"
         ],
@@ -1088,7 +1283,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 2,
@@ -1098,10 +1293,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -1125,7 +1320,7 @@
           "upstream_defect": 2,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 100,
@@ -1135,10 +1330,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 4,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -1162,7 +1357,7 @@
           "upstream_defect": 9,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 273,
@@ -1172,16 +1367,17 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 19,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261210-multichallenge-rve-rubric-defects"
         ],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening",
-          "accel-20261211-fast-calibrated-judge-routing"
+          "accel-20261211-fast-calibrated-judge-routing",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
         ],
         "disputed_tasks": 4
       }
@@ -1203,7 +1399,7 @@
           "upstream_defect": 0,
           "truncation": 6
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 290,
@@ -1213,10 +1409,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 6,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -1240,7 +1436,7 @@
           "upstream_defect": 15,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 564,
@@ -1250,10 +1446,10 @@
         "failed": null,
         "unscored": 3,
         "common_fail": 25,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261211-osworld-g-refusal-prompt-alignment",
           "errata-20261211-osworld-g-upstream-dataset-defects"
@@ -1281,7 +1477,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 80,
@@ -1291,10 +1487,10 @@
         "failed": null,
         "unscored": 2,
         "common_fail": 25,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261208-gpu-allocator-container-pool"
@@ -1318,7 +1514,7 @@
           "upstream_defect": 0,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 400,
@@ -1328,10 +1524,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 0,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -1355,7 +1551,7 @@
           "upstream_defect": 6,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 500,
@@ -1365,10 +1561,10 @@
         "failed": null,
         "unscored": 0,
         "common_fail": 18,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [],
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening"
@@ -1392,7 +1588,7 @@
           "upstream_defect": 2,
           "truncation": 0
         },
-        "audited_at": "2026-12-12T02:26:06Z"
+        "audited_at": "2026-12-14T03:42:55Z"
       },
       "screening": {
         "tasks_total": 226,
@@ -1402,10 +1598,10 @@
         "failed": null,
         "unscored": 2,
         "common_fail": 2,
-        "screened_at": "2026-12-12T02:26:06Z"
+        "screened_at": "2026-12-14T03:42:55Z"
       },
       "archive": {
-        "archived_at": "2026-12-12T02:42:12Z",
+        "archived_at": "2026-12-12T09:29:11Z",
         "errata_ids": [
           "errata-20261209-kernel-opt-pipe-ipc-timing",
           "errata-20261210-sol-execbench-triton-fp8-precision-key-timeout",
@@ -1416,6 +1612,157 @@
         "accel_ids": [
           "accel-20261208-gpu-allocator-container-pool",
           "accel-20261208-triton-driver-cache-ro"
+        ]
+      }
+    },
+    "swe-bench-pro-upstream": {
+      "audit": {
+        "audited_tasks": 50,
+        "strict_dual_gate_fails": 2,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 2,
+        "excluded": 2,
+        "disputed": 0,
+        "unscored_retry": 5,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 0,
+          "environment": 0,
+          "upstream_defect": 0,
+          "truncation": 2
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 50,
+        "scored": 45,
+        "panel_screened": 45,
+        "passed": null,
+        "failed": null,
+        "unscored": 5,
+        "common_fail": 2,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261212-container-agent-locality-prefetch-prepare"
+        ]
+      }
+    },
+    "video-mme-v2-upstream": {
+      "audit": {
+        "audited_tasks": 200,
+        "strict_dual_gate_fails": 60,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 60,
+        "excluded": 60,
+        "disputed": 0,
+        "unscored_retry": 1,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 54,
+          "environment": 1,
+          "upstream_defect": 5,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 200,
+        "scored": 199,
+        "panel_screened": 199,
+        "passed": null,
+        "failed": null,
+        "unscored": 1,
+        "common_fail": 60,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261212-multimodal-media-parquet-xor",
+          "accel-20261212-wave2-fused-pool-script-graders"
+        ]
+      }
+    },
+    "vision-deepresearch-upstream": {
+      "audit": {
+        "audited_tasks": 500,
+        "strict_dual_gate_fails": 356,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 356,
+        "excluded": 356,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 343,
+          "environment": 13,
+          "upstream_defect": 0,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 500,
+        "scored": 500,
+        "panel_screened": 500,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 356,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261211-cascade-dual-gate-screening",
+          "accel-20261212-rba-judge-cache-scheduler-quarantine"
+        ]
+      }
+    },
+    "vsi-bench-upstream": {
+      "audit": {
+        "audited_tasks": 200,
+        "strict_dual_gate_fails": 62,
+        "verified": 0,
+        "pending_candidates": 0,
+        "suspect": 62,
+        "excluded": 62,
+        "disputed": 0,
+        "unscored_retry": 0,
+        "excluded_by_class": {
+          "extraction": 0,
+          "grader": 31,
+          "environment": 5,
+          "upstream_defect": 26,
+          "truncation": 0
+        },
+        "audited_at": "2026-12-14T03:42:55Z"
+      },
+      "screening": {
+        "tasks_total": 200,
+        "scored": 200,
+        "panel_screened": 200,
+        "passed": null,
+        "failed": null,
+        "unscored": 0,
+        "common_fail": 62,
+        "screened_at": "2026-12-14T03:42:55Z"
+      },
+      "archive": {
+        "archived_at": "2026-12-12T09:29:11Z",
+        "errata_ids": [],
+        "accel_ids": [
+          "accel-20261212-multimodal-media-parquet-xor",
+          "accel-20261212-wave2-fused-pool-script-graders"
         ]
       }
     }
