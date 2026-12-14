@@ -23,6 +23,7 @@ failure, never as a pass.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -108,7 +109,7 @@ class TerminalTask(TaskKind):
     interactive = True
     harness = "terminal-loop"
     needs_actions = ("shell",)
-    max_steps = 20
+    max_steps = 100
     command_timeout = 60
     output_tail = 4000
     limits = {"cpus": 2, "memory": "2g", "pids": 256}
@@ -306,12 +307,41 @@ class TerminalTask(TaskKind):
                 "task_context_sha256": info["context_sha256"], "base_images": info["base_images"],
                 "network": "none", "limits": info.get("limits") or self.limits}
 
+    def resolve_max_steps(self, ctx, entry: dict | None = None) -> int:
+        """Resolve step budget: ctx.options['max_steps'] > DYNBENCH_MAX_STEPS > entry max_steps > class default."""
+        opt = ctx.options.get("max_steps") if hasattr(ctx, "options") and isinstance(ctx.options, dict) else None
+        if opt is not None:
+            val = int(opt)
+            if val < 1:
+                raise ValueError(f"max_steps must be >= 1, got {val}")
+            return val
+        env_raw = (os.environ.get("DYNBENCH_MAX_STEPS") or "").strip()
+        if env_raw:
+            try:
+                val = int(env_raw)
+            except ValueError as exc:
+                raise ValueError(f"DYNBENCH_MAX_STEPS must be a positive integer, got {env_raw!r}") from exc
+            if val < 1:
+                raise ValueError(f"DYNBENCH_MAX_STEPS must be >= 1, got {val}")
+            return val
+        if isinstance(entry, dict):
+            harbor_spec = entry.get("harbor") if isinstance(entry.get("harbor"), dict) else None
+            entry_steps = entry.get("max_steps")
+            if entry_steps is None and harbor_spec is not None:
+                entry_steps = harbor_spec.get("max_steps")
+            if entry_steps is not None:
+                val = int(entry_steps)
+                if val < 1:
+                    raise ValueError(f"entry max_steps must be >= 1, got {val}")
+                return val
+        return int(self.max_steps)
+
     # ---- model episode
     def run_task(self, ctx, entry, record, model) -> dict:
         if ctx.options.get("harness") is not None:
             return self.run_injected(ctx, entry, record, model)
         info = self.task_image(ctx, entry, record)
-        steps = int(ctx.options.get("max_steps") or self.max_steps)
+        steps = self.resolve_max_steps(ctx, entry)
         spec = self.task_spec(ctx.max_output_tokens, self.effective_reasoning_effort(ctx, model))
         system = SYSTEM_PROMPT.format(timeout=self.command_timeout, steps=steps)
         instruction = self.question(record.task.payload)

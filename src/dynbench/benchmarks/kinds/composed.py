@@ -25,8 +25,11 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import os
 import re
+import shutil
 import time
+from pathlib import Path
 
 from ...compose import assets as asset_store
 from ...compose import graders as G
@@ -40,6 +43,84 @@ CONTAINER_GRADERS = ("script", "program", "kernel-opt")
 INTERACTIONS = ("single", "chat", "multi-turn", "tools", "agent")
 # Graders that read the tool episode (calls made, final environment state), not only the final text.
 EPISODE_GRADERS = ("calls", "env-state")
+
+DEFAULT_VIDEO_NUM_FRAMES = 8
+LONG_VIDEO_DURATION_SEC = 60.0
+LONG_VIDEO_DEFAULT_FRAMES = 32
+MAX_VIDEO_NUM_FRAMES = 128
+
+_ANSWER_LEAK_CUE_RE = re.compile(
+    r"(?:^|[\s({\['\",;])"
+    r"(?:"
+    r"(?:the\s+)?"
+    r"(?:(?:correct|expected|gold|ground[\s_-]?truth|reference|final|true|exact|official)[\s_-]+)?"
+    r"(?:answer|solution|target|label|gold|ground[\s_-]?truth|reference|hint|expected|final)s?"
+    r"[\"'`]*\s*(?::|=|->|=>)\s*[\"'`(\[*_]*"
+    r"|"
+    r"(?:the\s+)?"
+    r"(?:(?:correct|expected|gold|ground[\s_-]?truth|reference|final|true|exact|official)[\s_-]+)?"
+    r"(?:answer|solution|gold|ground[\s_-]?truth)s?"
+    r"\s+(?:is|are|was|were)\s+(?:(?:the|a|an)\s+)?[\"'`(\[*_]*"
+    r")$",
+    re.IGNORECASE,
+)
+_STANDALONE_LEAK_HEADER_RE = re.compile(
+    r"^\s*"
+    r"(?:(?:correct|expected|gold|ground[\s_-]?truth|reference|final|true|exact|official)[\s_-]+)?"
+    r"(?:answer|solution|target|label|gold|ground[\s_-]?truth|reference|hint|expected|final)s?"
+    r"\s*[:=]\s*$",
+    re.IGNORECASE,
+)
+
+
+def _parse_positive_int_env(name: str, *, max_value: int | None = None) -> int | None:
+    raw = (os.environ.get(name) or "").strip()
+    if not raw:
+        return None
+    try:
+        val = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}") from exc
+    if val < 1 or (max_value is not None and val > max_value):
+        bound = f"between 1 and {max_value}" if max_value is not None else ">= 1"
+        raise ValueError(f"{name} must be {bound}, got {val}")
+    return val
+
+
+def _gold_leaked_in_prompt(gold: str, prompt: str) -> bool:
+    """Distinguish genuine answer leaks from legitimate entity-choice/option/passage mentions.
+
+    Still flags:
+    - Long verbatim reference prose (>= 80 chars, or multi-line >= 40 chars);
+    - Bare/degenerate prompts where the gold text makes up >= 50% of the prompt;
+    - Any occurrence immediately preceded by an answer-disclosure cue
+      (e.g. ``Answer: <gold>``, ``the answer is <gold>``, ``correct_answer``, ``gold:``,
+      ``ground_truth:``, ``FINAL: <gold>``, or a standalone ``Answer:\\n<gold>`` header).
+    """
+    g_clean = gold.strip()
+    if len(g_clean) < 12 or not prompt:
+        return False
+    if g_clean.lower() not in prompt.lower():
+        return False
+    if len(g_clean) >= 80 or ("\n" in g_clean and len(g_clean) >= 40):
+        return True
+    prompt_clean = prompt.strip()
+    if prompt_clean and (len(g_clean) / len(prompt_clean)) >= 0.5:
+        return True
+    for match in re.finditer(re.escape(g_clean), prompt, flags=re.IGNORECASE):
+        line_start = prompt.rfind("\n", 0, match.start()) + 1
+        same_line = prompt[line_start:match.start()]
+        if _ANSWER_LEAK_CUE_RE.search(same_line):
+            return True
+        if line_start > 0 and same_line.strip(" \t\"'`([*_") == "":
+            prev_block = prompt[:line_start - 1].rstrip("\r\n")
+            if prev_block:
+                prev_line = prev_block[prev_block.rfind("\n") + 1:]
+                if _STANDALONE_LEAK_HEADER_RE.match(prev_line):
+                    return True
+    return False
+
+
 def _merge(base: dict, over: dict) -> dict:
     out = copy.deepcopy(base)
     for key, value in (over or {}).items():
@@ -451,24 +532,131 @@ class Composed(TaskKind):
                     for vname in vnames:
                         if vname in rec_assets:
                             vpath = self._fetch(ctx, vname, rec_assets[vname])
+                            src_sha = rec_assets[vname].get("sha256")
                             video_requests.append({
                                 "video_path": vpath,
-                                "num_frames": int(opts.get("num_frames", 8)),
+                                "num_frames": self._resolve_video_num_frames(ctx, vpath, opts, src_sha256=src_sha),
                                 "fps": opts.get("fps"),
                                 "max_dim": int(opts.get("max_dim", 768)),
                                 "image_format": opts.get("format", "jpg"),
-                                "src_sha256": rec_assets[vname].get("sha256"),
+                                "src_sha256": src_sha,
                             })
             if isinstance((record.reference or {}).get("composition"), dict):
                 _prep_comp(self.composition(entry, record))
         if video_requests:
-            import shutil
             if shutil.which("ffmpeg"):
                 from ...compose.media import extract_video_frames_batch
                 from ...execution.locality import resolve_prepare_jobs
                 pjobs = resolve_prepare_jobs(ctx, len(video_requests))
                 extract_video_frames_batch(video_requests, ctx.state_dir, max_workers=pjobs)
         return {"benchmark_id": entry["benchmark_id"], "prepared": True, "assets": len(fetched)}
+
+    def _probe_video_duration(self, ctx, video_path, *, src_sha256: str | None = None) -> float | None:
+        from ...compose import media
+        ffprobe = shutil.which("ffprobe")
+        if not ffprobe:
+            return None
+        path = Path(video_path)
+        cache_key = f"video-duration:{src_sha256 or path}"
+        if ctx is not None and hasattr(ctx, "cached"):
+            return ctx.cached(cache_key, lambda: media._probe_duration(path, ffprobe))
+        return media._probe_duration(path, ffprobe)
+
+    def _resolve_video_num_frames(self, ctx, video_path, opts: dict, *, src_sha256: str | None = None) -> int:
+        """Resolve sampled video frame count with long-video (>60s) default bump and DYNBENCH_VIDEO_MIN_FRAMES floor."""
+        explicit = opts.get("num_frames")
+        num_frames = int(explicit) if explicit is not None else DEFAULT_VIDEO_NUM_FRAMES
+        if explicit is None:
+            duration = self._probe_video_duration(ctx, video_path, src_sha256=src_sha256)
+            if duration is not None and duration > LONG_VIDEO_DURATION_SEC:
+                num_frames = max(num_frames, LONG_VIDEO_DEFAULT_FRAMES)
+        opt_min = (
+            ctx.options.get("video_min_frames")
+            if ctx is not None and hasattr(ctx, "options") and isinstance(ctx.options, dict)
+            else None
+        )
+        if opt_min is not None:
+            min_frames = int(opt_min)
+            if min_frames < 1 or min_frames > MAX_VIDEO_NUM_FRAMES:
+                raise ValueError(f"video_min_frames must be between 1 and {MAX_VIDEO_NUM_FRAMES}, got {min_frames}")
+        else:
+            min_frames = _parse_positive_int_env("DYNBENCH_VIDEO_MIN_FRAMES", max_value=MAX_VIDEO_NUM_FRAMES)
+        if min_frames is not None:
+            num_frames = max(num_frames, min_frames)
+        return min(num_frames, MAX_VIDEO_NUM_FRAMES)
+
+    def _resolve_tool_max_turns(self, ctx, interaction: dict) -> int:
+        """Resolve tool-loop max_turns without mutating certified entry compositions.
+
+        Precedence:
+        - Explicit override: ``ctx.options['max_turns']`` or ``DYNBENCH_MAX_TURNS``
+        - Otherwise entry's ``interaction.max_turns`` (default 30), optionally raised by
+          ``ctx.options['max_steps']`` or ``DYNBENCH_MAX_STEPS`` as a floor
+        - Floor always honored: ``ctx.options['min_turns']``, ``DYNBENCH_MIN_TURNS``, ``DYNBENCH_MIN_STEPS``
+        """
+        opts = ctx.options if ctx is not None and hasattr(ctx, "options") and isinstance(ctx.options, dict) else {}
+        base = int(interaction.get("max_turns", 30))
+        if opts.get("max_turns") is not None:
+            turns = int(opts["max_turns"])
+            if turns < 1:
+                raise ValueError(f"max_turns must be >= 1, got {turns}")
+        elif (env_turns := _parse_positive_int_env("DYNBENCH_MAX_TURNS")) is not None:
+            turns = env_turns
+        else:
+            turns = base
+            if opts.get("max_steps") is not None:
+                opt_steps = int(opts["max_steps"])
+                if opt_steps < 1:
+                    raise ValueError(f"max_steps must be >= 1, got {opt_steps}")
+                turns = max(turns, opt_steps)
+            if (env_steps := _parse_positive_int_env("DYNBENCH_MAX_STEPS")) is not None:
+                turns = max(turns, env_steps)
+        if opts.get("min_turns") is not None:
+            opt_min = int(opts["min_turns"])
+            if opt_min < 1:
+                raise ValueError(f"min_turns must be >= 1, got {opt_min}")
+            turns = max(turns, opt_min)
+        for floor_env in ("DYNBENCH_MIN_TURNS", "DYNBENCH_MIN_STEPS"):
+            if (floor_val := _parse_positive_int_env(floor_env)) is not None:
+                turns = max(turns, floor_val)
+        return turns
+
+    def _resolve_agent_max_steps(self, ctx, interaction: dict) -> int:
+        """Resolve composed agent-loop max_steps without mutating certified entry compositions.
+
+        Precedence:
+        - Explicit override: ``ctx.options['max_steps']`` or ``DYNBENCH_MAX_STEPS``
+        - Otherwise entry's ``interaction.max_steps`` (default 100), optionally raised by
+          ``ctx.options['max_turns']`` or ``DYNBENCH_MAX_TURNS`` as a floor
+        - Floor always honored: ``ctx.options['min_turns']``, ``DYNBENCH_MIN_TURNS``, ``DYNBENCH_MIN_STEPS``
+        """
+        from ...compose.agent import AgentRunner
+        opts = ctx.options if ctx is not None and hasattr(ctx, "options") and isinstance(ctx.options, dict) else {}
+        base = int(interaction.get("max_steps", AgentRunner.max_steps))
+        if opts.get("max_steps") is not None:
+            steps = int(opts["max_steps"])
+            if steps < 1:
+                raise ValueError(f"max_steps must be >= 1, got {steps}")
+        elif (env_steps := _parse_positive_int_env("DYNBENCH_MAX_STEPS")) is not None:
+            steps = env_steps
+        else:
+            steps = base
+            if opts.get("max_turns") is not None:
+                opt_turns = int(opts["max_turns"])
+                if opt_turns < 1:
+                    raise ValueError(f"max_turns must be >= 1, got {opt_turns}")
+                steps = max(steps, opt_turns)
+            if (env_turns := _parse_positive_int_env("DYNBENCH_MAX_TURNS")) is not None:
+                steps = max(steps, env_turns)
+        if opts.get("min_turns") is not None:
+            opt_min = int(opts["min_turns"])
+            if opt_min < 1:
+                raise ValueError(f"min_turns must be >= 1, got {opt_min}")
+            steps = max(steps, opt_min)
+        for floor_env in ("DYNBENCH_MIN_TURNS", "DYNBENCH_MIN_STEPS"):
+            if (floor_val := _parse_positive_int_env(floor_env)) is not None:
+                steps = max(steps, floor_val)
+        return steps
 
     # ---- model input
     def render(self, ctx, entry, record) -> tuple[str, list[bytes], list[dict]]:
@@ -515,13 +703,14 @@ class Composed(TaskKind):
                     if vname not in assets:
                         raise ValueError(f"unknown video asset {vname!r}")
                     vpath = self._fetch(ctx, vname, assets[vname])
+                    src_sha = assets[vname].get("sha256")
                     images.extend(extract_video_frames(
                         vpath, ctx.state_dir,
-                        num_frames=int(opts.get("num_frames", 8)),
+                        num_frames=self._resolve_video_num_frames(ctx, vpath, opts, src_sha256=src_sha),
                         fps=opts.get("fps"),
                         max_dim=int(opts.get("max_dim", 768)),
                         image_format=opts.get("format", "jpg"),
-                        src_sha256=assets[vname].get("sha256"),
+                        src_sha256=src_sha,
                     ))
         messages = []
         if inputs.get("system"):
@@ -544,7 +733,7 @@ class Composed(TaskKind):
             return True
         answer = (record.reference or {}).get("answer")
         golds = answer if isinstance(answer, list) else [answer]
-        return any(isinstance(g, str) and len(g) >= 12 and g in prompt for g in golds) or super().leaks(record, prompt)
+        return any(isinstance(g, str) and _gold_leaked_in_prompt(g, prompt) for g in golds) or super().leaks(record, prompt)
 
     # ---- execution
     # ---- tools interaction
@@ -681,12 +870,14 @@ class Composed(TaskKind):
     def run_tools(self, ctx, entry, record, model, comp, row, messages) -> dict:
         from ...compose import tools as T
         interaction = comp["interaction"]
+        effective_max_turns = self._resolve_tool_max_turns(ctx, interaction)
+        effective_interaction = {**interaction, "max_turns": effective_max_turns}
         user = interaction.get("user_simulator")
         template = asset_store.read_text(self._fetch(ctx, "user_simulator.template", user["template"])) if user else None
         started = time.time()
         sandbox = self._sandbox(ctx, entry, record, comp, "episode" + model.endpoint.config_id)
         try:
-            result = T.episode(ctx, model, self.task_spec(ctx.max_output_tokens, self.effective_reasoning_effort(ctx, model)), sandbox, messages, interaction,
+            result = T.episode(ctx, model, self.task_spec(ctx.max_output_tokens, self.effective_reasoning_effort(ctx, model)), sandbox, messages, effective_interaction,
                                self.reference(ctx, entry, record), template)
         finally:
             sandbox.close()
@@ -694,7 +885,8 @@ class Composed(TaskKind):
         is_env_err = result["status"] == "environment_error"
         row.update(status="model_error" if is_model_err else ("environment_error" if is_env_err else "agent_episode"),
                    episode_status=result["status"], finish_reason=result["finish_reason"], usage=result["usage"],
-                   agent_steps=result["turns"], tool_calls_made=len([t for t in result["trace"] if "name" in t]),
+                   agent_steps=result["turns"], max_turns=effective_max_turns,
+                   tool_calls_made=len([t for t in result["trace"] if "name" in t]),
                    trace=[{k: v for k, v in t.items() if k != "arguments"} for t in result["trace"]],
                    response_sha256=result["transcript_sha256"], output_truncated=result["status"] == "truncated",
                    latency_s=round(time.time() - started, 2))
@@ -710,18 +902,24 @@ class Composed(TaskKind):
         from ...compose import agent
         from ...compose.runners import image
         interaction = comp["interaction"]
+        if isinstance(model, agent.Scripted):
+            effective_interaction = interaction
+            effective_max_steps = int(interaction.get("max_steps", agent.AgentRunner.max_steps))
+        else:
+            effective_max_steps = self._resolve_agent_max_steps(ctx, interaction)
+            effective_interaction = {**interaction, "max_steps": effective_max_steps}
         assets = self._assets(entry, record)
         files = {path: self._fetch(ctx, name, assets[name]).read_bytes()
                  for path, name in (interaction.get("files") or {}).items()}
         ref = ctx.runner.resolved_ref(image(ctx, interaction["image"], entry["benchmark_id"]))
         services = [(spec, ctx.runner.resolved_ref(image(ctx, spec["image"], entry["benchmark_id"])))
                     for spec in interaction.get("services") or []]
-        result = agent.run(ctx, model, self.task_spec(ctx.max_output_tokens, self.effective_reasoning_effort(ctx, model)), ref, prompt, interaction, files,
+        result = agent.run(ctx, model, self.task_spec(ctx.max_output_tokens, self.effective_reasoning_effort(ctx, model)), ref, prompt, effective_interaction, files,
                            f"{model.endpoint.config_id}{record.task.task_id}", images, services)
         answer, state, delivered = result.pop("answer"), result.pop("state"), result.pop("delivered")
         if interaction.get("deliverables"):
             answer, row["deliverables"] = self._render_deliverables(ctx, record, delivered)
-        row.update(result, response_sha256=sha(answer), latency_s=result["seconds"])
+        row.update(result, max_steps=effective_max_steps, response_sha256=sha(answer), latency_s=result["seconds"])
         if result["status"] == "model_error":   # never answered: unscored, retried on --resume
             return {**row, "passed": None}
         return {**row, **self._grade_episode(ctx, entry, record, comp, {"state": state, "final_text": answer})}
