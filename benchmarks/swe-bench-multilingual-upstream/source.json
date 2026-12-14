@@ -3,9 +3,114 @@
   "location": "hf://datasets/SWE-bench/SWE-bench_Multilingual",
   "revision": "846e647b9f33c0b51b739d005d13d85493c9af09",
   "license": "MIT",
-  "asset_file": "data/test-00000-of-00001.parquet",
-  "asset_sha256": "92abca7cb527b41a9f66d03a26ce441ff7319e3a49f985998fd56be4bb9b08b2",
-  "tasks_count": 1,
-  "tasks_sha256": "2427f6dd378337f9d3ae6e8643a881411beb81a25917ae3473ca440c3d435263",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection_rule": "Full official SWE-bench Multilingual test split (all 300 tasks across 9 programming languages and 41 repositories from data/test-00000-of-00001.parquet at SWE-bench/SWE-bench_Multilingual@846e647b9f33c0b51b739d005d13d85493c9af09). All 300 rows have non-empty official Docker image names, base commits, problem statements, gold patches, test patches, eval scripts, log parsers, and FAIL_TO_PASS lists.",
+  "dropped_count": 0,
+  "tasks_count": 300,
+  "repositories_count": 41,
+  "by_language": {
+    "ruby": 44,
+    "java": 43,
+    "php": 43,
+    "rust": 43,
+    "go": 42,
+    "c": 30,
+    "javascript": 26,
+    "typescript": 17,
+    "cpp": 12
+  },
+  "docker_image_convention": "swebench/sweb.eval.x86_64.<org>_1776_<repo>-<pr>:latest",
+  "certify_image_digests": {
+    "gin-gonic__gin-3741": "sha256:97f695249048d35cb099e7f853402e2c1282507a26429383b7da9f44b1bacef8",
+    "faker-ruby__faker-2970": "sha256:4c9de7f8645d9db69f5f2bd099bf7dc013c4b85723ca35aae78bb5339578261f",
+    "briannesbitt__carbon-2762": "sha256:fa92fc203845dc9627265fe492e888f0cc294e4c85b019476b09eb7b43ad01d1"
+  },
+  "log_parser_mapping": {
+    "upstream_package": "swebench==4.1.0",
+    "by_language": {
+      "c": [
+        "parse_log_jq",
+        "parse_log_micropython_test",
+        "parse_log_redis"
+      ],
+      "cpp": [
+        "parse_log_doctest",
+        "parse_log_googletest"
+      ],
+      "go": [
+        "parse_log_gotest"
+      ],
+      "java": [
+        "parse_log_ant",
+        "parse_log_gradle_custom",
+        "parse_log_maven"
+      ],
+      "javascript": [
+        "parse_log_karma",
+        "parse_log_tap"
+      ],
+      "php": [
+        "parse_log_phpunit"
+      ],
+      "ruby": [
+        "parse_log_cucumber",
+        "parse_log_minitest",
+        "parse_log_rspec_transformed_json",
+        "parse_log_ruby_unit"
+      ],
+      "rust": [
+        "parse_log_cargo"
+      ],
+      "typescript": [
+        "parse_log_jest",
+        "parse_log_jest_json",
+        "parse_log_vitest"
+      ]
+    },
+    "composite_dispatches": {
+      "parse_log_jekyll": {
+        "8047": "parse_log_minitest",
+        "8167": "parse_log_minitest",
+        "9141": "parse_log_minitest",
+        "8761": "parse_log_cucumber",
+        "8771": "parse_log_cucumber"
+      },
+      "parse_log_immutable_js": {
+        "2005": "parse_log_jest_json",
+        "2006": "parse_log_jest"
+      }
+    },
+    "counts_by_concrete_parser": {
+      "parse_log_cargo": 43,
+      "parse_log_phpunit": 43,
+      "parse_log_gotest": 42,
+      "parse_log_rspec_transformed_json": 25,
+      "parse_log_ant": 17,
+      "parse_log_karma": 17,
+      "parse_log_maven": 16,
+      "parse_log_redis": 16,
+      "parse_log_ruby_unit": 14,
+      "parse_log_googletest": 11,
+      "parse_log_jest": 11,
+      "parse_log_gradle_custom": 10,
+      "parse_log_jq": 9,
+      "parse_log_tap": 9,
+      "parse_log_micropython_test": 5,
+      "parse_log_vitest": 5,
+      "parse_log_minitest": 3,
+      "parse_log_cucumber": 2,
+      "parse_log_doctest": 1,
+      "parse_log_jest_json": 1
+    }
+  },
+  "assets": {
+    "parquet": "data/test-00000-of-00001.parquet",
+    "parquet_sha256": "92abca7cb527b41a9f66d03a26ce441ff7319e3a49f985998fd56be4bb9b08b2"
+  },
+  "data_recipe": {
+    "provider": "script",
+    "script": "benchmarks/swe-bench-multilingual-upstream/fetch.py",
+    "sha256": "7534b0fa67560c5ab772dce98ff75764761d5f90f62d3c6ffd39b76eb272505f"
+  },
+  "tasks_sha256": "7534b0fa67560c5ab772dce98ff75764761d5f90f62d3c6ffd39b76eb272505f",
+  "grading": "Deterministic zero-leak fresh-container Docker grader via repo-patch (--network none; applies candidate patch in /testbed, restores test files and applies hidden test_patch, runs official SWE-bench Multilingual build + test commands, parses output with all 20 concrete official swebench log parsers across 9 languages; passed iff all FAIL_TO_PASS and PASS_TO_PASS tests pass; zero LLM judge)."
 }
