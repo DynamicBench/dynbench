@@ -1,0 +1,39 @@
+{
+  "benchmark_id": "mmau-mini-upstream",
+  "location": "hf://datasets/gamma-lab-umd/MMAU-test-mini",
+  "upstream_origin": "https://github.com/Sakshi113/MMAU",
+  "revision": "ccd9696c0111ea7060827598f310558df0b71b0a",
+  "license": "CC-BY-NC-4.0",
+  "pointer_only": true,
+  "asset_file": "test_mini.parquet",
+  "asset_sha256": "54b76f440db843546f9ad49a1518cc22371f63a266f034ba6bd4343b7b6fde86",
+  "audio_formats": [
+    "wav",
+    "mp3"
+  ],
+  "selection_rule": "full official MMAU test-mini split from gamma-lab-umd/MMAU-test-mini (all 1,000 tasks across sound=333, speech=333, music=334; 0 rows dropped)",
+  "dropped_rows": 0,
+  "tasks_count": 1000,
+  "tasks_sha256": "d52d3f73d353f14f6ab53d8a4be52c2aa9467f72ef40fd7964a6557af471a226",
+  "by_task": {
+    "music": 334,
+    "sound": 333,
+    "speech": 333
+  },
+  "by_answer": {
+    "A": 395,
+    "B": 271,
+    "C": 208,
+    "D": 126
+  },
+  "by_difficulty": {
+    "easy": 224,
+    "hard": 236,
+    "medium": 540
+  },
+  "by_audio_format": {
+    "mp3": 46,
+    "wav": 954
+  },
+  "built_by": "benchmarks/mmau-mini-upstream/fetch.py"
+}

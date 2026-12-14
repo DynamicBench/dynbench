@@ -1,0 +1,83 @@
+{
+  "benchmark_id": "mmau-mini-upstream",
+  "checks": [
+    {
+      "check": "entry",
+      "detail": "configs/benchmarks/entries/mmau-mini-upstream.json",
+      "status": "pass"
+    },
+    {
+      "check": "catalog",
+      "detail": {
+        "provenance": "upstream",
+        "task_kind": "composed"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "files",
+      "detail": "ok",
+      "status": "pass"
+    },
+    {
+      "check": "validate",
+      "detail": 1000,
+      "status": "pass"
+    },
+    {
+      "check": "controls",
+      "detail": {
+        "certify_tasks": [
+          "mmau-mini:a0d0ebbe-cf7f-4ee4-9e12-e46ffc058370",
+          "mmau-mini:69078f1d-b8de-4e06-8a76-e704d1b7b70f"
+        ],
+        "controls": 16,
+        "failed": []
+      },
+      "status": "pass"
+    },
+    {
+      "check": "upstream",
+      "detail": "hf://datasets/gamma-lab-umd/MMAU-test-mini",
+      "status": "pass"
+    },
+    {
+      "check": "license",
+      "detail": {
+        "class": "non-commercial",
+        "license": "CC-BY-NC-4.0",
+        "note": "release may ship ids and hashes only"
+      },
+      "status": "pass"
+    },
+    {
+      "check": "smoke",
+      "detail": {
+        "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
+        "passed": 0,
+        "rows": 2,
+        "truncated": [],
+        "unscored": []
+      },
+      "status": "pass"
+    }
+  ],
+  "failed": [],
+  "fingerprint": {
+    "entry": "6cc03c36b2321bf6a0952575a1acc1abf273f299873ed6ab569263a160397807",
+    "source": "2c6d1d2e724010297d8f0952521b82d75feae3a210bb6b2ee639215a87c12e39",
+    "tasks": "d52d3f73d353f14f6ab53d8a4be52c2aa9467f72ef40fd7964a6557af471a226"
+  },
+  "run": {
+    "certified_at": "2026-12-14T16:38:15Z",
+    "controls_limit": null,
+    "judge": null,
+    "limit": 2,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "schema": "dynbench-certify/v1",
+  "skipped": [],
+  "status": "pass"
+}

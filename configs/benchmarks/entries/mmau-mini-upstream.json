@@ -1,0 +1,72 @@
+{
+  "schema": "dynbench-benchmark/v1",
+  "catalog": {
+    "benchmark_id": "mmau-mini-upstream",
+    "task_kind": "composed",
+    "provenance": "upstream",
+    "source": "benchmarks/mmau-mini-upstream/source.json",
+    "tasks": "data/benchmarks/mmau-mini-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/mmau-mini-upstream/fetch.py",
+      "sha256": "d52d3f73d353f14f6ab53d8a4be52c2aa9467f72ef40fd7964a6557af471a226"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "mmau-mini:a0d0ebbe-cf7f-4ee4-9e12-e46ffc058370",
+      "mmau-mini:69078f1d-b8de-4e06-8a76-e704d1b7b70f"
+    ],
+    "composition": {
+      "assets": {
+        "dataset": {
+          "source": "hf://datasets/gamma-lab-umd/MMAU-test-mini@ccd9696c0111ea7060827598f310558df0b71b0a/test_mini.parquet",
+          "sha256": "54b76f440db843546f9ad49a1518cc22371f63a266f034ba6bd4343b7b6fde86",
+          "columns": [
+            "context"
+          ]
+        }
+      },
+      "inputs": {
+        "template": "Listen carefully to the audio clip and answer the multiple-choice question.\n\nQuestion:\n{question}\n\nChoices:\n{choices}\n\nRespond with only the letter of the correct option on the last line.",
+        "audio": [
+          {
+            "asset": "dataset",
+            "row": "payload.row",
+            "column": "context",
+            "sha256": "payload.audio_sha256",
+            "max_bytes": 25165824
+          }
+        ]
+      },
+      "interaction": {
+        "type": "single"
+      },
+      "answer": {
+        "extract": "last-line"
+      },
+      "grader": {
+        "type": "choice"
+      }
+    },
+    "tags": [
+      "upstream",
+      "multimodal",
+      "composed",
+      "audio",
+      "mcq"
+    ],
+    "requires": {
+      "model": [
+        "text",
+        "audio"
+      ]
+    }
+  },
+  "upstream": {
+    "family": "mmau",
+    "location": "hf://datasets/gamma-lab-umd/MMAU-test-mini",
+    "observer": "hf-dataset",
+    "adapter": "pinned-slice",
+    "license": "CC-BY-NC-4.0"
+  }
+}
