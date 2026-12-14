@@ -96,15 +96,23 @@ def test_45_t0_errata_commits_task_refs_and_zero_leak_compliance() -> None:
     assert http200_rec["defect_category"] == "environment_infra"
     assert ledgers.errata_kind(http200_rec["defect_category"]) == "environment"
     sha = http200_rec["fix_commit_sha"]
-    assert sha.startswith("d48f204") and re.fullmatch(r"[0-9a-f]{40}", sha)
-    res = subprocess.run(
-        ["git", "cat-file", "-t", sha],
+    assert sha == "d48f2047d5883b316a0db355113c325f415aad0a"
+    shallow = subprocess.run(
+        ["git", "rev-parse", "--is-shallow-repository"],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=False,
     )
-    assert res.returncode == 0 and res.stdout.strip() == "commit"
+    if shallow.returncode == 0 and shallow.stdout.strip() == "false":
+        res = subprocess.run(
+            ["git", "cat-file", "-t", sha],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0 and res.stdout.strip() == "commit"
     assert {"task_id": "video-mme-v2:032-1", "disposition": "excluded"} in (http200_rec.get("task_refs") or [])
 
     # Verify upstream/audit records declare upstream-unfixed and valid canonical task_refs where present.
