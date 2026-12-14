@@ -38,7 +38,7 @@
   },
   "grading_alignment": {
     "environment": "Offline --network none --read-only Docker sandbox built from benchmarks/gaia2-upstream/env/Dockerfile running Meta's official gaia2-cli & gaia2-core (commit a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4) + all 296 gaia2_filesystem backing files, exposing all 10 official GAIA2 apps (calendar, contacts, emails, messages, chats, rent_a_flat, city, cabs, shopping, cloud_drive) with oracle events stripped prior to sandbox entry.",
-    "judge": "Official Meta GAIA2 AgentUserInterface__send_message_to_user content-checker rules from are/simulation/validation/prompts.py in benchmarks/gaia2-upstream/judge_prompt.txt (JSON verdict SUCCESS/FAILURE)."
+    "judge": "Official Meta GAIA2 AgentUserInterface__send_message_to_user content-checker rules from are/simulation/validation/prompts.py in benchmarks/gaia2-upstream/judge_prompt.txt with explicit currency/number formatting equivalence (e.g., CHF 2,150 vs 2150 CHF, $2,150 vs 2150) while rejecting numerical or conflicting-currency mismatches (JSON verdict SUCCESS/FAILURE)."
   },
   "built_by": "benchmarks/gaia2-upstream/fetch.py",
   "tasks_count": 160,

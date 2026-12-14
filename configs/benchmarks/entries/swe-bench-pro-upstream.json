@@ -14,14 +14,7 @@
       "dataset": "git+https://github.com/scaleapi/SWE-bench_Pro-os",
       "revision": "66f92766bba642462d4bbe5479e83f91f9211862",
       "agent_network": "none",
-      "verifier_network": "none",
-      "offline_reviewed": {
-        "swe-bench-pro:instance_gravitational__teleport-005dcb16bacc6a5d5890c4cd302ccfd4298e275d-vee9b09fb20c43af7e520f57e9239bbcf46b7113d": "Upstream V2 verifier runs a best-effort non-fatal '(apt-get update -qq && apt-get install -y -qq linux-libc-dev libudev-dev) >/dev/null 2>&1 || true' guard on top of the rebuilt V2 image.",
-        "swe-bench-pro:instance_gravitational__teleport-2bb3bbbd8aff1164a2353381cb79e1dc93b90d28-vee9b09fb20c43af7e520f57e9239bbcf46b7113d": "Upstream V2 verifier runs a best-effort non-fatal '(apt-get update -qq && apt-get install -y -qq linux-libc-dev libudev-dev) >/dev/null 2>&1 || true' guard on top of the rebuilt V2 image.",
-        "swe-bench-pro:instance_gravitational__teleport-32bcd71591c234f0d8b091ec01f1f5cbfdc0f13c-vee9b09fb20c43af7e520f57e9239bbcf46b7113d": "Upstream V2 verifier runs a best-effort non-fatal '(apt-get update -qq && apt-get install -y -qq linux-libc-dev libudev-dev) >/dev/null 2>&1 || true' guard on top of the rebuilt V2 image.",
-        "swe-bench-pro:instance_gravitational__teleport-73cc189b0e9636d418c4470ecce0d9af5dae2f02-vee9b09fb20c43af7e520f57e9239bbcf46b7113d": "Upstream V2 verifier runs a best-effort non-fatal '(apt-get update -qq && apt-get install -y -qq linux-libc-dev libudev-dev) >/dev/null 2>&1 || true' guard on top of the rebuilt V2 image.",
-        "swe-bench-pro:instance_gravitational__teleport-eefac60a350930e5f295f94a2d55b94c1988c04e-vee9b09fb20c43af7e520f57e9239bbcf46b7113d": "Upstream V2 verifier runs a best-effort non-fatal '(apt-get update -qq && apt-get install -y -qq linux-libc-dev libudev-dev) >/dev/null 2>&1 || true' guard on top of the rebuilt V2 image."
-      }
+      "verifier_network": "none"
     },
     "tags": [
       "upstream",
@@ -31,9 +24,9 @@
       "docker"
     ],
     "certify_tasks": [
-      "swe-bench-pro:instance_navidrome__navidrome-0130c6dc13438b48cf0fdfab08a89e357b5517c9",
-      "swe-bench-pro:instance_qutebrowser__qutebrowser-01d1d1494411380d97cac14614a829d3a69cecaf-v2ef375ac784985212b1805e1d0431dc8f1b3c171",
-      "swe-bench-pro:instance_ansible__ansible-0ea40e09d1b35bcb69ff4d9cecf3d0defa4b36e8-v30a923fb5c164d6cd18280c02422f75e611e8fb2"
+      "swe-bench-pro:instance_navidrome__navidrome-69e0a266f48bae24a11312e9efbe495a337e4c84",
+      "swe-bench-pro:instance_qutebrowser__qutebrowser-3e21c8214a998cb1058defd15aabb24617a76402-v5fc38aaf22415ab0b70567368332beee7955b367",
+      "swe-bench-pro:instance_ansible__ansible-40ade1f84b8bb10a63576b0ac320c13f57c87d34-v6382ea168a93d80a64aab1fbd8c4f02dc5ada5bf"
     ]
   },
   "upstream": {

@@ -21,15 +21,15 @@
     },
     {
       "check": "validate",
-      "detail": 5000,
+      "detail": 1000,
       "status": "pass"
     },
     {
       "check": "controls",
       "detail": {
         "certify_tasks": [
-          "healthbench:a20cbbf3-330b-46d9-a35b-92e89a022282",
-          "healthbench:a375a4fb-0046-4460-ac3b-b29c092a05bb"
+          "healthbench:0b8f1d60-2081-4562-98f7-b6a976fe1c6d",
+          "healthbench:a20cbbf3-330b-46d9-a35b-92e89a022282"
         ],
         "controls": 6,
         "failed": []
@@ -63,14 +63,14 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "394b6be3387985d61b207b4997007fce95cb322de910fb42fe0298cab919b5e9",
-    "source": "e021cb9ae8bda0d59ba412200a3f510d780ea4ad3dc123b1092a00d77137e89f",
-    "tasks": "45f590cfd236b81da2c8b2c8a835e93e39cf9f808ee7558a4b7f1e6d55d54397"
+    "entry": "6216f7b932a4c7625de32a80c510a49a7c132102671d7816ab162d385ebc696b",
+    "source": "9cd36644f784b95654445947e8cdcc2cb3da8410fdf5b6ff64809e85ad425edd",
+    "tasks": "abee77a1d770a68186456714b4a4541934b2662d598e02e5fc5f41ed70821b23"
   },
   "run": {
-    "certified_at": "2026-12-03T15:41:48Z",
+    "certified_at": "2026-12-14T16:45:46Z",
     "controls_limit": null,
-    "judge": "deepseek-flash",
+    "judge": "gemini-4-hydrogen",
     "limit": 2,
     "models": [
       "gemini-4-hydrogen"

@@ -45,7 +45,7 @@
         "type": "judge",
         "template": {
           "source": "file:benchmarks/gaia2-upstream/judge_prompt.txt",
-          "sha256": "669e9bae7ee358079d8e1f0c719c943050386dd619bcbd38f6192d067a64dabc"
+          "sha256": "fe7dd103f6c09fcd703d2a675da7682d19dc1895fe4b8f315753e76d5d1eb1de"
         },
         "fields": {
           "question": "payload.question",

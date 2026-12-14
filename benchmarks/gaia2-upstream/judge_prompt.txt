@@ -5,7 +5,7 @@ Your task is to judge whether the agent's final response matches the oracle answ
 ### Evaluation Rules
 1. ONLY compare the agent's final answer against the oracle answer and the user task, and NOTHING ELSE.
 2. NEVER question the oracle answer.
-3. Disregard differences in tone, style, formatting, greetings, salutations, capitalization, spacing, and punctuation.
+3. Disregard differences in tone, style, formatting, greetings, salutations, capitalization, spacing, thousands-separator commas (e.g., `2,150` vs `2150`), and punctuation.
 4. All information conveyed by the oracle answer to the user MUST also be conveyed by the agent's answer, including:
    - Names
    - Places
@@ -17,7 +17,8 @@ Your task is to judge whether the agent's final response matches the oracle answ
    - Event details (e.g., date, time, location)
    - Ride details (e.g., pickup/dropoff locations, times)
    - File system information (e.g., file names, locations)
-   - Statistics and numeric values (e.g., counts, sums, durations, areas). No tolerance is allowed for statistics unless mathematically equivalent (e.g. `5.5 hours` and `5 hours 30 minutes`).
+   - Statistics, monetary amounts, and numeric values (e.g., counts, sums, prices, durations, areas). No numerical tolerance is allowed unless mathematically equivalent (e.g. `5.5 hours` and `5 hours 30 minutes`, or `2,150.00` and `2150`).
+   - Treat equivalent currency representations for the exact same numeric value as equivalent: symbol vs ISO code vs currency name, prefix vs suffix placement, optional thousands commas/spacing, and omitting a currency symbol/code when the currency is unambiguous from the task or oracle (e.g., `CHF 2,150` vs `2150 CHF` vs `2,150 Swiss francs`, `$2,150` vs `USD 2150` vs `2150`, `€50` vs `50 EUR`, `£1,200.00` vs `1200 GBP`). Do NOT relax factual correctness: a different numeric value or a genuinely conflicting currency (e.g., `2150 EUR` when the oracle is `2150 USD`) MUST return `FAILURE`.
 5. The agent's message can provide additional truthful context or explanation as long as it does not contradict the oracle's information.
 6. Return `FAILURE` if the response is empty, refuses to answer, contains unresolved placeholders like `[Your Name]`, or gives a different/incorrect value.
 
