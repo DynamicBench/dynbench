@@ -1,11 +1,40 @@
 {
   "benchmark_id": "mmsi-bench-upstream",
   "location": "hf://datasets/RunsenXu/MMSI-Bench",
+  "upstream_origin": "https://github.com/OpenRobotLab/MMSI-Bench",
   "revision": "ec7c92bfaf7728fcca1d61e3e224e190af309436",
   "license": "CC-BY-4.0",
+  "pointer_only": true,
   "asset_file": "MMSI_Bench.parquet",
   "asset_sha256": "72a9c94699ca88f3eba79f330ab28965ee537bccd7cbf563265982a6ff8b74b4",
-  "tasks_count": 1,
-  "tasks_sha256": "b58c889d72e3157cd0b4194418fcb4c63447ec33bb74650af17e451c66790f0e",
-  "probe_mode": "t0-ondemand-hash-pinned"
+  "selection_rule": "full official test split of RunsenXu/MMSI-Bench (all 1,000 multi-image spatial reasoning tasks across all 11 question types and 3 difficulty levels, 2-10 images per task, 2,550 images total, 0 rows dropped)",
+  "dropped_rows": 0,
+  "tasks_count": 1000,
+  "total_images": 2550,
+  "tasks_sha256": "977098d093a6fc303e4a33466280916b4e71779927eed93fc9dd42982518f717",
+  "by_answer": {
+    "A": 265,
+    "B": 250,
+    "C": 255,
+    "D": 230
+  },
+  "by_difficulty": {
+    "easy": 334,
+    "hard": 333,
+    "medium": 333
+  },
+  "by_question_type": {
+    "Attribute (Appr.)": 66,
+    "Attribute (Meas.)": 64,
+    "MSR": 198,
+    "Motion (Cam.)": 74,
+    "Motion (Obj.)": 76,
+    "Positional Relationship (Cam.\u2013Cam.)": 93,
+    "Positional Relationship (Cam.\u2013Obj.)": 86,
+    "Positional Relationship (Cam.\u2013Reg.)": 83,
+    "Positional Relationship (Obj.\u2013Obj.)": 94,
+    "Positional Relationship (Obj.\u2013Reg.)": 85,
+    "Positional Relationship (Reg.\u2013Reg.)": 81
+  },
+  "built_by": "benchmarks/mmsi-bench-upstream/fetch.py"
 }

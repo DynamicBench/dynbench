@@ -5,28 +5,29 @@
     "task_kind": "composed",
     "provenance": "upstream",
     "source": "benchmarks/mmsi-bench-upstream/source.json",
-    "tasks": "benchmarks/mmsi-bench-upstream/tasks.jsonl",
-    "default_limit": 1,
+    "tasks": "data/benchmarks/mmsi-bench-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/mmsi-bench-upstream/fetch.py",
+      "sha256": "977098d093a6fc303e4a33466280916b4e71779927eed93fc9dd42982518f717"
+    },
+    "default_limit": 10,
+    "certify_tasks": [
+      "mmsi-bench:0",
+      "mmsi-bench:13"
+    ],
     "composition": {
       "assets": {
         "dataset": {
           "source": "hf://datasets/RunsenXu/MMSI-Bench@ec7c92bfaf7728fcca1d61e3e224e190af309436/MMSI_Bench.parquet",
           "sha256": "72a9c94699ca88f3eba79f330ab28965ee537bccd7cbf563265982a6ff8b74b4",
-          "row_groups": [
-            0
+          "columns": [
+            "images"
           ]
         }
       },
       "inputs": {
-        "template": "{question}\n\nReply with the single option letter on the last line in the format:\nFINAL: <letter>",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "question",
-            "sha256": "payload.question_sha256"
-          }
-        },
+        "template": "{question}\n\nRespond with only the letter (A, B, C, or D) of the correct option on the last line.",
         "images": [
           {
             "asset": "dataset",
@@ -39,7 +40,7 @@
         "type": "single"
       },
       "answer": {
-        "extract": "final-line"
+        "extract": "last-line"
       },
       "grader": {
         "type": "choice"
@@ -47,11 +48,11 @@
     },
     "tags": [
       "upstream",
-      "t0-probe",
       "multimodal",
       "composed",
       "image",
-      "spatial"
+      "spatial",
+      "mcq"
     ],
     "requires": {
       "model": [
