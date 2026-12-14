@@ -143,6 +143,29 @@ def add_sota(commands) -> None:
     pub.add_argument("--showcase-dir", type=Path, help="optional curated pointer-only showcase directory (default: results/sota/showcase)")
     pub.add_argument("--output", type=Path, default=Path("results/sota"), help="output directory (default: results/sota)")
     pub.add_argument("--root", type=Path, help="optional DynBench repository root (defaults to data_root)")
+    exp_ho = actions.add_parser(
+        "export-handoff",
+        help="Export pointer-only Stage-1 residual_filter.json + protocol lock handoff_manifest.json for a split-cascade collaborator",
+    )
+    exp_ho.add_argument("--journal", type=Path, action="append", required=True, help="Stage-1 bench run journal JSONL (repeatable)")
+    exp_ho.add_argument("--out-dir", "--output", dest="out_dir", type=Path, required=True, help="output directory for handoff_manifest.json and residual_filter.json")
+    exp_ho.add_argument("--benchmark", "--benchmark-id", "--select", dest="benchmark_id", action="append", default=None,
+                        help="optional benchmark_id filter (repeatable or comma-separated)")
+    exp_ho.add_argument("--allow-unscored", action="store_true",
+                        help="allow exporting even when Stage-1 contains unscored (passed=null) tasks; otherwise fail fast")
+    exp_ho.add_argument("--root", type=Path, default=None, help="optional DynBench repository root for git_commit and entry_sha256")
+    mrg_ho = actions.add_parser(
+        "merge-handoff",
+        help="Verify zero-drift protocol parity and merge local Stage-1 + remote Stage-2 journals into merged.jsonl and merge_report.json",
+    )
+    mrg_ho.add_argument("--local-journal", type=Path, action="append", required=True, help="local Stage-1 journal JSONL (repeatable)")
+    mrg_ho.add_argument("--remote-journal", type=Path, action="append", default=[], help="remote Stage-2 collaborator journal JSONL (repeatable)")
+    mrg_ho.add_argument("--manifest", type=Path, required=True, help="path to handoff_manifest.json exported from Stage 1")
+    mrg_ho.add_argument("--out-dir", "--output", dest="out_dir", type=Path, required=True, help="output directory for merged.jsonl and merge_report.json")
+    mrg_ho.add_argument("--panel", nargs="+", default=None, help="optional panel model config_ids required for SOTA-Fail candidate admission")
+    mrg_ho.add_argument("--min-attempts", type=int, default=1, help="minimum scored failing attempts per panel model (default 1)")
+    mrg_ho.add_argument("--no-strict-fingerprint", action="store_true",
+                        help="record protocol/fingerprint drift in merge_report.json instead of raising an error")
 
 
 def _emit_json(report: dict, output: Path | None = None) -> int:
@@ -169,6 +192,28 @@ def run_sota(args) -> int:
             hf_bundle_manifest=getattr(args, "hf_bundle_manifest", None),
             showcase_dir=getattr(args, "showcase_dir", None),
             root=root_dir,
+        )
+        return _emit_json(report)
+    if args.sota_command == "export-handoff":
+        from ..selection.handoff import export_handoff
+        report = export_handoff(
+            args.journal,
+            args.out_dir,
+            benchmark_id=args.benchmark_id,
+            allow_unscored=bool(args.allow_unscored),
+            repo_root=args.root,
+        )
+        return _emit_json(report)
+    if args.sota_command == "merge-handoff":
+        from ..selection.handoff import merge_handoff
+        report = merge_handoff(
+            args.local_journal,
+            args.remote_journal,
+            args.manifest,
+            args.out_dir,
+            panel_models=args.panel,
+            min_attempts=args.min_attempts,
+            strict_fingerprint=not bool(args.no_strict_fingerprint),
         )
         return _emit_json(report)
     from ..selection.screen import controls_status, load_rows, screen
