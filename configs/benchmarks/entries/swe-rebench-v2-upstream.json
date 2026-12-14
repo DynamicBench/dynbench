@@ -35,5 +35,6 @@
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
     "license": "CC-BY-4.0"
-  }
+  },
+  "unlisted_fixture": true
 }

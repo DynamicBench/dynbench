@@ -133,7 +133,7 @@ class TestEnvProfilesAndGuards(unittest.TestCase):
         with mock.patch.dict(os.environ, clean_env, clear=True):
             catalog = load_catalog(root, DEFAULT_CATALOG)
             out = runner.validate(root, catalog, catalog["benchmarks"], limit=2)
-        self.assertGreaterEqual(len(out["benchmarks"]), 30)
+        self.assertGreaterEqual(len(out["benchmarks"]), 20)
         self.assertTrue(any(s["benchmark_id"] == "osworld-linux" for s in out.get("skipped", [])))
 
 

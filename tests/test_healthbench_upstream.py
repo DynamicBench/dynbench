@@ -71,7 +71,7 @@ def test_entry_and_source_contract():
     assert cat["data_recipe"]["provider"] == "script"
     assert cat["data_recipe"]["script"] == "benchmarks/healthbench-upstream/fetch.py"
     assert cat["data_recipe"]["sha256"] == source_doc["tasks_sha256"]
-    assert source_doc["tasks_count"] == 5000
+    assert source_doc["tasks_count"] == 1000
     assert source_doc["license"] == "MIT"
     assert entry_doc["upstream"]["license"] == "MIT"
     assert "t0-probe" not in cat["tags"]

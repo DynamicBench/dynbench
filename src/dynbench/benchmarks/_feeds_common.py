@@ -159,7 +159,7 @@ RECIPE_SLOT_LABELS: dict[str, dict[str, str]] = {
     },
 }
 
-SHOWCASE_RECIPE_IDS = ("supergpqa", "kernelbench", "gaia2", "webarena-pro", "osworld")
+SHOWCASE_RECIPE_IDS = ("beyond-aime", "kernelbench", "gaia2", "webarena-pro", "osworld")
 
 DOCKER_TASK_KINDS = (
     "terminal",

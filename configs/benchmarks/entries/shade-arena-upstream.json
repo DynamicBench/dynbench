@@ -83,5 +83,6 @@
     "observer": "git-remote",
     "adapter": "pinned-slice",
     "license": "MIT"
-  }
+  },
+  "unlisted_fixture": true
 }

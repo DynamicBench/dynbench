@@ -84,6 +84,8 @@ def catalog_entries(root: Path, load: Loader) -> list[dict]:
     folder = Path(root) / "configs" / "benchmarks" / index["entries_dir"] if index.get("entries_dir") else None
     for path in sorted(folder.glob("*.json")) if folder and folder.is_dir() else []:
         body = json.loads(path.read_text(encoding="utf-8"))
+        if body.get("unlisted_fixture") is True:
+            continue
         entries.append({**body["catalog"], "_upstream": body.get("upstream")})
     return entries
 

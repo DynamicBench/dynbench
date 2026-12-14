@@ -684,7 +684,7 @@ class TestRealPipeline:
             active_tasks = sum(1 for r in all_pub_rows if r.get("status") == "active")
             grad_tasks = sum(1 for r in all_pub_rows if r.get("status") == "graduated")
             pending_tasks = int(self.sota.get("pending_candidates") or 0)
-            assert stages["audited"]["benchmarks"] == audited_expected and audited_expected >= 45
+            assert stages["audited"]["benchmarks"] == audited_expected and audited_expected >= 42
             assert stages["audited"]["tasks"] == audited_tasks_expected and audited_tasks_expected >= 11000
             assert stages["archived"]["benchmarks"] == audited_expected
             assert stages["archived"]["tasks"] == len(all_pub_rows) and len(all_pub_rows) >= 108

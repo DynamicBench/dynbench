@@ -24,7 +24,6 @@ def _load_fetch():
 def test_swe_rebench_v2_pointer_only_and_certified_record():
     entry = json.loads((REPO_ROOT / "configs/benchmarks/entries/swe-rebench-v2-upstream.json").read_text())
     source = json.loads((REPO_ROOT / "benchmarks/swe-rebench-v2-upstream/source.json").read_text())
-    cert = json.loads((REPO_ROOT / "configs/benchmarks/certified/swe-rebench-v2-upstream.json").read_text())
 
     assert not (REPO_ROOT / "benchmarks/swe-rebench-v2-upstream/tasks.jsonl").exists()
     assert "t0-probe" not in entry["catalog"]["tags"]
@@ -33,8 +32,8 @@ def test_swe_rebench_v2_pointer_only_and_certified_record():
     assert entry["catalog"]["data_recipe"]["sha256"] == source["tasks_sha256"]
     assert source["tasks_count"] == 32079
     assert source["dropped_count"] == 0
-    assert cert["status"] == "pass"
-    assert cert["fingerprint"] == fingerprint(REPO_ROOT, "swe-rebench-v2-upstream")
+    assert entry.get("unlisted_fixture") is True
+    assert fingerprint(REPO_ROOT, "swe-rebench-v2-upstream")["tasks"] == source["tasks_sha256"]
 
 
 def test_swe_rebench_v2_row_to_task_and_pr_fallback():

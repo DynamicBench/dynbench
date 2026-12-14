@@ -235,36 +235,44 @@ dynbench sota verify --journal .local/screening/<benchmark_id>/stage*.jsonl \
 
 ---
 
-## 6. 当前进度与推荐分工包（零冲突并行）
+## 6. 当前进度与双阶段协同分工（我方廉价初筛 → 合作者强模型终审）
 
-截至当前基线：**74 个已认证基准**（62 T0 + 12 T1，共 80,796 题），**62/62（100%）T0 已完成等价加速优化**（15 条实测加速记录，含答案哈希裁判缓存、解耦长尾流水线与单点熔断隔离），**45 / 62 个 T0 已完成 0%-FN 逐题核查**（累计确认 **74 道**有效 SOTA-Fail：`58 active` 已上线 + `16 hle-upstream candidate` 待签发）。
+截至当前基线：**62 / 62 T0 核心基准 100% 接入、认证与等价加速**（全部为 100% 官方全量或官方正式 Mini / Hard 子集，**零自定义切分**，共约 **24,869 题**；非 T0 基准统一归回 `tracker.json` 未接入队列）。其中 **42 / 62 个 T0 已完成 0%-FN 逐题核查**（累计确认 **74 道**有效 SOTA-Fail：`58 active` 已上线 + `16 hle-upstream candidate` 待维护者签发）。
 
-### 主节点（Docker / KVM / GPU）已完成 / 独占负责（无 Docker 协作者无需重复）
-- **已完成 0%-FN 核查（45 个 T0）**：`aa-lcr`、`aa-omniscience`、`aethercode`、`agentif`、`aime-2026`、`arc-agi-2`、`baxbench`、`bbeh`、`bigcodebench`（v2）、`charxiv`、`control-arena`、`deepresearch-bench-ii`、`devrev-enterprise-bench`、`erqa`、`evmbench`、`facts-grounding`、`forecastbench`、`frontierscience`、`gaia2`、`game-arena`、`healthbench`、`hle`、`ifbench`、`imo-proofbench`、`intphys2`、`kernelbench`、`labbench2`、`livecodebench`、`loca-bench`、`longmemeval`、`matharena-apex`、`mcpmark`、`mle-bench`、`mmmu-pro`、`multichallenge`、`nolima`、`osworld-g`、`phi-bench`、`schemearena`、`screenspot-pro`、`sol-execbench`、`swe-bench-pro`、`video-mme-v2`、`vision-deepresearch`、`vsi-bench`。
-- **主节点独占的剩余 Docker / KVM / GPU 基准（共 15 个未核查 T0）**：
-  - 容器 / SWE / Harbor / 安全 / 工具（11 个）：`swe-rebench-v2-upstream`、`featurebench-upstream`、`livecvebench-upstream`、`hwe-bench-upstream`、`long-horizon-terminal-bench-upstream`、`terminal-bench-4-upstream`、`spreadsheetbench-2-upstream`、`arxivlean-upstream`、`apex-agents-upstream`、`tau2-bench-upstream`、`webarena-pro-upstream`；
-  - 桌面 / 移动 KVM（4 个）：`osworld-linux`、`androidworld-upstream`、`waa-windows`、`macagentbench-upstream`。
+### 6.1 双阶段交接流水线（`export-handoff` / `merge-handoff`）
 
-### 按宿主机能力拆分：无 Docker 协作者 vs Docker 主节点分工包
+为避免合作者重复跑 80%–90% 简单题或部署 Docker/KVM，统一采用 **Split-Cascade 两阶段交接**：
 
-#### A. 无 Docker / 纯 API 协作者专属分工（任意 macOS / Linux，零容器、零 KVM、零 GPU）
+```bash
+# 1. 主节点完成 Stage 1 低成本多级初筛后，导出纯指针残余难题包（几十 KB，含协议锁）
+dynbench sota export-handoff \
+  --journal .local/screening/<id>/stage*.jsonl \
+  --out-dir .local/handoff/<id>
 
-| 分工包 | 类型 | 基准列表（100% 零 Docker） | 预计题量 | 关键参数与提示 |
-| :--- | :--- | :--- | :---: | :--- |
-| **Pack A1 · 新认证 T1 科学数学筛选包**（**最优先、零冲突**） | 筛选 + 0%-FN 核查 | `beyond-aime-upstream`（100）<br>`amo-bench-upstream`（50，需 `--judge`）<br>`cmphysbench-upstream`（98，需 `--judge`）<br>`climaqa-upstream`（562，需 `--judge`）<br>`culturalbench-upstream`（1,227）<br>`assaybench-upstream`（1,919） | **3,956** | 全为纯 Python + API，直接 `--jobs 6 --max-output-tokens 16384`；无需 Docker 即可产出首批 T1 SOTA-Fail。 |
-| **Pack A2 · 剩余零 Docker T0 与经典 T1 对照筛选包** | 筛选 + 0%-FN 核查 | T0：`browsecomp-upstream`（1,266，需 `--judge`）、`audiobench-upstream`（1,913，需音频 API）<br>T1 对照：`ifeval-upstream`（100）、`omni-math-upstream`（100）、`simpleqa-upstream`（100，需 `--judge`）、`mmlu_pro-upstream`（102）、`supergpqa-upstream`（102） | **3,683** | `browsecomp-upstream` 在内存中 XOR 解密，零容器；音频题在 `models.toml` 声明 `capabilities = ["text", "audio"]` 与 `audio_data_uri = true`。 |
-| **Pack A3 · 零 Docker `composed` 新基准批量接入**（289 个就绪公开 T1） | 新基准接入 PR（`onboard/<id>`） | **2026 P1 优先队列**：<br>• 数学推理：`ma-proofbench`、`matharena-brokenarxiv`、`combibench`、`brokenmath`<br>• 科学领域：`physics-yale`、`livemedbench`、`bioprobench`、`chemcotbench`<br>• 多模态/音视频：`cc-ocr-v2`、`holi-spatial`、`lvomnibench`、`revsi`、`audiomarathon`<br>• 安全/评测：`diagsafe`、`reviewbench`、`browsecomp-plus` | 按批认领（每批 3–5 个） | 严选 `kind` 为 `composed` / `mcq` / `math-expr` / `judge-qa` / `instruction-following` 且 `host_needs == []` 的公开基准；全程纯 Python 即可跑通 `bench certify` 与 PR 门禁。 |
+# 2. 合作者仅对残余 10%–20% 硬骨头运行强模型终审（零 Docker，命令已由 handoff_manifest.json 生成）
+python -u scripts/sota/run_cascade.py \
+  --config .local/models.toml \
+  --stages frontier-strong:1 \
+  --select <benchmark_id> \
+  --initial-filter .local/handoff/<id>/residual_filter.json \
+  --max-output-tokens 24576 [--judge <same_judge_as_manifest>] \
+  --out-dir .local/stage2-<id>
 
-> **如何一键确认某基准不需要 Docker？**
-> - 已接入基准：查看 `configs/benchmarks/entries/<id>.json` 中无 `host_needs: ["docker"|"kvm"|"gpu"]` 且无 `Dockerfile`；
-> - 待接入队列：运行 `dynbench bench queue` 优先选择 `kind=composed` / `math-expr` / `mcq` / `judge-qa` 且不需要代码/系统沙箱执行的基准；凡需 `harbor` / `repo-patch` / `featurebench` / `livecve` / `desktop` / `webarena` / 自定义 `Dockerfile` 的基准统一留给 Docker/KVM 主节点。
+# 3. 合作者私密回传 stage2 日志后，主节点强校验指纹一致并合并进入 0%-FN 五查
+dynbench sota merge-handoff \
+  --local-journal .local/screening/<id>/stage*.jsonl \
+  --remote-journal .local/stage2-<id>/stage*.jsonl \
+  --manifest .local/handoff/<id>/handoff_manifest.json \
+  --out-dir .local/merged/<id>
+```
 
-#### B. Docker / KVM / GPU 主节点分工（仅限具备 Docker / `/dev/kvm` / GPU 的 Linux 机器）
+### 6.2 三轨道零冲突分工（聚焦 62 个 T0）
 
-| 分工包 | 适用机器 | 基准范围 |
-| :--- | :--- | :--- |
-| **Pack B · 重型容器 / SWE / Harbor / 安全包** | Linux x86_64 + Docker（≥128 GB 磁盘） | 上述 11 个未核查容器 T0 + 待接入 Docker T1（`deepswe`、`airs-bench`、`clawmark`、`exploitgym`、`discoverphysics`、`evo-bench`、`enterpriseclawbench`） |
-| **Pack C · 桌面与移动 KVM 包** | Linux x86_64 + `/dev/kvm` + Docker | `osworld-linux`、`waa-windows`、`androidworld-upstream`、`macagentbench-upstream`、`egousebench`（启用 `DYNBENCH_KVM_WARM_POOL=1` 热池提速 42×–867×） |
+| 轨道 | 适用 T0 基准 | 我方（主节点 / `4090-0`） | 合作者（零 Docker 强模型侧） |
+| :--- | :--- | :--- | :--- |
+| **Track 1 · 纯 API 零 Docker T0** | `browsecomp-upstream`（1,266）、`mmsi-bench-upstream`（1,000）、`beyond-aime-upstream`（100）、`cmphysbench-upstream`（98）及大库剩余全量（`hle`、`screenspot-pro`、`intphys2`、`charxiv`、`facts-grounding`、`labbench2`、`agentif`、`healthbench` Hard-1000、`bbeh` Mini-460、`vision-deepresearch` testmini-500） | 用低成本漏斗全量初筛淘汰 80%–90% 简单题，导出 `residual_filter.json` + `handoff_manifest.json` | 零 Docker 仅跑 `residual_filter.json` 残余难题的强模型确认 + 优先回传已完成 `beyond-aime` / `cmphysbench` 原始包 |
+| **Track 2 · 原生音频 T0** | `mmau-mini-upstream`（1,000，speech/sound/music） | 已完成 1,000 题纯指针按需接入与离线/冒烟认证（注意：中转桥若剥离音频字节流不可用于实测） | 使用原生音频强模型端点完成筛查并回传日志 |
+| **Track 3 · 容器 / SWE / KVM 桌面 T0（15 个）** | 容器（11）：`swe-bench-multilingual`（300）、`swe-bench-pro`（Hard-51）、`apex-agents`、`spreadsheetbench-2`、`hwe-bench`、`webarena-pro`、`livecvebench`、`tau2-bench`、`featurebench`、`long-horizon-terminal-bench`、`terminal-bench-4`、`arxivlean`；<br>KVM 桌面（4）：`osworld-linux`、`androidworld`、`waa-windows`、`macagentbench` | `4090-0` 用廉价模型 + `max_steps=100` + `KVM WarmVMPool` 完成 Stage 1 预筛与残余过滤 | **无需装 Docker/KVM**：对残余题可提供限额强模型子 Key/端点由 `4090-0` 代跑，或等待主节点强模型通道收口 |
 
 ---
 
@@ -282,4 +290,4 @@ dynbench sota verify --journal .local/screening/<benchmark_id>/stage*.jsonl \
      dynbench maintain audit --only-certified --fail-on-issues
      ```
 2. **通过私密离线通道回传筛选原始包给主维护者统一归档**：
-   - 打包 `.local/screening/<benchmark_id>/` 下的 `stage*.jsonl`、`panel.json`、`screen.json`、`verify.json` 与 `audit.json`（含逐题五查结论与确认 `task_id`），由主维护者统一合入 `sota-state` 并审签发布。
+   - 打包 `.local/screening/<benchmark_id>/` 或 `.local/stage2-<benchmark_id>/` 下的 `stage*.jsonl`、`panel.json`、`screen.json`、`verify.json` 与 `audit.json`（含逐题五查结论与确认 `task_id`），由主维护者通过 `dynbench sota merge-handoff` 统一校验合并并审签发布。

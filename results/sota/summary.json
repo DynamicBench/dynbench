@@ -648,43 +648,6 @@
         ]
       }
     },
-    "forecastbench-upstream": {
-      "audit": {
-        "audited_tasks": 500,
-        "strict_dual_gate_fails": 103,
-        "verified": 0,
-        "pending_candidates": 0,
-        "suspect": 103,
-        "excluded": 103,
-        "disputed": 0,
-        "unscored_retry": 0,
-        "excluded_by_class": {
-          "extraction": 0,
-          "grader": 0,
-          "environment": 0,
-          "upstream_defect": 103,
-          "truncation": 0
-        },
-        "audited_at": "2026-12-14T03:42:55Z"
-      },
-      "screening": {
-        "tasks_total": 500,
-        "scored": 500,
-        "panel_screened": 500,
-        "passed": null,
-        "failed": null,
-        "unscored": 0,
-        "common_fail": 103,
-        "screened_at": "2026-12-14T03:42:55Z"
-      },
-      "archive": {
-        "archived_at": "2026-12-12T09:29:11Z",
-        "errata_ids": [],
-        "accel_ids": [
-          "accel-20261211-cascade-dual-gate-screening"
-        ]
-      }
-    },
     "frontierscience-upstream": {
       "audit": {
         "audited_tasks": 160,
@@ -1652,44 +1615,6 @@
         ]
       }
     },
-    "video-mme-v2-upstream": {
-      "audit": {
-        "audited_tasks": 200,
-        "strict_dual_gate_fails": 60,
-        "verified": 0,
-        "pending_candidates": 0,
-        "suspect": 60,
-        "excluded": 60,
-        "disputed": 0,
-        "unscored_retry": 1,
-        "excluded_by_class": {
-          "extraction": 0,
-          "grader": 54,
-          "environment": 1,
-          "upstream_defect": 5,
-          "truncation": 0
-        },
-        "audited_at": "2026-12-14T03:42:55Z"
-      },
-      "screening": {
-        "tasks_total": 200,
-        "scored": 199,
-        "panel_screened": 199,
-        "passed": null,
-        "failed": null,
-        "unscored": 1,
-        "common_fail": 60,
-        "screened_at": "2026-12-14T03:42:55Z"
-      },
-      "archive": {
-        "archived_at": "2026-12-12T09:29:11Z",
-        "errata_ids": [],
-        "accel_ids": [
-          "accel-20261212-multimodal-media-parquet-xor",
-          "accel-20261212-wave2-fused-pool-script-graders"
-        ]
-      }
-    },
     "vision-deepresearch-upstream": {
       "audit": {
         "audited_tasks": 500,
@@ -1725,44 +1650,6 @@
         "accel_ids": [
           "accel-20261211-cascade-dual-gate-screening",
           "accel-20261212-rba-judge-cache-scheduler-quarantine"
-        ]
-      }
-    },
-    "vsi-bench-upstream": {
-      "audit": {
-        "audited_tasks": 200,
-        "strict_dual_gate_fails": 62,
-        "verified": 0,
-        "pending_candidates": 0,
-        "suspect": 62,
-        "excluded": 62,
-        "disputed": 0,
-        "unscored_retry": 0,
-        "excluded_by_class": {
-          "extraction": 0,
-          "grader": 31,
-          "environment": 5,
-          "upstream_defect": 26,
-          "truncation": 0
-        },
-        "audited_at": "2026-12-14T03:42:55Z"
-      },
-      "screening": {
-        "tasks_total": 200,
-        "scored": 200,
-        "panel_screened": 200,
-        "passed": null,
-        "failed": null,
-        "unscored": 0,
-        "common_fail": 62,
-        "screened_at": "2026-12-14T03:42:55Z"
-      },
-      "archive": {
-        "archived_at": "2026-12-12T09:29:11Z",
-        "errata_ids": [],
-        "accel_ids": [
-          "accel-20261212-multimodal-media-parquet-xor",
-          "accel-20261212-wave2-fused-pool-script-graders"
         ]
       }
     }

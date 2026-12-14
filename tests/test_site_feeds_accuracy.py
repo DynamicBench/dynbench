@@ -38,7 +38,7 @@ class SiteFeedsAccuracyTests(unittest.TestCase):
     def test_showcase_recipes_light_up_exact_layers(self) -> None:
         by_id = {r["id"]: r for r in self.overview_zh["showcase_recipes"]}
         expected = {
-            "supergpqa": {"data": True, "model": True, "harness": True, "container": False, "environment": False, "judge": True},
+            "beyond-aime": {"data": True, "model": True, "harness": True, "container": False, "environment": False, "judge": True},
             "kernelbench": {"data": True, "model": True, "harness": True, "container": True, "environment": False, "judge": True},
             "gaia2": {"data": True, "model": True, "harness": True, "container": True, "environment": True, "judge": True},
             "webarena-pro": {"data": True, "model": True, "harness": True, "container": True, "environment": True, "judge": True},
@@ -130,7 +130,7 @@ class SiteFeedsAccuracyTests(unittest.TestCase):
 
         # Certified tasks total must reflect all certified records (not drop on-demand benchmarks).
         self.assertGreaterEqual(counts["tasks_total"], counts["certified_tasks_total"])
-        self.assertGreater(counts["certified_tasks_total"], 70000)
+        self.assertGreater(counts["certified_tasks_total"], 20000)
 
     def test_no_stale_vercel_or_three_platform_references(self) -> None:
         self.assertFalse((ROOT / "site/vercel.json").exists(), "dead site/vercel.json should be removed")

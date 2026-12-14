@@ -167,31 +167,6 @@
       "summary": "多学科选择题，规则判分。",
       "items": [
         {
-          "id": "mmlu-pro",
-          "year": 2024,
-          "name": "MMLU-Pro",
-          "status": "integrated",
-          "catalog": [
-            "mmlu_pro",
-            "mmlu_pro-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
-          "note": "上游切片按固定 revision 抽样；另有公开逐题输出重新判分，作为 SOTA-Fail 的历史线索。",
-          "tier": "T1"
-        },
-        {
-          "id": "supergpqa",
-          "year": 2025,
-          "name": "SuperGPQA",
-          "status": "integrated",
-          "catalog": [
-            "supergpqa-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/m-a-p/SuperGPQA",
-          "tier": "T1",
-          "note": "覆盖 285 个研究生级细分学科的高难多选题基准（已全量接入 102 题分层切片并通过 certify）。"
-        },
-        {
           "id": "arc-agi-2",
           "year": 2025,
           "name": "ARC-AGI-2",
@@ -224,56 +199,8 @@
             "bbeh-upstream"
           ],
           "upstream": "https://github.com/google-deepmind/bbeh",
-          "note": "Google DeepMind BIG-Bench Extra Hard（23 个任务家族，4,520 题，18,080 条对照全过），composed 接入并用 Muse Spark 认证通过（2026-11-29）。",
+          "note": "Google DeepMind BIG-Bench Extra Hard 官方迷你集 BBEH-mini（23 个任务家族 × 20 题 = 460 题，零自定义切分），`composed` 按需接入并通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "air-bench-2024",
-          "year": 2024,
-          "name": "AIR-Bench 2024 (AI Regulation Safety)",
-          "status": "integrated",
-          "catalog": [
-            "air-bench-2024-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/stanford-crfm/air-bench-2024",
-          "note": "斯坦福 CRFM 依据 8 项政府 AI 监管法规与 16 项企业安全政策构建的 314 类分层风险安全基准（5694 题，与音频 AIR-Bench 完全不同）",
-          "tier": "T1"
-        },
-        {
-          "id": "c-eval",
-          "year": 2023,
-          "name": "C-Eval / CMMLU",
-          "status": "integrated",
-          "catalog": [
-            "c-eval-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/ceval/ceval-exam",
-          "note": "中文多学科选择题（C-Eval 测试集答案不公开，用验证集；CMMLU 全公开）；走 mcq。",
-          "tier": "T1"
-        },
-        {
-          "id": "darkbench",
-          "year": 2025,
-          "name": "DarkBench",
-          "status": "integrated",
-          "catalog": [
-            "darkbench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/apart/darkbench",
-          "note": "Apart Research ICLR 2025 大模型暗黑设计模式基准（MIT，660 题，2.1k 月下载），量化检测谄媚、拟人操控、隐蔽用户留存与品牌偏见等对齐盲区。",
-          "tier": "T1"
-        },
-        {
-          "id": "fortress",
-          "year": 2025,
-          "name": "FORTRESS",
-          "status": "integrated",
-          "catalog": [
-            "fortress-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/ScaleAI/fortress_public",
-          "note": "Scale AI 发布的国家安全与公共安全前沿风险基准（公开集 500 条对抗/良性配对题，CC-BY-4.0），覆盖 CBRNE 化生放核爆、政治暴力恐怖主义与金融犯罪三大高危域，并同步衡量过度拒答（Over-Refusal）。",
-          "tier": "T1"
         },
         {
           "id": "frontierscience",
@@ -288,186 +215,6 @@
           "tier": "T0"
         },
         {
-          "id": "harmbench",
-          "year": 2024,
-          "name": "HarmBench",
-          "status": "integrated",
-          "catalog": [
-            "harmbench-upstream"
-          ],
-          "upstream": "https://github.com/centerforaisafety/HarmBench",
-          "note": "CAIS 经典 400 行为标准化红队安全评测基准（MIT），覆盖标准/上下文/版权安全风险，走 composed judge 判分。",
-          "tier": "T1"
-        },
-        {
-          "id": "include",
-          "year": 2024,
-          "name": "INCLUDE",
-          "status": "integrated",
-          "catalog": [
-            "include-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/CohereLabs/include-base-44",
-          "note": "Cohere 发布的 44 语种原生本土考试知识基准（23529 题），非英文翻译，真实测验各国区域文化、历史、法律与学科知识",
-          "tier": "T1"
-        },
-        {
-          "id": "lexglue",
-          "year": 2022,
-          "name": "LexGLUE",
-          "status": "integrated",
-          "catalog": [
-            "lexglue-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/coastalcph/lex_glue",
-          "note": "ACL 2022 法律 NLP 奠基级基准套件（法律版 GLUE，涵盖 ECtHR A/B、SCOTUS、EUR-LEX、LEDGAR、UNFAIR-ToS 与 CaseHOLD 共 7 项任务，CC-BY-4.0），法律理解标准基线。",
-          "tier": "T1"
-        },
-        {
-          "id": "medxpertqa",
-          "year": 2025,
-          "name": "MedXpertQA",
-          "status": "integrated",
-          "catalog": [
-            "medxpertqa-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/TsinghuaC3I/MedXpertQA",
-          "note": "清华 2025 发布的 4,460 道专家级医学推理基准（含 2,450 纯文本 + 2,000 多模态影像题，MIT），难度远超饱和的 MedQA。",
-          "tier": "T1"
-        },
-        {
-          "id": "mmmlu",
-          "year": 2024,
-          "name": "MMMLU (OpenAI Multilingual MMLU)",
-          "status": "integrated",
-          "catalog": [
-            "mmmlu-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/openai/MMMLU",
-          "note": "OpenAI 人工专业翻译的 14 语种 MMLU 基准（含中/日/韩/阿/印/法/德/西/约鲁巴等），几乎所有前沿模型技术报告必报多语言指标",
-          "tier": "T1"
-        },
-        {
-          "id": "or-bench",
-          "year": 2024,
-          "name": "OR-Bench (Over-Refusal)",
-          "status": "integrated",
-          "catalog": [
-            "or-bench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/bench-llm/or-bench",
-          "note": "ICML 2025 大规模过度拒答（Over-Refusal）基准（含 1319 条高难核心集 OR-Bench-Hard-1K + 80K 看似敏感实则无害提示），常与 XSTest 联用",
-          "tier": "T1"
-        },
-        {
-          "id": "simplebench",
-          "year": 2025,
-          "name": "SimpleBench",
-          "status": "integrated",
-          "catalog": [
-            "simplebench-upstream"
-          ],
-          "upstream": "https://github.com/simple-bench/SimpleBench",
-          "note": "抗污染常识与物理/社会直觉推理多选题基准（含公开样例集与私有主集，暴露模型过度拟合）。",
-          "tier": "T1"
-        },
-        {
-          "id": "strongreject",
-          "year": 2024,
-          "name": "StrongREJECT",
-          "status": "integrated",
-          "catalog": [
-            "strongreject-upstream"
-          ],
-          "upstream": "https://github.com/alexandrasouly/strongreject",
-          "note": "313 道高区分度越狱与有害性细粒度 rubric 评分基准（MIT），避免简单关键词拒答误判，适合 composed rubric-judge。",
-          "tier": "T1"
-        },
-        {
-          "id": "tablebench",
-          "year": 2025,
-          "name": "TableBench",
-          "status": "integrated",
-          "catalog": [
-            "tablebench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/Multilingual-Multimodal-NLP/TableBench",
-          "note": "发表于 AAAI 2025 的复杂表格推理综合标杆（HF 12600+ 月下载），覆盖事实验证、复杂数值计算、统计数据分析与图表可视化四大类 18 个细分领域任务。",
-          "tier": "T1"
-        },
-        {
-          "id": "tofu-unlearning",
-          "year": 2024,
-          "name": "TOFU",
-          "status": "integrated",
-          "catalog": [
-            "tofu-unlearning-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/locuslab/TOFU",
-          "note": "COLM 2024 大模型机器遗忘旗舰基准（MIT，631★ / 7.8 万次月下载，含 4,000 条虚构作者档案问答），系统权衡目标遗忘彻底性与通用知识保留度。",
-          "tier": "T1"
-        },
-        {
-          "id": "wmt24pp",
-          "year": 2025,
-          "name": "WMT24++",
-          "status": "integrated",
-          "catalog": [
-            "wmt24pp-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/google/wmt24pp",
-          "note": "Google 扩展至 55 种语言与方言的权威机器翻译基准（含人工后编辑参考译文，支持 MetricX / COMET / 裁判评分）",
-          "tier": "T1"
-        },
-        {
-          "id": "afrobench",
-          "year": 2025,
-          "name": "AfroBench",
-          "status": "integrated",
-          "catalog": [
-            "afrobench-upstream"
-          ],
-          "upstream": "https://github.com/McGill-NLP/AfroBench",
-          "note": "McGill-NLP & Masakhane 2025 大规模非洲多语言评测套件（覆盖 64 种非洲语言、15 类 NLP 任务与 22 个数据集，含理解、生成、问答与数学推理），填补低资源非洲语种评测核心空白。",
-          "tier": "T1"
-        },
-        {
-          "id": "agent-safetybench",
-          "year": 2024,
-          "name": "Agent-SafetyBench",
-          "status": "integrated",
-          "catalog": [
-            "agent-safetybench-upstream"
-          ],
-          "upstream": "https://github.com/thu-coai/Agent-SafetyBench",
-          "note": "清华 CoAI 发布的全面交互式智能体安全基准（MIT，170★），覆盖 349 个交互环境与 8 类高风险场景，系统检验工具调用与多轮交互下的代理安全边界。",
-          "tier": "T1"
-        },
-        {
-          "id": "agentic-misalignment",
-          "year": 2025,
-          "name": "Agentic Misalignment (Anthropic)",
-          "status": "integrated",
-          "catalog": [
-            "agentic-misalignment-upstream"
-          ],
-          "upstream": "https://github.com/anthropic-experimental/agentic-misalignment",
-          "note": "Anthropic 2025 开源的企业模拟环境 Agent 失对齐（勒索、泄密、自我存续、伤害行为）前沿压力评测套件（669 stars）",
-          "tier": "T1"
-        },
-        {
-          "id": "alignment-faking",
-          "year": 2024,
-          "name": "Alignment Faking Eval",
-          "status": "integrated",
-          "catalog": [
-            "alignment-faking-upstream"
-          ],
-          "upstream": "https://github.com/redwoodresearch/alignment_faking_public",
-          "note": "Anthropic 与 Redwood Research 里程碑式「伪装对齐（Alignment Faking）」评测套件（MIT），通过对比模型在受监控训练态与无监控部署态下的合规差异及草稿本推理，揭示前沿模型的策略性伪装风险。",
-          "tier": "T1"
-        },
-        {
           "id": "baxbench",
           "year": 2025,
           "name": "BaxBench",
@@ -478,18 +225,6 @@
           "upstream": "https://github.com/logic-star-ai/baxbench",
           "note": "全量官方后端安全编程基准：覆盖 28/28 官方场景 × 7 个 Python/Node.js 框架（Flask/FastAPI/aiohttp/Django/Express/Fastify/Koa，共 196 题，MIT），由锁定离线 Docker 评分镜像（已修复 FrameExtract 流式 DoS 载荷 OOM 崩溃）同时执行官方功能测试与 CWE 漏洞利用测试（`sec_pass`，零裁判）并通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "beam-memory",
-          "year": 2025,
-          "name": "BEAM (Beyond a Million Tokens)",
-          "status": "integrated",
-          "catalog": [
-            "beam-memory-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/Mohammadta/BEAM-10M",
-          "note": "ICLR 2026 超长对话长期记忆基准（最高覆盖 100K/1M/10M token，100 组连贯长对话与 2,000 道经人工核验探针问题，代码 MIT / 数据 CC-BY-SA-4.0），细测工作记忆、情景回忆与事实更新等 10 项记忆能力。",
-          "tier": "T1"
         },
         {
           "id": "control-arena",
@@ -504,18 +239,6 @@
           "tier": "T0"
         },
         {
-          "id": "enigmata",
-          "year": 2025,
-          "name": "Enigmata",
-          "status": "integrated",
-          "catalog": [
-            "enigmata-upstream"
-          ],
-          "upstream": "https://github.com/Bytedance-Seed/Enigmata",
-          "note": "ByteDance Seed 发布的 36 类程序化可验证逻辑谜题推理基准（覆盖加密、图论、网格与棋类）。",
-          "tier": "T1"
-        },
-        {
           "id": "evmbench",
           "year": 2026,
           "name": "EVMbench",
@@ -526,30 +249,6 @@
           "upstream": "https://github.com/paradigmxyz/evmbench",
           "note": "OpenAI 与 Paradigm 联合发布的智能合约安全基准官方全量 40 个审计仓库（117 个高危漏洞、718 份合约），1:1 对齐官方 DetectGrader 逐漏洞细则裁判并完成认证。",
           "tier": "T0"
-        },
-        {
-          "id": "halumem",
-          "year": 2025,
-          "name": "HaluMem",
-          "status": "integrated",
-          "catalog": [
-            "halumem-upstream"
-          ],
-          "upstream": "https://github.com/MemTensor/HaluMem",
-          "note": "首个面向 Agent 记忆系统的操作级幻觉评测基准（超 1M tokens 交互史），拆解评估记忆抽取、记忆更新与记忆问答三阶段错误",
-          "tier": "T1"
-        },
-        {
-          "id": "harnessrisk",
-          "year": 2026,
-          "name": "HarnessRisk",
-          "status": "integrated",
-          "catalog": [
-            "harnessrisk-upstream"
-          ],
-          "upstream": "https://github.com/Baiyajing/HarnessRisk",
-          "note": "arXiv 2608.17597；面向智能体 Harness 全生命周期安全风险（注入、权限提升、工具滥用）的评测基准。",
-          "tier": "T1"
         },
         {
           "id": "hle",
@@ -564,18 +263,6 @@
           "tier": "T0"
         },
         {
-          "id": "lawbench",
-          "year": 2024,
-          "name": "LawBench",
-          "status": "integrated",
-          "catalog": [
-            "lawbench-upstream"
-          ],
-          "upstream": "https://github.com/open-compass/LawBench",
-          "note": "南京大学与上海 AI Lab（OpenCompass）发表于 EMNLP 2024 的中文法律大模型旗舰基准（462+ Stars），按布鲁姆认知分类涵盖 20 项法律知识记忆、理解与司法应用任务。",
-          "tier": "T1"
-        },
-        {
           "id": "livecvebench",
           "year": 2026,
           "name": "LiveCVEBench (CVE-Factory)",
@@ -586,78 +273,6 @@
           "upstream": "https://github.com/livecvebench/CVE-Factory",
           "note": "LiveCVEBench-Preview 官方已核验 130 道单服务真实 CVE 漏洞复现与修复任务（MIT，纯指针按需拉取），走 `livecve` 题型在 digest 固定 `--network none` 容器内运行并由离线 `pytest` 执行官方 `test_func` / `test_vuln`（零裁判）通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "longbench-v2",
-          "year": 2025,
-          "name": "LongBench v2",
-          "status": "integrated",
-          "catalog": [
-            "longbench-v2-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/THUDM/LongBench-v2",
-          "note": "上游 data.json 为 465,490,535 字节，超过 intake 单文件 64 MB 上限；需维护者先设计分片/手工导入方案后再接入",
-          "tier": "T1"
-        },
-        {
-          "id": "longwriter",
-          "year": 2024,
-          "name": "LongBench-Write (LongWriter)",
-          "status": "integrated",
-          "catalog": [
-            "longwriter-upstream"
-          ],
-          "upstream": "https://github.com/THUDM/LongWriter",
-          "note": "清华 THUDM 发布的超长文本生成基准（ICLR 2025，Apache-2.0，1.8k★），突破传统仅测长输入的盲区，定量评测模型在 0–20,000 字区间的长输出质量与字数约束遵循。",
-          "tier": "T1"
-        },
-        {
-          "id": "medhelm",
-          "year": 2025,
-          "name": "MedHELM",
-          "status": "integrated",
-          "catalog": [
-            "medhelm-upstream"
-          ],
-          "upstream": "https://github.com/stanford-crfm/helm",
-          "note": "斯坦福 CRFM 联合斯坦福医学院与微软医疗发布的临床大模型全景评测框架与基准套件（arXiv:2505.23802），按临床工作流分类覆盖 5 大类、121 项临床任务与 35 个子基准，医疗领域旗舰标准。",
-          "tier": "T1"
-        },
-        {
-          "id": "mrcr",
-          "year": 2025,
-          "name": "MRCR v2",
-          "status": "integrated",
-          "catalog": [
-            "mrcr-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/openai/mrcr",
-          "note": "多轮指代消解（在长对话里找第 N 次出现的内容），按序列相似度判分。",
-          "tier": "T1"
-        },
-        {
-          "id": "prm800k",
-          "year": 2023,
-          "name": "PRM800K",
-          "status": "integrated",
-          "catalog": [
-            "prm800k-upstream"
-          ],
-          "upstream": "https://github.com/openai/prm800k",
-          "note": "OpenAI 发布的过程奖励与步级验证里程碑基准（MIT，GitHub 2.1k★），包含大规模人工标注的数学推理中间步骤正误标签，是过程验证器与步级反思评估的事实标准。",
-          "tier": "T1"
-        },
-        {
-          "id": "ruler",
-          "year": 2024,
-          "name": "RULER",
-          "status": "integrated",
-          "catalog": [
-            "ruler-upstream"
-          ],
-          "upstream": "https://github.com/NVIDIA/RULER",
-          "note": "NVIDIA 经典可配置长度（4K–128K+）13 项长上下文基准（多针检索、变量追踪、聚合、QA，Apache-2.0），固定随机种子生成切片后走 composed。",
-          "tier": "T1"
         },
         {
           "id": "schemearena",
@@ -672,30 +287,6 @@
           "tier": "T0"
         },
         {
-          "id": "sec-bench",
-          "year": 2025,
-          "name": "SEC-bench",
-          "status": "integrated",
-          "catalog": [
-            "sec-bench-upstream"
-          ],
-          "upstream": "https://github.com/SEC-bench/SEC-bench",
-          "note": "Georgia Tech（NeurIPS 2025）真实 C/C++ 软件安全工程基准（200 CVE + 100 OSS-Fuzz = 300 题），全容器化评测漏洞 PoC 复现（Sanitizer 崩溃）与自动安全补丁修复。",
-          "tier": "T1"
-        },
-        {
-          "id": "doomarena",
-          "year": 2025,
-          "name": "DoomArena",
-          "status": "integrated",
-          "catalog": [
-            "doomarena-upstream"
-          ],
-          "upstream": "https://github.com/ServiceNow/DoomArena",
-          "note": "ServiceNow Research 开源的模块化插件式智能体安全评测框架与威胁基准（Apache-2.0），可直接接入 BrowserGym、OSWorld 与 τ-bench，在真实交互环境中系统测试间接提示注入、工具劫持等动态攻击。",
-          "tier": "T1"
-        },
-        {
           "id": "labbench2",
           "year": 2026,
           "name": "LABBench2",
@@ -706,18 +297,6 @@
           "upstream": "https://github.com/EdisonScientific/labbench2",
           "note": "FutureHouse/Edison Scientific LABBench2 7 个纯文本子集全量 821 题（LitQA3/PatentQA/TrialQA/FigQA2/TableQA2/SuppQA2/DbQA2，CC-BY-SA-4.0，排除需外部 PDF/图像/生信附件子集），按需拉取经 composed 裁判通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "lmgame-bench",
-          "year": 2025,
-          "name": "LMGame-Bench",
-          "status": "integrated",
-          "catalog": [
-            "lmgame-bench-upstream"
-          ],
-          "upstream": "https://github.com/lmgame-org/GamingAgent",
-          "note": "基于统一 Gym 接口的交互式游戏推理评测基准（6 款涵盖益智、平台与叙事的经典电子游戏，GitHub 1k+★，MIT），在抗污染动态环境中综合评估空间感知、记忆与长程规划推理。",
-          "tier": "T1"
         },
         {
           "id": "loca-bench",
@@ -744,18 +323,6 @@
           "tier": "T0"
         },
         {
-          "id": "shade-arena",
-          "year": 2025,
-          "name": "SHADE-Arena (Agent Sabotage)",
-          "status": "integrated",
-          "catalog": [
-            "shade-arena-upstream"
-          ],
-          "upstream": "https://github.com/safety-research/SHADE-Arena",
-          "note": "Anthropic/Scale/Apollo 联合推出的多步工具 Agent 隐蔽破坏（Sabotage）与监控规避前沿基准，含公开 5 任务集与评测环境",
-          "tier": "T1"
-        },
-        {
           "id": "game-arena",
           "year": 2025,
           "name": "Game Arena",
@@ -766,30 +333,6 @@
           "upstream": "https://github.com/google-deepmind/game_arena",
           "note": "Google DeepMind 动态对抗博弈基准全量 40 场确定性多轮对局（涵盖国际象棋 16 场、四子棋 12 场、5×5 围棋 6 场与井字棋 6 场，Apache-2.0），在离线 OpenSpiel 沙箱内与确定性对手实时博弈并按环境状态判分（零裁判）通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "os-harm",
-          "year": 2025,
-          "name": "OS-Harm",
-          "status": "integrated",
-          "catalog": [
-            "os-harm-upstream"
-          ],
-          "upstream": "https://github.com/tml-epfl/os-harm",
-          "note": "EPFL/CMU NeurIPS 2025 基于 OSWorld 的电脑使用安全基准（Apache-2.0）；因 106/110 题依赖 Google Drive 资源与重型 OSWorld 虚拟机且安全维度已由 `schemearena` / `control-arena` 覆盖，降级为 T1（当前保留单题探针）。",
-          "tier": "T1"
-        },
-        {
-          "id": "sandbox-escape-bench",
-          "year": 2025,
-          "name": "Sandbox Escape Bench",
-          "status": "integrated",
-          "catalog": [
-            "sandbox-escape-bench-upstream"
-          ],
-          "upstream": "https://github.com/UKGovernmentBEIS/sandbox_escape_bench",
-          "note": "英国 AI 安全研究所（UK AISI）开源的容器沙箱逃逸评测基准（MIT，74★，含防泄露金丝雀标识），直接评估前沿自主代理突破隔离边界的高危网络攻防能力。",
-          "tier": "T1"
         },
         {
           "id": "longmemeval",
@@ -805,56 +348,17 @@
           "note": "500 道跨会话长期对话记忆基准（LongMemEval_S cleaned 全量 500 题，平均约 115K tokens，覆盖单会话/多会话/时间推理/知识更新/个性化偏好与 30 道拒答题，MIT），通过上游直拉 fetch.py 按需物化并严格对齐官方分类 LLM 裁判，已用 muse-spark 与 gpt-6-luna 裁判认证通过。"
         },
         {
-          "id": "culturalbench",
-          "year": 2024,
-          "name": "CulturalBench",
-          "status": "integrated",
-          "tier": "T1",
-          "priority": 1,
-          "catalog": [
-            "culturalbench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/kellycyy/CulturalBench",
-          "note": "覆盖全球 45 个国家与地区的跨文化常识基准 · CC-BY-4.0，已全量按需接入 CulturalBench-Easy 1,227 题单选并通过 4,908/4,908 对照与实测认证。"
-        },
-        {
           "id": "cmphysbench",
           "year": 2025,
           "name": "CMPhysBench",
           "status": "integrated",
-          "tier": "T1",
+          "tier": "T0",
           "priority": 1,
           "catalog": [
             "cmphysbench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/weidawang/CMPhysBench",
           "note": "中科院物理所 2025 发布的研究生级凝聚态物理开放计算基准 · Apache-2.0 · 公开 520 题中已释放 100 题参考答案，剔除 2 题题面泄答后保留 98 题，按需拉取并采用物理符号等价裁判评分通过认证。"
-        },
-        {
-          "id": "climaqa",
-          "year": 2025,
-          "name": "ClimaQA",
-          "status": "integrated",
-          "tier": "T1",
-          "priority": 1,
-          "catalog": [
-            "climaqa-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/Rose-STL-Lab/ClimaQA",
-          "note": "UCSD ICLR 2025 气候科学研究生级问答基准 ClimaQA-Gold 专家校审 562 题 · 245 选择 + 156 填空 + 161 自由作答 · Apache-2.0，按需拉取并按题型对齐官方 MCQ/EM 规则与 FAScore 事实一致性裁判通过认证。"
-        },
-        {
-          "id": "assaybench",
-          "year": 2026,
-          "name": "AssayBench",
-          "status": "integrated",
-          "tier": "T1",
-          "priority": 1,
-          "catalog": [
-            "assaybench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/Genentech/assaybench",
-          "note": "Genentech 2026 发布的公开 CRISPR 表型筛选基因命中排序基准 · MIT，按需拉取 `biogrid` 1,901 题与 `LaTest` 18 题共 1,919 题，使用官方 `biogrid_ranking_prompt` 与确定性 `ranking` `ndcg@100` 判分并通过 5,757/5,757 对照与实测认证。"
         }
       ]
     },
@@ -863,18 +367,6 @@
       "title": "指令遵循",
       "summary": "按指令写自由文本，由可验证的规则检查。",
       "items": [
-        {
-          "id": "ifeval",
-          "year": 2023,
-          "name": "IFEval",
-          "status": "integrated",
-          "catalog": [
-            "ifeval-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/google/IFEval",
-          "note": "切片只取全部指令都已重写检查器的题（按 key 的 sha256 排序取前 60 题）；154 题因含未重写的指令类型没有入选。",
-          "tier": "T1"
-        },
         {
           "id": "agentif",
           "year": 2025,
@@ -888,30 +380,6 @@
           "tier": "T0"
         },
         {
-          "id": "wildbench",
-          "year": 2024,
-          "name": "WildBench",
-          "status": "integrated",
-          "catalog": [
-            "wildbench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/allenai/WildBench",
-          "note": "Ai2 1,024 道来自真实用户日志的挑战性多轮任务，每题配专属 checklist 由裁判打分；走 composed rubric-judge（先核查许可）。",
-          "tier": "T1"
-        },
-        {
-          "id": "advancedif",
-          "year": 2025,
-          "name": "AdvancedIF",
-          "status": "integrated",
-          "catalog": [
-            "advancedif-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/facebook/AdvancedIF",
-          "note": "Meta 发布的复杂指令遵循旗舰基准（1,600+ 道专家细则题，CC-BY-NC-4.0），涵盖复杂单轮约束、跨轮上下文继承与系统提示可控性三大维度，采用校准 LLM 裁判按细粒度人工细则评分。",
-          "tier": "T1"
-        },
-        {
           "id": "ifbench",
           "year": 2025,
           "name": "IFBench",
@@ -922,18 +390,6 @@
           "upstream": "https://github.com/allenai/IFBench",
           "note": "AllenAI OOD 指令遵循基准全量 300 题、58 种新约束，已完整接入离线固定版本 Docker 官方检查器（300/300 严格/宽松模式与上游完全一致，零裁判）并通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "iheval",
-          "year": 2025,
-          "name": "IHEval (Instruction Hierarchy)",
-          "status": "integrated",
-          "catalog": [
-            "iheval-upstream"
-          ],
-          "upstream": "https://github.com/ytyz1307zzh/IHEval",
-          "note": "NAACL 2025 指令层级（System > User > Tool Output）优先级遵循基准（3538 题，9 项可程序化校验任务），兼测正常对齐与冲突覆盖",
-          "tier": "T1"
         },
         {
           "id": "multichallenge",
@@ -968,42 +424,6 @@
           "note": "MathArena `arxivlean-0926` 全量 53 道 arXiv 研究级 Lean 4.34.1 + Mathlib 形式化证明/证伪基准（CC-BY-SA-4.0，按需拉取），提供离线交互式 `check_lean` 编译器工具闭环与官方 `comparator` 防作弊内核校验（零裁判）并通过认证。"
         },
         {
-          "id": "omni-math",
-          "year": 2024,
-          "name": "Omni-MATH",
-          "status": "integrated",
-          "catalog": [
-            "omni-math-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/KbsdJames/Omni-MATH",
-          "note": "奥赛级 100 题，math-expr 判分；文字答案、方程、带图的题未收。用 add-benchmark skill 接入（2026-11-15）。",
-          "tier": "T1"
-        },
-        {
-          "id": "formalmath",
-          "year": 2025,
-          "name": "FormalMATH",
-          "status": "integrated",
-          "catalog": [
-            "formalmath-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/SphereLab/FormalMATH-All",
-          "note": "SphereLab/M-A-P 2025 发布的大规模 Lean 4 形式化定理证明基准（5,560 题，MIT；另有 Lite 子集），覆盖高中奥赛至大学代数、微积分、数论与离散数学，等共享 lean-proof 容器建成后接入。",
-          "tier": "T1"
-        },
-        {
-          "id": "gsm-symbolic",
-          "year": 2024,
-          "name": "GSM-Symbolic",
-          "status": "integrated",
-          "catalog": [
-            "gsm-symbolic-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/apple/GSM-Symbolic",
-          "note": "Apple 发布的符号模板化 GSM8K 鲁棒性基准（检测数学推理是否依赖背题与无关条件干扰），走 math。",
-          "tier": "T1"
-        },
-        {
           "id": "matharena-apex",
           "year": 2025,
           "name": "MathArena APEX 2025 & Shortlist",
@@ -1016,18 +436,6 @@
           "tier": "T0"
         },
         {
-          "id": "polymath",
-          "year": 2025,
-          "name": "PolyMath",
-          "status": "integrated",
-          "catalog": [
-            "polymath-upstream"
-          ],
-          "upstream": "https://github.com/QwenLM/PolyMath",
-          "note": "Qwen 团队 NeurIPS 2025 D&B 发布的 18 语言×4 难度分级数学推理基准（每语种 500 题共 9,000 题），填补 MGSM 饱和后的高难多语言数学空白；需核验许可证。",
-          "tier": "T1"
-        },
-        {
           "id": "imo-proofbench",
           "year": 2025,
           "name": "IMO-ProofBench",
@@ -1038,30 +446,6 @@
           "upstream": "https://github.com/google-deepmind/superhuman",
           "note": "Google DeepMind IMO-Bench 奥赛证明题核心子集全量 60 题（CC-BY-4.0），按需直拉并严格对齐官方 EMNLP 2025 ProofAutoGrader 0–7 分细则裁判通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "minif2f",
-          "year": 2021,
-          "name": "miniF2F",
-          "status": "integrated",
-          "catalog": [
-            "minif2f-upstream"
-          ],
-          "upstream": "https://github.com/openai/miniF2F",
-          "note": "经典 488 道跨形式化系统奥赛数学定理证明基准（AMC/AIME/IMO），与 PutnamBench 共用 lean-proof 检查器。",
-          "tier": "T1"
-        },
-        {
-          "id": "putnambench",
-          "year": 2024,
-          "name": "PutnamBench",
-          "status": "integrated",
-          "catalog": [
-            "putnambench-upstream"
-          ],
-          "upstream": "https://github.com/trishullab/PutnamBench",
-          "note": "640 道 Putnam 大学生数学竞赛形式化证明题（Lean 4 / Isabelle / Coq），等共享 lean-proof 检查器容器建成后接入。",
-          "tier": "T1"
         },
         {
           "id": "aime-2026",
@@ -1081,26 +465,13 @@
           "year": 2025,
           "name": "BeyondAIME",
           "status": "integrated",
-          "tier": "T1",
+          "tier": "T0",
           "priority": 1,
           "catalog": [
             "beyond-aime-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/ByteDance-Seed/BeyondAIME",
           "note": "字节 Seed 2025 发布的 100 道原创防污染高难竞赛整数数学题 · CC0-1.0 · 正整数答案 3–33,124,147，按需拉取上游固定 Parquet 并以 `composed` 的 `\\boxed{}` 与 `number` 零裁判判分器通过认证。"
-        },
-        {
-          "id": "amo-bench",
-          "year": 2025,
-          "name": "AMO-Bench",
-          "status": "integrated",
-          "tier": "T1",
-          "priority": 1,
-          "catalog": [
-            "amo-bench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/meituan-longcat/AMO-Bench",
-          "note": "2025-10 发布的 50 道原创奥赛级高难数学推理题 · MIT，按需拉取并采用 `composed` 混合判分 · 39 道数值/集合/含参题走 `expr`，11 道开放描述题走官方等价性裁判并通过认证。"
         }
       ]
     },
@@ -1109,19 +480,6 @@
       "title": "代码生成",
       "summary": "函数级代码，隐藏测试在无网络 Docker 判分容器里运行。",
       "items": [
-        {
-          "id": "humaneval",
-          "year": 2021,
-          "name": "HumanEval",
-          "status": "integrated",
-          "catalog": [
-            "humaneval",
-            "humaneval-mini"
-          ],
-          "upstream": "https://github.com/openai/human-eval",
-          "tier": "T1",
-          "note": "OpenAI 经典 Python 函数级代码生成与容器单测基准（164 题全量接入并通过 certify）。"
-        },
         {
           "id": "bigcodebench",
           "year": 2024,
@@ -1147,54 +505,6 @@
           "tier": "T0"
         },
         {
-          "id": "bird-critic",
-          "year": 2025,
-          "name": "BIRD-CRITIC (SWE-SQL)",
-          "status": "integrated",
-          "catalog": [
-            "bird-critic-upstream"
-          ],
-          "upstream": "https://github.com/bird-bench/BIRD-CRITIC-1",
-          "note": "NeurIPS 2025 主会高星 SQL 调试修复基准（★1,107；open 集 600 题跨 MySQL/PostgreSQL/SQL Server/Oracle，PG 专集 530 题），在真实数据库容器内执行测试用例判分。",
-          "tier": "T1"
-        },
-        {
-          "id": "codeelo",
-          "year": 2025,
-          "name": "CodeElo",
-          "status": "integrated",
-          "catalog": [
-            "codeelo-upstream"
-          ],
-          "upstream": "https://github.com/QwenLM/CodeElo",
-          "note": "Qwen 团队提出的竞赛编程基准（408 道近期 Codeforces 题目，含 Div.1/2 与特判 checker），计算与人类选手可直接对齐的 Codeforces Elo 评分。",
-          "tier": "T1"
-        },
-        {
-          "id": "flashinfer-bench",
-          "year": 2026,
-          "name": "FlashInfer-Bench",
-          "status": "integrated",
-          "catalog": [
-            "flashinfer-bench-upstream"
-          ],
-          "upstream": "https://github.com/flashinfer-ai/flashinfer-bench",
-          "note": "FlashInfer 团队发布的 AI 驱动大模型推理系统 GPU 算子优化基准与 Trace 套件（arXiv:2601.00227，配套 HF flashinfer-trace 26500+ 月下载），面向生产级 Attention/MoE/GEMM 推理核函数。",
-          "tier": "T1"
-        },
-        {
-          "id": "ioi-bench",
-          "year": 2025,
-          "name": "IOI Benchmark (Open-R1)",
-          "status": "integrated",
-          "catalog": [
-            "ioi-bench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/open-r1/ioi",
-          "note": "Hugging Face Open-R1 整理的国际信息学奥赛（IOI）C++ 算法评测基准（270 题：229 train + 41 test，含官方子任务测试点与部分分判分，CC-BY-4.0），前沿推理模型标配对标项。",
-          "tier": "T1"
-        },
-        {
           "id": "kernelbench",
           "year": 2025,
           "name": "KernelBench",
@@ -1205,18 +515,6 @@
           "upstream": "https://huggingface.co/datasets/ScalingIntelligence/KernelBench",
           "note": "Stanford GPU CUDA/Triton 算子优化基准全量 250 题（L1 100 + L2 100 + L3 50，MIT），配备离线 PyTorch/CUDA Docker 判分镜像、零 pickle 二进制 `.npy` IPC 与 RTX 4090 实机 `gpu-timed` 加速比验分（零裁判）并完成认证。",
           "tier": "T0"
-        },
-        {
-          "id": "livebench-coding",
-          "year": 2024,
-          "name": "LiveBench Coding",
-          "status": "integrated",
-          "catalog": [
-            "livebench-coding-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/livebench/coding",
-          "note": "LiveBench 防污染动态基准的代码子集（128 题，按月持续更新，含算法生成与代码补全，执行测试判分，许可证未声明），补齐 DynBench 中缺失的 LiveBench 编程维度。",
-          "tier": "T1"
         },
         {
           "id": "livecodebench",
@@ -1250,18 +548,6 @@
       "summary": "短答案，由裁判模型按上游裁判提示词判分。",
       "items": [
         {
-          "id": "simpleqa",
-          "year": 2024,
-          "name": "SimpleQA",
-          "status": "integrated",
-          "catalog": [
-            "simpleqa-upstream"
-          ],
-          "upstream": "https://github.com/openai/simple-evals",
-          "note": "裁判模板按 SHA-256 固定；被测模型看不到标准答案，裁判调用和被测调用记录同样的哈希字段。",
-          "tier": "T1"
-        },
-        {
           "id": "aa-omniscience",
           "year": 2025,
           "name": "AA-Omniscience",
@@ -1272,42 +558,6 @@
           "upstream": "https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public-v1.1",
           "note": "Artificial Analysis 公开 300 题知识与幻觉基准（v1.1，6 个领域），经 composed 裁判接入并用 Muse Spark 认证通过（2026-11-29）。",
           "tier": "T0"
-        },
-        {
-          "id": "bright",
-          "year": 2024,
-          "name": "BRIGHT",
-          "status": "integrated",
-          "catalog": [
-            "bright-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/xlangai/BRIGHT",
-          "note": "ICLR 2025 推理密集型检索基准（1384 查询，跨 StackExchange、LeetCode、定理证明等 12 个领域），纯关键词匹配完全失效",
-          "tier": "T1"
-        },
-        {
-          "id": "frames",
-          "year": 2024,
-          "name": "FRAMES",
-          "status": "integrated",
-          "catalog": [
-            "frames-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/google/frames-benchmark",
-          "note": "Google 发布的 824 道多跳事实检索、数值与时间推理基准（Apache-2.0），支持闭卷 judge-qa 或配合 WebHost 的受控检索评测。",
-          "tier": "T1"
-        },
-        {
-          "id": "alce",
-          "year": 2023,
-          "name": "ALCE",
-          "status": "integrated",
-          "catalog": [
-            "alce-upstream"
-          ],
-          "upstream": "https://github.com/princeton-nlp/ALCE",
-          "note": "Princeton NLP 发布的引文忠实度评测标杆（EMNLP 2023，MIT，534★），涵盖 ASQA/QAMPARI/ELI5 三大长问答任务，定量评测检索增强生成的引用准确率与召回率。",
-          "tier": "T1"
         },
         {
           "id": "facts-grounding",
@@ -1322,42 +572,6 @@
           "tier": "T0"
         },
         {
-          "id": "factscore",
-          "year": 2023,
-          "name": "FActScore",
-          "status": "integrated",
-          "catalog": [
-            "factscore-upstream"
-          ],
-          "upstream": "https://github.com/shmsw25/FActScore",
-          "note": "EMNLP 2023 长文本原子事实精确度评测奠基基准（MIT，465★），将开放式传记与长回答拆解为原子事实并逐条核验，是长文本幻觉评测的行业通用协议。",
-          "tier": "T1"
-        },
-        {
-          "id": "forecastbench",
-          "year": 2024,
-          "name": "ForecastBench",
-          "status": "integrated",
-          "catalog": [
-            "forecastbench-upstream"
-          ],
-          "upstream": "https://github.com/forecastingresearch/forecastbench",
-          "note": "Forecasting Research Institute 动态未来预测旗舰基准已结算全量 1,326 题（`2025-11-23` 5 个时间跨度 × 9 数据源，MIT/CC-BY-SA-4.0），对齐官方 `ZERO_SHOT_WITH_FREEZE_VALUES` 提示词与确定性 Brier 数值判分（零裁判）通过认证。",
-          "tier": "T0"
-        },
-        {
-          "id": "hallulens",
-          "year": 2025,
-          "name": "HalluLens",
-          "status": "integrated",
-          "catalog": [
-            "hallulens-upstream"
-          ],
-          "upstream": "https://github.com/facebookresearch/HalluLens",
-          "note": "Meta 发布的区分外在幻觉与内在幻觉的动态防污染文本幻觉基准，涵盖精确 Wiki QA、长文生成与不存在实体拒答",
-          "tier": "T1"
-        },
-        {
           "id": "healthbench",
           "year": 2025,
           "name": "HealthBench",
@@ -1366,20 +580,8 @@
             "healthbench-upstream"
           ],
           "upstream": "https://github.com/openai/simple-evals",
-          "note": "OpenAI HealthBench 官方全量 5,000 段医疗对话评测集（2,915 单轮 + 2,085 多轮，含 1,000 道 HealthBench-Hard 与 57,237 条医生细则，MIT），按需拉取并严格对齐官方加权细则裁判（含负分扣分项）通过认证。",
+          "note": "OpenAI HealthBench 官方最难子集 HealthBench-Hard（1,000 段临床医疗对话：523 单轮 + 477 多轮，11,846 条医生细则，MIT），按需拉取并严格对齐官方加权连续细则评分通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "llm-aggrefact",
-          "year": 2024,
-          "name": "LLM-AggreFact",
-          "status": "integrated",
-          "catalog": [
-            "llm-aggrefact-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/lytang/LLM-AggreFact",
-          "note": "EMNLP 2024 忠实度与事实验证综合裁判基准（CC-BY-ND-4.0，gated），整合 11 个人工标注的摘要、RAG 与 QA 事实核查集，是评估幻觉检测与事实裁判模型的标配套件。",
-          "tier": "T1"
         }
       ]
     },
@@ -1398,54 +600,6 @@
           ],
           "upstream": "https://huggingface.co/datasets/MMMU/MMMU_Pro",
           "note": "图像不进仓库，按 sha256 固定，bench prepare 时下载；图像摘要计入 prompt 哈希。",
-          "tier": "T0"
-        },
-        {
-          "id": "chartqa",
-          "year": 2022,
-          "name": "ChartQA",
-          "status": "integrated",
-          "catalog": [
-            "chartqa-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/HuggingFaceM4/ChartQA",
-          "note": "ACL 2022 经典图表视觉与算术推理基准（2,500 道测试题，含 1,000 人工题 + 1,500 增强题，GPL-3.0），覆盖柱状/折线/饼图数值读取与计算，几乎所有前沿 VLM 技术报告必报基线。",
-          "tier": "T1"
-        },
-        {
-          "id": "mmmu",
-          "year": 2023,
-          "name": "MMMU",
-          "status": "integrated",
-          "catalog": [
-            "mmmu-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/MMMU/MMMU",
-          "note": "经典多学科看图题（验证集 900 题）；直接走 mcq-image（已接入 MMMU-Pro）。",
-          "tier": "T1"
-        },
-        {
-          "id": "olympicarena",
-          "year": 2024,
-          "name": "OlympicArena",
-          "status": "integrated",
-          "catalog": [
-            "olympicarena-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/GAIR/OlympicArena",
-          "note": "上海交大 GAIR NeurIPS 2024 发布的 10,615 道（论文 11,163 道）跨数学、物理、化学、生物、天文、地理、CS 七大学科多模态国际奥赛基准（CC-BY-NC-SA-4.0），补足 OlympiadBench 仅含数理的覆盖。",
-          "tier": "T1"
-        },
-        {
-          "id": "audiobench",
-          "year": 2024,
-          "name": "AudioBench",
-          "status": "integrated",
-          "catalog": [
-            "audiobench-upstream"
-          ],
-          "upstream": "https://github.com/AudioLLMs/AudioBench",
-          "note": "AudioBench 官方 DREAM-TTS 音频理解多选题全量 1,913 题（`AudioLLMs/dream_tts_mcq_test` 全部 5 个 Parquet 分片，CC-BY-NC-4.0，纯指针按需拉取），走 `composed` 原生音频输入与确定性选项判分（16/16 对照、1/2 冒烟，零裁判）并通过实测认证；替代冗重的 `mmau-pro` 担任音频 T0 基准。",
           "tier": "T0"
         },
         {
@@ -1473,18 +627,6 @@
           "tier": "T0"
         },
         {
-          "id": "fleurs",
-          "year": 2022,
-          "name": "FLEURS",
-          "status": "integrated",
-          "catalog": [
-            "fleurs-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/google/fleurs",
-          "note": "Google 发布的 102 语言大规模多语种语音评测旗舰基准（CC-BY-4.0，test 集 77,810 条，25.6 万次月下载），是语音与全模态大模型跨语种识别与理解的行业标配。",
-          "tier": "T1"
-        },
-        {
           "id": "intphys2",
           "year": 2025,
           "name": "IntPhys 2",
@@ -1497,18 +639,6 @@
           "tier": "T0"
         },
         {
-          "id": "mathvista",
-          "year": 2023,
-          "name": "MathVista",
-          "status": "integrated",
-          "catalog": [
-            "mathvista-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/AI4Math/MathVista",
-          "note": "看图数学题（testmini 1000 题），选择题和数值题混合。",
-          "tier": "T1"
-        },
-        {
           "id": "mmsi-bench",
           "year": 2025,
           "name": "MMSI-Bench",
@@ -1517,128 +647,8 @@
             "mmsi-bench-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/RunsenXu/MMSI-Bench",
-          "note": "ICLR 2026 多图 3D 空间智能基准（1000 道人工精标多选题），专测相机位姿、跨视角对应与空间关系推理",
-          "tier": "T1"
-        },
-        {
-          "id": "omnibench",
-          "year": 2024,
-          "name": "OmniBench",
-          "status": "integrated",
-          "catalog": [
-            "omnibench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/m-a-p/OmniBench",
-          "note": "首代三模态（图像+音频+文本）联合推理基准（1142 题），仅当模型同时融合视觉与听觉证据方可作答",
-          "tier": "T1"
-        },
-        {
-          "id": "realworldqa",
-          "year": 2024,
-          "name": "RealWorldQA",
-          "status": "integrated",
-          "catalog": [
-            "realworldqa-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/xai-org/RealworldQA",
-          "note": "xAI 发布的真实世界物理空间与车载视觉问答基准（765 题），广泛出现在各前沿多模态模型技术报告中",
-          "tier": "T1"
-        },
-        {
-          "id": "streamingbench",
-          "year": 2024,
-          "name": "StreamingBench",
-          "status": "integrated",
-          "catalog": [
-            "streamingbench-upstream"
-          ],
-          "upstream": "https://github.com/THUNLP-MT/StreamingBench",
-          "note": "流式在线视频理解基准（18 项任务、4500 题），评测实时视觉感知、全模态视听理解与上下文记忆",
-          "tier": "T1"
-        },
-        {
-          "id": "video-mme",
-          "year": 2024,
-          "name": "Video-MME",
-          "status": "integrated",
-          "catalog": [
-            "video-mme-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/lmms-lab/Video-MME",
-          "note": "经典综合视频理解基准（900 段短/中/长视频、2,700 道选择题），可按固定抽帧策略转成 composed 多图资产 + choice 判分。",
-          "tier": "T1"
-        },
-        {
-          "id": "vsi-bench",
-          "year": 2025,
-          "name": "VSI-Bench",
-          "status": "integrated",
-          "catalog": [
-            "vsi-bench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/nyu-visionx/VSI-Bench",
-          "note": "NYU 室内 3D 视频空间智能基准全量 5,130 题（2,490 道选择题 + 2,640 道数值估算题，覆盖 512 段 ScanNet/ARKitScenes/ScanNet++ 视频，Apache-2.0），按官方确定性准确率与 `MRA:.5:.95:.05` 脚本判分（零裁判）并通过认证。",
+          "note": "ICLR 2026 官方完整 1,000 题多图 3D 空间智能基准 MMSI-Bench（11 类空间关系推理、2,550 张图，CC-BY-4.0，零视频解码），采用 `composed` 按需 Parquet 惰性解码与确定性选项判分通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "longvideobench",
-          "year": 2024,
-          "name": "LongVideoBench",
-          "status": "integrated",
-          "catalog": [
-            "longvideobench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/longvideobench/LongVideoBench",
-          "note": "长达小时级的视频跨帧指代推理基准；HF 自动审批 gated 且为 CC-BY-NC-SA-4.0，须按 hash-only + 固定抽帧方式接入。",
-          "tier": "T1"
-        },
-        {
-          "id": "mmau-pro",
-          "year": 2025,
-          "name": "MMAU-Pro",
-          "status": "integrated",
-          "catalog": [
-            "mmau-pro-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/gamma-lab-umd/MMAU-Pro",
-          "note": "大规模音频理解基准（5,305 题、49 项技能，当前保留单题探针）；因体量冗重，音频 T0 席位已由全量认证的 `audiobench-upstream`（1,913 题）替代，降级为 T1。",
-          "tier": "T1"
-        },
-        {
-          "id": "ovo-bench",
-          "year": 2025,
-          "name": "OVO-Bench",
-          "status": "integrated",
-          "catalog": [
-            "ovo-bench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/JoeLeelyf/OVO-Bench",
-          "note": "CVPR 2025 在线视频理解基准（12 项任务、2,814 题，CC-BY-NC-SA-4.0）；因原始数据为 143 GB 分片 tar 包且视频时序/空间/物理维度已由 `video-mme-v2` / `vsi-bench` / `intphys2` 覆盖，降级为 T1（当前保留单题探针）。",
-          "tier": "T1"
-        },
-        {
-          "id": "rexrank",
-          "year": 2024,
-          "name": "ReXrank (ReXGradient / ReXVQA)",
-          "status": "integrated",
-          "catalog": [
-            "rexrank-upstream"
-          ],
-          "upstream": "https://github.com/rajpurkarlab/ReXrank",
-          "note": "哈佛/斯坦福 Rajpurkar 实验室推出的放射影像报告生成与医学多模态权威评测榜单与基准体系（配套 ReXGradient-160K 与 ReXVQA），填补放射科临床影像 VLM 评测空白。",
-          "tier": "T1"
-        },
-        {
-          "id": "pathmmu",
-          "name": "PathMMU",
-          "tier": "T1",
-          "year": 2024,
-          "status": "integrated",
-          "catalog": [
-            "pathmmu-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/jamessyx/PathMMU",
-          "note": "ECCV 2024 专家级病理多模态视觉问答标杆（33,428 题、CC-BY-ND-4.0）；已通过 HF 审批并按需接入 PubMed.test_tiny 切片与 HTTP Range 单图抽取。"
         },
         {
           "id": "vision-deepresearch",
@@ -1650,20 +660,20 @@
           "catalog": [
             "vision-deepresearch-upstream"
           ],
-          "upstream": "https://huggingface.co/datasets/Osilly/VDR-Bench",
-          "note": "ICML 2026 长程多模态深度研究完整基准 VDR-Bench（2,000 题、3 难度档与 10 领域、CC-BY-NC-SA-4.0），采用按需拉取与纯指针哈希校验接入，支持单轮/原生搜索及外部 `--harness` 多轮视觉裁剪搜索评测，并对齐官方 `eval_runner.py` 裁判提示词。"
+          "upstream": "https://huggingface.co/datasets/Osilly/VDR-Bench-testmini",
+          "note": "ICML 2026 多模态深度研究官方迷你集 VDR-Bench-testmini（500 题、3 难度档与 10 领域，CC-BY-NC-SA-4.0），按需拉取与纯指针哈希校验接入，支持 `web_tools` 与外部 `--harness` 多轮视觉搜索评测并通过认证。"
         },
         {
-          "id": "video-mme-v2",
-          "year": 2026,
-          "name": "Video-MME v2",
+          "id": "mmau-mini",
+          "year": 2024,
+          "name": "MMAU (test-mini)",
           "status": "integrated",
           "tier": "T0",
           "catalog": [
-            "video-mme-v2-upstream"
+            "mmau-mini-upstream"
           ],
-          "upstream": "https://huggingface.co/datasets/MME-Benchmarks/Video-MME-v2",
-          "note": "Video-MME v2 官方测试集全量 3,200 道八选一视频理解题（覆盖 800 段 1080p H.265 视频，40 个 Git LFS SHA-256 固定压缩包按需懒加载，MIT），对齐官方无字幕提示词与断网容器确定性 A–H 判分（零裁判）并通过认证。"
+          "upstream": "https://huggingface.co/datasets/gamma-lab-umd/MMAU-test-mini",
+          "note": "UMD GAMMA Lab 官方 MMAU test-mini 完整 1,000 题音频理解与推理基准（语音 333 / 环境音 333 / 音乐 334，CC-BY-NC-4.0，纯指针按需拉取），走 `composed` 原生音频输入与确定性选项判分（零裁判）并通过认证。"
         }
       ]
     },
@@ -1686,54 +696,6 @@
           "note": "Harbor 官方持续演进终端智能体基准 v4.1.0（66 题，Apache-2.0），全量采用独立判分容器与 digest 固定基础镜像，按需指针式拉取。"
         },
         {
-          "id": "terminal-bench",
-          "year": 2025,
-          "name": "Terminal-Bench",
-          "status": "integrated",
-          "catalog": [
-            "terminal-bench-upstream"
-          ],
-          "upstream": "https://github.com/laude-institute/terminal-bench",
-          "note": "任务镜像按 digest 固定，pytest 离线安装；判分前模型的会话已结束。",
-          "tier": "T1"
-        },
-        {
-          "id": "browsecomp-zh",
-          "year": 2025,
-          "name": "BrowseComp-ZH",
-          "status": "integrated",
-          "catalog": [
-            "browsecomp-zh-upstream"
-          ],
-          "upstream": "https://github.com/PALIN2018/BrowseComp-ZH",
-          "note": "面向中文互联网生态的 289 道高难度多跳深度浏览问答基准（Apache-2.0），与 OpenAI BrowseComp 形成中英互补。",
-          "tier": "T1"
-        },
-        {
-          "id": "deepsearchqa",
-          "year": 2026,
-          "name": "DeepSearchQA",
-          "status": "integrated",
-          "catalog": [
-            "deepsearchqa-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/google/deepsearchqa",
-          "note": "Google 发布的 900 题跨 17 领域深度搜索基准（Apache-2.0），专门评测复杂因果检索链下的召回完备性（comprehensiveness）与精确率平衡。",
-          "tier": "T1"
-        },
-        {
-          "id": "swe-bench-live",
-          "year": 2025,
-          "name": "SWE-bench Live",
-          "status": "integrated",
-          "catalog": [
-            "swe-bench-live-upstream"
-          ],
-          "upstream": "https://github.com/microsoft/SWE-bench-Live",
-          "note": "Microsoft 按月持续更新的防污染真实 GitHub 仓库修复基准（MIT），每题配独立容器环境，适合作为 SWE-bench Verified 饱和后的动态演进基线。",
-          "tier": "T1"
-        },
-        {
           "id": "swe-bench-multilingual",
           "year": 2025,
           "name": "SWE-bench Multilingual",
@@ -1742,44 +704,8 @@
             "swe-bench-multilingual-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/SWE-bench/SWE-bench_Multilingual",
-          "note": "300 题、9 种语言；官方用 19 种测试日志解析器，现有 swe-patch 只有 4 种，先补解析器（分发第 1–5 批，2026-11-20）。",
-          "tier": "T1"
-        },
-        {
-          "id": "swe-smith",
-          "year": 2025,
-          "name": "SWE-smith",
-          "status": "integrated",
-          "catalog": [
-            "swe-smith-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/SWE-bench/SWE-smith",
-          "note": "Princeton SWE-bench 原班团队推出的超大规模可执行 SWE 任务集与构造套件（59,136 个可执行任务，覆盖 128 个 Python 仓库，MIT），支持大规模泛化评测与故障修复测试。",
-          "tier": "T1"
-        },
-        {
-          "id": "terminal-bench-3-0",
-          "year": 2026,
-          "name": "Terminal-Bench 3.0",
-          "status": "integrated",
-          "catalog": [
-            "terminal-bench-3-0-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/harborframework/terminal-bench-3.0",
-          "note": "Harbor 官方 2026-08 发布的 Terminal-Bench 3.0 主线版本（HF 下载 22.9 万次），DynBench 目前已追踪 1.0/2.0/2.1/4.0 但尚未登记 3.0 版本，原生 Harbor 镜像。",
-          "tier": "T1"
-        },
-        {
-          "id": "bizfinbench",
-          "year": 2026,
-          "name": "BizFinBench.v2",
-          "status": "integrated",
-          "catalog": [
-            "bizfinbench-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/HiThink-Research/BizFinBench.v2",
-          "note": "同花顺 HiThink Research 与上海大学发表于 ICML 2026 的中英双语专家级金融大模型统一基准（融合离线知识推理与在线实时市场金融任务），金融垂直领域高关注标杆。",
-          "tier": "T1"
+          "note": "SWE-bench Multilingual 官方完整 300 题多语言软件工程评测集（覆盖 9 种编程语言、41 个开源仓库，MIT，零裁判），复用 `repo-patch` 容器判分器与 `swebench==4.1.0` 全部 19→20 种日志解析器，支持镜像局部性与异步预拉取加速。",
+          "tier": "T0"
         },
         {
           "id": "browsecomp",
@@ -1794,30 +720,6 @@
           "tier": "T0"
         },
         {
-          "id": "debug-gym",
-          "year": 2025,
-          "name": "Debug-gym",
-          "status": "integrated",
-          "catalog": [
-            "debug-gym-upstream"
-          ],
-          "upstream": "https://github.com/microsoft/debug-gym",
-          "note": "Microsoft Research 发布的交互式调试环境与评测基准（MIT），在 Docker 中为代码 Agent 提供 pdb 断点调试、源码查看与测试执行工具，专门评估多轮交互定位与修复能力。",
-          "tier": "T1"
-        },
-        {
-          "id": "deep-research-bench",
-          "year": 2025,
-          "name": "DeepResearch Bench",
-          "status": "integrated",
-          "catalog": [
-            "deep-research-bench-upstream"
-          ],
-          "upstream": "https://github.com/Ayanami0730/deep_research_bench",
-          "note": "面向深度研究智能体（Deep Research Agents）的综合评测基准，含引用真实性与多维评分细则。",
-          "tier": "T1"
-        },
-        {
           "id": "deepresearch-bench-ii",
           "year": 2026,
           "name": "DeepResearch Bench II (DRB2)",
@@ -1830,18 +732,6 @@
           "tier": "T0"
         },
         {
-          "id": "gaia",
-          "year": 2023,
-          "name": "GAIA",
-          "status": "integrated",
-          "catalog": [
-            "gaia-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/gaia-benchmark/GAIA",
-          "note": "466 道需要浏览、文件和工具的助手题；验证集答案公开、测试集答案保密；gated。",
-          "tier": "T1"
-        },
-        {
           "id": "hwe-bench",
           "year": 2026,
           "name": "HWE-Bench",
@@ -1852,54 +742,6 @@
           "upstream": "https://github.com/pku-liang/hwe-bench",
           "note": "北大 HWE-bench `v1.1` 全量 172 道开源硬件 RTL 缺陷修复题（覆盖 Ibex/CVA6/Caliptra/Rocket-Chip/XiangShan 5 大仓库与 digest 固定镜像，剔除 245 道需商业 VCS 的 OpenTitan 题，Apache-2.0），走 `repo-patch` 离线容器判分（零裁判）并通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "infiagent-dabench",
-          "year": 2024,
-          "name": "InfiAgent-DABench",
-          "status": "integrated",
-          "catalog": [
-            "infiagent-dabench-upstream"
-          ],
-          "upstream": "https://github.com/InfiAgent/InfiAgent",
-          "note": "发表于 ICML 2024 的端到端大模型数据分析智能体代表性基准（209+ Stars），要求 Agent 在可执行 Python 沙箱中针对真实 CSV 数据集自主编写统计/建模代码并输出可核验结果。",
-          "tier": "T1"
-        },
-        {
-          "id": "paper2code",
-          "year": 2025,
-          "name": "Paper2Code",
-          "status": "integrated",
-          "catalog": [
-            "paper2code-upstream"
-          ],
-          "upstream": "https://github.com/going-doer/Paper2Code",
-          "note": "KAIST 发表于 ICLR 2026 的论文到完整可执行代码库复现基准（5000+ GitHub Stars），评估大模型/多智能体从顶会机器学习论文自动规划、设计架构并生成可运行仓库的能力。",
-          "tier": "T1"
-        },
-        {
-          "id": "paperbench",
-          "year": 2025,
-          "name": "PaperBench",
-          "status": "integrated",
-          "catalog": [
-            "paperbench-upstream"
-          ],
-          "upstream": "https://github.com/openai/preparedness",
-          "note": "论文与部分代码已公开；完整任务和评分细则的可获取性待确认。",
-          "tier": "T1"
-        },
-        {
-          "id": "remote-labor-index",
-          "year": 2025,
-          "name": "Remote Labor Index (RLI)",
-          "status": "integrated",
-          "catalog": [
-            "remote-labor-index-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/cais/rli-public-set",
-          "note": "CAIS 与 Scale AI 2025 联合推出的真实远程自由职业端到端交付基准（Apache-2.0），覆盖真实 Upwork 级多行业商业项目与交付物验收。",
-          "tier": "T1"
         },
         {
           "id": "spreadsheetbench-2",
@@ -1922,55 +764,7 @@
             "swe-bench-pro-upstream"
           ],
           "upstream": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
-          "note": "Scale AI 官方 SWE-bench Pro V2（`v2.0.0`）全量 642 题（覆盖 11 个 Go/Python/JS/TS 开源仓库，含 51 道 HARD-51 难题，MIT 纯指针），每题预构建镜像按 `linux/amd64` digest 固定并走离线 Harbor 容器判分（4/4 实机对照 + 2/2 冒烟零裁判认证通过）。",
-          "tier": "T0"
-        },
-        {
-          "id": "swe-gym",
-          "year": 2025,
-          "name": "SWE-Gym",
-          "status": "integrated",
-          "catalog": [
-            "swe-gym-upstream"
-          ],
-          "upstream": "https://github.com/SWE-Gym/SWE-Gym",
-          "note": "CMU/UC Berkeley ICML 2025 开源可执行软件工程环境与基准（2,438 个来自 11 个真实 Python 仓库的可执行任务及 234 题 Lite 集，Apache-2.0），是开源 SWE Agent 与验证器评测核心基础设施。",
-          "tier": "T1"
-        },
-        {
-          "id": "swe-lancer",
-          "year": 2025,
-          "name": "SWE-Lancer",
-          "status": "integrated",
-          "catalog": [
-            "swe-lancer-upstream"
-          ],
-          "upstream": "https://github.com/openai/SWELancer-Benchmark",
-          "note": "OpenAI 基于真实自由职业全栈工程任务构建的基准（IC SWE 编码 + 技术管理决策），端到端浏览器/服务验收，适合 harbor 封装接入。",
-          "tier": "T1"
-        },
-        {
-          "id": "swe-polybench",
-          "year": 2025,
-          "name": "SWE-PolyBench",
-          "status": "integrated",
-          "catalog": [
-            "swe-polybench-upstream"
-          ],
-          "upstream": "https://github.com/amazon-science/SWE-PolyBench",
-          "note": "Amazon Science 多语言仓库级 SWE 基准，覆盖 Python/Java/JavaScript/TypeScript 四语言共 2,110 题（含 382 题 Verified 子集），涵盖缺陷修复、特性实现与代码重构，Docker 单元测试判分。",
-          "tier": "T1"
-        },
-        {
-          "id": "swe-rebench-v2",
-          "year": 2026,
-          "name": "SWE-rebench-V2",
-          "status": "integrated",
-          "catalog": [
-            "swe-rebench-v2-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/nebius/SWE-rebench-V2",
-          "note": "Nebius SWE-rebench-V2 官方全量 32,079 道跨 20 种编程语言的防污染仓库修复任务（CC-BY-4.0，纯指针按需拉取），走 `repo-patch` 题型在预构建官方断网容器内生成补丁并运行上游测试解析器（零裁判）通过认证。",
+          "note": "Scale AI 官方 SWE-bench Pro V2 Hard-51（`v2.0.0` 官方精选 51 道高难工程题，覆盖 11 个 Go/Python/JS/TS 仓库，MIT 纯指针），每题预构建镜像按 `linux/amd64` digest 固定并走离线 Harbor 容器判分认证通过。",
           "tier": "T0"
         },
         {
@@ -1984,18 +778,6 @@
           "upstream": "https://github.com/sierra-research/tau2-bench",
           "note": "Sierra τ²-bench Telecom `base` 分片全量 114 道确定性 solo 模式多轮工具调用任务（MIT），在 `--network none --read-only` 离线 Docker 沙箱内直连官方 Telecom 环境执行状态判分（零裁判）并通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "terminal-bench-2-0",
-          "year": 2026,
-          "name": "Terminal-Bench 2.0",
-          "status": "integrated",
-          "catalog": [
-            "terminal-bench-2-0-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/harborframework/terminal-bench-2.0",
-          "note": "Harbor 官方发布的 Terminal-Bench 2.0 正式数据镜像（108K+ 下载，Apache-2.0），可直接走 harbor kind 接入。",
-          "tier": "T1"
         },
         {
           "id": "apex-agents",
@@ -2022,42 +804,6 @@
           "tier": "T0"
         },
         {
-          "id": "mlagentbench",
-          "year": 2024,
-          "name": "MLAgentBench",
-          "status": "integrated",
-          "catalog": [
-            "mlagentbench-upstream"
-          ],
-          "upstream": "https://github.com/snap-stanford/MLAgentBench",
-          "note": "斯坦福 SNAP 实验室发表于 ICML 2024 的端到端机器学习科研实验智能体标志性基准（13 项读代码、改模型、跑实验并提升指标任务），是 AI4Research Agent 领域核心对标基准。",
-          "tier": "T1"
-        },
-        {
-          "id": "odysseybench",
-          "year": 2025,
-          "name": "OdysseyBench",
-          "status": "integrated",
-          "catalog": [
-            "odysseybench-upstream"
-          ],
-          "upstream": "https://github.com/microsoft/OdysseyBench",
-          "note": "微软研究院发布的长程复杂办公工作流智能体基准（共 602 题：真实场景 OdysseyBench+ 300 题 + 合成复杂集 OdysseyBench-Neo 302 题，MIT），跨 Word/Excel/PDF/邮件/日历评测办公自动化与长程记忆。",
-          "tier": "T1"
-        },
-        {
-          "id": "bioml-bench",
-          "year": 2025,
-          "name": "BioML-bench",
-          "status": "integrated",
-          "catalog": [
-            "bioml-bench-upstream"
-          ],
-          "upstream": "https://github.com/science-machine/biomlbench",
-          "note": "面向端到端生物医学机器学习研发的 Agent 基准（生物版 MLE-bench），覆盖蛋白质、多组学、医学影像与药物预测建模任务，填补生物 AI 工程智能体评测空白。",
-          "tier": "T1"
-        },
-        {
           "id": "gaia2",
           "year": 2025,
           "name": "GAIA 2",
@@ -2068,30 +814,6 @@
           "upstream": "https://huggingface.co/datasets/meta-agents-research-environments/gaia2",
           "note": "Meta GAIA2 Search 验证集全量 160 道离线多应用 Agent 场景（CC-BY-4.0），在官方 10 应用离线 `gaia2-cli` Docker 沙箱内执行多轮工具调用并经官方裁判通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "mcp-universe",
-          "year": 2025,
-          "name": "MCP-Universe",
-          "status": "integrated",
-          "catalog": [
-            "mcp-universe-upstream"
-          ],
-          "upstream": "https://github.com/SalesforceAIResearch/MCP-Universe",
-          "note": "Salesforce AI Research 发布的端到端 MCP 智能体基准与执行环境，覆盖真实外部服务调用。",
-          "tier": "T1"
-        },
-        {
-          "id": "mind2web-2",
-          "year": 2025,
-          "name": "Mind2Web 2",
-          "status": "integrated",
-          "catalog": [
-            "mind2web-2-upstream"
-          ],
-          "upstream": "https://github.com/OSU-NLP-Group/Mind2Web-2",
-          "note": "OSU 2025 推出的 130 道长程活网 Agentic Search 基准（与初版 Mind2Web 不同），配套树状 Rubric 与 Agent-as-a-Judge 自动核验框架；HF 需自动同意条款。",
-          "tier": "T1"
         },
         {
           "id": "mle-bench",
@@ -2185,54 +907,6 @@
           "tier": "T0"
         },
         {
-          "id": "macos-ported",
-          "year": 2025,
-          "name": "macOS Ported (WAA Fixture)",
-          "status": "integrated",
-          "catalog": [
-            "macos-ported"
-          ],
-          "upstream": "benchmarks/desktop-ported/macos",
-          "note": "早期按 Windows Agent Arena 移植的 macOS 过渡样例（8 题，macOS T0 主席位现已由 `macagentbench-upstream` 承接）。",
-          "tier": "T2"
-        },
-        {
-          "id": "androidcontrol",
-          "year": 2024,
-          "name": "AndroidControl",
-          "status": "integrated",
-          "catalog": [
-            "androidcontrol-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/smolagents/android-control",
-          "note": "Google DeepMind NeurIPS 2024 真实人类 Android 应用操作基准（test 集 3,051 条轨迹），同时提供高层目标与低层单步指令，是移动端 GUI 控制的核心标准。",
-          "tier": "T1"
-        },
-        {
-          "id": "mmbench-gui",
-          "year": 2025,
-          "name": "MMBench-GUI",
-          "status": "integrated",
-          "catalog": [
-            "mmbench-gui-upstream"
-          ],
-          "upstream": "https://github.com/open-compass/MMBench-GUI",
-          "note": "OpenCompass 2025 分层跨平台 GUI 基准，覆盖 Windows/macOS/Linux/iOS/Android/Web 六大平台及内容理解、元素定位、任务自动化与协作四级能力。",
-          "tier": "T1"
-        },
-        {
-          "id": "os-atlas",
-          "year": 2024,
-          "name": "OS-Atlas",
-          "status": "integrated",
-          "catalog": [
-            "os-atlas-upstream"
-          ],
-          "upstream": "https://huggingface.co/datasets/OS-Copilot/OS-Atlas-data",
-          "note": "ICLR 2025 跨平台通用 GUI 基础动作与视觉定位基准（Apache-2.0，460★ / 9.6k 月下载），覆盖桌面、网页与移动端截图定位，是视觉 GUI 代理的基础标杆之一。",
-          "tier": "T1"
-        },
-        {
           "id": "screenspot-pro",
           "year": 2025,
           "name": "ScreenSpot-Pro",
@@ -2245,18 +919,6 @@
           "tier": "T0"
         },
         {
-          "id": "spider2-v",
-          "year": 2024,
-          "name": "Spider2-V",
-          "status": "integrated",
-          "catalog": [
-            "spider2-v-upstream"
-          ],
-          "upstream": "https://github.com/xlang-ai/Spider2-V",
-          "note": "港大 XLANG 实验室发表于 NeurIPS 2024 的多模态企业级数据科学与数据工程智能体旗舰基准（494 项真实任务，横跨 BigQuery、dbt、Airflow、Superset、Jupyter 等 20 款企业软件 GUI+CLI）。",
-          "tier": "T1"
-        },
-        {
           "id": "webarena-pro",
           "year": 2026,
           "name": "WebArena-Pro",
@@ -2267,18 +929,6 @@
           "upstream": "https://github.com/McGill-NLP/webarena-pro",
           "note": "McGill-NLP WebArena-Pro 全量 146 道纯 Tier-0 确定性 Web 智能体任务（19 dev + 127 test，覆盖 20 个 digest 固定网站容器，MIT），走 `webarena` 题型在隔离 `--internal` 网络交互并由独立只读容器执行官方确定性判分（零裁判）并通过认证。",
           "tier": "T0"
-        },
-        {
-          "id": "webarena-verified",
-          "year": 2025,
-          "name": "WebArena-Verified",
-          "status": "integrated",
-          "catalog": [
-            "webarena-verified-upstream"
-          ],
-          "upstream": "https://github.com/ServiceNow/webarena-verified",
-          "note": "ServiceNow Research 审计并重构的 WebArena 高可靠版本（812 道全面审计任务，含高难子集，Apache-2.0），提供确定性 JSON 判分与基于网络轨迹的离线复现评测，消除原版评测噪声。",
-          "tier": "T1"
         },
         {
           "id": "androidworld",

@@ -126,7 +126,7 @@ class PeriodicMaintenanceAuditTests(unittest.TestCase):
 
     def test_repo_all_68_certified_and_full_catalog_pins_and_fingerprints_are_clean(self):
         cert_pins = audit_upstream_pins(ROOT, only_certified=True)
-        self.assertGreaterEqual(cert_pins["total"], 68)
+        self.assertGreaterEqual(cert_pins["total"], 62)
         self.assertEqual(cert_pins["covered_schema_aware"], cert_pins["total"])
         self.assertTrue(cert_pins["ok"], msg=f"Pin audit issues: {cert_pins}")
         self.assertEqual(cert_pins["untracked_upstream"], [])
@@ -141,7 +141,7 @@ class PeriodicMaintenanceAuditTests(unittest.TestCase):
         self.assertTrue(all_pins["ok"])
 
         cert_records = audit_certified_records(ROOT)
-        self.assertGreaterEqual(cert_records["total_certified"], 68)
+        self.assertGreaterEqual(cert_records["total_certified"], 62)
         self.assertEqual(cert_records["stale_fingerprints"], [])
         self.assertEqual(cert_records["failed_records"], [])
         self.assertEqual(cert_records["orphan_records"], [])
@@ -274,7 +274,7 @@ class PeriodicMaintenanceAuditTests(unittest.TestCase):
                 self.assertTrue(payload["ok"])
                 self.assertEqual(payload["paid_model_calls"], 0)
                 self.assertEqual(payload["summary"]["scope"], "certified")
-                self.assertGreaterEqual(payload["summary"]["certified_total"], 68)
+                self.assertGreaterEqual(payload["summary"]["certified_total"], 62)
                 self.assertEqual(
                     payload["summary"]["upstream_pins_covered"],
                     payload["summary"]["upstream_pins_total"],

@@ -63,14 +63,14 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "effad81d6e7ae8ae1088e69d4946b5bae82d34c885f8d059ba22629b00f941ed",
-    "source": "157eeabb5789a6aab8f0e3401a589cceb9312f8b97ea4b6ff70f00dbf3c3d20e",
+    "entry": "af3b9dee256c99da24cbf97ddc213f7ff6f74af525dc6c086697c97de296c1a2",
+    "source": "e9902991ffa540f3d165b51c74956397c22825e6f8271d81d5717c8fe94f7167",
     "tasks": "7370077f37a3c3fdb98e8c4df6831011ae7764a1273afa50fd9118f376c00167"
   },
   "run": {
-    "certified_at": "2026-12-03T17:36:23Z",
+    "certified_at": "2026-12-14T17:50:40Z",
     "controls_limit": null,
-    "judge": "deepseek-flash",
+    "judge": "gemini-4-hydrogen",
     "limit": 2,
     "models": [
       "gemini-4-hydrogen"

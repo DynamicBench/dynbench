@@ -19,5 +19,6 @@
     "observer": "directory",
     "adapter": "pinned-slice",
     "license": "dynbench-port"
-  }
+  },
+  "unlisted_fixture": true
 }

@@ -68,5 +68,6 @@
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
     "license": "MIT"
-  }
+  },
+  "unlisted_fixture": true
 }

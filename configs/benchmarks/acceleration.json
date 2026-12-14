@@ -273,7 +273,6 @@
         "devrev-enterprise-bench-upstream",
         "erqa-upstream",
         "facts-grounding-upstream",
-        "forecastbench-upstream",
         "gaia2-upstream",
         "game-arena-upstream",
         "hle-upstream",
@@ -353,9 +352,7 @@
       "component": "src/dynbench/execution/pool.py, src/dynbench/compose/runners.py",
       "benchmark_ids": [
         "arxivlean-upstream",
-        "baxbench-upstream",
-        "video-mme-v2-upstream",
-        "vsi-bench-upstream"
+        "baxbench-upstream"
       ],
       "optimization_category": "docker_container_pool",
       "commit_shas": [
@@ -383,10 +380,9 @@
       "title": "Parallel Video Frame Pipeline, Parquet Row-Group LRU, Streaming Asset Hashing & Fast XOR Decryption",
       "component": "src/dynbench/compose/media.py, src/dynbench/compose/assets.py, src/dynbench/benchmarks/kinds/composed.py, src/dynbench/execution/locality.py",
       "benchmark_ids": [
-        "audiobench-upstream",
         "browsecomp-upstream",
-        "video-mme-v2-upstream",
-        "vsi-bench-upstream"
+        "mmsi-bench-upstream",
+        "mmau-mini-upstream"
       ],
       "optimization_category": "multimodal_data_pipeline",
       "commit_shas": [
@@ -419,7 +415,6 @@
         "livecvebench-upstream",
         "long-horizon-terminal-bench-upstream",
         "swe-bench-pro-upstream",
-        "swe-rebench-v2-upstream",
         "terminal-bench-4-upstream"
       ],
       "optimization_category": "container_agent_orchestration",
@@ -486,7 +481,12 @@
         "hle-upstream",
         "imo-proofbench-upstream",
         "multichallenge-upstream",
-        "vision-deepresearch-upstream"
+        "vision-deepresearch-upstream",
+        "beyond-aime-upstream",
+        "cmphysbench-upstream",
+        "mmsi-bench-upstream",
+        "mmau-mini-upstream",
+        "swe-bench-multilingual-upstream"
       ],
       "optimization_category": "execution_throughput_scheduler",
       "commit_shas": [

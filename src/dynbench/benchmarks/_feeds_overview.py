@@ -402,12 +402,22 @@ def build_hooks_catalog(
         ),
         _item(
             "range-archive",
-            "HTTP Range 超大归档单文件提取",
-            "HTTP Range ZIP64 / USTAR Tar",
-            "zip_member / tar_member (HTTP 206)",
-            "纯标准库按字节段随机抽单文件，免整包下载 44–150 GB 归档（严禁 HTTPS 降级与负长度头）。",
-            "Pure-stdlib HTTP 206 single-member extraction from 44–150 GB archives without full downloads.",
-            _collect(lambda e: _has_asset(e, lambda s: bool(s.get("zip_member") or s.get("tar_member")))),
+            "HTTP Range 归档与列投影惰性提取",
+            "HTTP Range Archive & Lazy Parquet Projection",
+            "zip_member / tar_member / Parquet columns (HTTP 206)",
+            "纯标准库按字节段/列投影惰性抽单条媒体与归档成员，免整包解压超大归档（严禁 HTTPS 降级与负长度头）。",
+            "Pure-stdlib HTTP 206 single-member and column-projected Parquet lazy extraction without unpacking giant archives.",
+            _collect(
+                lambda e: _has_asset(
+                    e,
+                    lambda s: bool(
+                        s.get("zip_member")
+                        or s.get("tar_member")
+                        or s.get("columns")
+                        or s.get("row_groups")
+                    ),
+                )
+            ),
         ),
         _item(
             "kaggle-ondemand",
@@ -649,7 +659,13 @@ def build_hooks_catalog(
             "grader.include_images: true (+ eval_images passthrough)",
             "将原图、视频抽帧或代码渲染图像直接传入多模态裁判模型，支撑视觉问答、医学影像与代码转视觉评测。",
             "Passes input images, video frames, or code-rendered visuals directly to an MLLM judge.",
-            _collect(lambda e: bool(_grader(e).get("include_images"))),
+            _collect(
+                lambda e: bool(_grader(e).get("include_images"))
+                or (
+                    bool(_grader_types(e) & {"judge", "rubric-judge", "pairwise-judge"})
+                    and bool(((e.get("composition") or {}).get("inputs") or {}).get("images"))
+                )
+            ),
         ),
     ]
 
@@ -953,15 +969,15 @@ def build_overview(
     PREFERRED_REP = {
         "hf-pinned": "gaia2",
         "git-sparse": "webarena-pro",
-        "https-pinned": "simpleqa",
-        "range-archive": "bioml-bench",
+        "https-pinned": "aime-2026",
+        "range-archive": "mmsi-bench",
         "kaggle-ondemand": "mle-bench",
         "xor-canary": "browsecomp",
-        "multimodal-io": "chartqa",
-        "model-protocols": "supergpqa",
-        "gateway-no-fallback": "supergpqa",
-        "accel-pareto": "omni-math",
-        "direct-api": "supergpqa",
+        "multimodal-io": "mmsi-bench",
+        "model-protocols": "beyond-aime",
+        "gateway-no-fallback": "beyond-aime",
+        "accel-pareto": "beyond-aime",
+        "direct-api": "beyond-aime",
         "tools-loop": "gaia2",
         "agent-container-loop": "webarena-pro",
         "external-harness-inject": "gaia2",
@@ -974,9 +990,9 @@ def build_overview(
         "docker-tool-env": "gaia2",
         "sidecar-services": "webarena-pro",
         "desktop-task-overlay": "osworld",
-        "rule-graders": "omni-math",
+        "rule-graders": "beyond-aime",
         "container-exec-graders": "bigcodebench",
-        "llm-judge-inject": "wildbench",
+        "llm-judge-inject": "hle",
         "mllm-vision-judge": "charxiv",
     }
 

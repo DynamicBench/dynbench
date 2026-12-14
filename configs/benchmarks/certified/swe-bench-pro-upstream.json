@@ -21,20 +21,19 @@
     },
     {
       "check": "validate",
-      "detail": 642,
+      "detail": 51,
       "status": "pass"
     },
     {
       "check": "controls",
       "detail": {
         "certify_tasks": [
-          "swe-bench-pro:instance_navidrome__navidrome-0130c6dc13438b48cf0fdfab08a89e357b5517c9",
-          "swe-bench-pro:instance_qutebrowser__qutebrowser-01d1d1494411380d97cac14614a829d3a69cecaf-v2ef375ac784985212b1805e1d0431dc8f1b3c171"
+          "swe-bench-pro:instance_navidrome__navidrome-69e0a266f48bae24a11312e9efbe495a337e4c84",
+          "swe-bench-pro:instance_qutebrowser__qutebrowser-3e21c8214a998cb1058defd15aabb24617a76402-v5fc38aaf22415ab0b70567368332beee7955b367",
+          "swe-bench-pro:instance_ansible__ansible-40ade1f84b8bb10a63576b0ac320c13f57c87d34-v6382ea168a93d80a64aab1fbd8c4f02dc5ada5bf"
         ],
-        "controls": 4,
-        "failed": [],
-        "tasks": 642,
-        "tasks_sampled": 2
+        "controls": 6,
+        "failed": []
       },
       "status": "pass"
     },
@@ -55,7 +54,7 @@
       "check": "smoke",
       "detail": {
         "note": "a smoke run checks the protocol end to end; its pass rate is not a score",
-        "passed": 0,
+        "passed": 2,
         "rows": 2,
         "truncated": [],
         "unscored": []
@@ -65,17 +64,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "4d670d343e586bd73ef217dab1ca43d852fad11a9d034bec394f8ae92b57b8a8",
-    "source": "58a27655f10eb9baf901c00de2e7d69e1db15c1f06b116469c09cf757bf31eb9",
-    "tasks": "89562fb8f93bad887c49bf0b92b8817ccecf9a31817de89c6b155b52ae819767"
+    "entry": "f5b4de6d45da28d0d7fb223c1b679845c0c29412df55b75260469a3ae42d1a5b",
+    "source": "fee189ae05e2379c79e416ae7ed2fac3fca46ce0c3bd3265b061d39a9aa461db",
+    "tasks": "11af1697ae72d349d7d02199cd01b32afee4bb0581b56a06e2dd8691c4605344"
   },
   "run": {
-    "certified_at": "2026-12-02T21:18:03Z",
-    "controls_limit": 2,
+    "certified_at": "2026-12-14T17:46:25Z",
+    "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [
-      "gpt-6-luna"
+      "gemini-4-hydrogen"
     ]
   },
   "schema": "dynbench-certify/v1",

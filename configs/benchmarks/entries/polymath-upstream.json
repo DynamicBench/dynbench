@@ -49,5 +49,6 @@
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
     "license": "none-declared"
-  }
+  },
+  "unlisted_fixture": true
 }

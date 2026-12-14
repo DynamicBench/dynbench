@@ -21,8 +21,6 @@ _spec.loader.exec_module(site_sync)
 AUDITED_9_T0_BENCHMARKS = frozenset({
     "gaia2-upstream",
     "hle-upstream",
-    "video-mme-v2-upstream",
-    "vsi-bench-upstream",
     "deepresearch-bench-ii-upstream",
     "swe-bench-pro-upstream",
     "labbench2-upstream",
@@ -33,12 +31,9 @@ AUDITED_9_T0_BENCHMARKS = frozenset({
 EXPECTED_NEW_ERRATA_IDS = {
     "errata-20261212-http200-gateway-envelope-and-empty-stop": {
         "hle-upstream",
-        "video-mme-v2-upstream",
         "labbench2-upstream",
     },
     "errata-20261214-hle-500-slice-audit-exclusions": {"hle-upstream"},
-    "errata-20261214-video-mme-v2-sampling-audio-and-mcq-defects": {"video-mme-v2-upstream"},
-    "errata-20261214-vsi-bench-sampling-ordering-and-arkitscenes-bbox-defects": {"vsi-bench-upstream"},
     "errata-20261214-deepresearch-bench-ii-offline-protocol-and-rubric-audit": {"deepresearch-bench-ii-upstream"},
     "errata-20261214-swe-bench-pro-harbor-step-ceiling-truncation": {"swe-bench-pro-upstream"},
     "errata-20261214-labbench2-offline-retrieval-and-safety-banners": {"labbench2-upstream"},
@@ -113,7 +108,6 @@ def test_45_t0_errata_commits_task_refs_and_zero_leak_compliance() -> None:
             check=False,
         )
         assert res.returncode == 0 and res.stdout.strip() == "commit"
-    assert {"task_id": "video-mme-v2:032-1", "disposition": "excluded"} in (http200_rec.get("task_refs") or [])
 
     # Verify upstream/audit records declare upstream-unfixed and valid canonical task_refs where present.
     for err_id in EXPECTED_NEW_ERRATA_IDS:
@@ -126,9 +120,6 @@ def test_45_t0_errata_commits_task_refs_and_zero_leak_compliance() -> None:
             assert set(ref) == {"task_id", "disposition"}
             assert ledgers.TASK_REF_RE.match(ref["task_id"])
             assert ref["disposition"] in ledgers.TASK_REF_DISPOSITIONS
-
-    vmme_refs = {r["task_id"] for r in (by_id["errata-20261214-video-mme-v2-sampling-audio-and-mcq-defects"].get("task_refs") or [])}
-    assert vmme_refs == {"video-mme-v2:045-1", "video-mme-v2:026-1", "video-mme-v2:032-2"}
 
     drb_refs = {r["task_id"] for r in (by_id["errata-20261214-deepresearch-bench-ii-offline-protocol-and-rubric-audit"].get("task_refs") or [])}
     assert drb_refs == {"deepresearch-bench-ii:idx-112"}

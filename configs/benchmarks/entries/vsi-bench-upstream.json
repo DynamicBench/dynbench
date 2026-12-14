@@ -65,5 +65,6 @@
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
     "license": "Apache-2.0"
-  }
+  },
+  "unlisted_fixture": true
 }

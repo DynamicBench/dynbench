@@ -19,5 +19,6 @@
     "observer": "hf-dataset",
     "adapter": "pinned-slice",
     "license": "ODC-BY"
-  }
+  },
+  "unlisted_fixture": true
 }

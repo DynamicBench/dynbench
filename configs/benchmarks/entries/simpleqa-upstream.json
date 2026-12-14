@@ -27,5 +27,6 @@
     "observer": "https-file",
     "adapter": "pinned-slice",
     "license": "MIT"
-  }
+  },
+  "unlisted_fixture": true
 }

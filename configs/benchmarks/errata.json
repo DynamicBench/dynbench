@@ -143,7 +143,10 @@
       "resolution": "Preserved unmodified upstream pointer-only dataset and disputed aethercode:60626 in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Single-line coordinate-order swap in an unmodified Dual-Gate C++ solution passed all 22/22 official test cases (max 0.439s vs 4.0s limit).",
       "task_refs": [
-        {"task_id": "aethercode:60626", "disposition": "excluded"}
+        {
+          "task_id": "aethercode:60626",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -258,12 +261,30 @@
       "resolution": "Preserved unmodified upstream pointer-only BigCodeBench v0.1.4 task set (zero rows dropped) and --network none grader isolation; recorded these 6 upstream offline-incompatible task IDs in pointer-only errata so SOTA-Fail screening excludes them as environment/network-incompatible.",
       "verification_evidence": "Full 1,140-task official gold canonical_solution sweep in Python 3.10 --network none --read-only Docker image confirmed exactly these 6 tasks fail with DNS/network errors while all remaining 1,134/1,134 offline-capable tasks pass.",
       "task_refs": [
-        {"task_id": "BigCodeBench/101", "disposition": "excluded"},
-        {"task_id": "BigCodeBench/176", "disposition": "excluded"},
-        {"task_id": "BigCodeBench/314", "disposition": "excluded"},
-        {"task_id": "BigCodeBench/590", "disposition": "excluded"},
-        {"task_id": "BigCodeBench/1005", "disposition": "excluded"},
-        {"task_id": "BigCodeBench/1012", "disposition": "excluded"}
+        {
+          "task_id": "BigCodeBench/101",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "BigCodeBench/176",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "BigCodeBench/314",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "BigCodeBench/590",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "BigCodeBench/1005",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "BigCodeBench/1012",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -294,7 +315,10 @@
       "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:L1/039_adaptive_instance_normalization_2d_backward in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Live RTX 4090 FP64 reference audit confirmed upstream float32 reference achieves only 31/32 (0.9688 < 0.99) match ratio vs exact FP64 on wl[0] and wl[1], whereas audited frontier candidate passes wl[0] vs exact FP64 (max=0.000366) and achieves lower MAE than upstream reference on wl[1] (0.000253 < 0.000298).",
       "task_refs": [
-        {"task_id": "sol-execbench:L1/039_adaptive_instance_normalization_2d_backward", "disposition": "excluded"}
+        {
+          "task_id": "sol-execbench:L1/039_adaptive_instance_normalization_2d_backward",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -311,7 +335,10 @@
       "resolution": "Preserved unmodified upstream nvidia/SOL-ExecBench pointer-only reference code and tolerances for official parity, and disputed sol-execbench:Quant/017_fp8_shared_expert_mlp in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Live RTX 4090 numerical audit confirmed exact FP64 reference achieves matched_ratio=0.7684 vs upstream reference, IEEE-exact candidate passes exact FP64 (matched_ratio=0.9968) and becomes bit-exact (matched_ratio=1.0000, max_abs_err=0.0) when matching PyTorch amax * (1/448), and sm_89 FP8 TensorCore tl.dot on bit-exact reference qx/qw (0/917,504 diffs) reproduces matched_ratio=0.9867 < 0.99.",
       "task_refs": [
-        {"task_id": "sol-execbench:Quant/017_fp8_shared_expert_mlp", "disposition": "excluded"}
+        {
+          "task_id": "sol-execbench:Quant/017_fp8_shared_expert_mlp",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -342,14 +369,38 @@
       "resolution": "Preserved unmodified upstream google-deepmind/bbeh@80d12ca9 pointer-only task set (4,520 rows, 0 dropped) for official parity and recorded these 8 upstream-defective bbeh_boardgame_qa task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect.",
       "verification_evidence": "Full 4-point 0%-FN forensic audit across all 49 Dual-Gate failures in bbeh-upstream confirmed 41/49 were grader alignment FNs (fixed in commit 4ecd7a6c38790fbe33f7acc6ba8764b2c644fc03) and all 8/8 remaining bbeh_boardgame_qa failures are proven upstream generator/label defects with unanimous 3-model agreement against gold (0/49 genuine SOTA-Fails).",
       "task_refs": [
-        {"task_id": "bbeh_boardgame_qa-0073", "disposition": "excluded"},
-        {"task_id": "bbeh_boardgame_qa-0083", "disposition": "excluded"},
-        {"task_id": "bbeh_boardgame_qa-0103", "disposition": "excluded"},
-        {"task_id": "bbeh_boardgame_qa-0020", "disposition": "excluded"},
-        {"task_id": "bbeh_boardgame_qa-0041", "disposition": "excluded"},
-        {"task_id": "bbeh_boardgame_qa-0097", "disposition": "excluded"},
-        {"task_id": "bbeh_boardgame_qa-0116", "disposition": "excluded"},
-        {"task_id": "bbeh_boardgame_qa-0186", "disposition": "excluded"}
+        {
+          "task_id": "bbeh_boardgame_qa-0073",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "bbeh_boardgame_qa-0083",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "bbeh_boardgame_qa-0103",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "bbeh_boardgame_qa-0020",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "bbeh_boardgame_qa-0041",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "bbeh_boardgame_qa-0097",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "bbeh_boardgame_qa-0116",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "bbeh_boardgame_qa-0186",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -380,22 +431,70 @@
       "resolution": "Preserved unmodified upstream xlang-ai/OSWorld-G@daa6bd8e pointer-only task set (564 rows, 0 dropped) and official geometry in benchmarks/osworld-g-upstream/grader.py for parity, and recorded all 16 upstream-defective task IDs in pointer-only errata so SOTA-Fail screening excludes them as upstream_dataset_defect (0/25 confirmed SOTA-Fails).",
       "verification_evidence": "4x-zoomed native-resolution visual forensic audit across all 25/25 Dual-Gate candidates in osworld-g-upstream confirmed zero coordinate-scaling defects in grader.py, 9 refusal-prompt alignment FNs (fixed in commit 0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223), and 16 proven upstream annotation/multi-target/subpixel defects.",
       "task_refs": [
-        {"task_id": "osworld-g:2TeQ48aM48-3", "disposition": "excluded"},
-        {"task_id": "osworld-g:6fWi5QcVFq-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:7JW3IENVKW-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:KHXS7B1U44-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:Dd5jH9nufm-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:Dd5jH9nufm-1", "disposition": "excluded"},
-        {"task_id": "osworld-g:ZYlLS6Wqmr-2", "disposition": "excluded"},
-        {"task_id": "osworld-g:l8sf22rM6n-1", "disposition": "excluded"},
-        {"task_id": "osworld-g:yovSxyKnIa-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:FfjmOj9Bbr-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:U4krDP46q7-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:lXE8wTWQhO-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:vkfGjTZ2ZI-1", "disposition": "excluded"},
-        {"task_id": "osworld-g:E1p7kJp3uQ-0", "disposition": "excluded"},
-        {"task_id": "osworld-g:IIUBVIO06D-3", "disposition": "excluded"},
-        {"task_id": "osworld-g:VFRAT6TTNZ-2", "disposition": "excluded"}
+        {
+          "task_id": "osworld-g:2TeQ48aM48-3",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:6fWi5QcVFq-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:7JW3IENVKW-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:KHXS7B1U44-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:Dd5jH9nufm-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:Dd5jH9nufm-1",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:ZYlLS6Wqmr-2",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:l8sf22rM6n-1",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:yovSxyKnIa-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:FfjmOj9Bbr-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:U4krDP46q7-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:lXE8wTWQhO-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:vkfGjTZ2ZI-1",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:E1p7kJp3uQ-0",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:IIUBVIO06D-3",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "osworld-g:VFRAT6TTNZ-2",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -426,8 +525,14 @@
       "resolution": "Preserved unmodified upstream google/FACTS-grounding-public@11b69613 pointer-only dataset (860 rows, 0 dropped), aligned DynBench judge grading to payload.question (full_prompt) in commit 0f569ee1e515c14bcd2ed4bc7e4a9e86eb0f8223, and excluded the affected Dual-Gate rows (facts-grounding:0325, facts-grounding:0448) from SOTA-Fail admission.",
       "verification_evidence": "Full 860-row structural scan of pinned examples.csv and 4-point forensic audit of all 4 Dual-Gate failures in facts-grounding-upstream confirmed 0/4 genuine SOTA-Fails (2 upstream CSV column mismatches and 2 overstrict judge FNs on unanswerable/partial-refusal clauses).",
       "task_refs": [
-        {"task_id": "facts-grounding:0325", "disposition": "excluded"},
-        {"task_id": "facts-grounding:0448", "disposition": "excluded"}
+        {
+          "task_id": "facts-grounding:0325",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "facts-grounding:0448",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -444,7 +549,10 @@
       "resolution": "Preserved unmodified upstream KernelBench pointer-only reference implementation and tolerance for official parity, and disputed kernelbench:L3_48_Mamba2ReturnY in SOTA-Fail dynamic state as DISPUTED_UPSTREAM_BAD_ANSWER.",
       "verification_evidence": "Live RTX 4090 FP64 verification (allow_tf32=False) proved upstream ref_fp32 fails rtol=1e-3 against exact ref_fp64 (max_abs=1.02e+10, fail_frac=3.4e-5), while both audited frontier candidates achieved strictly lower error against exact FP64 than ref_fp32 (max_abs=3.76e+09 / 5.37e+09; fail_frac=3.1e-5 / 2.7e-5).",
       "task_refs": [
-        {"task_id": "kernelbench:L3_48_Mamba2ReturnY", "disposition": "excluded"}
+        {
+          "task_id": "kernelbench:L3_48_Mamba2ReturnY",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
@@ -452,7 +560,6 @@
       "id": "errata-20261212-http200-gateway-envelope-and-empty-stop",
       "benchmark_ids": [
         "hle-upstream",
-        "video-mme-v2-upstream",
         "labbench2-upstream"
       ],
       "defect_category": "environment_infra",
@@ -462,9 +569,7 @@
       "root_cause": "APIModelAdapter in src/dynbench/adapters/models/api.py treated HTTP-200 responses carrying warning-prefixed gateway executor errors, content-safety filter banners, or empty zero-token finish_reason='stop' completions as scored model answers instead of fail-closing them as unscored (passed=None), producing false negatives on video-mme-v2:032-1 (1 executor-error envelope), 2 labbench2-upstream HTTP-200 safety-banner rows, and 3 hle-upstream infra/empty/safety-banner rows.",
       "resolution": "Updated src/dynbench/adapters/models/api.py in commit d48f2047d5883b316a0db355113c325f415aad0a to detect warning-prefixed HTTP-200 gateway error envelopes (_gateway_error_status), classify content-safety filter banners in POLICY_REFUSAL as non-retryable upstream_policy_refusal, and raise retryable response_error on empty zero-token stop completions so affected rows fail closed as unscored (passed=None).",
       "verification_evidence": "Unit tests in tests/test_magpie.py verify fail-closed unscored classification for HTTP-200 executor-error envelopes, content-safety filter banners, and empty zero-token stops while preserving normal text and tool-call responses.",
-      "task_refs": [
-        {"task_id": "video-mme-v2:032-1", "disposition": "excluded"}
-      ],
+      "task_refs": [],
       "pointer_only": true
     },
     {
@@ -482,39 +587,6 @@
       "pointer_only": true
     },
     {
-      "id": "errata-20261214-video-mme-v2-sampling-audio-and-mcq-defects",
-      "benchmark_ids": [
-        "video-mme-v2-upstream"
-      ],
-      "defect_category": "upstream_dataset_defect",
-      "severity": "high",
-      "fix_commit_sha": "upstream-unfixed",
-      "fixed_at": "2026-12-14T03:42:55Z",
-      "root_cause": "All 60/60 dual-gate failures audited in the 200-task MME-Benchmarks/Video-MME-v2@6e4bebb03202 slice (199 scored, 1 unscored) stem from modality-protocol mismatch, upstream MCQ defects, or gateway infra errors: (1) 56/60 failed due to 16-frame silent-mode temporal undersampling on 4-22 minute audio-rich videos (38 severe temporal undersampling across long clips and 18 audio/dialogue-required questions); (2) 3/60 are upstream defective MCQs (video-mme-v2:045-1 duplicate twin options, video-mme-v2:026-1 garbled option mismatch, video-mme-v2:032-2 ambiguous visual puzzle); and (3) 1/60 (video-mme-v2:032-1) was an HTTP-200 executor-error envelope fixed to fail-close as unscored in commit d48f2047d5883b316a0db355113c325f415aad0a.",
-      "resolution": "Preserved unmodified upstream MME-Benchmarks/Video-MME-v2@6e4bebb03202 pointer-only slice and excluded all 60/60 dual-gate failures from SOTA-Fail admission (0/60 confirmed SOTA-Fails) pending denser frame sampling and audio-track evaluation alignment.",
-      "verification_evidence": "Per-task 0%-FN audit across all 60 dual-gate failures in the 200-task video-mme-v2-upstream slice (38 severe temporal undersampling, 18 audio/dialogue-required, 3 defective MCQs, 1 HTTP-200 executor-error envelope) recorded in results/sota/summary.json.",
-      "task_refs": [
-        {"task_id": "video-mme-v2:045-1", "disposition": "excluded"},
-        {"task_id": "video-mme-v2:026-1", "disposition": "excluded"},
-        {"task_id": "video-mme-v2:032-2", "disposition": "excluded"}
-      ],
-      "pointer_only": true
-    },
-    {
-      "id": "errata-20261214-vsi-bench-sampling-ordering-and-arkitscenes-bbox-defects",
-      "benchmark_ids": [
-        "vsi-bench-upstream"
-      ],
-      "defect_category": "upstream_dataset_defect",
-      "severity": "high",
-      "fix_commit_sha": "upstream-unfixed",
-      "fixed_at": "2026-12-14T03:42:55Z",
-      "root_cause": "All 62/62 dual-gate failures audited in the 200-task nyu-visionx/VSI-Bench@3a6a1cf9ac54 slice stem from three compounded sampling and upstream annotation defects: (1) 37/62 failed due to 16-frame LiDAR-scan video undersampling versus the official >=32-frame evaluation protocol; (2) unstratified tasks.jsonl ordering placed 200/200 audited tasks in arkitscenes object_counting with 0% coverage of the other 9 spatial categories; and (3) 25/62 stem from upstream ARKitScenes 3D bounding-box annotation defects (8 split L-shaped sectional sofas, 10 incomplete or merged furniture bounding boxes, and 7 taxonomy conflations), with both frontier gates agreeing on the exact integer count in 56/62 (90.3%) failures.",
-      "resolution": "Preserved unmodified upstream nyu-visionx/VSI-Bench@3a6a1cf9ac54 pointer-only slice and excluded all 62/62 dual-gate failures from SOTA-Fail admission (0/62 confirmed SOTA-Fails) pending >=32-frame alignment and stratified category sampling.",
-      "verification_evidence": "Visual frame and annotation 0%-FN audit across all 62 dual-gate failures in the 200-task vsi-bench-upstream slice confirming 56/62 (90.3%) exact inter-gate integer count agreement, 37 undersampled scenes, and 25 ARKitScenes 3D-bbox ground-truth defects recorded in results/sota/summary.json.",
-      "pointer_only": true
-    },
-    {
       "id": "errata-20261214-deepresearch-bench-ii-offline-protocol-and-rubric-audit",
       "benchmark_ids": [
         "deepresearch-bench-ii-upstream"
@@ -527,7 +599,10 @@
       "resolution": "Preserved unmodified upstream imlrz/DeepResearch-Bench-II@ca2d51144964 pointer-only task set and excluded all 91/91 dual-gate failures from SOTA-Fail admission (0/91 confirmed SOTA-Fails) pending live web-retrieval tooling, chunked rubric judging, and official continuous-score alignment.",
       "verification_evidence": "Full 132-task 0%-FN audit of deepresearch-bench-ii-upstream confirming 68 live-web/blocked_references tasks, 22 threshold-boundary (0.500-0.597) tasks, upstream leaderboard_excluded=True on deepresearch-bench-ii:idx-112, and 8/132 single-shot batch judge_unparsed rows recorded in results/sota/summary.json.",
       "task_refs": [
-        {"task_id": "deepresearch-bench-ii:idx-112", "disposition": "excluded"}
+        {
+          "task_id": "deepresearch-bench-ii:idx-112",
+          "disposition": "excluded"
+        }
       ],
       "pointer_only": true
     },
