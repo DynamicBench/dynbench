@@ -21,13 +21,13 @@
     },
     {
       "check": "validate",
-      "detail": 4520,
+      "detail": 460,
       "status": "pass"
     },
     {
       "check": "controls",
       "detail": {
-        "controls": 18080,
+        "controls": 1840,
         "failed": []
       },
       "status": "pass"
@@ -59,17 +59,17 @@
   ],
   "failed": [],
   "fingerprint": {
-    "entry": "61ddf6e74f1a97f37b4171dc7aec44b88f47d5540cfca2b68700dc8a17827272",
-    "source": "d241f5c9469c374b07c85b7e5c3b0c330026ef05d51362b95529852a4949fd5e",
-    "tasks": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771"
+    "entry": "48e233fece19a94b2e2aaa49959ac0a3b48df0235475a87ebd25c7f3d09e9bd6",
+    "source": "7b1218c3ba8f10fdc3a498858b0d0963deaf3bec396b835a630678f12ade8855",
+    "tasks": "83672ea84bc609913444ccbace73252e594025bd4f7919eed3a1c45211bcc6e0"
   },
   "run": {
-    "certified_at": "2026-12-11T03:45:41Z",
+    "certified_at": "2026-12-14T16:38:41Z",
     "controls_limit": null,
     "judge": null,
     "limit": 2,
     "models": [
-      "gpt-6.2-astra"
+      "gemini-4-hydrogen"
     ]
   },
   "schema": "dynbench-certify/v1",

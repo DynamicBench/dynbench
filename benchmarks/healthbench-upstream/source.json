@@ -4,11 +4,6 @@
   "revision": "40ee1968852fc57f625934251ac22be47077a8fb",
   "license": "MIT",
   "upstream_files": {
-    "eval": {
-      "path": "2025-05-07-06-14-12_oss_eval.jsonl",
-      "sha256": "e99dd3c6372c10d6fcc5e385c5fae69d0dd40392dae56836ef9493ae324ecd2f",
-      "rows": 5000
-    },
     "hard": {
       "path": "hard_2025-05-08-21-00-10.jsonl",
       "sha256": "b0320430e5cd974e746585594c1dd10b5a3fc2aff9c72b26106c2c4a069d74e9",
@@ -22,20 +17,21 @@
     "license": "MIT"
   },
   "selection": {
-    "rule": "All 5,000 official OpenAI HealthBench evaluation tasks from 2025-05-07-06-14-12_oss_eval.jsonl (2,915 single-turn + 2,085 multi-turn conversations across all 7 clinical themes; all 57,237 physician-written rubric items preserved including 17,575 negative-weight penalty criteria); 1,000 HealthBench-Hard tasks cross-tagged via payload.is_hard=true from hard_2025-05-08-21-00-10.jsonl; zero rows dropped.",
-    "rows": 5000,
-    "single_turn_rows": 2915,
-    "multi_turn_rows": 2085,
+    "rule": "All 1,000 official OpenAI HealthBench-Hard tasks from hard_2025-05-08-21-00-10.jsonl (523 single-turn + 477 multi-turn conversations across all 7 clinical themes; all 11,846 physician-written rubric items preserved including 4,133 negative-weight penalty criteria; zero custom slicing, zero rows dropped).",
+    "split": "hard",
+    "rows": 1000,
+    "single_turn_rows": 523,
+    "multi_turn_rows": 477,
     "hard_rows": 1000,
-    "total_rubric_items": 57237,
-    "negative_rubric_items": 17575,
+    "total_rubric_items": 11846,
+    "negative_rubric_items": 4133,
     "dropped": 0
   },
   "grading_alignment": {
     "prompt": "Verbatim OpenAI simple-evals HealthBench GRADER_TEMPLATE (commit 496e4570446e9f0499a00557a231a440c446df76) in benchmarks/healthbench-upstream/judge_prompt.txt",
-    "scoring": "Per-criterion rubric-judge evaluating each physician rubric formatted as '[{points}] {criterion}' against the full conversation + assistant completion with JSON verdict field 'criteria_met' (true/false). Signed weighted score max(0, sum(points for met) / sum(positive points)) recorded continuously in row.score (metric_kind='rubric'); binary pass threshold >= 0.70."
+    "scoring": "Per-criterion rubric-judge evaluating each physician rubric formatted as '[{points}] {criterion}' against the full conversation + assistant completion with JSON verdict field 'criteria_met' (true/false). Primary official HealthBench-Hard metric is the continuous clipped weighted rubric score row.score = max(0, sum(points for met) / sum(positive points)) (metric_kind='rubric'), matching openai/simple-evals/healthbench_eval.py:calculate_score; grader threshold=0.70 is a binary control/pass gate only and not an official HealthBench cutoff."
   },
   "built_by": "benchmarks/healthbench-upstream/fetch.py",
-  "tasks_count": 5000,
-  "tasks_sha256": "45f590cfd236b81da2c8b2c8a835e93e39cf9f808ee7558a4b7f1e6d55d54397"
+  "tasks_count": 1000,
+  "tasks_sha256": "abee77a1d770a68186456714b4a4541934b2662d598e02e5fc5f41ed70821b23"
 }

@@ -1,18 +1,19 @@
-"""On-demand upstream fetcher for vision-deepresearch-upstream (VDR-Bench full, CC-BY-NC-SA-4.0 / MIT eval).
+"""On-demand upstream fetcher for vision-deepresearch-upstream (VDR-Bench testmini, CC-BY-NC-SA-4.0 / MIT eval).
 
 Invoked by ``dynbench data pull --select vision-deepresearch-upstream`` via ``core.data._run_fetch_script``:
 
     python benchmarks/vision-deepresearch-upstream/fetch.py --out <dir> --raw-dir <dir> --benchmark-id vision-deepresearch-upstream [--limit N]
 
-Downloads the pinned ``vision-deepresearch_VDR-Bench-full.parquet`` (all 2,000 multimodal visual deep-research
-tasks across 3 difficulty tiers and 10 domains) directly from ``hf://datasets/Osilly/VDR-Bench`` at commit
-``fd9f9ae6539ac72e62d11ca5279664e9d8c4a415``, verifies its SHA-256 digest, and materializes pointer-only
-tasks into gitignored ``<out>/tasks.jsonl``.
+Downloads the pinned ``vision-deepresearch_VDR-Bench-testmini.parquet`` (all 500 official multimodal visual
+deep-research tasks across 3 difficulty tiers and 10 domains) directly from
+``hf://datasets/Osilly/VDR-Bench-testmini`` at commit ``ffc9cede589a047297556e5b6d7c1a4d50e41db6``,
+verifies its SHA-256 digest, and materializes pointer-only tasks into gitignored ``<out>/tasks.jsonl``.
 
-Because ``Osilly/VDR-Bench`` is licensed under ``CC-BY-NC-SA-4.0`` (non-commercial), zero raw question text,
-gold answers, or image bytes are written into git or ``tasks.jsonl``. Each task row stores only its row index,
-metadata (``source_id``, ``tier``, ``domain``), and SHA-256 digests; ``composed`` hydrates ``question``,
-``answer``, and ``image`` on demand directly from the pinned parquet asset with per-row SHA-256 verification.
+Because ``Osilly/VDR-Bench-testmini`` is licensed under ``CC-BY-NC-SA-4.0`` (non-commercial), zero raw
+question text, gold answers, or image bytes are written into git or ``tasks.jsonl``. Each task row stores
+only its row index, metadata (``source_id``, ``tier``, ``domain``), and SHA-256 digests; ``composed``
+hydrates ``question``, ``answer``, and ``image`` on demand directly from the pinned parquet asset with
+per-row SHA-256 verification.
 """
 from __future__ import annotations
 
@@ -25,14 +26,14 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-HF_REPO = "Osilly/VDR-Bench"
-HF_REVISION = "fd9f9ae6539ac72e62d11ca5279664e9d8c4a415"
-ASSET_FILE = "vision-deepresearch_VDR-Bench-full.parquet"
+HF_REPO = "Osilly/VDR-Bench-testmini"
+HF_REVISION = "ffc9cede589a047297556e5b6d7c1a4d50e41db6"
+ASSET_FILE = "vision-deepresearch_VDR-Bench-testmini.parquet"
 PARQUET_URL = f"https://huggingface.co/datasets/{HF_REPO}/resolve/{HF_REVISION}/{ASSET_FILE}"
-PARQUET_SHA256 = "f03752b57be455205f023927f17557c5fd299a693490f4f7cd8c19d5f046c71d"
+PARQUET_SHA256 = "ceb4f465d12e5287e40f61a310aefc7e586dfe3e492db715ef5c10964fe3130f"
 UPSTREAM_CODE_REPO = "https://github.com/Osilly/Vision-DeepResearch"
 UPSTREAM_CODE_COMMIT = "1f13ea7261de0ec8e9961d3ef2c9c33fcd6d27b1"
-EXPECTED_TOTAL_ROWS = 2000
+EXPECTED_TOTAL_ROWS = 500
 
 
 def _sha256_text(text: str) -> str:
@@ -92,7 +93,7 @@ def _download_parquet(raw_dir: Path, *, proxy: str | None = None) -> Path:
 
     raw_dir.mkdir(parents=True, exist_ok=True)
     target = raw_dir / ASSET_FILE
-    fd, tmp_name = tempfile.mkstemp(prefix=".vdr-bench-full.", suffix=".tmp", dir=str(raw_dir))
+    fd, tmp_name = tempfile.mkstemp(prefix=".vdr-bench-testmini.", suffix=".tmp", dir=str(raw_dir))
     tmp = Path(tmp_name)
     try:
         digest = hashlib.sha256()
@@ -126,7 +127,7 @@ def build_rows(
     benchmark_id: str = "vision-deepresearch-upstream",
     limit: int | None = None,
 ) -> list[dict]:
-    """Read pinned VDR-Bench metadata columns (text only) and build all 2,000 pointer-only tasks."""
+    """Read pinned VDR-Bench-testmini metadata columns (text only) and build all 500 pointer-only tasks."""
     import pyarrow.parquet as pq
 
     records = pq.read_table(parquet_path, columns=["id", "question", "answer"]).to_pylist()

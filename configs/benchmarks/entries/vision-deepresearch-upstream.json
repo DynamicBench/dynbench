@@ -9,28 +9,28 @@
     "data_recipe": {
       "provider": "script",
       "script": "benchmarks/vision-deepresearch-upstream/fetch.py",
-      "sha256": "1f1b99c8cfbc75682124c00199baacd9f1654c8285f7bb09cebad1c3691e48dd"
+      "sha256": "060d29cb3e4e183d747d7b5ecee454331b713a6d8598cc4d810cce0984edf101"
     },
     "default_limit": 5,
     "certify_tasks": [
-      "vdr-bench:base_Game_464",
-      "vdr-bench:base_Sci&Tech_1307",
-      "vdr-bench:hard1_Object_1221_1",
-      "vdr-bench:hard_Game_22_3"
+      "vdr-bench:base_Art&Music_46",
+      "vdr-bench:base_Movie_1496",
+      "vdr-bench:hard1_Object_1108_1",
+      "vdr-bench:hard_People_1428_3"
     ],
     "composition": {
       "assets": {
         "dataset_meta": {
-          "source": "hf://datasets/Osilly/VDR-Bench@fd9f9ae6539ac72e62d11ca5279664e9d8c4a415/vision-deepresearch_VDR-Bench-full.parquet",
-          "sha256": "f03752b57be455205f023927f17557c5fd299a693490f4f7cd8c19d5f046c71d",
+          "source": "hf://datasets/Osilly/VDR-Bench-testmini@ffc9cede589a047297556e5b6d7c1a4d50e41db6/vision-deepresearch_VDR-Bench-testmini.parquet",
+          "sha256": "ceb4f465d12e5287e40f61a310aefc7e586dfe3e492db715ef5c10964fe3130f",
           "columns": [
             "question",
             "answer"
           ]
         },
         "dataset_images": {
-          "source": "hf://datasets/Osilly/VDR-Bench@fd9f9ae6539ac72e62d11ca5279664e9d8c4a415/vision-deepresearch_VDR-Bench-full.parquet",
-          "sha256": "f03752b57be455205f023927f17557c5fd299a693490f4f7cd8c19d5f046c71d",
+          "source": "hf://datasets/Osilly/VDR-Bench-testmini@ffc9cede589a047297556e5b6d7c1a4d50e41db6/vision-deepresearch_VDR-Bench-testmini.parquet",
+          "sha256": "ceb4f465d12e5287e40f61a310aefc7e586dfe3e492db715ef5c10964fe3130f",
           "columns": [
             "image"
           ]
@@ -55,7 +55,17 @@
         ]
       },
       "interaction": {
-        "type": "single"
+        "type": "single",
+        "web_tools": {
+          "primitive": "dynbench.platforms.web_tools.WebToolSession",
+          "tools": [
+            "web_search",
+            "web_fetch",
+            "crop_and_zoom"
+          ],
+          "opt_in_env": "DYNBENCH_ALLOW_LIVE_WEB",
+          "offline_default": true
+        }
       },
       "answer": {
         "extract": "whole"
@@ -111,7 +121,7 @@
   },
   "upstream": {
     "family": "vision-deepresearch",
-    "location": "hf://datasets/Osilly/VDR-Bench",
+    "location": "hf://datasets/Osilly/VDR-Bench-testmini",
     "observer": "hf-dataset",
     "adapter": "composed-on-demand",
     "license": "CC-BY-NC-SA-4.0"

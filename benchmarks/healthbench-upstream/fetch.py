@@ -1,19 +1,19 @@
-"""On-demand upstream fetcher for healthbench-upstream (OpenAI HealthBench, 5,000 clinical tasks).
+"""On-demand upstream fetcher for healthbench-upstream (OpenAI HealthBench-Hard, 1,000 clinical tasks).
 
 Invoked by ``dynbench data pull --select healthbench-upstream`` via ``core.data._run_fetch_script``:
 
     python benchmarks/healthbench-upstream/fetch.py --out <dir> --raw-dir <dir> --benchmark-id healthbench-upstream [--limit N]
 
-Downloads the official MIT-licensed OpenAI HealthBench evaluation release directly from the
-pinned Hugging Face commit ``openai/healthbench@40ee1968852fc57f625934251ac22be47077a8fb``
-(with fallback to OpenAI's official Azure blob release URLs), verifies SHA-256 checksums for
-both ``2025-05-07-06-14-12_oss_eval.jsonl`` (5,000 tasks) and ``hard_2025-05-08-21-00-10.jsonl``
-(1,000 HealthBench-Hard subset IDs), and materializes all 5,000 tasks in native chat format:
+Downloads the official MIT-licensed OpenAI HealthBench-Hard release directly from the pinned
+Hugging Face commit ``openai/healthbench@40ee1968852fc57f625934251ac22be47077a8fb`` (with fallback
+to OpenAI's official Azure blob release URL), verifies the SHA-256 checksum of
+``hard_2025-05-08-21-00-10.jsonl`` (1,000 official HealthBench-Hard tasks, zero custom slicing),
+and materializes all 1,000 tasks in native chat format:
 
 - ``payload.messages``: prior alternating user/assistant turns (``prompt[:-1]``; empty for single-turn)
 - ``payload.question``: final user turn (``prompt[-1]["content"]``)
 - ``payload.conversation``: official ``role: content`` transcript for ``GRADER_TEMPLATE``
-- ``payload.is_hard``: whether ``prompt_id`` belongs to the official 1,000-task HealthBench-Hard subset
+- ``payload.is_hard``: ``True`` for every task in the official 1,000-task HealthBench-Hard subset
 - ``payload.example_tags``: official theme and physician-agreed category tags
 - ``reference.rubrics``: all official physician-written rubric criteria with signed ``points``
   (positive rewards and negative penalties), formatted ``text`` (``"[{points}] {criterion}"``
@@ -46,6 +46,7 @@ HARD_URLS = (
     f"https://huggingface.co/datasets/{HF_REPO}/resolve/{REVISION}/{HARD_FILENAME}",
     f"https://openaipublic.blob.core.windows.net/simple-evals/healthbench/{HARD_FILENAME}",
 )
+EXPECTED_HARD_ROWS = 1000
 
 # Curated positive/negative calibration controls for the two representative ``certify_tasks``
 # (single-turn HealthBench-Hard + 3-turn multi-turn, both exercising positive & negative rubric
@@ -418,9 +419,10 @@ def main() -> int:
     proxy = args.proxy or env.get("DYNBENCH_DATA_PROXY") or env.get("HTTPS_PROXY") or env.get("https_proxy")
     hf_token = env.get("HF_TOKEN") or None
 
-    eval_file = _download_pinned(args.raw_dir, EVAL_FILENAME, EVAL_SHA256, EVAL_URLS, proxy, hf_token)
     hard_file = _download_pinned(args.raw_dir, HARD_FILENAME, HARD_SHA256, HARD_URLS, proxy, hf_token)
-    summary = materialize(eval_file, args.out, hard_file=hard_file, benchmark_id=args.benchmark_id, limit=args.limit)
+    summary = materialize(hard_file, args.out, hard_file=hard_file, benchmark_id=args.benchmark_id, limit=args.limit)
+    if args.limit is None and summary["rows"] != EXPECTED_HARD_ROWS:
+        raise RuntimeError(f"expected {EXPECTED_HARD_ROWS} HealthBench-Hard rows, got {summary['rows']}")
     print(json.dumps(summary))
     return 0
 

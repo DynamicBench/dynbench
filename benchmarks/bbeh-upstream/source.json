@@ -2,14 +2,18 @@
   "benchmark_id": "bbeh-upstream",
   "repository": "https://github.com/google-deepmind/bbeh",
   "revision": "80d12ca916b7158f22293fcf3144f4d3d854d4be",
-  "path": "bbeh/benchmark_tasks/*/task.json",
+  "path": "bbeh/mini/data.json",
+  "asset_sha256": "14e77b3d6be68faa008d268abf53b1f8d2420ffdd762504a304dafc3f8d43026",
   "license": "Apache-2.0 and CC-BY-4.0 for seven task families per LICENSE",
   "selection": {
-    "rule": "All 23 task directories, examples split only; exclude canary sentinel. 4,600 rows total.",
+    "rule": "Official BBEH-mini split from google-deepmind/bbeh (bbeh/mini/data.json, 460 examples = 20 per task across all 23 task families, excluding the canary sentinel; zero custom slicing, zero rows dropped).",
+    "split": "mini",
     "upstream_tasks": 23,
-    "rows": 4520,
+    "per_task_rows": 20,
+    "rows": 460,
     "dropped": 0
   },
   "built_by": "benchmarks/bbeh-upstream/fetch.py",
-  "tasks_sha256": "69b26dfc73939793a4f037fcf06f2388d112d3fec2636a86082626bfe4e96771"
+  "tasks_count": 460,
+  "tasks_sha256": "83672ea84bc609913444ccbace73252e594025bd4f7919eed3a1c45211bcc6e0"
 }
