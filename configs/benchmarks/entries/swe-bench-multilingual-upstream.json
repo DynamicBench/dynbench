@@ -2,68 +2,34 @@
   "schema": "dynbench-benchmark/v1",
   "catalog": {
     "benchmark_id": "swe-bench-multilingual-upstream",
-    "task_kind": "composed",
+    "task_kind": "repo-patch",
     "provenance": "upstream",
     "source": "benchmarks/swe-bench-multilingual-upstream/source.json",
-    "tasks": "benchmarks/swe-bench-multilingual-upstream/tasks.jsonl",
-    "default_limit": 1,
-    "composition": {
-      "assets": {
-        "dataset": {
-          "source": "hf://datasets/SWE-bench/SWE-bench_Multilingual@846e647b9f33c0b51b739d005d13d85493c9af09/data/test-00000-of-00001.parquet",
-          "sha256": "92abca7cb527b41a9f66d03a26ce441ff7319e3a49f985998fd56be4bb9b08b2"
-        }
-      },
-      "inputs": {
-        "template": "Propose a minimal unified diff git patch fixing the repository issue below:\n\n{question}",
-        "fields": {
-          "question": {
-            "asset": "dataset",
-            "row": "payload.row",
-            "column": "problem_statement",
-            "sha256": "payload.question_sha256"
-          }
-        }
-      },
-      "interaction": {
-        "type": "single"
-      },
-      "answer": {
-        "extract": "whole"
-      },
-      "grader": {
-        "type": "judge",
-        "template": {
-          "source": "file:benchmarks/_shared/judge_binary.txt",
-          "sha256": "e1a72604f6bf0bb700e89e8ddb85ccc9162cc8d984927a5686279c07ee5142ec"
-        },
-        "verdict": {
-          "format": "json",
-          "field": "verdict",
-          "pass": [
-            "CORRECT"
-          ],
-          "fail": [
-            "INCORRECT"
-          ]
-        }
-      }
+    "tasks": "data/benchmarks/swe-bench-multilingual-upstream/tasks.jsonl",
+    "data_recipe": {
+      "provider": "script",
+      "script": "benchmarks/swe-bench-multilingual-upstream/fetch.py",
+      "sha256": "7534b0fa67560c5ab772dce98ff75764761d5f90f62d3c6ffd39b76eb272505f"
     },
+    "default_limit": 2,
+    "max_steps": 100,
+    "certify_tasks": [
+      "swe-bench-multilingual:gin-gonic__gin-3741",
+      "swe-bench-multilingual:faker-ruby__faker-2970",
+      "swe-bench-multilingual:briannesbitt__carbon-2762"
+    ],
+    "host_needs": [
+      "docker",
+      "x86_64"
+    ],
     "tags": [
       "upstream",
-      "t0-probe",
       "swe",
-      "composed",
+      "agent",
+      "docker",
+      "multilingual",
       "text"
-    ],
-    "roles": {
-      "judge": {
-        "needs": [
-          "text"
-        ],
-        "note": "unified semantic equivalence judge"
-      }
-    }
+    ]
   },
   "upstream": {
     "family": "swe-bench-multilingual",
