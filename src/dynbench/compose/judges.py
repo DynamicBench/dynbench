@@ -25,23 +25,54 @@ from ..benchmarks.base import TRUNCATED, sha
 from ..core.models import TaskInput, TaskSpec
 
 
-def _resolve_judge_workers(ctx, count: int) -> int:
-    """Resolve bounded intra-task judge concurrency from ``ctx.options`` (default 1 = sequential)."""
+DEFAULT_RUBRIC_CHUNK_SIZE = 25
+
+
+def _resolve_judge_workers(ctx, count: int, *, default_workers: int = 1) -> int:
+    """Resolve bounded intra-task judge concurrency from ``ctx.options`` (default ``default_workers``)."""
     if count <= 1:
         return 1
     opts = getattr(ctx, "options", None)
-    if not isinstance(opts, dict):
-        return 1
-    raw = opts.get("rubric_jobs")
+    raw = None
+    if isinstance(opts, dict):
+        raw = opts.get("rubric_jobs")
+        if raw is None:
+            raw = opts.get("grade_jobs")
     if raw is None:
-        raw = opts.get("grade_jobs")
-    if raw is None:
-        return 1
+        return max(1, min(8, count, int(default_workers)))
     try:
         workers = int(raw)
     except (TypeError, ValueError):
-        return 1
+        return max(1, min(8, count, int(default_workers)))
     return max(1, min(8, count, workers))
+
+
+def _resolve_rubric_chunk_size(options: dict, ctx) -> int:
+    """Resolve batch rubric chunk size (default 25; <= 0 disables chunking)."""
+    raw = options.get("rubric_chunk_size")
+    if raw is None:
+        ctx_opts = getattr(ctx, "options", None)
+        if isinstance(ctx_opts, dict):
+            raw = ctx_opts.get("rubric_chunk_size")
+    if raw is None:
+        return DEFAULT_RUBRIC_CHUNK_SIZE
+    try:
+        size = int(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_RUBRIC_CHUNK_SIZE
+    return size if size > 0 else 0
+
+
+def _parse_bool_array(text: str | None, expected_len: int) -> list[bool] | None:
+    """Extract the last valid JSON boolean array of ``expected_len`` from judge text."""
+    for candidate in reversed(re.findall(r"\[[^\[\]]*\]", text or "")):
+        try:
+            parsed = json.loads(candidate)
+        except ValueError:
+            continue
+        if isinstance(parsed, list) and len(parsed) == expected_len and all(isinstance(v, bool) for v in parsed):
+            return parsed
+    return None
 
 
 def _lookup(path: str, payload: dict, reference: dict, answer: str):
@@ -233,9 +264,9 @@ def _merge_remaining_cost(info: dict, remaining: list[dict], extra_meta: dict) -
 
 
 def _call_prompts(ctx, prompts: list[str], task_id: str, max_tok: int,
-                  *, images: list[bytes] | None = None):
+                  *, images: list[bytes] | None = None, default_workers: int = 1):
     """Run multiple judge prompts in parallel (when workers > 1) or lazily sequentially."""
-    workers = _resolve_judge_workers(ctx, len(prompts))
+    workers = _resolve_judge_workers(ctx, len(prompts), default_workers=default_workers)
     extra_meta: dict = {}
     if workers > 1:
         wall_started = time.time()
@@ -255,15 +286,25 @@ def _call_prompts(ctx, prompts: list[str], task_id: str, max_tok: int,
 def rubric_judge(answer: str, reference: dict, payload: dict, options: dict, ctx, task_id: str, template: str,
                  *, images: list[bytes] | None = None) -> dict:
     """``reference.rubrics``: [{"text", "weight"?}] or strings. ``mode``: per-item (one request each, verdict per
-    item) or batch (one request, a JSON list of booleans). Passed when the weighted share of satisfied items reaches
-    ``threshold`` (default 1.0: all). Negative weights are penalties (an item the answer must not satisfy)."""
+    item) or batch (JSON list of booleans; automatically chunked into slices of <= ``rubric_chunk_size`` [default 25]
+    and evaluated concurrently when ``len(rubrics) > rubric_chunk_size``). Passed when the weighted share of satisfied
+    items reaches ``threshold`` (default 1.0: all). Negative weights are penalties (an item the answer must not
+    satisfy)."""
     text_key = str(options.get("text_key") or "text")
     weight_key = str(options.get("weight_key") or "weight")
     rubrics = [r if isinstance(r, dict) else {text_key: r} for r in reference.get("rubrics", [])]
     if not rubrics:
         raise ValueError(f"{task_id}: rubric-judge needs reference.rubrics")
     if not answer.strip():
-        return {"passed": False, "score": 0.0, "judge_status": "empty_answer"}
+        return {
+            "passed": False,
+            "score": 0.0,
+            "rubric_score": 0.0,
+            "rubric_items": len(rubrics),
+            "rubric_satisfied": 0,
+            "metric_kind": "rubric",
+            "judge_status": "empty_answer",
+        }
     base = {name: _lookup(path, payload, reference, answer)
             for name, path in options.get("fields", {"question": "payload.question"}).items()}
     judge_imgs = images if options.get("include_images") else None
@@ -283,30 +324,80 @@ def rubric_judge(answer: str, reference: dict, payload: dict, options: dict, ctx
         return 1.0 if val is None else float(val)
 
     if options.get("mode", "per-item") == "batch":
-        listing = "\n".join(f"{i + 1}. {_rubric_text(r)}" for i, r in enumerate(rubrics))
-        out = call(ctx, template.format(**base, rubric=listing, predicted_answer=answer), task_id,
-                   _judge_max_tokens(ctx, options, 4096), images=judge_imgs)
-        text = out.pop("judge_text", None)
-        info = out
-        keep = {"judge_response": text} if (keep_judge and text is not None) else {}
-        if out.get("judge_truncated"):
-            return {**out, "judge_status": "judge_truncated", "passed": None, **keep}
-        if out.get("judge_status") != "judge_response":
-            return {**out, "passed": None, **keep}
-        values = None
-        for candidate in reversed(re.findall(r"\[[^\[\]]*\]", text or "")):
-            try:
-                parsed = json.loads(candidate)
-            except ValueError:
-                continue
-            if isinstance(parsed, list) and len(parsed) == len(rubrics) and all(isinstance(v, bool) for v in parsed):
-                values = parsed
-                break
-        if values is None:
-            return {**info, "judge_status": "judge_unparsed", "passed": None, **keep}
-        verdicts = values
-        if keep:
-            info.update(keep)
+        max_tok = _judge_max_tokens(ctx, options, 4096)
+        chunk_size = _resolve_rubric_chunk_size(options, ctx)
+        if chunk_size > 0 and len(rubrics) > chunk_size:
+            chunks = [rubrics[start:start + chunk_size] for start in range(0, len(rubrics), chunk_size)]
+            prompts = []
+            for chunk in chunks:
+                listing = "\n".join(f"{i + 1}. {_rubric_text(r)}" for i, r in enumerate(chunk))
+                chunk_base = dict(base)
+                if "rubric_count" in chunk_base:
+                    chunk_base["rubric_count"] = str(len(chunk))
+                prompts.append(template.format(**chunk_base, rubric=listing, predicted_answer=answer))
+            outputs, extra_meta = _call_prompts(
+                ctx, prompts, task_id, max_tok, images=judge_imgs, default_workers=min(4, len(chunks)),
+            )
+            is_parallel = isinstance(outputs, list)
+            for chunk_idx, (chunk, out) in enumerate(zip(chunks, outputs)):
+                text = out.pop("judge_text", None)
+                if keep_judge and text is not None:
+                    judge_texts.append(text)
+                info = _merge_judge_info(info, out)
+                if out.get("judge_truncated") or out.get("judge_status") != "judge_response":
+                    if is_parallel:
+                        info = _merge_remaining_cost(info, outputs[chunk_idx + 1:], extra_meta)
+                    status = "judge_truncated" if out.get("judge_truncated") else info.get("judge_status")
+                    keep = {"judge_response": "\n---\n".join(judge_texts)} if (keep_judge and judge_texts) else {}
+                    return {
+                        **info,
+                        "judge_status": status,
+                        "passed": None,
+                        "rubric_items_judged": len(verdicts),
+                        "rubric_chunks": len(chunks),
+                        "rubric_chunk_size": chunk_size,
+                        "rubric_chunks_judged": chunk_idx,
+                        **keep,
+                    }
+                chunk_values = _parse_bool_array(text, len(chunk))
+                if chunk_values is None:
+                    if is_parallel:
+                        info = _merge_remaining_cost(info, outputs[chunk_idx + 1:], extra_meta)
+                    keep = {"judge_response": "\n---\n".join(judge_texts)} if (keep_judge and judge_texts) else {}
+                    return {
+                        **info,
+                        "judge_status": "judge_unparsed",
+                        "passed": None,
+                        "rubric_items_judged": len(verdicts),
+                        "rubric_chunks": len(chunks),
+                        "rubric_chunk_size": chunk_size,
+                        "rubric_chunks_judged": chunk_idx,
+                        **keep,
+                    }
+                verdicts.extend(chunk_values)
+            if extra_meta:
+                info.update(extra_meta)
+            if keep_judge and judge_texts:
+                info["judge_response"] = "\n---\n".join(judge_texts)
+            info["rubric_chunks"] = len(chunks)
+            info["rubric_chunk_size"] = chunk_size
+        else:
+            listing = "\n".join(f"{i + 1}. {_rubric_text(r)}" for i, r in enumerate(rubrics))
+            out = call(ctx, template.format(**base, rubric=listing, predicted_answer=answer), task_id,
+                       max_tok, images=judge_imgs)
+            text = out.pop("judge_text", None)
+            info = out
+            keep = {"judge_response": text} if (keep_judge and text is not None) else {}
+            if out.get("judge_truncated"):
+                return {**out, "judge_status": "judge_truncated", "passed": None, **keep}
+            if out.get("judge_status") != "judge_response":
+                return {**out, "passed": None, **keep}
+            values = _parse_bool_array(text, len(rubrics))
+            if values is None:
+                return {**info, "judge_status": "judge_unparsed", "passed": None, **keep}
+            verdicts = values
+            if keep:
+                info.update(keep)
     else:
         max_tok = _judge_max_tokens(ctx, options, 1024)
         verdict_spec = options.get("verdict", {"format": "word", "pass": ["YES"], "fail": ["NO"]})
@@ -343,13 +434,26 @@ def rubric_judge(answer: str, reference: dict, payload: dict, options: dict, ctx
     gained = sum(w for w, v in zip(weights, verdicts) if v)
     pos_total = sum(w for w in weights if w > 0)
     if pos_total > 0:
-        score = max(0.0, gained / pos_total)
+        raw_score = max(0.0, gained / pos_total)
+        total_weight = pos_total
     else:
         neg_total = sum(-w for w in weights if w < 0)
-        score = max(0.0, 1.0 + (gained / neg_total if neg_total > 0 else 0.0))
-    return {**info, "judge_status": "judge_response", "rubric_satisfied": sum(1 for v in verdicts if v),
-            "rubric_items": len(rubrics), "score": round(score, 6), "metric_kind": "rubric",
-            "passed": score >= float(options.get("threshold", 1.0))}
+        raw_score = max(0.0, 1.0 + (gained / neg_total if neg_total > 0 else 0.0))
+        total_weight = neg_total
+    threshold = float(options.get("threshold", 1.0))
+    return {
+        **info,
+        "judge_status": "judge_response",
+        "rubric_satisfied": sum(1 for v in verdicts if v),
+        "rubric_items": len(rubrics),
+        "score": round(raw_score, 6),
+        "rubric_score": float(raw_score),
+        "rubric_gained_weight": float(gained),
+        "rubric_total_weight": float(total_weight),
+        "rubric_threshold": threshold,
+        "metric_kind": "rubric",
+        "passed": raw_score >= threshold,
+    }
 
 
 def pairwise_judge(answer: str, reference: dict, payload: dict, options: dict, ctx, task_id: str, template: str,
