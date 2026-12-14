@@ -378,7 +378,7 @@ def _pull_ref(image: str, image_digest: str | None) -> str:
 class FeatureBenchTask(TerminalTask):
     name = "featurebench"
     grader_id = "docker/featurebench-resolved/v1"
-    max_steps = 30
+    max_steps = 80
     command_timeout = 180
     test_timeout = 600
     image_platform = "linux/amd64"
@@ -853,7 +853,7 @@ class FeatureBenchTask(TerminalTask):
             return self.run_injected(ctx, entry, record, model)
         info = self.task_image(ctx, entry, record)
         workdir = self.agent_workdir(record)
-        steps = int(ctx.options.get("max_steps") or entry.get("max_steps") or self.max_steps)
+        steps = self.resolve_max_steps(ctx, entry)
         spec = self.task_spec(ctx.max_output_tokens, self.effective_reasoning_effort(ctx, model))
         system = SYSTEM_PROMPT.format(workdir=workdir, timeout=self.command_timeout, steps=steps)
         instruction = self.question(record.task.payload)
