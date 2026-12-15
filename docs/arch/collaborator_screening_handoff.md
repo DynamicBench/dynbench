@@ -2,6 +2,8 @@
 
 本文面向与主维护者并行推进 **DynBench** 的协同开发者，完整说明一个基准从**接入统一六层系统 → 性能分析与等价加速 → 多级测试与通过判定 → 题目对齐与 0%-FN 逐题核查 → 归档回传**的全链路逻辑，并给出**可直接认领、零冲突的并行分工包**。
 
+> **2026-12-15 最新交接与非 Docker Sandbox 主线**：面向 DSW / 无 Docker 环境的 **14 个零 Docker T0 统一交接包（7,799 题）** 与 **非 Docker Sandbox Runtime 架构/加速落地蓝图**，请直接查阅 [collaborator_nondocker_handoff.md](collaborator_nondocker_handoff.md)。
+
 > **协作红线（必须严格遵守）**
 > 1. **凭据隔离**：所有 API Key 与网关地址仅存于本机 `.env`（`chmod 600`）与 `.local/models.toml`，严禁写入仓库、日志或命令行参数。
 > 2. **仅指针原则（Pointer-Only）**：严禁将原始题面、标准答案、模型原始回复、`.local/` 日志提交到 Git；仓库仅提交轻量接入代码、`data_recipe` 哈希锁、勘误指针、加速等价记录与公开脱敏汇总。

@@ -14,6 +14,7 @@
 | **Android 桌面（AndroidWorld）** | `android-kvm`（开源 AOSP/AVD + KVM，`androidworld-upstream`） | `docker-redroid`（基于 Linux `binder_linux` 的轻量原生容器） | QuickBoot 快照与 qcow2 差分盘实现 2–4 秒任务级重置 |
 | **SWE-bench** | `swe-official`（上游 x86_64 实例镜像） | `swe-native-aligned`（按官方 `pip freeze` 锁定重建的原生架构共享环境层） | 同 repo-version 复用依赖层，消除 ARM 宿主机的跨架构仿真开销 |
 | **Harbor / 终端栈** | `harbor-cold`（每题本地从头执行 `docker build`） | `harbor-pinned-prebuilt`（通过 `harbor.pin_slice` 锁定 OCI digest 的预构建镜像） | 跳过重复编译，复用共享基础镜像层并保证 digest 不可变 |
+| **一般 Agent 工具沙箱（规划中）** | `docker-container`（每题 `docker run` 只读工具容器） | `agent-nondocker`（`bwrap` / `proot` / 硬化隔离 `venv` + `rlimit`，无 Docker 依赖） | 面向 DSW 等无 Docker 算力节点，复用 JSON-line `tool_server.py` 协议并消除容器冷启动（设计蓝图见仓库 `docs/arch/collaborator_nondocker_handoff.md`） |
 
 ## 2. 三重等价对齐门禁（Equivalence Alignment Gate）
 

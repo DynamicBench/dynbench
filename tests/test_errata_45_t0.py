@@ -124,6 +124,26 @@ def test_45_t0_errata_commits_task_refs_and_zero_leak_compliance() -> None:
     drb_refs = {r["task_id"] for r in (by_id["errata-20261214-deepresearch-bench-ii-offline-protocol-and-rubric-audit"].get("task_refs") or [])}
     assert drb_refs == {"deepresearch-bench-ii:idx-112"}
 
+    # Verify A1 Beyond-AIME & CMPhysBench pointer-only upstream GT errata records.
+    ba_rec = by_id["errata-20261215-beyond-aime-upstream-gt-defects"]
+    assert ba_rec["benchmark_ids"] == ["beyond-aime-upstream"]
+    assert ba_rec["defect_category"] == "upstream_dataset_defect"
+    assert ba_rec["fix_commit_sha"] == "upstream-unfixed"
+    assert {r["task_id"] for r in (ba_rec.get("task_refs") or [])} == {
+        "beyond-aime:test-012",
+        "beyond-aime:test-056",
+    }
+
+    cm_rec = by_id["errata-20261215-cmphysbench-unnormalized-eigenfunction-refs"]
+    assert cm_rec["benchmark_ids"] == ["cmphysbench-upstream"]
+    assert cm_rec["defect_category"] == "upstream_dataset_defect"
+    assert cm_rec["fix_commit_sha"] == "upstream-unfixed"
+    assert {r["task_id"] for r in (cm_rec.get("task_refs") or [])} == {
+        "cmphysbench:082",
+        "cmphysbench:083",
+        "cmphysbench:084",
+    }
+
     # Ensure Hugging Face errata export stays in 1:1 lockstep with the ledger.
     hf_rows = hf_export._build_errata_rows(ERRATA_PATH)
     assert {r["id"] for r in hf_rows} == set(by_id)

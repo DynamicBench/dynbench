@@ -675,6 +675,58 @@
       "resolution": "Preserved unmodified upstream meta-agents-research-environments/gaia2@78ea3bdbdeec pointer-only slice and excluded all 13/13 truncated Gate-2 failures from SOTA-Fail admission (0/13 confirmed SOTA-Fails) pending raising max_turns to the official 100-step budget and normalizing currency-symbol equivalence in the judge template.",
       "verification_evidence": "Full 160-task 0%-FN audit of gaia2-upstream confirming 13/13 Gate-2 max_turns=30 truncations, 3 Stage-1 currency-symbol judge FNs (0225, 0282, 0408), and 1 unreadable PDF task (0229) recorded in results/sota/summary.json.",
       "pointer_only": true
+    },
+    {
+      "id": "errata-20261215-beyond-aime-upstream-gt-defects",
+      "benchmark_ids": [
+        "beyond-aime-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-15T16:00:00Z",
+      "root_cause": "Forensic 0%-FN verification of the A1 dual-gate screening on ByteDance-Seed/BeyondAIME@c705198ae104 (100 tasks: 96 solved, 2 truncated at 16k for 32k retest, 2 dual-fail candidates) proved both dual-fail candidates carry mathematically incorrect upstream integer keys: (1) beyond-aime:test-012 asks for the minimum number of marked squares on a 13x13 board covering all squares along diagonals, where the central column achieves exact coverage with 13 marks (verified programmatically across all 169 squares), strictly smaller than the upstream key; and (2) beyond-aime:test-056 asks for a constrained quadratic maximum where the boundary optimum at k=1 strictly exceeds the upstream key (independently verified numerically to 10 decimals and derived identically by both frontier models).",
+      "resolution": "Preserved the unmodified upstream ByteDance-Seed/BeyondAIME@c705198ae104 pointer-only slice (0 rows dropped) and excluded beyond-aime:test-012 and beyond-aime:test-056 from SOTA-Fail admission; only the 2 truncated tasks (beyond-aime:test-029 and beyond-aime:test-074) remain for 32k retest.",
+      "verification_evidence": "A1 dual-gate audit (gpt-6.2-sol + gemini-4-neon, tasks_sha256 689c9e5689928b1e2abee161f5d0c95b8578856902391566b4cafe1e1d60beed) plus independent Python constructive and numerical proofs confirming 0/2 valid SOTA-Fails among completed dual-fail rows.",
+      "task_refs": [
+        {
+          "task_id": "beyond-aime:test-012",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "beyond-aime:test-056",
+          "disposition": "excluded"
+        }
+      ],
+      "pointer_only": true
+    },
+    {
+      "id": "errata-20261215-cmphysbench-unnormalized-eigenfunction-refs",
+      "benchmark_ids": [
+        "cmphysbench-upstream"
+      ],
+      "defect_category": "upstream_dataset_defect",
+      "severity": "high",
+      "fix_commit_sha": "upstream-unfixed",
+      "fixed_at": "2026-12-15T16:00:00Z",
+      "root_cause": "Forensic 0%-FN verification of the A1 dual-gate screening on weidawang/CMPhysBench@43d185851f73 (98 labeled non-leaked tasks: 81 solved, 14 truncated at 16k for 32k retest, 3 dual-fail candidates) proved all 3 completed dual-fail candidates (cmphysbench:082, cmphysbench:083, cmphysbench:084) have upstream reference expressions contradicting the problem statement: each prompt explicitly requires solving and normalizing the eigenfunctions, and both frontier models independently produced the properly normalized expressions including the required inverse-square-root-of-two factor, whereas the upstream reference strings omit normalization (explicitly flagged by the independent qwen-plus judge reasoning).",
+      "resolution": "Preserved the unmodified upstream weidawang/CMPhysBench@43d185851f73 pointer-only slice and excluded cmphysbench:082, cmphysbench:083, and cmphysbench:084 from SOTA-Fail admission; only the 14 truncated tasks remain queued for 32k retest.",
+      "verification_evidence": "A1 dual-gate audit (gpt-6.2-sol + gemini-4-neon with independent qwen-plus judge, tasks_sha256 be2cdb7936a68cdbc092d1182c5f3505f4397443e84e7c03635c8e1c77b9482e) confirming 0/3 valid SOTA-Fails among completed dual-fail rows.",
+      "task_refs": [
+        {
+          "task_id": "cmphysbench:082",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "cmphysbench:083",
+          "disposition": "excluded"
+        },
+        {
+          "task_id": "cmphysbench:084",
+          "disposition": "excluded"
+        }
+      ],
+      "pointer_only": true
     }
   ]
 }
