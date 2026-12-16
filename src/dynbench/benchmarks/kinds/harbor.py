@@ -360,9 +360,11 @@ class HarborTask(TerminalTask):
 
     def config(self, ctx, entry, record) -> dict:
         task_dir = self._task_dir(ctx, entry, record)
+        toml_path = task_dir / "task.toml"
+        st = toml_path.stat()
         return ctx.cached(
-            f"harbor-toml:{task_dir}",
-            lambda: tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")),
+            f"harbor-toml:{toml_path}:{st.st_mtime_ns}:{st.st_size}",
+            lambda: tomllib.loads(toml_path.read_text(encoding="utf-8")),
         )
 
     def instruction(self, ctx, entry, record) -> str:
