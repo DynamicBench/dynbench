@@ -6,6 +6,7 @@ scan costs at most ``len(models) * len(probes)`` calls. Keys never enter results
 """
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import math
@@ -13,6 +14,7 @@ import re
 import struct
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import wave
 import zlib
@@ -23,14 +25,35 @@ from typing import Callable
 Transport = Callable[[str, dict, dict | None, int], tuple[int | None, dict | None]]
 PROBES = ("text", "image", "tools")
 ALL_PROBES = ("text", "image", "audio", "tools")
+MAX_CONFIG_ID_LEN = 101
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Do not forward authentication headers to redirects.
+        return None
+
+
+def _validate_url(url: str) -> str:
+    if not isinstance(url, str) or not url.strip():
+        raise ValueError("endpoint url must be a non-empty https:// (or loopback http://) URL")
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme == "https" and host:
+        return url
+    if parsed.scheme == "http" and host in ("127.0.0.1", "localhost", "::1"):
+        return url
+    raise ValueError("endpoint url must use https:// (or http:// on loopback)")
 
 
 def _http(url: str, headers: dict, body: dict | None, timeout: int) -> tuple[int | None, dict | None]:
+    _validate_url(url)
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(url, data=data, headers={"User-Agent": "dynbench/0.4", **headers, "Content-Type": "application/json"},
                                      method="POST" if body is not None else "GET")
+    opener = urllib.request.build_opener(NoRedirect)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with opener.open(request, timeout=timeout) as response:
             raw = response.read(4 * 1024 * 1024)
             status = response.status
     except urllib.error.HTTPError as error:
@@ -173,6 +196,7 @@ class ModelScan:
 
 
 def list_models(url: str, key: str, *, transport: Transport = _http, timeout: int = 30) -> list[str]:
+    _validate_url(url)
     status, data = transport(url.rstrip("/") + "/models", {"Authorization": f"Bearer {key}"}, None, timeout)
     if status != 200 or not isinstance(data, dict) or not isinstance(data.get("data"), list):
         raise RuntimeError(f"GET /models failed: {_error_kind(status, data)}")
@@ -181,6 +205,7 @@ def list_models(url: str, key: str, *, transport: Transport = _http, timeout: in
 
 def probe_model(url: str, key: str, model: str, probes=PROBES, *, transport: Transport = _http,
                 timeout: int = 120) -> ModelScan:
+    _validate_url(url)
     scan = ModelScan(model)
     for probe in probes:
         if probe != "text" and not scan.probes.get("text", {}).get("ok"):
@@ -190,7 +215,7 @@ def probe_model(url: str, key: str, model: str, probes=PROBES, *, transport: Tra
         try:
             status, data = transport(url.rstrip("/") + "/chat/completions", {"Authorization": f"Bearer {key}"},
                                      _probe_body(model, probe), timeout)
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):
             status, data = None, None
         latency = round(time.time() - started, 2)
         if status == 200:
@@ -214,16 +239,52 @@ def scan(url: str, key: str, *, models: list[str] | None = None, probes=PROBES,
             "callable": [r["model"] for r in results if r["callable"]]}
 
 
+def sanitize_config_id(model_id: str, used: set[str] | None = None) -> str:
+    """Turn an arbitrary model name into a SAFE_ID-valid config_id (<=101 chars), with deterministic collision suffixing."""
+    cleaned = "".join(c if (c.isascii() and (c.isalnum() or c in "_.-")) else "-" for c in str(model_id))
+    base = cleaned.lstrip("_.-").rstrip("-.")
+    if not base:
+        base = "model"
+    base = base[:MAX_CONFIG_ID_LEN]
+    candidate = base
+    if used is not None:
+        if candidate in used:
+            n = 2
+            while True:
+                suffix = f"-{n}"
+                candidate = f"{base[:MAX_CONFIG_ID_LEN - len(suffix)]}{suffix}"
+                if candidate not in used:
+                    break
+                n += 1
+        used.add(candidate)
+    return candidate
+
+
+def _toml_string(value: object) -> str:
+    return json.dumps(str(value), ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
 def to_toml(report: dict, key_env: str, *, family: str = "unknown", requests_per_minute: int = 30) -> str:
     """Model config entries for every callable model, capabilities as probed."""
     lines = ["schema_version = 1", ""]
+    used: set[str] = set()
     for result in report["models"]:
         if not result["callable"]:
             continue
-        config_id = "".join(c if c.isalnum() or c in "_.-" else "-" for c in result["model"]).strip("-.")
+        config_id = sanitize_config_id(result["model"], used)
         caps = [c for c in result["capabilities"] if c in ("text", "image", "audio", "tools")]
-        lines += ["[[models]]", f'config_id = "{config_id}"', f'model_name = "{result["model"]}"',
-                  f"capabilities = {json.dumps(caps)}", 'protocol = "openai_compatible"', f'url = "{report["url"]}"',
-                  f'key_env = "{key_env}"', f'family = "{family}"', 'revision = "unknown"',
-                  f"requests_per_minute = {requests_per_minute}", "timeout_s = 900", ""]
+        lines += [
+            "[[models]]",
+            f"config_id = {_toml_string(config_id)}",
+            f"model_name = {_toml_string(result['model'])}",
+            f"capabilities = {json.dumps(caps)}",
+            'protocol = "openai_compatible"',
+            f"url = {_toml_string(report['url'])}",
+            f"key_env = {_toml_string(key_env)}",
+            f"family = {_toml_string(family)}",
+            'revision = "unknown"',
+            f"requests_per_minute = {int(requests_per_minute)}",
+            "timeout_s = 900",
+            "",
+        ]
     return "\n".join(lines)

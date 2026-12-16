@@ -683,12 +683,14 @@ class DockerRunner:
                     continue
                 # Symlinks can point outside the temporary output mount (check before is_file()).
                 if path.is_symlink():
-                    status = "protocol_error"
+                    if not preserve_infra_status:
+                        status = "protocol_error"
                     continue
                 if not path.is_file():
                     continue
                 if path.stat().st_size > spec.max_output_bytes:
-                    status = "protocol_error"
+                    if not preserve_infra_status:
+                        status = "protocol_error"
                     continue
                 artifacts_list.append(str(relative))
             artifacts = tuple(sorted(artifacts_list))

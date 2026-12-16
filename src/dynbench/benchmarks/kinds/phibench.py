@@ -50,6 +50,7 @@ from pathlib import Path
 from typing import Any
 
 from ...environments.swe_native import build_proxy_args
+from ...execution.docker import DockerRunner
 from ...execution.gpu import (
     GPUAllocator,
     default_gpu_allocator,
@@ -903,25 +904,51 @@ class PhiBenchTask(TerminalTask):
                 docker("rm", "-f", verify_name, timeout=60, check=False)
                 output, code = "", None
 
+            if code is None:
+                return {
+                    "grader_status": "grader_timeout",
+                    "grader_executed_in_docker": False,
+                    "grader_exit_code": None,
+                    "grader_seconds": round(time.time() - started, 2),
+                    "grader_output_sha256": sha(output),
+                    "grader_network": "none",
+                    "passed": None,
+                    "reward": None,
+                    "reward_v1": None,
+                    "speedup": None,
+                    "ref_speedup": ref_speedup_fallback,
+                    "hard_fail_reasons": ["grader_timeout"],
+                    "tests_passed": 0,
+                    "tests_total": 0,
+                    "reward_class": reward_class,
+                }
+
             vdir = logs_host / "verifier"
             reward_doc = None
             state_doc = None
             reward_txt = None
-            for fname, target_attr in (("reward.json", "reward"), ("verifier_state.json", "state")):
-                p = vdir / fname
-                if p.is_file():
+            max_verifier_bytes = 2 * 1024 * 1024
+            if not logs_host.is_symlink() and not vdir.is_symlink() and vdir.is_dir():
+                for fname, target_attr in (("reward.json", "reward"), ("verifier_state.json", "state")):
+                    p = vdir / fname
                     try:
-                        parsed = json.loads(p.read_text(encoding="utf-8"))
-                        if isinstance(parsed, dict):
-                            if target_attr == "reward":
-                                reward_doc = parsed
-                            else:
-                                state_doc = parsed
-                    except (OSError, ValueError):
+                        found, raw = DockerRunner._read_regular_text(p, max_bytes=max_verifier_bytes)
+                        if found and raw is not None:
+                            parsed = json.loads(raw)
+                            if isinstance(parsed, dict):
+                                if target_attr == "reward":
+                                    reward_doc = parsed
+                                else:
+                                    state_doc = parsed
+                    except (OSError, UnicodeDecodeError, ValueError):
                         pass
-            rtxt_path = vdir / "reward.txt"
-            if rtxt_path.is_file():
-                reward_txt = rtxt_path.read_text(encoding="utf-8", errors="replace")
+                rtxt_path = vdir / "reward.txt"
+                try:
+                    found, raw = DockerRunner._read_regular_text(rtxt_path, max_bytes=max_verifier_bytes)
+                    if found and raw is not None:
+                        reward_txt = raw
+                except (OSError, UnicodeDecodeError, ValueError):
+                    pass
 
             evaluated = evaluate_phibench_reward(
                 reward_doc,
@@ -931,8 +958,8 @@ class PhiBenchTask(TerminalTask):
                 ref_speedup_fallback=ref_speedup_fallback,
             )
             return {
-                "grader_status": "completed" if code is not None else "grader_timeout",
-                "grader_executed_in_docker": code is not None,
+                "grader_status": "completed",
+                "grader_executed_in_docker": True,
                 "grader_exit_code": code,
                 "grader_seconds": round(time.time() - started, 2),
                 "grader_output_sha256": sha(output),
@@ -981,17 +1008,34 @@ class PhiBenchTask(TerminalTask):
                 try:
                     self._assert_zero_leak_and_fingerprint(ctx, name)
                     episode = self.episode(ctx, model, spec, messages, name, steps)
-                    grading = self._grade_container(ctx, entry, record, name)
+                    fields = self.episode_fields(episode)
+                    if fields["status"] == "model_error":
+                        grading = {
+                            "grader_status": "abstained",
+                            "grader_executed_in_docker": False,
+                            "grader_exit_code": None,
+                            "grader_seconds": 0.0,
+                            "grader_network": "none",
+                            "passed": None,
+                        }
+                    else:
+                        grading = self._grade_container(ctx, entry, record, name)
                 finally:
                     self._stop(ctx, name)
             finally:
                 ctx._cache.pop("phibench-gpu-slot:" + name, None)
-        fields = self.episode_fields(episode)
+        passed = (
+            grading["passed"]
+            if grading.get("grader_executed_in_docker") and fields["status"] != "model_error"
+            else None
+        )
+        if passed is None and grading.get("passed") is not None:
+            grading = {**grading, "passed": None}
         row.update(
             fields,
             latency_s=round(time.time() - started, 2),
             grading=grading,
-            passed=grading["passed"] if grading["grader_executed_in_docker"] and fields["status"] != "model_error" else None,
+            passed=passed,
         )
         return row
 

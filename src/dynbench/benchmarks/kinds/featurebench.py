@@ -35,14 +35,20 @@ import uuid
 from pathlib import PurePosixPath
 
 from ..base import register, run_id, sha
+from .repo_patch import (
+    VALID_DIGEST_RE,
+    VALID_IMAGE_RE,
+    _pull_ref,
+    build_test_restore_commands,
+    extract_diff_paths,
+    host_capped_limits,
+)
 from .terminal import TerminalTask
 
 START_MARKER = ">>>>> DYN_FB_START_TEST_OUTPUT <<<<<"
 END_MARKER = ">>>>> DYN_FB_END_TEST_OUTPUT <<<<<"
 
 MAX_PATCH_BYTES = 5 * 1024 * 1024
-VALID_IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@-]{1,255}\Z")
-VALID_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 
 FORBIDDEN_PAYLOAD_KEYS = frozenset({
     "reference",
@@ -348,30 +354,7 @@ def grade_status_map(status_map: dict[str, str]) -> tuple[list[str], list[str]]:
 
 def build_p2p_restore_commands(p2p_tests: list[str]) -> list[str]:
     """Build bash commands restoring every P2P test file strictly from HEAD."""
-    files = sorted({test_file_rel(t) for t in p2p_tests})
-    cmds: list[str] = []
-    for rel in files:
-        q = shlex.quote(rel)
-        head_ref = shlex.quote(f"HEAD:{rel}")
-        cmds.append(
-            f"if git cat-file -e {head_ref} 2>/dev/null; then "
-            f"rm -rf -- {q} && git checkout HEAD -- {q}; "
-            f"else git rm -f --ignore-unmatch -- {q} >/dev/null 2>&1 || true; rm -rf -- {q}; fi"
-        )
-    return cmds
-
-
-def _pull_ref(image: str, image_digest: str | None) -> str:
-    if not isinstance(image, str) or not VALID_IMAGE_RE.fullmatch(image):
-        raise ValueError(f"invalid Docker image reference: {image!r}")
-    if "@sha256:" in image:
-        return image
-    if image_digest:
-        if not isinstance(image_digest, str) or not VALID_DIGEST_RE.fullmatch(image_digest):
-            raise ValueError(f"invalid image_digest for {image!r}: {image_digest!r}")
-        repo = image.rsplit(":", 1)[0] if ":" in image.rsplit("/", 1)[-1] else image
-        return f"{repo}@{image_digest}"
-    return image
+    return build_test_restore_commands(sorted({test_file_rel(t) for t in p2p_tests}))
 
 
 @register
@@ -424,20 +407,7 @@ class FeatureBenchTask(TerminalTask):
 
     # ---- image & limits
     def host_capped_limits(self, ctx, record) -> dict:
-        def host():
-            raw = self._docker(ctx)("info", "--format", "{{.NCPU}} {{.MemTotal}}", check=False).stdout.decode().split()
-            if len(raw) >= 2 and raw[0].isdigit() and raw[1].isdigit():
-                return max(1, int(raw[0])), max(1024, int(raw[1]) // (1 << 20))
-            return 4, 8192
-
-        cpus, mem_mb = ctx.cached("docker-host-size", host)
-        req_cpus = int(record.task.payload.get("cpus") or self.limits["cpus"])
-        req_mem_mb = int(record.task.payload.get("memory_mb") or 8192)
-        return {
-            "cpus": max(1, min(cpus, req_cpus)),
-            "memory": f"{max(1024, min(max(1024, mem_mb - 512), req_mem_mb))}m",
-            "pids": int(record.task.payload.get("pids") or self.limits["pids"]),
-        }
+        return host_capped_limits(self._docker(ctx), ctx, record, self.limits)
 
     def task_image(self, ctx, entry, record) -> dict:
         def pull():
@@ -714,20 +684,24 @@ class FeatureBenchTask(TerminalTask):
                         "passed": False,
                     }
 
-            # Anti-cheat test restoration: purge candidate F2P files, restore P2P from HEAD,
-            # reverse-apply official test_patch to restore genuine hidden F2P tests.
+            # Anti-cheat test restoration: purge candidate F2P files, restore P2P and all
+            # test_patch paths strictly from HEAD, then reverse-apply official test_patch.
             f2p_tests = [normalize_test_id(t) for t in (ref.get("FAIL_TO_PASS") or [])]
             p2p_tests = [normalize_test_id(t) for t in (ref.get("PASS_TO_PASS") or [])]
             f2p_files = sorted({test_file_rel(t) for t in f2p_tests})
             test_patch = normalize_patch_content(str(ref.get("test_patch") or ""))
+            test_patch_files = extract_diff_paths(test_patch) if test_patch.strip() else []
             if test_patch.strip():
                 self._copy_in(ctx, name, test_patch.encode("utf-8"), "/tmp/test_patch.diff")
 
+            restore_targets = sorted(
+                {test_file_rel(t) for t in p2p_tests} | set(test_patch_files) | set(f2p_files)
+            )
             restore_cmds = [
                 "set -euo pipefail",
                 "cd /testbed",
+                *build_test_restore_commands(restore_targets),
                 *[f"rm -rf -- {shlex.quote(f)}" for f in f2p_files],
-                *build_p2p_restore_commands(p2p_tests),
             ]
             if test_patch.strip():
                 restore_cmds.extend([
@@ -737,8 +711,26 @@ class FeatureBenchTask(TerminalTask):
                     "rm -f /tmp/test_patch.diff",
                 ])
             self._copy_in(ctx, name, ("\n".join(restore_cmds) + "\n").encode("utf-8"), "/tmp/dynbench_fb_restore.sh")
-            docker("exec", "-w", "/testbed", name, "bash", "-c",
-                   "bash /tmp/dynbench_fb_restore.sh && rm -f /tmp/dynbench_fb_restore.sh", timeout=180)
+            restore_done = docker(
+                "exec", "-w", "/testbed", name, "bash", "-c",
+                "bash /tmp/dynbench_fb_restore.sh && rm -f /tmp/dynbench_fb_restore.sh",
+                timeout=180, check=False,
+            )
+            if restore_done.returncode != 0:
+                restore_out = ((restore_done.stdout or b"") + (restore_done.stderr or b"")).decode("utf-8", "replace")
+                return {
+                    "grader_status": "test_patch_apply_failed",
+                    "grader_executed_in_docker": False,
+                    "grader_exit_code": restore_done.returncode,
+                    "grader_seconds": round(time.time() - started, 2),
+                    "grader_output_sha256": sha(restore_out),
+                    "grader_network": "none",
+                    "patch_sha256": sha(patch),
+                    "patch_bytes": len(patch),
+                    "patch_applied_with": applied,
+                    "image_source": info.get("source", "official"),
+                    "passed": None,
+                }
 
             test_cmd = str(ref.get("test_cmd") or "pytest -rA --tb=short --color=no --timeout=10")
             base_timeout = int(ref.get("timeout_run") or self.test_timeout)
@@ -868,21 +860,33 @@ class FeatureBenchTask(TerminalTask):
         try:
             start_sha = self._prepare_masked_repo(ctx, name, record, delete_my_repo=True)
             episode = self.episode(ctx, model, spec, messages, name, steps)
-            patch = self.collect_patch(ctx, name, record, start_sha)
+            fields = self.episode_fields(episode)
+            patch = b"" if fields["status"] == "model_error" else self.collect_patch(ctx, name, record, start_sha)
         finally:
             ctx._cache.pop("container-workdir:" + name, None)
             self._stop(ctx, name)
-        grading = self.grade_patch(ctx, entry, record, patch, info=info)
-        fields = self.episode_fields(episode)
-        model_failed = grading["grader_status"] in ("patch_apply_failed", "patch_too_large")
-        scored = fields["status"] != "model_error" and (
-            grading["grader_executed_in_docker"] or not patch.strip() or model_failed
-        )
+        if fields["status"] == "model_error":
+            grading = {
+                "grader_status": "abstained",
+                "grader_executed_in_docker": False,
+                "grader_exit_code": None,
+                "grader_seconds": 0.0,
+                "grader_network": "none",
+                "passed": None,
+            }
+            passed = None
+        else:
+            grading = self.grade_patch(ctx, entry, record, patch, info=info)
+            model_failed = grading["grader_status"] in ("patch_apply_failed", "patch_too_large")
+            scored = grading["grader_executed_in_docker"] or not patch.strip() or model_failed
+            passed = grading["passed"] if scored else None
+            if passed is None and grading.get("passed") is not None:
+                grading = {**grading, "passed": None}
         row.update(
             fields,
             latency_s=round(time.time() - started, 2),
             grading=grading,
-            passed=grading["passed"] if scored else None,
+            passed=passed,
         )
         return row
 

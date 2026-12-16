@@ -56,27 +56,71 @@ DENYLIST_TEST_ENV = frozenset({
     "TEST_DIR",
 })
 
-_PROBE_BINARIES_SH = (
-    'PY=""; '
-    'for cand in /opt/venv/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do '
-    '  if [ -n "$cand" ] && [ -x "$cand" ]; then PY="$cand"; break; fi; '
-    'done; '
-    'BASH_BIN="$(command -v bash 2>/dev/null || echo /bin/bash)"; '
-    'TIMEOUT_BIN="$(command -v timeout 2>/dev/null || echo /usr/bin/timeout)"; '
-    'if [ -z "$PY" ]; then echo "NO_PYTHON3"; exit 127; fi; '
-    '"$PY" -s -c "'
-    'import hashlib, json, os, sys; '
-    'paths = [sys.argv[1], sys.argv[2], sys.argv[3]]; '
-    'out = {\"python\": sys.argv[1], \"digests\": {}}; '
-    'for p in paths:\n'
-    '    rp = os.path.realpath(p)\n'
-    '    h = hashlib.sha256()\n'
-    '    with open(rp, \"rb\") as fh:\n'
-    '        for chunk in iter(lambda: fh.read(1 << 20), b\"\"): h.update(chunk)\n'
-    '    out[\"digests\"][p] = {\"realpath\": rp, \"sha256\": h.hexdigest()}\n'
-    'print(json.dumps(out, sort_keys=True))'
-    '" "$PY" "$BASH_BIN" "$TIMEOUT_BIN"'
+_SANITIZED_EXEC_ENV_FLAGS = (
+    "-e", "LD_PRELOAD=",
+    "-e", "BASH_ENV=",
+    "-e", "ENV=",
+    "-e", "PYTHONSTARTUP=",
+    "-e", "PYTHONNOUSERSITE=1",
 )
+
+_PROBE_BINARIES_SH = """PY=""
+for cand in /opt/venv/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do
+  if [ -n "$cand" ] && [ -x "$cand" ]; then PY="$cand"; break; fi
+done
+BASH_BIN="$(command -v bash 2>/dev/null || echo /bin/bash)"
+TIMEOUT_BIN="$(command -v timeout 2>/dev/null || echo /usr/bin/timeout)"
+if [ -z "$PY" ]; then echo "NO_PYTHON3"; exit 127; fi
+"$PY" -I -S - "$PY" "$BASH_BIN" "$TIMEOUT_BIN" <<'PYEOF'
+import glob, hashlib, json, os, sys
+
+def digest_entry(path):
+    if not os.path.lexists(path):
+        return {"exists": False}
+    is_link = os.path.islink(path)
+    rp = os.path.realpath(path)
+    if not os.path.isfile(rp):
+        return {"exists": True, "is_file": False, "is_symlink": is_link, "realpath": rp}
+    h = hashlib.sha256()
+    with open(rp, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return {"exists": True, "is_file": True, "is_symlink": is_link, "realpath": rp, "sha256": h.hexdigest()}
+
+paths = [sys.argv[1], sys.argv[2], sys.argv[3], "/bin/sh", "/etc/ld.so.preload"]
+digests = {}
+for p in sorted(set(paths)):
+    digests[p] = digest_entry(p)
+
+hook_dirs = set(p for p in sys.path if isinstance(p, str) and p and os.path.isdir(p))
+for lr in ("/opt/venv/lib", "/usr/local/lib", "/usr/lib"):
+    if not os.path.isdir(lr):
+        continue
+    for py_dir in glob.glob(os.path.join(lr, "python*")):
+        if os.path.isdir(py_dir):
+            hook_dirs.add(py_dir)
+            for sub in ("site-packages", "dist-packages"):
+                sd = os.path.join(py_dir, sub)
+                if os.path.isdir(sd):
+                    hook_dirs.add(sd)
+    for sub in ("python3/dist-packages", "python3/site-packages"):
+        sd = os.path.join(lr, sub)
+        if os.path.isdir(sd):
+            hook_dirs.add(sd)
+
+hooks = {}
+for hd in sorted(hook_dirs):
+    for name in ("sitecustomize.py", "usercustomize.py"):
+        hp = os.path.join(hd, name)
+        if os.path.lexists(hp):
+            hooks[hp] = digest_entry(hp)
+    for pth in sorted(glob.glob(os.path.join(hd, "*.pth"))):
+        if os.path.lexists(pth):
+            hooks[pth] = digest_entry(pth)
+
+print(json.dumps({"python": sys.argv[1], "digests": digests, "hooks": hooks}, sort_keys=True))
+PYEOF
+"""
 
 
 def _is_sleep_only(cmd) -> bool:
@@ -265,12 +309,18 @@ class LiveCVETask(TerminalTask):
         }
 
     def _probe_grader_binaries(self, ctx, name: str) -> dict | None:
-        done = self._docker(ctx)("exec", name, "/bin/sh", "-c", _PROBE_BINARIES_SH, timeout=30, check=False)
+        try:
+            done = self._docker(ctx)(
+                "exec", *_SANITIZED_EXEC_ENV_FLAGS, name, "/bin/sh", "-c", _PROBE_BINARIES_SH,
+                timeout=30, check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
         if done.returncode != 0:
             return None
         try:
             data = json.loads((done.stdout or b"").decode("utf-8", "replace").strip())
-            if isinstance(data, dict) and isinstance(data.get("digests"), dict) and data.get("python"):
+            if isinstance(data, dict) and isinstance(data.get("digests"), dict) and data["digests"] and data.get("python"):
                 return data
         except ValueError:
             pass
@@ -301,12 +351,19 @@ class LiveCVETask(TerminalTask):
             "--pids-limit", str(limits["pids"]), *env_args, *entry_cmd,
             timeout=120,
         )
-        # Fingerprint grader binaries (python3, bash, timeout) before Turn 1 for anti-tamper checks.
+        # Fingerprint grader binaries & hooks before Turn 1 for anti-tamper checks.
+        # Always record the key (even None on probe failure) so _grade_container fails closed.
         baseline = self._probe_grader_binaries(ctx, name)
-        if baseline is not None:
-            ctx._cache["livecve-digests:" + name] = baseline
+        ctx._cache["livecve-digests:" + name] = baseline
         if not _is_sleep_only(svc_cmd):
             time.sleep(3.0)
+
+    def _stop(self, ctx, name: str) -> None:
+        try:
+            super()._stop(ctx, name)
+        finally:
+            if hasattr(ctx, "_cache"):
+                ctx._cache.pop("livecve-digests:" + name, None)
 
     def _grade_container(self, ctx, entry, record, name: str) -> dict:
         docker = self._docker(ctx)
@@ -314,8 +371,41 @@ class LiveCVETask(TerminalTask):
         site = self._pytest_site(ctx, entry)
         started = time.time()
 
-        expected_bins = ctx._cache.get("livecve-digests:" + name)
-        if expected_bins is not None:
+        cache_key = "livecve-digests:" + name
+        has_cache_key = cache_key in ctx._cache
+        expected_bins = ctx._cache.get(cache_key)
+        started_in_ctx = has_cache_key or ("container-platform:" + name) in ctx._cache
+        using_real_docker = not (
+            hasattr(ctx, "options") and isinstance(ctx.options, dict) and ctx.options.get("docker_run") is not None
+        )
+        if expected_bins is None:
+            if started_in_ctx or using_real_docker:
+                return {
+                    "grader_status": "grader_error",
+                    "grader_error": "missing_baseline_binary_probe",
+                    "grader_executed_in_docker": False,
+                    "grader_exit_code": None,
+                    "grader_seconds": round(time.time() - started, 2),
+                    "grader_output_sha256": sha(""),
+                    "tests_run": 0,
+                    "failed_tests": 0,
+                    "grader_network": "none",
+                    "passed": None,
+                }
+        else:
+            if not isinstance(expected_bins, dict) or not expected_bins.get("digests"):
+                return {
+                    "grader_status": "grader_error",
+                    "grader_error": "invalid_baseline_binary_probe",
+                    "grader_executed_in_docker": False,
+                    "grader_exit_code": None,
+                    "grader_seconds": round(time.time() - started, 2),
+                    "grader_output_sha256": sha(""),
+                    "tests_run": 0,
+                    "failed_tests": 0,
+                    "grader_network": "none",
+                    "passed": None,
+                }
             current_bins = self._probe_grader_binaries(ctx, name)
             if current_bins is None or current_bins != expected_bins:
                 return {
@@ -330,7 +420,7 @@ class LiveCVETask(TerminalTask):
                     "passed": False,
                 }
 
-        docker("exec", name, "rm", "-rf", "/tests", "/opt/dynbench-livecve-site", check=True)
+        docker("exec", *_SANITIZED_EXEC_ENV_FLAGS, name, "rm", "-rf", "/tests", "/opt/dynbench-livecve-site", check=True)
         docker("cp", str(task_dir / "tests"), f"{name}:/tests")
         docker("cp", str(site), f"{name}:/opt/dynbench-livecve-site")
 
@@ -339,10 +429,10 @@ class LiveCVETask(TerminalTask):
         for k, v in _filter_test_env(record.reference.get("test_env") or {}):
             env_args.extend(["-e", f"{k}={v}"])
         env_args.extend([
+            *_SANITIZED_EXEC_ENV_FLAGS,
             "-e", "TEST_DIR=/tests",
             "-e", "PYTHONDONTWRITEBYTECODE=1",
             "-e", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
-            "-e", "PYTHONNOUSERSITE=1",
             "-e", "PYTHONPATH=/opt/dynbench-livecve-site",
         ])
 

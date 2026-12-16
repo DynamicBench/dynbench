@@ -12,7 +12,7 @@ Guarantees:
 - **G4 (candidate exclusion & pointer whitelist)**: ``status == "candidate"`` rows are NEVER written; every
   output row is validated against ``feeds.PUBLIC_SOTA_TASK_KEYS`` and ``ledgers.check_payload_keys``.
 - **G6 (model anonymization)**: ``first_solver`` passes through ``feeds._public_model_label``.
-- **Leak check**: every written file passes ``hf_export.scan_text_for_leaks``.
+- **Leak check**: every written file passes ``privacy.scan_text_for_leaks``.
 - **Maintainer gate**: only writes local files; never commits, pushes, approves reviews, or uploads.
 """
 from __future__ import annotations
@@ -26,7 +26,6 @@ from typing import Any, Iterable
 from ..benchmarks import feeds, ledgers
 from ..core import privacy
 from ..core.io import file_digest, utc_now, write_text_atomic
-from ..publishing import hf_export
 from . import frozen_panel as frozen_mod
 from .dynamic_state import STATE_SCHEMA, SotaDynamicState, _safe_shard_name
 
@@ -252,10 +251,7 @@ def _load_curated_showcase(
                     val = diag[lk]
                     if not isinstance(val, str) or not val.strip() or len(val) > 300:
                         raise ValueError(f"showcase {where}: diagnosis.{lk} must be non-empty string <= 300 chars")
-                    leaks_found = sorted(
-                        set(privacy.scan_text_for_leaks(val, root=root))
-                        | set(hf_export.scan_text_for_leaks(val, root=root))
-                    )
+                    leaks_found = sorted(set(privacy.scan_text_for_leaks(val, root=root)))
                     if leaks_found:
                         raise ValueError(f"showcase {where}: privacy/leak check refused diagnosis.{lk}: {leaks_found}")
             row_url = row.get("upstream_row_url")
@@ -523,10 +519,7 @@ def publish_site_snapshot(
                 dval = diagnosis.get(lk)
                 if not dval:
                     continue
-                leaks_found = sorted(
-                    set(privacy.scan_text_for_leaks(dval, root=root))
-                    | set(hf_export.scan_text_for_leaks(dval, root=root))
-                )
+                leaks_found = sorted(set(privacy.scan_text_for_leaks(dval, root=root)))
                 if leaks_found:
                     raise ValueError(f"{key}: privacy/leak check refused diagnosis.{lk}: {leaks_found}")
                 if local_refs:
@@ -783,10 +776,7 @@ def publish_site_snapshot(
     # G2 + Leak scan before writing anything to disk
     ledgers.check_payload_keys(summary, table="results/sota/summary.json")
     summary_text = json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
-    summary_leaks = sorted(
-        set(hf_export.scan_text_for_leaks(summary_text, root=root))
-        | set(privacy.scan_text_for_leaks(summary_text, root=root))
-    )
+    summary_leaks = sorted(set(privacy.scan_text_for_leaks(summary_text, root=root)))
     if summary_leaks:
         raise ValueError(f"Privacy/leak check refused results/sota/summary.json: {', '.join(summary_leaks)}")
 
@@ -795,10 +785,7 @@ def publish_site_snapshot(
         rows.sort(key=lambda r: (str(r.get("activated_at") or ""), str(r.get("task_id") or "")))
         shard_name = _safe_shard_name(bid)
         body = "\n".join(json.dumps(r, sort_keys=True, ensure_ascii=False) for r in rows) + "\n"
-        shard_leaks = sorted(
-            set(hf_export.scan_text_for_leaks(body, root=root))
-            | set(privacy.scan_text_for_leaks(body, root=root))
-        )
+        shard_leaks = sorted(set(privacy.scan_text_for_leaks(body, root=root)))
         if shard_leaks:
             raise ValueError(f"Privacy/leak check refused results/sota/tasks/{shard_name}: {', '.join(shard_leaks)}")
         serialized_shards[shard_name] = body

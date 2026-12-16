@@ -5,6 +5,7 @@ import json
 import time
 from pathlib import Path
 
+from ..core.io import write_text_atomic
 from ..core.resources import data_root
 from ..benchmarks.base import ModelHandle, RunContext
 from ..benchmarks.catalog import DEFAULT_CATALOG, load_catalog, select
@@ -132,8 +133,7 @@ def _context(args) -> RunContext:
 def _write(args, report: dict, action: str) -> Path:
     text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
+        write_text_atomic(args.output, text)
         return args.output
     # Two runs finishing in the same second must not overwrite each other's report.
     stem = args.state_dir / "reports" / f"bench-{action}-{time.strftime('%Y%m%dT%H%M%S')}"

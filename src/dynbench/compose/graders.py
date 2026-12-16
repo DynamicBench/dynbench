@@ -119,8 +119,12 @@ def _golds(reference: dict) -> list[str]:
     return [str(g) for g in golds + list(reference.get("aliases", [])) if g is not None]
 
 
+_NUMBER_RE = re.compile(r"-?(?:[1-9]\d{0,2}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?|(?<!\d)\.\d+)(?:[eE][-+]?\d+)?")
+_COORD_RE = re.compile(r"-?(?:\d+(?:\.\d+)?|(?<!\d)\.\d+)(?:[eE][-+]?\d+)?")
+
+
 def _numbers(text: str) -> list[float]:
-    return [float(n.replace(",", "")) for n in re.findall(r"-?\d[\d,]*(?:\.\d+)?(?:[eE][-+]?\d+)?", text)]
+    return [float(n.replace(",", "")) for n in _NUMBER_RE.findall(text)]
 
 
 def items(text: str) -> list[str]:
@@ -351,7 +355,7 @@ def _abstain(answer, reference, options, context):
 
 def _bbox(answer, reference, options, context):
     """GUI grounding grader: point-in-box ``(x, y)`` or box IoU ``[x1, y1, x2, y2]``."""
-    nums = _numbers(answer)
+    nums = [float(n) for n in _COORD_RE.findall(answer)]
     if len(nums) not in (2, 4):
         return {"passed": False, "score": 0.0, "mode": "unparsed"}
     gold = [float(v) for v in reference["answer"]]

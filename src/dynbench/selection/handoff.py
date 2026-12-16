@@ -707,38 +707,68 @@ def _check_protocol_parity(
         is_pre_env_err = row.get("passed") is None and row.get("status") == "environment_error"
 
         obs_tasks_sha = _row_tasks_sha256(row)
-        if expected_tasks_sha and obs_tasks_sha is not None and obs_tasks_sha != expected_tasks_sha:
+        if expected_tasks_sha and not is_pre_env_err:
+            if obs_tasks_sha is None or obs_tasks_sha != expected_tasks_sha:
+                _add_drift("tasks_sha256", expected_tasks_sha, obs_tasks_sha, model_id=mid, task_id=tid)
+        elif expected_tasks_sha and obs_tasks_sha is not None and obs_tasks_sha != expected_tasks_sha:
             _add_drift("tasks_sha256", expected_tasks_sha, obs_tasks_sha, model_id=mid, task_id=tid)
 
         obs_mot = _row_max_output_tokens(row)
-        if expected_mot and not is_pre_env_err and obs_mot is not None and obs_mot not in expected_mot:
-            _add_drift("max_output_tokens", sorted(expected_mot), obs_mot, model_id=mid, task_id=tid)
+        if expected_mot and not is_pre_env_err:
+            if obs_mot is None or obs_mot not in expected_mot:
+                _add_drift("max_output_tokens", sorted(expected_mot), obs_mot, model_id=mid, task_id=tid)
 
-        obs_tph = row.get("task_protocol_hash")
-        if expected_task_proto and isinstance(obs_tph, str) and obs_tph.strip() and obs_tph.strip() not in expected_task_proto:
-            _add_drift("task_protocol_hash", sorted(expected_task_proto), obs_tph.strip(), model_id=mid, task_id=tid)
+        raw_tph = row.get("task_protocol_hash")
+        obs_tph = raw_tph.strip() if isinstance(raw_tph, str) and raw_tph.strip() else None
+        if expected_task_proto and not is_pre_env_err:
+            if obs_tph is None or obs_tph not in expected_task_proto:
+                _add_drift("task_protocol_hash", sorted(expected_task_proto), obs_tph, model_id=mid, task_id=tid)
+        elif expected_task_proto and obs_tph is not None and obs_tph not in expected_task_proto:
+            _add_drift("task_protocol_hash", sorted(expected_task_proto), obs_tph, model_id=mid, task_id=tid)
 
-        obs_comp = row.get("composition_sha256")
-        if expected_comp and isinstance(obs_comp, str) and obs_comp.strip() and obs_comp.strip() not in expected_comp:
-            _add_drift("composition_sha256", sorted(expected_comp), obs_comp.strip(), model_id=mid, task_id=tid)
+        raw_comp = row.get("composition_sha256")
+        obs_comp = raw_comp.strip() if isinstance(raw_comp, str) and raw_comp.strip() else None
+        if expected_comp and not is_pre_env_err:
+            if obs_comp is None or obs_comp not in expected_comp:
+                _add_drift("composition_sha256", sorted(expected_comp), obs_comp, model_id=mid, task_id=tid)
+        elif expected_comp and obs_comp is not None and obs_comp not in expected_comp:
+            _add_drift("composition_sha256", sorted(expected_comp), obs_comp, model_id=mid, task_id=tid)
 
-        obs_grader = row.get("grader")
-        if expected_graders and isinstance(obs_grader, str) and obs_grader.strip() and obs_grader.strip() not in expected_graders:
-            _add_drift("grader", sorted(expected_graders), obs_grader.strip(), model_id=mid, task_id=tid)
+        raw_grader = row.get("grader")
+        obs_grader = raw_grader.strip() if isinstance(raw_grader, str) and raw_grader.strip() else None
+        if expected_graders and not is_pre_env_err:
+            if obs_grader is None or obs_grader not in expected_graders:
+                _add_drift("grader", sorted(expected_graders), obs_grader, model_id=mid, task_id=tid)
+        elif expected_graders and obs_grader is not None and obs_grader not in expected_graders:
+            _add_drift("grader", sorted(expected_graders), obs_grader, model_id=mid, task_id=tid)
 
-        obs_rev = row.get("source_revision")
-        if expected_revs and isinstance(obs_rev, str) and obs_rev.strip() and obs_rev.strip() not in expected_revs:
-            _add_drift("source_revision", sorted(expected_revs), obs_rev.strip(), model_id=mid, task_id=tid)
+        raw_rev = row.get("source_revision")
+        obs_rev = raw_rev.strip() if isinstance(raw_rev, str) and raw_rev.strip() else None
+        if expected_revs and not is_pre_env_err:
+            if obs_rev is None or obs_rev not in expected_revs:
+                _add_drift("source_revision", sorted(expected_revs), obs_rev, model_id=mid, task_id=tid)
+        elif expected_revs and obs_rev is not None and obs_rev not in expected_revs:
+            _add_drift("source_revision", sorted(expected_revs), obs_rev, model_id=mid, task_id=tid)
 
-        obs_pfp = row.get("protocol_fingerprint_sha256")
-        if isinstance(obs_pfp, str) and obs_pfp.strip() and mid:
-            pfp_val = obs_pfp.strip()
-            remote_fps_by_model[mid].add(pfp_val)
-            if mid in expected_by_model and expected_by_model[mid] and pfp_val not in expected_by_model[mid]:
+        raw_pfp = row.get("protocol_fingerprint_sha256")
+        obs_pfp = raw_pfp.strip() if isinstance(raw_pfp, str) and raw_pfp.strip() else None
+        if mid and obs_pfp is not None:
+            remote_fps_by_model[mid].add(obs_pfp)
+        if mid and mid in expected_by_model and expected_by_model[mid]:
+            if not is_pre_env_err:
+                if obs_pfp is None or obs_pfp not in expected_by_model[mid]:
+                    _add_drift(
+                        "protocol_fingerprint_sha256",
+                        sorted(expected_by_model[mid]),
+                        obs_pfp,
+                        model_id=mid,
+                        task_id=tid,
+                    )
+            elif obs_pfp is not None and obs_pfp not in expected_by_model[mid]:
                 _add_drift(
                     "protocol_fingerprint_sha256",
                     sorted(expected_by_model[mid]),
-                    pfp_val,
+                    obs_pfp,
                     model_id=mid,
                     task_id=tid,
                 )
@@ -750,12 +780,8 @@ def _check_protocol_parity(
             or row.get("judge_status") == "empty_answer"
         )
         if not no_judge_call:
-            obs_judge_names = {
-                v.strip()
-                for k in ("judge_requested_model", "judge_model_config_id", "judge_model")
-                for v in (row.get(k),)
-                if isinstance(v, str) and v.strip()
-            }
+            obs_judge = _row_judge_model(row)
+            obs_judge_names = {obs_judge} if obs_judge else set()
             exp_canon = {canonical_model_name(j) for j in expected_judges if canonical_model_name(j)}
             obs_canon = {canonical_model_name(j) for j in obs_judge_names if canonical_model_name(j)}
             exact_judge_match = bool(obs_judge_names & expected_judges)
@@ -834,9 +860,10 @@ def _check_protocol_parity(
                         )
                 else:
                     _add_drift("judge", sorted(expected_judges), sorted(obs_judge_names), model_id=mid, task_id=tid)
-            obs_jfp = row.get("judge_model_config_fingerprint")
-            if expected_judge_fps and isinstance(obs_jfp, str) and obs_jfp.strip() and obs_jfp.strip() not in expected_judge_fps:
-                if cross_gw_same_model and judge_name_accepted:
+            raw_jfp = row.get("judge_model_config_fingerprint")
+            obs_jfp = raw_jfp.strip() if isinstance(raw_jfp, str) and raw_jfp.strip() else None
+            if expected_judge_fps and (obs_jfp is None or obs_jfp not in expected_judge_fps):
+                if not exact_judge_match and cross_gw_same_model and judge_name_accepted:
                     _add_judge_audit(
                         "cross_gateway_fingerprint_waived",
                         sorted(expected_judges),
@@ -849,7 +876,7 @@ def _check_protocol_parity(
                     _add_drift(
                         "judge_model_config_fingerprint",
                         sorted(expected_judge_fps),
-                        obs_jfp.strip(),
+                        obs_jfp,
                         model_id=mid,
                         task_id=tid,
                     )

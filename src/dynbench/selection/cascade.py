@@ -43,19 +43,35 @@ def cascade_filter(
     """Build a frontier task filter plan from cheap/small-model journals."""
     if min_solved < 1:
         raise ValueError("min_solved must be at least 1")
-    rows = independent_rows(cheap_rows)
-    used_models = sorted(models or {r["model_config_id"] for r in rows if r.get("model_config_id")})
-    filtered_rows = [row for row in rows if row.get("model_config_id") in used_models]
+    raw_non_resumed = [row for row in cheap_rows if not row.get("resumed")]
+    used_models = sorted(models or {r["model_config_id"] for r in raw_non_resumed if r.get("model_config_id")})
+    raw_filtered_rows = [row for row in raw_non_resumed if row.get("model_config_id") in used_models]
 
     quarantine_report: dict | None = None
     quarantined_bids: set[str] = set()
-    if quarantine_policy is not None:
-        breaker = BenchmarkCircuitBreaker(quarantine_policy)
-        by_bench_rows: dict[str, list[dict]] = defaultdict(list)
+    breaker = BenchmarkCircuitBreaker(quarantine_policy) if quarantine_policy is not None else None
+    if breaker is not None:
+        # 1) Check raw non-resumed rows BEFORE independent_rows() deduplication so hard global-halt
+        # statuses (forbidden_account_used, auth_error, budget_exhausted, upstream_policy_refusal,
+        # policy_violation) can never be erased by retries.
+        by_bench_raw: dict[str, list[dict]] = defaultdict(list)
+        for row in raw_filtered_rows:
+            by_bench_raw[row["benchmark_id"]].append(row)
+        for bid in sorted(by_bench_raw):
+            halt = breaker.check_hard_halt(bid, by_bench_raw[bid])
+            if halt is not None:
+                raise CascadeHardHaltError(halt["reason"], halt["exit_code"], breaker.report())
+
+    filtered_rows = independent_rows(raw_filtered_rows)
+
+    if breaker is not None:
+        # 2) Evaluate transient error-rate & consecutive-error quarantine on deduplicated rows so
+        # benchmarks recovered via --resume are not permanently quarantined by already-retried bursts.
+        by_bench_dedup: dict[str, list[dict]] = defaultdict(list)
         for row in filtered_rows:
-            by_bench_rows[row["benchmark_id"]].append(row)
-        for bid in sorted(by_bench_rows):
-            decision = breaker.evaluate_benchmark(bid, by_bench_rows[bid])
+            by_bench_dedup[row["benchmark_id"]].append(row)
+        for bid in sorted(by_bench_dedup):
+            decision = breaker.evaluate_benchmark(bid, by_bench_dedup[bid])
             if decision["action"] == "halt":
                 raise CascadeHardHaltError(decision["reason"], decision["exit_code"], breaker.report())
         quarantine_report = breaker.report()

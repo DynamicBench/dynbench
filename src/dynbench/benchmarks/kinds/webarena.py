@@ -59,7 +59,7 @@ _EXTRACT_ANSWER_PY = (
     "if os.path.realpath('/workspace') != '/workspace':\n"
     "    sys.exit(0)\n"
     "p = '/workspace/answer.txt'\n"
-    "flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)\n"
+    "flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)\n"
     "try:\n"
     "    fd = os.open(p, flags)\n"
     "except OSError:\n"
@@ -541,10 +541,13 @@ class WebArenaTask(TerminalTask):
         docker("network", "rm", network_name, timeout=30, check=False)
 
     def _extract_answer(self, ctx, agent_name: str) -> str:
-        done = self._docker(ctx)(
-            "exec", agent_name, "python3", "-s", "-c", _EXTRACT_ANSWER_PY,
-            timeout=15, check=False,
-        )
+        try:
+            done = self._docker(ctx)(
+                "exec", agent_name, "python3", "-s", "-c", _EXTRACT_ANSWER_PY,
+                timeout=15, check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return ""
         if done.returncode != 0:
             return ""
         return (done.stdout or b"").decode("utf-8", "replace").strip()
@@ -621,23 +624,39 @@ class WebArenaTask(TerminalTask):
                 "limits": self.limits,
             }
             episode = self.episode(ctx, model, spec, messages, stack["agent_name"], steps)
-            answer_text = self._extract_answer(ctx, stack["agent_name"])
-            # Stop and remove the agent container BEFORE running the fresh read-only grader.
-            self._stop(ctx, stack["agent_name"])
-            grading = self._grade_stack(ctx, entry, record, stack, answer_text)
+            fields = self.episode_fields(episode)
+            if fields["status"] == "model_error":
+                answer_text = ""
+                grading = {
+                    "grader_status": "abstained",
+                    "grader_executed_in_docker": False,
+                    "grader_exit_code": None,
+                    "grader_seconds": 0.0,
+                    "grader_network": "none",
+                    "passed": None,
+                }
+            else:
+                answer_text = self._extract_answer(ctx, stack["agent_name"])
+                # Stop and remove the agent container BEFORE running the fresh read-only grader.
+                self._stop(ctx, stack["agent_name"])
+                grading = self._grade_stack(ctx, entry, record, stack, answer_text)
         finally:
             self._teardown_stack(ctx, [stack["agent_name"], *stack["service_names"]], stack["network"])
 
-        fields = self.episode_fields(episode)
+        passed = (
+            grading["passed"]
+            if grading.get("grader_executed_in_docker") and fields["status"] != "model_error"
+            else None
+        )
+        if passed is None and grading.get("passed") is not None:
+            grading = {**grading, "passed": None}
         if ctx.options.get("keep_answers"):
             row["answer_extracted"] = answer_text
         row.update(
             fields,
             latency_s=round(time.time() - started, 2),
             grading=grading,
-            passed=grading["passed"]
-            if grading.get("grader_executed_in_docker") and fields["status"] != "model_error"
-            else None,
+            passed=passed,
         )
         return row
 

@@ -180,6 +180,31 @@ class BenchmarkCircuitBreaker:
         with self._lock:
             return list(self._healthy)
 
+    def check_hard_halt(
+        self,
+        benchmark_id: str,
+        rows: Sequence[Mapping[str, Any]],
+    ) -> dict[str, Any] | None:
+        """Check raw non-resumed rows for hard global-halt statuses before deduplication."""
+        hard_status = _find_hard_halt_status(rows)
+        if hard_status is None:
+            return None
+        with self._lock:
+            if benchmark_id not in self._evaluated:
+                self._evaluated.append(benchmark_id)
+            code = FORBIDDEN_ACCOUNT_EXIT_CODE if hard_status == "forbidden_account_used" else POLICY_HALT_EXIT_CODE
+            decision = {
+                "action": "halt",
+                "benchmark_id": benchmark_id,
+                "reason": hard_status,
+                "exit_code": code,
+                "rows_observed": len(rows),
+                "tripped_at": utc_now(),
+            }
+            self._halted = True
+            self._halt_info = decision
+            return dict(decision)
+
     def evaluate_benchmark(
         self,
         benchmark_id: str,
@@ -223,6 +248,19 @@ class BenchmarkCircuitBreaker:
                     "benchmark_id": benchmark_id,
                     "reason": hard_status,
                     "exit_code": code,
+                    "rows_observed": len(rows),
+                    "tripped_at": utc_now(),
+                }
+                self._halted = True
+                self._halt_info = decision
+                return dict(decision)
+
+            if exit_code == POLICY_HALT_EXIT_CODE:
+                decision = {
+                    "action": "halt",
+                    "benchmark_id": benchmark_id,
+                    "reason": "policy_violation",
+                    "exit_code": POLICY_HALT_EXIT_CODE,
                     "rows_observed": len(rows),
                     "tripped_at": utc_now(),
                 }

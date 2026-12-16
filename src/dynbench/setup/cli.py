@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import os
 import sys
@@ -298,14 +299,16 @@ def run_sota(args) -> int:
         return 0
     controls = controls_status(json.loads(args.controls.read_text(encoding="utf-8"))) if args.controls else None
     panel_info = None
+    raw_rows = rows
+    frozen_manifest = None
     if args.frozen_panel:
-        manifest = frozen.load_panel(args.frozen_panel)
+        frozen_manifest = frozen.load_panel(args.frozen_panel)
         if args.panel or args.min_attempts != 1:
             raise ValueError("--frozen-panel sets the panel and attempts; drop --panel / --min-attempts")
-        rows, dropped = frozen.rows_for_panel(rows, manifest)
-        args.panel = [m["model_config_id"] for m in manifest["members"]]
-        args.min_attempts = manifest["min_attempts"]
-        panel_info = {"panel_hash": manifest["panel_hash"], "dropped_rows": dropped}
+        rows, dropped = frozen.rows_for_panel(rows, frozen_manifest)
+        args.panel = [m["model_config_id"] for m in frozen_manifest["members"]]
+        args.min_attempts = frozen_manifest["min_attempts"]
+        panel_info = {"panel_hash": frozen_manifest["panel_hash"], "dropped_rows": dropped}
     if args.sota_command == "verify":
         from ..selection.cascade import verify_candidates
         screened = screen(rows, panel=args.panel, min_attempts=args.min_attempts, controls=controls)
@@ -319,17 +322,23 @@ def run_sota(args) -> int:
         verify_report = json.loads(args.verify.read_text(encoding="utf-8")) if getattr(args, "verify", None) else None
         state_root = getattr(args, "sota_state_dir", None) or (args.state_dir / "sota-state")
         mgr = SotaDynamicState(state_root)
-        result = mgr.ingest_bench_journals(
-            rows,
-            panel=args.panel,
-            min_attempts=args.min_attempts,
-            controls=controls,
-            verify_report=verify_report,
-            confirm_passes=args.confirm_passes,
-        )
+        ingest_kwargs = {
+            "panel": args.panel,
+            "min_attempts": args.min_attempts,
+            "controls": controls,
+            "verify_report": verify_report,
+            "confirm_passes": args.confirm_passes,
+        }
+        if (
+            frozen_manifest is not None
+            and "graduation_rows" in inspect.signature(mgr.ingest_bench_journals).parameters
+        ):
+            ingest_kwargs["graduation_rows"] = frozen.graduation_rows_for_panel(raw_rows, rows, frozen_manifest)
+        result = mgr.ingest_bench_journals(rows, **ingest_kwargs)
         if getattr(args, "export_hf_dir", None):
+            repo_root = Path.cwd() if (Path.cwd() / "configs").is_dir() else data_root()
             result["hf_export"] = mgr.export_hf_dataset(
-                args.export_hf_dir, hf_org=args.hf_org, hf_repo=args.hf_repo
+                args.export_hf_dir, hf_org=args.hf_org, hf_repo=args.hf_repo, root=repo_root
             )
         return _emit_json(result)
     if args.sota_command in ("candidates", "collect"):
@@ -796,10 +805,18 @@ def run_setup(args) -> int:
     url = args.url or (input("Model API base URL (OpenAI-compatible): ").strip() if interactive else None)
     key_env = args.key_env or (input("Environment variable holding the key: ").strip() if interactive else None)
     models: list[dict] = []
+    scanned_by_id: dict[str, dict] = {}
+    did_scan = False
     if url and key_env:
         print("scanning models (one small request per model and capability)...", file=sys.stderr)
-        report = scan.scan(url, _key(key_env), models=args.models, probes=args.probes)
-        models = [m for m in report["models"] if m["callable"]]
+        scan_models = list(args.models) if args.models else None
+        if scan_models is not None and args.judge and args.judge not in scan_models:
+            scan_models.append(args.judge)
+        report = scan.scan(url, _key(key_env), models=scan_models, probes=args.probes)
+        did_scan = True
+        scanned_by_id = {m["model"]: m for m in report["models"]}
+        subject_set = set(args.models) if args.models else None
+        models = [m for m in report["models"] if m["callable"] and (subject_set is None or m["model"] in subject_set)]
         if interactive and not args.models and models:
             details = [f"{','.join(m['capabilities'])}" for m in models]
             models = [models[i] for i in _pick("Callable models — choose the ones to evaluate",
@@ -810,10 +827,16 @@ def run_setup(args) -> int:
     if needs["needs_judge"] and not judge and interactive and models:
         judge = input(f"Judge model for {', '.join(b['benchmark_id'] for b in needs['benchmarks'] if 'judge' in b['roles'])} "
                       f"[{models[0]['model']}]: ").strip() or models[0]["model"]
+    judge_entry = scanned_by_id.get(judge) if judge else None
     if needs["needs_judge"] and not judge:
         for row in needs["benchmarks"]:
             if "judge" in row["roles"]:
                 row["problems"].append("needs a judge model (--judge)")
+                row["runnable_here"] = False
+    elif needs["needs_judge"] and judge and did_scan and (not judge_entry or not judge_entry.get("callable")):
+        for row in needs["benchmarks"]:
+            if "judge" in row["roles"]:
+                row["problems"].append(f"judge model {judge!r} is not callable")
                 row["runnable_here"] = False
     harness = str(args.harness) if args.harness else None
     agentic = [r for r in rows if r["task_kind"] in ("terminal", "swe-patch")]
@@ -829,8 +852,11 @@ def run_setup(args) -> int:
               "requirements": needs}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if url and models:
+        toml_models = list(models)
+        if judge and judge_entry and judge_entry.get("callable") and all(m["model"] != judge for m in toml_models):
+            toml_models.append(judge_entry)
         config = args.output.with_suffix(".models.toml")
-        config.write_text(scan.to_toml({"url": url, "models": models}, key_env), encoding="utf-8")
+        config.write_text(scan.to_toml({"url": url, "models": toml_models}, key_env), encoding="utf-8")
         result["model_config"] = str(config)
     command = run_command(result, args.limit)
     result["run_command"] = command
@@ -846,7 +872,9 @@ def run_setup(args) -> int:
         if blocked or not command:
             raise ValueError("selection is not runnable here; fix the problems listed above first")
         import subprocess
-        return subprocess.call([sys.executable, "-m", "dynbench.cli.main", *command[1:]])
+        state_dir = getattr(args, "state_dir", None)
+        state_args = ["--state-dir", str(state_dir)] if isinstance(state_dir, (str, os.PathLike)) else []
+        return subprocess.call([sys.executable, "-m", "dynbench.cli.main", *state_args, *command[1:]])
     return 0
 
 
@@ -869,14 +897,19 @@ def run_command(result: dict, limit: int) -> list[str] | None:
     """The ``dynbench bench run`` argv this setup leads to (None when no model config was written)."""
     if not result.get("model_config") or not result["models"]:
         return None
-    def config_id(name):
-        return "".join(c if c.isalnum() or c in "_.-" else "-" for c in name).strip("-.")
+    used: set[str] = set()
+    id_by_model: dict[str, str] = {}
+    for m in result["models"]:
+        if m not in id_by_model:
+            id_by_model[m] = scan.sanitize_config_id(m, used)
+    if result.get("judge") and result["judge"] not in id_by_model:
+        id_by_model[result["judge"]] = scan.sanitize_config_id(result["judge"], used)
     command = ["dynbench", "bench", "run", "--config", result["model_config"], "--models",
-               *[config_id(m) for m in result["models"]], "--limit", str(limit)]
+               *[id_by_model[m] for m in result["models"]], "--limit", str(limit)]
     for b in result["benchmarks"]:
         command += ["--select", b]
     if result.get("judge"):
-        command += ["--role", f"judge={config_id(result['judge'])}"]
+        command += ["--role", f"judge={id_by_model[result['judge']]}"]
     if result.get("harness"):
         command += ["--harness", result["harness"]]
     return command
