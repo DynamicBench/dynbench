@@ -20,6 +20,7 @@ def repo(tmp: Path, *ids: str) -> Path:
     (root / "configs/sources.json").write_text(json.dumps({"schema_version": 1, "sources": []}))
     for bid in ids:
         body = json.loads((ROOT / f"configs/benchmarks/entries/{bid}.json").read_text())
+        body.pop("unlisted_fixture", None)
         (root / f"configs/benchmarks/entries/{bid}.json").write_text(json.dumps(body))
         folder = body["catalog"]["tasks"].split("/")[1]
         shutil.copytree(ROOT / "benchmarks" / folder, root / "benchmarks" / folder)

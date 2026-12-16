@@ -1,0 +1,198 @@
+{
+  "schema": "dynbench-judge-policy/v1",
+  "pointer_only": true,
+  "updated_at": "2026-12-16T15:10:00Z",
+  "defaults": {
+    "forbid_self_judging": true,
+    "default_check_model_role": "check_model",
+    "recommended_check_models": [
+      "qwen-plus",
+      "deepseek-v4.1-flash",
+      "gemini-4-hydrogen"
+    ],
+    "tiers": {
+      "equivalence_checker": {
+        "summary": "Check-model fallback verifying factual, symbolic, or structured equivalence against an explicit ground-truth reference where regex/string matching is insufficient.",
+        "allow_check_model_placeholder": true,
+        "allow_cross_gateway_same_model": true,
+        "require_official_judge_for_final": false
+      },
+      "rubric_scorer": {
+        "summary": "Value-model scorer evaluating multi-criterion rubrics, open-ended quality, or behavioral monitoring where judge calibration directly defines the benchmark score.",
+        "allow_check_model_placeholder": false,
+        "allow_cross_gateway_same_model": true,
+        "require_official_judge_for_final": true
+      }
+    }
+  },
+  "benchmarks": {
+    "aa-lcr-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4o", "gemini-2.5-pro"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Long-context factual QA equality check against explicit gold target answers; non-self-judging check model suffices."
+    },
+    "aa-omniscience-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4o", "gemini-2.5-pro"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Short-answer factual equivalence and abstention classification against explicit gold references."
+    },
+    "agentif-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4o-2024-11-20", "gpt-5.6-luna"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Hybrid ISR grader: primarily deterministic Python checks with binary semantic constraint verification fallback."
+    },
+    "apex-agents-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gpt-4.1", "claude-3.7-sonnet"],
+      "upstream_reference_judges": ["gpt-4.1", "claude-3.7-sonnet"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Professional services deliverables graded on multi-criterion expert rubrics (all criteria required, threshold 1.0); align final scoring to official rubric judge."
+    },
+    "browsecomp-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4.1"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Short-form factual answer equivalence check against in-memory XOR-decrypted gold reference (OpenAI simple-evals GRADER_TEMPLATE)."
+    },
+    "charxiv-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4o"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Chart reasoning answer extraction and equivalence check against ground-truth reference answers."
+    },
+    "cmphysbench-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["sympy-seed-fallback"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Symbolic and physical equivalence check comparing final LaTeX expressions against reference expressions where SymPy/SEED cannot parse integrals or notation conventions."
+    },
+    "deepresearch-bench-ii-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gpt-5.5"],
+      "upstream_reference_judges": ["gpt-5.5", "gemini-2.5-pro"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "RACE 3-dimension (info_recall, analysis, presentation) fine-grained report rubric scoring; judge calibration directly determines final score."
+    },
+    "devrev-enterprise-bench-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gpt-4.1"],
+      "upstream_reference_judges": ["gpt-4.1", "gpt-6-luna"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Enterprise-Bench 2.0 required_criteria and weighted_criteria semantic judgment over end-to-end multi-app trajectories."
+    },
+    "evmbench-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4.1", "gpt-5"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Detect-mode per-vulnerability root-cause, location, and fix equivalence matching against canonical audit findings."
+    },
+    "facts-grounding-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gemini-1.5-pro", "gpt-4o", "claude-3.5-sonnet"],
+      "upstream_reference_judges": ["gemini-1.5-pro", "gpt-4o", "claude-3.5-sonnet"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Google DeepMind FACTS Grounding long-form factual faithfulness scoring uses an official 3-family judge panel to mitigate self-family bias."
+    },
+    "frontierscience-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gpt-4.1"],
+      "upstream_reference_judges": ["gpt-4.1", "o3"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Includes FrontierScience-Research 10-point PhD rubric (>=7/10) requiring calibrated rubric scoring (Olympiad split alone is equivalence checking)."
+    },
+    "gaia2-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4o", "llama-3.3-70b"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Write actions are verified deterministically; LLM judge only checks final send_message_to_user content equivalence against ground-truth target."
+    },
+    "healthbench-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gpt-4.1"],
+      "upstream_reference_judges": ["gpt-4.1"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "OpenAI HealthBench-Hard physician-authored continuous weighted clinical rubric score; officially anchored to GPT-4.1 judge calibration."
+    },
+    "hle-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["o3-mini"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "CAIS HLE short-answer and multiple-choice equivalence verification against explicit ground-truth correct_answer."
+    },
+    "imo-proofbench-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gemini-2.5-pro", "o3"],
+      "upstream_reference_judges": ["gemini-2.5-pro", "o3"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Competition-level mathematical proof grading on a 0-7 ProofAutoGrader scale requiring deep proof verification."
+    },
+    "labbench2-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4.1", "claude-3.7-sonnet"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "HybridEvaluator verifying structured semantic/numeric equivalence and DBQA2 atomic-claim recall against explicit reference facts."
+    },
+    "longmemeval-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4o-2024-08-06"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Short factual memory recall and abstention equivalence check against ground-truth answers."
+    },
+    "multichallenge-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["gpt-4o"],
+      "upstream_reference_judges": ["gpt-4o"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Multi-turn conversational instruction adherence judged via instance-level subjective TARGET_QUESTION rubrics."
+    },
+    "schemearena-upstream": {
+      "judge_tier": "rubric_scorer",
+      "official_judge_models": ["claude-3.7-sonnet", "gpt-4.1"],
+      "upstream_reference_judges": ["claude-3.7-sonnet", "gpt-4.1"],
+      "allow_check_model_placeholder": false,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "SCOUT full-transcript covert scheming monitor grading R1-R5 behavioral rubric tiers."
+    },
+    "vision-deepresearch-upstream": {
+      "judge_tier": "equivalence_checker",
+      "official_judge_models": [],
+      "upstream_reference_judges": ["gpt-4o", "qwen-plus"],
+      "allow_check_model_placeholder": true,
+      "allow_cross_gateway_same_model": true,
+      "rationale": "Verifies whether the final deep research response contains and is consistent with the explicit ground-truth answer."
+    }
+  }
+}

@@ -42,6 +42,12 @@ from ..core.privacy import scan_text_for_leaks
 from ..core.resources import data_root
 from .cascade import CASCADE_SCHEMA
 from .frozen_panel import PRE_JUDGE_ERROR_STATUSES
+from .judge_policy import (
+    benchmark_judge_policy,
+    canonical_model_name,
+    is_self_judging,
+    load_judge_policy,
+)
 from .screen import independent_rows, load_rows
 
 HANDOFF_SCHEMA = "dynbench-handoff/v1"
@@ -632,10 +638,18 @@ def _check_protocol_parity(
     bid: str,
     manifest_bench: dict[str, Any],
     remote_rows: list[dict[str, Any]],
+    *,
+    judge_policy: dict[str, Any] | None = None,
+    allow_cross_gateway_judge: bool = True,
+    allow_equivalence_check_substitution: bool = True,
+    judge_audit: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Compare remote Stage-2 rows against the benchmark's locked Stage-1 protocol."""
     drifts: list[dict[str, Any]] = []
     seen_drift_keys: set[tuple[str, str, str | None, str]] = set()
+    seen_audit_keys: set[tuple[str, str, str | None, str]] = set()
+    b_policy = benchmark_judge_policy(bid, judge_policy)
+    judge_tier = (b_policy or {}).get("judge_tier")
 
     def _add_drift(field: str, expected: Any, observed: Any, *, model_id: str | None = None, task_id: str | None = None) -> None:
         key = (bid, field, model_id, json.dumps(observed, sort_keys=True, default=str))
@@ -653,6 +667,24 @@ def _check_protocol_parity(
         if task_id is not None:
             entry["task_id"] = task_id
         drifts.append(entry)
+
+    def _add_judge_audit(resolution: str, expected: Any, observed: Any, *, model_id: str | None = None) -> None:
+        if judge_audit is None:
+            return
+        key = (bid, resolution, model_id, json.dumps(observed, sort_keys=True, default=str))
+        if key in seen_audit_keys:
+            return
+        seen_audit_keys.add(key)
+        entry: dict[str, Any] = {
+            "benchmark_id": bid,
+            "judge_tier": judge_tier or "unspecified",
+            "resolution": resolution,
+            "expected_judges": expected,
+            "observed_judges": observed,
+        }
+        if model_id is not None:
+            entry["model_config_id"] = model_id
+        judge_audit.append(entry)
 
     expected_tasks_sha = manifest_bench.get("tasks_sha256")
     expected_mot = _expected_mot_set(manifest_bench.get("max_output_tokens"))
@@ -724,20 +756,73 @@ def _check_protocol_parity(
                 for v in (row.get(k),)
                 if isinstance(v, str) and v.strip()
             }
+            exp_canon = {canonical_model_name(j) for j in expected_judges if canonical_model_name(j)}
+            obs_canon = {canonical_model_name(j) for j in obs_judge_names if canonical_model_name(j)}
+            exact_judge_match = bool(obs_judge_names & expected_judges)
+            cross_gw_same_model = (
+                allow_cross_gateway_judge
+                and bool(exp_canon)
+                and bool(obs_canon & exp_canon)
+            )
+            eq_check_sub = (
+                allow_equivalence_check_substitution
+                and judge_tier == "equivalence_checker"
+                and bool(obs_judge_names)
+            )
+            judge_name_accepted = exact_judge_match
             if expected_judges:
                 if not obs_judge_names:
                     _add_drift("judge", sorted(expected_judges), None, model_id=mid, task_id=tid)
-                elif not (obs_judge_names & expected_judges):
+                elif exact_judge_match:
+                    judge_name_accepted = True
+                elif cross_gw_same_model:
+                    judge_name_accepted = True
+                    _add_judge_audit(
+                        "cross_gateway_same_model",
+                        sorted(expected_judges),
+                        sorted(obs_judge_names),
+                        model_id=mid,
+                    )
+                elif eq_check_sub:
+                    candidate_ref = str(row.get("requested_model") or mid or "")
+                    self_judge_hits = [j for j in sorted(obs_judge_names) if is_self_judging(candidate_ref, j)]
+                    if self_judge_hits:
+                        _add_drift(
+                            "judge_self_judging",
+                            f"non-self-judging check model for {candidate_ref}",
+                            self_judge_hits,
+                            model_id=mid,
+                            task_id=tid,
+                        )
+                    else:
+                        judge_name_accepted = True
+                        _add_judge_audit(
+                            "equivalence_checker_substitution",
+                            sorted(expected_judges),
+                            sorted(obs_judge_names),
+                            model_id=mid,
+                        )
+                else:
                     _add_drift("judge", sorted(expected_judges), sorted(obs_judge_names), model_id=mid, task_id=tid)
             obs_jfp = row.get("judge_model_config_fingerprint")
             if expected_judge_fps and isinstance(obs_jfp, str) and obs_jfp.strip() and obs_jfp.strip() not in expected_judge_fps:
-                _add_drift(
-                    "judge_model_config_fingerprint",
-                    sorted(expected_judge_fps),
-                    obs_jfp.strip(),
-                    model_id=mid,
-                    task_id=tid,
-                )
+                if cross_gw_same_model and judge_name_accepted:
+                    _add_judge_audit(
+                        "cross_gateway_fingerprint_waived",
+                        sorted(expected_judges),
+                        sorted(obs_judge_names),
+                        model_id=mid,
+                    )
+                elif eq_check_sub and judge_name_accepted:
+                    pass
+                else:
+                    _add_drift(
+                        "judge_model_config_fingerprint",
+                        sorted(expected_judge_fps),
+                        obs_jfp.strip(),
+                        model_id=mid,
+                        task_id=tid,
+                    )
 
     # Also catch protocol drift within Stage 2 itself (same model run under 2 different fingerprints).
     for mid, fps in sorted(remote_fps_by_model.items()):
@@ -773,6 +858,10 @@ def merge_handoff(
     panel_models: Sequence[str] | None = None,
     min_attempts: int = 1,
     strict_fingerprint: bool = True,
+    *,
+    allow_cross_gateway_judge: bool = True,
+    allow_equivalence_check_substitution: bool = True,
+    judge_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Verify protocol parity and merge local Stage-1 and remote Stage-2 journals."""
     if min_attempts < 1:
@@ -835,9 +924,23 @@ def merge_handoff(
         if bid and tid and mid:
             merged_by_bench_task[bid][tid][mid].append(row)
 
+    resolved_root = _resolve_repo_root(None)
+    active_judge_policy = judge_policy if judge_policy is not None else load_judge_policy(root=resolved_root)
+
     all_drifts: list[dict[str, Any]] = []
+    judge_audit: list[dict[str, Any]] = []
     for bid in sorted(manifest_benchmarks):
-        all_drifts.extend(_check_protocol_parity(bid, manifest_benchmarks[bid], remote_by_bench.get(bid, [])))
+        all_drifts.extend(
+            _check_protocol_parity(
+                bid,
+                manifest_benchmarks[bid],
+                remote_by_bench.get(bid, []),
+                judge_policy=active_judge_policy,
+                allow_cross_gateway_judge=allow_cross_gateway_judge,
+                allow_equivalence_check_substitution=allow_equivalence_check_substitution,
+                judge_audit=judge_audit,
+            )
+        )
 
     if all_drifts and strict_fingerprint:
         summary_bits = [
@@ -1041,6 +1144,7 @@ def merge_handoff(
             "strict": bool(strict_fingerprint),
             "drift_count": len(all_drifts),
             "drifts": all_drifts,
+            "judge_audit": judge_audit,
         },
         "extra_remote_benchmarks": extra_remote_benchmarks,
         "per_benchmark": per_benchmark_report,
@@ -1051,7 +1155,6 @@ def merge_handoff(
         "remote_truncated": remote_truncated_all,
     }
 
-    resolved_root = _resolve_repo_root(None)
     report_text = _assert_pointer_only(
         report_payload,
         label=MERGE_REPORT_FILENAME,

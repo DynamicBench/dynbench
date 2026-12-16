@@ -22,6 +22,16 @@ may enter screening.
 
 ## Dual-Gate 0%-FN Screening Rules (Mandatory)
 
+0. **Two-Tier Judge Policy & Cross-Gateway Handoff (`configs/benchmarks/judge_policy.json`)**:
+   - Check every judge-using benchmark's `judge_tier` before launching:
+     - `equivalence_checker`: use a standardized non-self-judging check model (e.g. `qwen-plus`,
+       `deepseek-v4.1-flash`, or `gemini-4-hydrogen`); `merge-handoff` allows same-canonical-model
+       cross-gateway merges and audited non-self-judging check-model substitutions while keeping core
+       task/grader hashes strictly locked.
+     - `rubric_scorer`: align final evaluation to `official_judge_models`; substituting a different
+       judge model across stages strictly raises `ProtocolDriftError`.
+   - Self-judging (candidate and judge in the same model family) is strictly forbidden.
+
 1. **Gate 1 — Un-truncated Long-Context Endpoint Check (Pre-Run)**:
    - Before any large screening sweep, probe every panel and judge endpoint with long prompts and
      long responses to verify zero silent truncation.

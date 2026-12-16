@@ -85,6 +85,10 @@ dynbench intake show <candidate>
 
 - `observer` 支持 `hf-dataset`、`git-remote`、`https-file` 与 `directory`；`upstream.adapter` 统一使用已注册的 `pinned-slice`（严禁填写未注册的自定义 adapter 名导致维护工作流阻塞）。
 - `source.json` 必须完整锁定不可变 40 位 `revision`（或文件 `sha256`）及资产哈希（支持 `files`、`asset_file`/`asset_sha256`、`asset_files`、`upstream_files`、`shards`、`parquet_path`/`parquet_sha256`、`assets`）；容器或虚拟机类基准须额外锁定 OCI digest 清单（如 `image_digests_file`、`image_pins_file`、`base_image_pins` 或 Harbor `pin_slice` 产出的 `@sha256:` 不可变 digest），绝不使用可变镜像 tag。
+- **执行环境从简原则（`none → nondocker-sandbox → docker → kvm`）**：接入新基准时按统一四级环境阶梯选取最轻可行层——纯 API/规则基准不声明容器需求；仅需隔离工作区与 Python/工具运行时的基准优先对接通用非 Docker 沙箱接口，而非默认绑死重型 Docker 镜像；不引入 Hyper 等碎片化额外运行时。
+- **双轨裁判模型分级（必填 · `configs/benchmarks/judge_policy.json`）**：凡声明 `roles.judge` 的基准，接入时必须调研上游论文/代码是否约束裁判模型，并在 `configs/benchmarks/judge_policy.json` 中显式归类为以下两类之一：
+  1. **`equivalence_checker`（等价核验回退 / Check Model 占位符）**：题目有明确标准答案，裁判仅弥补字符/正则匹配不足，确认事实或符号等价；不绑定单一上游商业模型，评测时统一选用足够强且**非同家族自判**的通用 Check Model（如 `qwen-plus`、`deepseek-v4.1-flash`、`gemini-4-hydrogen`）；
+  2. **`rubric_scorer`（主观打分 / 多维 Rubric / 监视器 Value Model）**：裁判按多维细则打分或监视轨迹，其校准直接决定基准得分；必须登记 `official_judge_models`，正式评测与榜单须对齐官方裁判模型，严禁静默替换混算。
 
 ### 已注册题型矩阵（`TaskKind` Registry）
 

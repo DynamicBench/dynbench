@@ -1,6 +1,17 @@
 # 轻量环境档位与等价对齐门禁（Lite Environments）
 
-完整操作系统虚拟机、跨架构模拟镜像以及逐题冷构建的多服务容器栈往往会显著增加本地评测的硬件门槛与执行耗时。DynBench 遵循的核心原则是：**优先提供轻量、可复用、原生的替代环境档位，但任何轻量档位在成为默认选项之前，必须先通过严格的「等价对齐门禁（Equivalence Alignment Gate）」，绝不以牺牲评分一致性换取运行速度。**
+完整操作系统虚拟机、跨架构模拟镜像以及逐题冷构建的多服务容器栈往往会显著增加本地评测的硬件门槛与执行耗时。DynBench 遵循的核心原则是：**按「统一四级执行环境阶梯（`none → nondocker-sandbox → docker → kvm`）」优先选用最轻量、可复用、原生的执行层（明确不引入 Hyper 等碎片化额外运行时），但任何轻量档位在成为默认选项之前，必须先通过严格的「等价对齐门禁（Equivalence Alignment Gate）」，绝不以牺牲评分一致性换取运行速度。**
+
+## 0. 统一四级执行环境回退阶梯（`ENVIRONMENT_LADDER`）
+
+`src/dynbench/environments/profiles.py` 定义统一四级环境阶梯（`none → nondocker-sandbox → docker → kvm`）与路由函数 `resolve_environment_tier(...)`：
+
+| 层级 | 标识 | 适用范围 | 选择与回退原则 |
+| :---: | :--- | :--- | :--- |
+| **L0** | `none` | 纯 API、规则/符号/裁判评测基准 | **首选**：无需任何沙箱或容器，零环境开销 |
+| **L1** | `nondocker-sandbox` | 仅需隔离工作区、Python 运行时或只读资产的一般 Agent 与代码沙箱（如 `Tau2-Bench`、`GAIA2`、后续推广至全部 Tier-1 `composed` 基准） | **优先于 Docker**：通过 Linux `unshare` 等轻量隔离消除容器启停开销；通过三重等价门禁后 `auto` 自动优先选用，未对齐或无 Docker 时以 `lite-unverified` 显式分层运行 |
+| **L2** | `docker` | 依赖完整系统级工具链、多语言编译环境、独立 Rootfs 或多服务编排的基准（SWE / Terminal / LiveCVE / WebArena-Pro / GPU Kernel） | 仅当任务无法安全落入通用轻量沙箱，或沙箱尚未通过等价门禁且宿主机具备 Docker 时使用 |
+| **L3** | `kvm` | 必须运行完整操作系统桌面或移动模拟器的基准（Linux / Windows 11 / macOS / Android 桌面） | 仅用于 OS 级桌面/移动端交互任务，配合 `KVM WarmVMPool` 快照热恢复提速 |
 
 ## 1. 环境档位矩阵（`dynbench env profiles`）
 

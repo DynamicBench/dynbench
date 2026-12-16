@@ -214,3 +214,39 @@ python scripts/ci/check_contracts.py
 python scripts/site/site_sync.py --leak-check site/public/data
 dynbench maintain audit --only-certified --fail-on-issues
 ```
+
+---
+
+## 3. 2026-12-16 架构定调与最新分工更新
+
+### 3.1 统一四级执行环境阶梯（`none → nondocker-sandbox → docker → kvm`）
+
+- 明确**不引入 Hyper 等碎片化额外运行时**，统一收口为四级阶梯（`src/dynbench/environments/profiles.py:ENVIRONMENT_LADDER`）：**无环境（`none`）→ 通用非 Docker 沙箱（`nondocker-sandbox`）→ Docker 容器（`docker`）→ KVM 桌面虚拟机（`kvm`）**。
+- 原则：**能不用环境就不用；需要隔离工作区或 Python/工具运行时，通过等价门禁后默认优先使用非 Docker 沙箱（更轻、更快）；仅系统级多语言编译/多服务/完整 OS 才回退到 Docker 或 KVM**。
+- `src/dynbench/benchmarks/gate.py` 已在 `main` 上修复 `unlisted_fixture: true` 过滤逻辑（不再误扫 5 个已降级旧 fixture），`feat/nondocker-sandbox-core` rebase `main` 后即可直接全绿提 PR。
+
+### 3.2 全部 62 T0 双轨裁判模型分级（`configs/benchmarks/judge_policy.json`）
+
+对全部 62 个 T0 完成梳理（41 无裁判 + 12 `equivalence_checker` + 9 `rubric_scorer`），并已写入 `src/dynbench/selection/judge_policy.py` 与 `handoff.py`：
+
+- **`equivalence_checker`（等价核验回退 / Check Model 占位符）**：题目有明确标答，裁判仅解决字符/符号等价匹配；统一选用足够强的**非同家族自判** Check Model（如 `qwen-plus`、`deepseek-v4.1-flash`、`gemini-4-hydrogen`）。`merge-handoff` 在核心题面/评分器指纹 100% 严锁的前提下，自动放行同规范模型跨网关合并与经审计的非自判 Check Model 替换（写入 `merge_report.json["fingerprint_parity"]["judge_audit"]`）。
+- **`rubric_scorer`（主观打分 / 多维 Rubric / 监视器 Value Model）**：最终正式评测须对齐 `official_judge_models`；替换不同裁判模型仍严格触发 `ProtocolDriftError`。
+
+14 个零 Docker T0 裁判分工速查：
+
+| 类别 | 基准列表 | 裁判口径 |
+| :--- | :--- | :--- |
+| **无裁判（6 个，直接全速跑）** | `bbeh`（58）、`mmsi-bench`（210）、`beyond-aime`（2）、`mmau-mini`（1,000）、`screenspot-pro`（812）、`intphys2`（512） | 无需裁判模型 |
+| **`equivalence_checker`（6 个，通用 Check Model）** | `cmphysbench`（14，已跑完）、`charxiv`（25，已跑完）、`vision-deepresearch`（418）、`browsecomp`（1,067）、`labbench2`（321）、`hle`（2,000） | 统一用非自判 Check Model（`qwen-plus` / `deepseek-v4.1-flash` / `gemini-4-hydrogen` 均可）；已跑完的 `cmphysbench` 与 `charxiv` 均**无需重跑强模型** |
+| **`rubric_scorer`（2 个，对齐官方 Value Model）** | `healthbench-upstream`（Hard-1,000，官方 `gpt-4.1`）、`facts-grounding-upstream`（360 尾量，官方三家族裁判委员会 `gemini-1.5-pro` + `gpt-4o` + `claude-3.5-sonnet`） | 廉价初筛可单独建日志，**最终正式评测须对齐官方裁判模型**（且禁止自判） |
+
+### 3.3 下一阶段分工（代码开发与结果跑测分离并行）
+
+- **主维护者侧（本地 + `4090-0`）**：
+  1. 评审并合并 Yujie 的 PR #1（`feat/nondocker-sandbox-core`），在 `4090-0` 完成 `Tau2-Bench` + `GAIA2` 同机 Docker vs Non-Docker 三重等价门禁与 ABA 测速，登记 `acceleration.json`；
+  2. 将通用非 Docker 沙箱扩展到其余 Tier-1 `composed` 基准（`apex-agents`、`spreadsheetbench-2`、`arxivlean` 及代码/工具类 T0）并统一清理代码架构；
+  3. 在 `4090-0` 承接 16 个重型容器/KVM T0 的正式评测与全库 0%-FN 合并归档。
+- **协作者侧（DSW + 前沿 API）**：
+  1. Rebase `main`（已含 `gate.py` 修复）并推送 `feat/nondocker-sandbox-core` 提 PR #1；
+  2. 私密回传已跑完的 A1 16 题 32k 与 CharXiv 25 题原始日志；
+  3. 聚焦推进零 Docker T0 筛选：优先 6 个无裁判基准 + 4 个未跑 `equivalence_checker` 基准（`vision-deepresearch` / `browsecomp` / `labbench2` / `hle`），最后按官方裁判口径收口 `healthbench-hard` 与 `facts-grounding`。

@@ -152,6 +152,22 @@ def _composed_needs_external_controls(entry: dict, root: Path | None = None) -> 
     return _grader_uses_docker(comp.get("grader"))
 
 
+def _unlisted_fixture_ids(root: Path, catalog_path: Path) -> set[str]:
+    """Entry stems marked ``"unlisted_fixture": true`` (retained only for unit-test fixtures)."""
+    from .catalog import entry_files
+    full = catalog_path if catalog_path.is_absolute() else root / catalog_path
+    raw = json.loads(full.read_text(encoding="utf-8"))
+    unlisted: set[str] = set()
+    for path in entry_files(full, raw):
+        try:
+            body = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(body, dict) and body.get("unlisted_fixture") is True:
+            unlisted.add(path.stem)
+    return unlisted
+
+
 def run(root: Path, state_dir: Path, base: str | None = None, ids: list[str] | None = None,
         catalog_path: Path = DEFAULT_CATALOG) -> dict:
     from .catalog import load_catalog
@@ -161,7 +177,9 @@ def run(root: Path, state_dir: Path, base: str | None = None, ids: list[str] | N
     if ids:
         targets = {bid: {"reasons": ["--ids"], "record_required": True} for bid in ids}
     else:
-        targets = affected(changed_paths(root, base or "origin/main"), catalog["benchmarks"], modules)
+        unlisted = _unlisted_fixture_ids(root, catalog_path)
+        active_entries = [e for e in catalog["benchmarks"] if e.get("benchmark_id") not in unlisted]
+        targets = affected(changed_paths(root, base or "origin/main"), active_entries, modules)
     entries = {e["benchmark_id"]: e for e in catalog["benchmarks"]}
     rows = []
     for bid, why in sorted(targets.items()):

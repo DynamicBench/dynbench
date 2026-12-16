@@ -85,6 +85,13 @@ exists). If a precheck genuinely blocks onboarding, stop and report it.
    - Set `upstream.adapter` to `"pinned-slice"` (never invent an unregistered adapter name) and
      verify periodic tracking coverage (`dynbench maintain daily` / `dynbench.maintenance.build_maintenance_plan`).
    - Port an upstream scorer when available (pin commit and license).
+   - **Environment ladder & judge policy**: pick the lightest valid runtime on
+     `none -> nondocker-sandbox -> docker -> kvm` (never introduce ad-hoc/Hyper runtimes; prefer
+     no container or the generic Non-Docker sandbox whenever an isolated workspace/Python runtime
+     suffices). If the benchmark declares `roles.judge`, inspect the upstream repo/paper and add
+     a `configs/benchmarks/judge_policy.json` entry classifying it as either
+     `equivalence_checker` (check-model placeholder, non-self-judging) or `rubric_scorer` (value
+     model with explicit `official_judge_models` required for final scoring).
    - Commit the build script (`scripts/data/`) or mapping so the slice can be deterministically
      rebuilt during weekly drift sweeps or quarterly T0/T1/T2 inventory pruning.
    - **Post-fix archive + clean re-run**: after fixing any grader, extractor, or upstream pin,

@@ -31,8 +31,10 @@ Verify manually:
   (`dynbench.maintenance.audit_upstream_pins` / `audit_certified_records`) report zero errors.
 - Every template placeholder in `composition.inputs` / `grader` matches declared fields (no
   `KeyError` risk); vision/video judge graders set `include_images: true`; composed audio/video
-  benchmarks bound media extraction cleanly; judge benchmarks declare `roles.judge` and hardcode
-  zero internal model IDs.
+  benchmarks bound media extraction cleanly; judge benchmarks declare `roles.judge`, hardcode
+  zero internal model IDs, and are classified in `configs/benchmarks/judge_policy.json`
+  (`equivalence_checker` vs `rubric_scorer` with `official_judge_models` verified against upstream;
+  `dynbench.selection.judge_policy.validate_judge_policy_coverage` passes).
 - Certified record `configs/benchmarks/certified/<id>.json` has `status` in
   `{"pass", "pass-with-skips"}` (every skip justified; 4-OS KVM desktop kinds — Linux, Windows 11,
   macOS Path B, Android — may skip host controls only when that hypervisor backend is absent) and

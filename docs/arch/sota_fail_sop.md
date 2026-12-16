@@ -37,6 +37,9 @@ dynbench sota pareto \
 ### 阶段 S0：准入、双门禁预检与协议锁定
 - 仅允许通过 [三阶段验收 SOP](verification_sop.md)（状态为 `certified` 且认证指纹无漂移）的基准进入筛选；
 - 统一锁定本批次六元组协议参数（模型、Harness、环境档位、`reasoning_effort`、输出上限、裁判指纹与缓存盐值）；
+- **双轨裁判对齐与跨网关合并规则（`configs/benchmarks/judge_policy.json`）**：
+  - **`equivalence_checker`（等价核验占位符）**：统一选用非同家族自判的通用 Check Model（如 `qwen-plus` / `deepseek-v4.1-flash` / `gemini-4-hydrogen`）；跨节点合并（`dynbench sota merge-handoff`）时，核心题面与评分器指纹（`tasks_sha256` / `task_protocol_hash` / `composition_sha256` / `grader` / `source_revision` / `max_output_tokens`）仍保持 100% 严锁，允许同规范模型跨网关合并及经审计的非自判 Check Model 替换（写入 `merge_report.json["fingerprint_parity"]["judge_audit"]`，严禁同家族自判）；
+  - **`rubric_scorer`（官方绑定 Value Model / Rubric 裁判）**：最终正式评测必须对齐 `official_judge_models`；除同规范模型跨网关等价外，替换不同裁判模型仍严格触发 `ProtocolDriftError` 阻断混算。
 - **门禁 1 — 长上下文端点无静默截断强制预检（Mandatory Un-truncated Long-Context Endpoint Check）**：
   - 在启动任何大规模 SOTA-Fail 筛选前，必须对全部面板模型与裁判端点执行超长上下文（输入与输出）探针检查；
   - **高危警示**：部分中转代理或兼容网关会在不报错的情况下对长提示词或长工具输出执行**静默中段截断（例如插入 `[... bytes omitted ...]` 或静默裁切上下文窗口）**，导致模型缺失关键题面或上下文证据、系统性制造假阴性并污染整个 SOTA-Fail 候选池；

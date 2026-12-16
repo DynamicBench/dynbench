@@ -347,3 +347,67 @@ def report(state_dir: Path, target: str | None = None) -> dict:
         rows.append(entry)
     resolutions = {t: resolve_profile(state_dir, t, "auto") for t in targets}
     return {"schema": SCHEMA, "state_dir": str(state_dir), "profiles": rows, "auto_resolution": resolutions}
+
+
+# Unified 4-level execution environment fallback ladder (no ad-hoc/Hyper runtimes):
+# always prefer the lightest tier that satisfies a benchmark's isolation and equivalence guarantees.
+ENVIRONMENT_LADDER: tuple[str, ...] = ("none", "nondocker-sandbox", "docker", "kvm")
+
+
+def resolve_environment_tier(
+    host_needs: tuple[str, ...] | list[str] = (),
+    *,
+    sandbox_eligible: bool = False,
+    sandbox_available: bool = False,
+    sandbox_aligned: bool = False,
+    docker_available: bool = True,
+    kvm_available: bool = False,
+) -> dict:
+    """Select the lightest valid runtime on the unified ``none -> nondocker-sandbox -> docker -> kvm`` ladder.
+
+    Rules:
+    1. Benchmarks with no container/VM host requirements always run at tier ``none``.
+    2. Benchmarks declaring ``kvm`` / ``kvm-or-tart`` stay at tier ``kvm`` (OS-level desktop/mobile VMs).
+    3. Container-capable benchmarks eligible for the generic Non-Docker sandbox prefer
+       ``nondocker-sandbox`` automatically once aligned (or as explicit ``lite-unverified`` fallback
+       when Docker is unavailable), and fall back to ``docker`` otherwise.
+    """
+    needs = {str(n).strip().lower() for n in (host_needs or ()) if str(n).strip()}
+    if "kvm" in needs or "kvm-or-tart" in needs:
+        return {
+            "tier": "kvm",
+            "ready": bool(kvm_available),
+            "ladder": list(ENVIRONMENT_LADDER),
+            "reason": "OS-level VM benchmark requires KVM/Tart desktop backend",
+        }
+    if "docker" not in needs and "gpu" not in needs:
+        return {
+            "tier": "none",
+            "ready": True,
+            "ladder": list(ENVIRONMENT_LADDER),
+            "reason": "Pure API / deterministic benchmark needs no isolated runtime",
+        }
+    if sandbox_eligible and "gpu" not in needs and sandbox_available:
+        if sandbox_aligned:
+            return {
+                "tier": "nondocker-sandbox",
+                "status": "lite-aligned",
+                "ready": True,
+                "ladder": list(ENVIRONMENT_LADDER),
+                "reason": "Preferred lightweight sandbox passed triple equivalence gate (faster than Docker)",
+            }
+        if not docker_available:
+            return {
+                "tier": "nondocker-sandbox",
+                "status": "lite-unverified",
+                "ready": True,
+                "ladder": list(ENVIRONMENT_LADDER),
+                "reason": "Docker unavailable; running unaligned sandbox tagged lite-unverified",
+            }
+    return {
+        "tier": "docker",
+        "status": "official",
+        "ready": bool(docker_available),
+        "ladder": list(ENVIRONMENT_LADDER),
+        "reason": "Using official Docker container backend",
+    }
