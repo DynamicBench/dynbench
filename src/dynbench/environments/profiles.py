@@ -349,7 +349,7 @@ def report(state_dir: Path, target: str | None = None) -> dict:
     return {"schema": SCHEMA, "state_dir": str(state_dir), "profiles": rows, "auto_resolution": resolutions}
 
 
-# Unified 4-level execution environment fallback ladder (no ad-hoc/Hyper runtimes):
+# Unified 4-level execution environment fallback ladder (no external Harbor/ad-hoc runtimes):
 # always prefer the lightest tier that satisfies a benchmark's isolation and equivalence guarantees.
 ENVIRONMENT_LADDER: tuple[str, ...] = ("none", "nondocker-sandbox", "docker", "kvm")
 

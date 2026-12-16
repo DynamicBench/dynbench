@@ -86,7 +86,7 @@ exists). If a precheck genuinely blocks onboarding, stop and report it.
      verify periodic tracking coverage (`dynbench maintain daily` / `dynbench.maintenance.build_maintenance_plan`).
    - Port an upstream scorer when available (pin commit and license).
    - **Environment ladder & judge policy**: pick the lightest valid runtime on
-     `none -> nondocker-sandbox -> docker -> kvm` (never introduce ad-hoc/Hyper runtimes; prefer
+     `none -> nondocker-sandbox -> docker -> kvm` (never depend on external Harbor or ad-hoc runtimes; prefer
      no container or the generic Non-Docker sandbox whenever an isolated workspace/Python runtime
      suffices). If the benchmark declares `roles.judge`, inspect the upstream repo/paper and add
      a `configs/benchmarks/judge_policy.json` entry classifying it as either

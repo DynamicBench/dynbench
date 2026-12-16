@@ -221,7 +221,7 @@ dynbench maintain audit --only-certified --fail-on-issues
 
 ### 3.1 统一四级执行环境阶梯（`none → nondocker-sandbox → docker → kvm`）
 
-- 明确**不引入 Hyper 等碎片化额外运行时**，统一收口为四级阶梯（`src/dynbench/environments/profiles.py:ENVIRONMENT_LADDER`）：**无环境（`none`）→ 通用非 Docker 沙箱（`nondocker-sandbox`）→ Docker 容器（`docker`）→ KVM 桌面虚拟机（`kvm`）**。
+- 明确**不依赖外部 Harbor 等碎片化运行时**（对上游 Harbor 目录格式仅保留数据/校验脚本解析，底层执行全部统一收口到 DynBench 自有执行层），统一为四级阶梯（`src/dynbench/environments/profiles.py:ENVIRONMENT_LADDER`）：**无环境（`none`）→ 通用非 Docker 沙箱（`nondocker-sandbox`）→ Docker 容器（`docker`）→ KVM 桌面虚拟机（`kvm`）**。
 - 原则：**能不用环境就不用；需要隔离工作区或 Python/工具运行时，通过等价门禁后默认优先使用非 Docker 沙箱（更轻、更快）；仅系统级多语言编译/多服务/完整 OS 才回退到 Docker 或 KVM**。
 - `src/dynbench/benchmarks/gate.py` 已在 `main` 上修复 `unlisted_fixture: true` 过滤逻辑（不再误扫 5 个已降级旧 fixture），`feat/nondocker-sandbox-core` rebase `main` 后即可直接全绿提 PR。
 
