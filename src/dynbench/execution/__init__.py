@@ -10,6 +10,7 @@ from .docker import (
     codex_harness,
     cursor_harness,
 )
+from .nondocker import NonDockerSandboxBackend, probe_nondocker_capabilities
 from .grading import ContainerScore, DeclaredPassGrader
 from .backends import BackendRegistry, DockerContextBackend, ExecutionBackend
 from .code_eval import CodeEvaluation, evaluate_code_task, extract_code
@@ -41,6 +42,7 @@ from .scheduler import (
 )
 
 __all__ = [
+    "NonDockerSandboxBackend", "probe_nondocker_capabilities",
     "DockerRunner", "DockerTask", "HarnessSpec", "RunEvidence",
     "codex_harness", "claude_code_harness", "cursor_harness", "antigravity_harness",
     "ContainerScore", "DeclaredPassGrader",

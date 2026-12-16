@@ -31,6 +31,7 @@ from .gpu import (
 _DIGEST_IMAGE = re.compile(r"^[A-Za-z0-9._/:-]+@sha256:[0-9a-f]{64}$")
 _SAFE_ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _SAFE_NETWORK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$")
+SANDBOX_PLATFORMS = frozenset({"linux-sandbox", "macos-sandbox"})
 _SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _SAFE_CONTEXT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _ALLOWED_CAPS = frozenset({"SETUID", "SETGID", "DAC_READ_SEARCH"})
@@ -130,7 +131,7 @@ class HarnessSpec:
     def __post_init__(self) -> None:
         if not self.harness_id or not self.command or not _DIGEST_IMAGE.fullmatch(self.image):
             raise ValueError("Harness requires an immutable image digest and command")
-        if self.environment not in {"linux-container", "windows-host", "macos-host"}:
+        if self.environment not in {"linux-container", "windows-host", "macos-host"} | SANDBOX_PLATFORMS:
             raise ValueError("Unsupported execution environment")
         # gateway-only: the container joins network_name, an internal Docker network whose only
         # other member is the model gateway; it gets the gateway address and a temporary key per run.
@@ -526,6 +527,8 @@ class DockerRunner:
     ) -> RunEvidence:
         """Run one task. ``env`` holds per-run values such as a gateway URL and temporary key:
         passed to the container by name, kept out of the fingerprint and redacted from evidence."""
+        if spec.environment in SANDBOX_PLATFORMS:
+            raise ValueError("Route sandbox environments through BackendRegistry")
         env = dict(env or {})
         if any(not _SAFE_ENV.fullmatch(name) or not isinstance(value, str) for name, value in env.items()):
             raise ValueError("Invalid per-run environment")
@@ -630,68 +633,9 @@ class DockerRunner:
             except subprocess.CalledProcessError as error:
                 status, exit_code = "runtime_unavailable", error.returncode
                 stderr = self._redact(str(error.stderr or error)[-8000:], spec, secrets)
-            result = None
-            result_path = output_dir / "result.json"
-            preserve_infra_status = status in {"environment_timeout_error", "runtime_unavailable"}
-            try:
-                has_result, raw_result = self._read_regular_text(result_path, spec.max_output_bytes)
-                if has_result:
-                    loaded = json.loads(raw_result or "")
-                    if isinstance(loaded, dict):
-                        result = loaded
-                    elif not preserve_infra_status:
-                        status = "protocol_error"
-            except (OSError, UnicodeDecodeError, ValueError):
-                if not preserve_infra_status:
-                    status = "protocol_error"
-            if result is None and status == "completed" and spec.result_mode != "file":
-                stdout = self._redact(completed.stdout[-spec.max_output_bytes:], spec, secrets)
-                if spec.result_mode == "stdout-text":
-                    result = {"text": stdout}
-                else:
-                    try:
-                        loaded = json.loads(stdout)
-                        result = loaded if isinstance(loaded, dict) else None
-                    except json.JSONDecodeError:
-                        result = None
-                if result is None:
-                    status = "protocol_error"
-            trace = []
-            trace_path = output_dir / "trace.jsonl"
-            try:
-                has_trace, raw_trace = self._read_regular_text(trace_path, spec.max_output_bytes)
-                if has_trace:
-                    for line in (raw_trace or "").splitlines():
-                        if len(trace) >= spec.max_trace_events:
-                            if not preserve_infra_status:
-                                status = "protocol_error"
-                            break
-                        try:
-                            event = json.loads(line)
-                            if isinstance(event, dict):
-                                trace.append(event)
-                        except json.JSONDecodeError:
-                            if not preserve_infra_status:
-                                status = "protocol_error"
-            except (OSError, UnicodeDecodeError, ValueError):
-                if not preserve_infra_status:
-                    status = "protocol_error"
-            artifacts_list = []
-            for path in output_dir.rglob("*"):
-                relative = path.relative_to(output_dir)
-                if relative in {Path("result.json"), Path("trace.jsonl")}:
-                    continue
-                # Symlinks can point outside the temporary output mount (check before is_file()).
-                if path.is_symlink():
-                    status = "protocol_error"
-                    continue
-                if not path.is_file():
-                    continue
-                if path.stat().st_size > spec.max_output_bytes:
-                    status = "protocol_error"
-                    continue
-                artifacts_list.append(str(relative))
-            artifacts = tuple(sorted(artifacts_list))
+            status, result, trace, artifacts = read_harness_output(
+                output_dir, spec, status, lambda: self._redact(completed.stdout[-spec.max_output_bytes:], spec, secrets)
+            )
             if has_secrets:
                 result, trace, artifacts = (self._scrub(result, spec, secrets), self._scrub(trace, spec, secrets),
                                             self._scrub(artifacts, spec, secrets))
@@ -709,6 +653,73 @@ class DockerRunner:
                 state_path,
                 json.dumps({"fingerprint": fingerprint, "status": evidence.status, "evidence": asdict(evidence)}, sort_keys=True),
             )
+
+
+def read_harness_output(output_dir: Path, spec: HarnessSpec, status: str, read_stdout: Callable):
+    """Parse the shared harness/v1 result, trace and artifact contract after execution."""
+    result = None
+    result_path = output_dir / "result.json"
+    preserve_infra_status = status in {"environment_timeout_error", "runtime_unavailable"}
+    try:
+        has_result, raw_result = DockerRunner._read_regular_text(result_path, spec.max_output_bytes)
+        if has_result:
+            loaded = json.loads(raw_result or "")
+            if isinstance(loaded, dict):
+                result = loaded
+            elif not preserve_infra_status:
+                status = "protocol_error"
+    except (OSError, UnicodeDecodeError, ValueError):
+        if not preserve_infra_status:
+            status = "protocol_error"
+    if result is None and status == "completed" and spec.result_mode != "file":
+        stdout = read_stdout()
+        if spec.result_mode == "stdout-text":
+            result = {"text": stdout}
+        else:
+            try:
+                loaded = json.loads(stdout)
+                result = loaded if isinstance(loaded, dict) else None
+            except json.JSONDecodeError:
+                result = None
+        if result is None:
+            status = "protocol_error"
+    trace = []
+    trace_path = output_dir / "trace.jsonl"
+    try:
+        has_trace, raw_trace = DockerRunner._read_regular_text(trace_path, spec.max_output_bytes)
+        if has_trace:
+            for line in (raw_trace or "").splitlines():
+                if len(trace) >= spec.max_trace_events:
+                    if not preserve_infra_status:
+                        status = "protocol_error"
+                    break
+                try:
+                    event = json.loads(line)
+                    if isinstance(event, dict):
+                        trace.append(event)
+                except json.JSONDecodeError:
+                    if not preserve_infra_status:
+                        status = "protocol_error"
+    except (OSError, UnicodeDecodeError, ValueError):
+        if not preserve_infra_status:
+            status = "protocol_error"
+    artifacts_list = []
+    for path in output_dir.rglob("*"):
+        relative = path.relative_to(output_dir)
+        if relative in {Path("result.json"), Path("trace.jsonl")}:
+            continue
+        # Symlinks can point outside the temporary output mount (check before is_file()).
+        if path.is_symlink():
+            status = "protocol_error"
+            continue
+        if not path.is_file():
+            continue
+        if path.stat().st_size > spec.max_output_bytes:
+            status = "protocol_error"
+            continue
+        artifacts_list.append(str(relative))
+    artifacts = tuple(sorted(artifacts_list))
+    return status, result, trace, artifacts
 
 
 def codex_harness(image: str, *, command: Sequence[str] = ("codex", "exec", "--json"), **kwargs) -> HarnessSpec:

@@ -1,12 +1,11 @@
-"""Execution backend registry for local Docker contexts on the single test host."""
+"""Execution backend registry for reviewed container and local sandbox environments."""
 from __future__ import annotations
 
 from dataclasses import replace
 from typing import Protocol
 
 from ..core.contracts import DependencyUnavailable
-from .docker import DockerTask, HarnessSpec, RunEvidence
-from .docker import DockerRunner
+from .docker import SANDBOX_PLATFORMS, DockerRunner, DockerTask, HarnessSpec, RunEvidence
 
 
 class ExecutionBackend(Protocol):
@@ -50,7 +49,7 @@ class BackendRegistry:
         self._backends: dict[str, ExecutionBackend] = {}
 
     def register(self, platform: str, backend: ExecutionBackend) -> None:
-        if platform not in {"linux-container", "windows-host", "macos-host"}:
+        if platform not in {"linux-container", "windows-host", "macos-host"} | SANDBOX_PLATFORMS:
             raise ValueError("Unsupported execution platform")
         if platform in self._backends or getattr(backend, "platform", platform) != platform:
             raise ValueError("Duplicate or mismatched execution backend")

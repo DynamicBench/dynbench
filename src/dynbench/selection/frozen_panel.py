@@ -31,9 +31,22 @@ PRE_JUDGE_ERROR_STATUSES = frozenset({
 })
 
 
+def check_environment_profiles(rows):
+    """An unverified agent run needs its own panel, even across different model IDs."""
+    environments = {}
+    for row in rows:
+        bid = row.get("benchmark_id")
+        identity = row.get("env_profile"), row.get("env_fingerprint")
+        previous = environments.setdefault(bid, identity)
+        if previous != identity and "lite-unverified" in (previous[0], identity[0]):
+            raise ValueError(f"{bid}: keep lite-unverified results in a separate panel")
+    return environments
+
+
 def freeze_panel(rows: list[dict], models: list[str], *, min_attempts: int, note: str = "") -> dict:
     if min_attempts < 1 or not models:
         raise ValueError("a panel needs at least one model and min_attempts >= 1")
+    environments = check_environment_profiles(r for r in rows if r.get("model_config_id") in models)
     seen_model = defaultdict(set)
     seen_bench: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))
     for row in rows:
@@ -74,6 +87,9 @@ def freeze_panel(rows: list[dict], models: list[str], *, min_attempts: int, note
                                  "freeze from journals of one protocol")
             (bvals,) = bset
             bench_protocols[bid] = dict(zip(BENCHMARK_PROTOCOL_FIELDS, bvals))
+            status, identity = environments.get(bid, (None, None))
+            if status == "lite-unverified":
+                bench_protocols[bid].update(env_profile=status, env_fingerprint=identity)
         member = {"model_config_id": model, **dict(zip(MODEL_PROTOCOL_FIELDS, mvals))}
         if list(bench_protocols) == ["_default"]:
             member.update(bench_protocols["_default"])
@@ -114,6 +130,12 @@ def rows_for_panel(rows: list[dict], panel: dict) -> tuple[list[dict], dict]:
         member = by_model.get(model)
         if member is None:
             dropped["not_in_panel"] += 1
+            continue
+        expected_env = (member.get("benchmarks") or {}).get(row.get("benchmark_id"), member)
+        if "lite-unverified" in (row.get("env_profile"), expected_env.get("env_profile")) and any(
+            row.get(key) != expected_env.get(key) for key in ("env_profile", "env_fingerprint")
+        ):
+            dropped["protocol_mismatch"] += 1
             continue
         # Retain environment_error rows matching model_config_fingerprint (even if pre-base_row omitted budget/hashes).
         if row.get("status") == "environment_error" and row.get("passed") is None:

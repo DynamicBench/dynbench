@@ -195,6 +195,7 @@ class TaskKind:
     # ---- execution
     def base_row(self, ctx: RunContext, entry: dict, record, model: ModelHandle, spec: TaskSpec, prompt: str) -> dict:
         from ..execution.harness_v2 import ProtocolFingerprint
+        from ..environments.agent import agent_fields, protocol_environment
         from .capabilities import effective_harness
         harness_obj = ctx.options.get("harness")
         harness_id = getattr(harness_obj, "harness_id", None) or effective_harness(self, entry)
@@ -203,11 +204,12 @@ class TaskKind:
             model_id=model.endpoint.model_name,
             harness_id=harness_id,
             harness_version=str(harness_version)[:32],
-            env_profile=str(ctx.options.get("env_profile") or "auto"),
+            env_profile=protocol_environment(ctx, entry),
             reasoning_effort=spec.reasoning_effort,
             tool_budget=ctx.options.get("max_steps"),
         )
-        return {"benchmark_id": entry["benchmark_id"], "provenance": entry["provenance"], "task_kind": self.name,
+        return {**agent_fields(ctx, entry), "benchmark_id": entry["benchmark_id"],
+                "provenance": entry["provenance"], "task_kind": self.name,
                 "task_id": record.task.task_id, "source_revision": record.task.source_revision,
                 "tasks_file_sha256": ctx.cached(
                     f"tasks-digest:{entry['benchmark_id']}:{entry.get('tasks')}",

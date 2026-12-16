@@ -38,9 +38,20 @@ class ToolHostError(RuntimeError):
     """Fatal tool-host / backend worker crash (e.g. MCP worker SIGKILL/OOM) requiring fail-closed abort."""
 
 
-def json_pipe_send(proc, message: dict) -> None:
+def json_pipe_send(proc, message: dict, *, timeout: float | None = None) -> None:
     """Write one JSON-line message to an unbuffered (or text) subprocess stdin pipe."""
     payload = json.dumps(message, ensure_ascii=False, default=str) + "\n"
+    if timeout is not None:
+        deadline = time.monotonic() + timeout
+        remaining = memoryview(payload.encode("utf-8"))
+        fd = proc.stdin.fileno()
+        os.set_blocking(fd, False)
+        while remaining:
+            wait = deadline - time.monotonic()
+            if wait <= 0 or not select.select([], [fd], [], wait)[1]:
+                raise TimeoutError("tool server write timed out")
+            remaining = remaining[os.write(fd, remaining):]
+        return
     try:
         proc.stdin.write(payload.encode("utf-8"))
     except TypeError:
@@ -48,7 +59,7 @@ def json_pipe_send(proc, message: dict) -> None:
     proc.stdin.flush()
 
 
-def json_pipe_readline(proc, buf: bytearray, deadline: float, timeout_msg: str) -> str:
+def json_pipe_readline(proc, buf: bytearray, deadline: float, timeout_msg: str, *, limit: int | None = None) -> str:
     """Read one newline-delimited UTF-8 line from ``proc.stdout`` before ``deadline``."""
     stdout = proc.stdout
     fd: int | None = None
@@ -80,6 +91,8 @@ def json_pipe_readline(proc, buf: bytearray, deadline: float, timeout_msg: str) 
                 return raw.decode("utf-8", "replace")
             return ""
         buf.extend(chunk)
+        if limit is not None and len(buf) > limit:
+            raise ToolHostError("tool server response exceeds size limit")
 
 
 def close_container_proc(proc, docker: str, container: str) -> None:
@@ -167,7 +180,35 @@ def format_transcript(
     return joined
 
 
-class Sandbox:
+class _ToolSession:
+    """Shared tool-server/v1 transport. Docker retains its original pipe behavior."""
+
+    write_timeout = None
+    reply_limit = None
+
+    def _send(self, message: dict) -> None:
+        if self.write_timeout is None:
+            json_pipe_send(self.proc, message)
+        else:
+            json_pipe_send(self.proc, message, timeout=self.write_timeout)
+
+    def _read(self) -> dict:
+        line = json_pipe_readline(
+            self.proc, self._buf, time.monotonic() + self.timeout,
+            f"tool server {self.name} timed out after {self.timeout}s", limit=self.reply_limit,
+        )
+        if not line:
+            err_raw = self.proc.stderr.read() if self.proc.stderr else b""
+            err_txt = err_raw.decode("utf-8", "replace") if isinstance(err_raw, (bytes, bytearray)) else (err_raw or "")
+            raise RuntimeError("tool server stopped: " + err_txt[-300:])
+        return json.loads(line)
+
+    def request(self, message: dict) -> dict:
+        self._send(message)
+        return self._read()
+
+
+class Sandbox(_ToolSession):
     """One episode's tool server: a container plus a long-lived ``docker exec -i`` process speaking JSON lines."""
 
     def __init__(self, image: str, script: str, task: dict, name: str, docker: str = "docker", timeout: int = 120,
@@ -214,26 +255,63 @@ class Sandbox:
             self.close()
             raise
 
-    def _send(self, message: dict) -> None:
-        json_pipe_send(self.proc, message)
-
-    def _read(self) -> dict:
-        line = json_pipe_readline(
-            self.proc, self._buf, time.monotonic() + self.timeout,
-            f"tool server {self.name} timed out after {self.timeout}s",
-        )
-        if not line:
-            err_raw = self.proc.stderr.read() if self.proc.stderr else b""
-            err_txt = err_raw.decode("utf-8", "replace") if isinstance(err_raw, (bytes, bytearray)) else (err_raw or "")
-            raise RuntimeError("tool server stopped: " + err_txt[-300:])
-        return json.loads(line)
-
-    def request(self, message: dict) -> dict:
-        self._send(message)
-        return self._read()
-
     def close(self) -> None:
         close_container_proc(self.proc, self.docker, self.name)
+
+
+class NonDockerSandbox(_ToolSession):
+    """The same tool-server/v1 session, with a private mount, PID and network namespace."""
+
+    def __init__(self, profile, script, task, name, *, timeout=120, memory_mb=1024, cpus=1,
+                 pids_limit=128, tmpfs_mb=64, mounts=None):
+        from ..execution.nondocker import SandboxProcess
+
+        self.name, self.timeout = name, timeout
+        self.write_timeout, self.reply_limit = timeout, 16 << 20
+        self._buf = bytearray()
+        if sha(script) != profile["script_sha256"]:
+            raise ValueError("Tool script digest mismatch")
+        bindings = dict(profile["mounts"])
+        for target, path in (mounts or {}).items():
+            target = validate_mount_target(target)
+            source = Path(path).absolute()
+            if (".." in source.parts or source.resolve(strict=True) != source or not source.is_file()
+                    or not source.is_relative_to(profile["asset_root"]) or source.name.startswith(".")):
+                raise ValueError("Sandbox assets must be regular files in the asset cache without symlinks")
+            bindings[target] = source
+        self.session = SandboxProcess(
+            timeout=timeout, memory_mb=max(256, min(16384, int(memory_mb))),
+            pids_limit=max(16, min(512, int(pids_limit))), tmpfs_mb=max(32, min(2048, int(tmpfs_mb))),
+            mounts=bindings, cpus=cpus,
+        )
+        self.proc = self.session.proc
+        try:
+            if not self.request({"script": script, "task": task}).get("ready"):
+                raise ToolHostError("tool server did not start")
+        except BaseException:
+            self.close()
+            raise
+
+    def request(self, message):
+        try:
+            reply = super().request(message)
+            if not isinstance(reply, dict):
+                raise ToolHostError("invalid tool reply")
+            return reply
+        except (ValueError, OSError, RuntimeError) as error:
+            self.close()
+            if isinstance(error, TimeoutError):
+                raise
+            raise ToolHostError(f"offline tool server stopped ({type(error).__name__})") from error
+
+    def close(self):
+        self.session.close()
+
+
+def open_tool_sandbox(image, script, task, name, *, profile=None, **kwargs):
+    if profile is None:
+        return Sandbox(image, script, task, name, **kwargs)
+    return NonDockerSandbox(profile, script, task, name, **kwargs)
 
 
 class CompositeToolHost:

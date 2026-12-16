@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..core.io import digest, file_digest, utc_now
 from ..core.layer_contracts import GradeResult
+from ..environments.agent import agent_fields, protocol_environment
 from ..execution.docker import DockerRunner
 from ..execution.gpu import GPUAllocator, GradeLimiter
 from ..execution.locality import (
@@ -102,9 +103,13 @@ def controls(ctx: RunContext, entries: list[dict], limit: int | None = None) -> 
     for entry in entries:
         kind = get_kind(entry["task_kind"])
         rows = kind.controls(ctx, entry, load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True))
-        out.append({"benchmark_id": entry["benchmark_id"], "task_kind": kind.name, "grader": kind.grader_id,
+        fields = agent_fields(ctx, entry)
+        for row in rows:
+            row.update(fields)
+        out.append({**fields, "benchmark_id": entry["benchmark_id"], "task_kind": kind.name, "grader": kind.grader_id,
                     "controls": rows, "ok": bool(rows) and all(r["ok"] for r in rows)})
-    paid = any(capabilities.needs_judge(get_kind(e["task_kind"]), e) for e in entries)
+    paid = (ctx.judge is not None and not getattr(ctx.judge.endpoint, "is_mock", False)
+            and any(capabilities.needs_judge(get_kind(e["task_kind"]), e) for e in entries))
     return {"evidence_class": "grader_control", "paid_judge_calls": paid, "benchmarks": out,
             "all_ok": all(b["ok"] or not b["controls"] for b in out),
             "without_controls": [b["benchmark_id"] for b in out if not b["controls"]]}
@@ -211,7 +216,7 @@ def _resume_fingerprint(ctx, kind, entry, model) -> str:
         "tasks_sha256": kind.tasks_digest(ctx.root, entry, state_dir=ctx.state_dir),
         "protocol": spec.protocol_hash, "model": model.fingerprint, "roles": roles,
         "harness": asdict(harness) if harness is not None else kind.harness,
-        "env_profile": ctx.options.get("env_profile") or "auto",
+        "env_profile": protocol_environment(ctx, entry),
         "swe_images": ctx.options.get("swe_images") or "auto",
         "options": {k: ctx.options.get(k) for k in ("max_steps", "kernel_backend", "emulation_timeout_scale")},
     })
@@ -419,6 +424,9 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
     orig_judge = ctx.judge
     orig_roles = dict(ctx.roles)
     cache = ctx.options.get("cache")
+    agent_envs = {e["benchmark_id"]: fields for e in entries if (fields := agent_fields(ctx, e))}
+    if cache and agent_envs:
+        cache = {**cache, "salt": cache["salt"] + ":" + digest(agent_envs)}
     reports = []
     write_lock = threading.Lock()
     trace_store = None
@@ -508,6 +516,7 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
             # with the rest of the run so in-flight paid results are never discarded; --resume retries it.
             # Reference leaks and sha256 pin mismatches (plain ValueError) still stop the run.
             row = environment_error_row(kind, entry, record, handle, error, max_output_tokens=ctx.max_output_tokens)
+        row.update(agent_envs.get(entry["benchmark_id"], {}))
         try:
             GradeResult.validate_run_row(row)
         except ValueError as exc:

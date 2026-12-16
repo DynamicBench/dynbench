@@ -26,6 +26,7 @@ from pathlib import Path
 from ..benchmarks import board
 from ..benchmarks.runner import wilson_interval
 from ..core.io import iter_jsonl
+from .frozen_panel import check_environment_profiles
 
 
 def load_rows(paths) -> list[dict]:
@@ -77,6 +78,7 @@ def independent_rows(rows: list[dict]) -> list[dict]:
     So rows collapse by attempt key, and an attempt counts once whatever mix of paid and
     replayed rows it has. Resumed copies are dropped.
     """
+    check_environment_profiles(rows)
     last: dict[tuple, dict] = {}
     for row in rows:
         if row.get("resumed"):
