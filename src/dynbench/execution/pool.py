@@ -394,6 +394,8 @@ class ContainerPool:
             queue = self._idle.get(key)
             if queue:
                 name = queue.popleft()
+                if not queue:
+                    self._idle.pop(key, None)
                 self._stats["reused"] += 1
                 return name, True
         return self._spawn(spec, gpu_id=gpu_id, cuda_arch_list=cuda_arch_list, ro_mounts=ro_mounts), False
@@ -412,14 +414,30 @@ class ContainerPool:
             return
         pkey = spec.pool_key
         key = self._pool_slot_key(spec, gpu_id, ro_mounts)
+        evict_name: str | None = None
         with self._lock:
             total_for_spec = sum(len(q) for slot_key, q in self._idle.items() if slot_key[0] == pkey)
-            per_gpu_full = gpu_id is not None and len(self._idle[key]) >= 1
-            if self._closed or total_for_spec >= self.max_per_image or per_gpu_full:
+            per_gpu_full = gpu_id is not None and len(self._idle.get(key, ())) >= 1
+            if self._closed or per_gpu_full or self.max_per_image <= 0:
                 destroy = True
+            elif total_for_spec >= self.max_per_image:
+                # LRU-evict an idle container from a different ro_mounts slot under the same pool_key
+                # so per-task mounts (e.g. cached C++ checkers) don't permanently lock up the pool.
+                other_slot = next((sk for sk, q in self._idle.items() if sk[0] == pkey and sk != key and q), None)
+                if other_slot is not None:
+                    q_other = self._idle[other_slot]
+                    evict_name = q_other.popleft()
+                    if not q_other:
+                        self._idle.pop(other_slot, None)
+                    self._idle[key].append(name)
+                    destroy = False
+                else:
+                    destroy = True
             else:
                 self._idle[key].append(name)
                 destroy = False
+        if evict_name is not None:
+            self._destroy(evict_name, evicted=False)
         if destroy:
             self._destroy(name, evicted=False)
 

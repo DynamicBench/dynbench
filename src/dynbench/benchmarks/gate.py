@@ -74,7 +74,10 @@ def affected(paths: list[str], entries: list[dict], kind_modules: dict[str, str]
 
     for path in paths:
         name = Path(path).stem
-        image_kinds = GRADER_IMAGE_KINDS.get(str(Path(path).parent), set())
+        image_kinds = set()
+        for folder, fkinds in GRADER_IMAGE_KINDS.items():
+            if path == folder or path.startswith(folder + "/"):
+                image_kinds.update(fkinds)
         if path.startswith(ENTRIES) and path.endswith(".json") and name in known:
             add(name, path, True)
         elif path.startswith(str(RECORDS_DIR) + "/") and path.endswith(".json") and name in known:
@@ -130,7 +133,10 @@ def _composed_needs_external_controls(entry: dict, root: Path | None = None) -> 
     if any(isinstance(a, dict) and str(a.get("source") or "").startswith(remote_prefixes) for a in assets.values()):
         return True
     if root is not None and entry.get("tasks") and (root / entry["tasks"]).is_file():
-        for line in (root / entry["tasks"]).read_text(encoding="utf-8").splitlines()[:20]:
+        import itertools
+        with (root / entry["tasks"]).open(encoding="utf-8") as fh:
+            head_lines = list(itertools.islice(fh, 20))
+        for line in head_lines:
             if not line.strip():
                 continue
             try:
@@ -197,8 +203,17 @@ def run(root: Path, state_dir: Path, base: str | None = None, ids: list[str] | N
         record_required = why["record_required"] or report.get("needs_data_pull", False)
         if record_required:
             path = root / RECORDS_DIR / f"{bid}.json"
-            record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-            problems += record_problems(record, bid, fingerprint(root, bid, catalog_path, state_dir=state_dir), environment)
+            record = None
+            corrupt = False
+            if path.is_file():
+                try:
+                    loaded = json.loads(path.read_text(encoding="utf-8"))
+                    record = loaded if isinstance(loaded, dict) else None
+                except (OSError, ValueError):
+                    problems.append(f"corrupt certify record JSON at {RECORDS_DIR}/{bid}.json")
+                    corrupt = True
+            if not corrupt:
+                problems += record_problems(record, bid, fingerprint(root, bid, catalog_path, state_dir=state_dir), environment)
         rows.append({"benchmark_id": bid, "ok": not problems, "problems": problems, **why, "record_required": record_required,
                      "offline": {"status": report["status"], "failed": report["failed"], "skipped": report["skipped"],
                                  "needs_data_pull": report.get("needs_data_pull", False)}})

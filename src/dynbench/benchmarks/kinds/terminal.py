@@ -300,7 +300,7 @@ class TerminalTask(TaskKind):
                 "grader_executed_in_docker": code is not None, "grader_exit_code": code,
                 "grader_seconds": round(time.time() - started, 2), "grader_output_sha256": sha(output),
                 "tests_run": parsed["tests_run"], "failed_tests": parsed["failed_tests"],
-                "grader_network": "none", "passed": parsed["resolved"]}
+                "grader_network": "none", "passed": parsed["resolved"] if code is not None else None}
 
     def _environment(self, info: dict, ctx=None) -> dict:
         return {**(self.platform_fields(ctx) if ctx is not None else {}), "task_image": info["image"], "task_image_id": info["image_id"],
@@ -354,14 +354,24 @@ class TerminalTask(TaskKind):
         self._start(ctx, info["image_id"], name, platform=info.get("platform"), limits=info.get("limits"))
         try:
             episode = self.episode(ctx, model, spec, messages, name, steps)
-            grading = self._grade_container(ctx, entry, record, name)
+            fields = self.episode_fields(episode)
+            if fields["status"] == "model_error":
+                grading = {
+                    "grader_status": "abstained",
+                    "grader_executed_in_docker": False,
+                    "grader_exit_code": None,
+                    "grader_seconds": 0.0,
+                    "grader_network": "none",
+                    "passed": None,
+                }
+            else:
+                grading = self._grade_container(ctx, entry, record, name)
         finally:
             self._stop(ctx, name)
-        fields = self.episode_fields(episode)
-        # An episode that never got a reply is a failed call, not a model failure: graded, but unscored.
-        row.update(fields, latency_s=round(time.time() - started, 2), grading=grading,
-                   passed=grading["passed"] if grading["grader_executed_in_docker"] and fields["status"] != "model_error"
-                   else None)
+        passed = grading["passed"] if grading["grader_executed_in_docker"] and fields["status"] != "model_error" else None
+        if passed is None and grading.get("passed") is not None:
+            grading = {**grading, "passed": None}
+        row.update(fields, latency_s=round(time.time() - started, 2), grading=grading, passed=passed)
         return row
 
     # ---- injected harness (M2)

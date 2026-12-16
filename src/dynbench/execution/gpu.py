@@ -100,6 +100,9 @@ def detect_gpu_ids(
     return tuple(ids)
 
 
+_CUDA_ARCH_CACHE: tuple[bool, str | None] | None = None
+
+
 def detect_cuda_arch_list(
     *,
     env: Mapping[str, str] | None = None,
@@ -112,6 +115,7 @@ def detect_cuda_arch_list(
     2. ``TORCH_CUDA_ARCH_LIST`` environment variable (if set on host).
     3. ``nvidia-smi --query-gpu=compute_cap --format=csv,noheader`` unique capabilities.
     """
+    global _CUDA_ARCH_CACHE
     environ = os.environ if env is None else env
     for var in ("DYNBENCH_CUDA_ARCH_LIST", "TORCH_CUDA_ARCH_LIST"):
         raw = environ.get(var)
@@ -121,8 +125,13 @@ def detect_cuda_arch_list(
                 raise ValueError(f"Invalid {var} value: {raw!r}")
             return cleaned
 
+    if run is None and env is None and _CUDA_ARCH_CACHE is not None:
+        return _CUDA_ARCH_CACHE[1]
+
     runner = run or subprocess.run
     if run is None and not shutil.which("nvidia-smi"):
+        if env is None:
+            _CUDA_ARCH_CACHE = (True, None)
         return None
     try:
         proc = runner(
@@ -145,7 +154,10 @@ def detect_cuda_arch_list(
         if token not in seen:
             seen.add(token)
             caps.append(token)
-    return ";".join(caps) if caps else None
+    result = ";".join(caps) if caps else None
+    if run is None and env is None:
+        _CUDA_ARCH_CACHE = (True, result)
+    return result
 
 
 def gpu_docker_flags(gpu_device: str | None) -> list[str]:

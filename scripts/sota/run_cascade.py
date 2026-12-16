@@ -190,11 +190,15 @@ def _parse_balance(raw: Any) -> float | None:
     if raw is None:
         return None
     text = str(raw).strip()
+    if not text:
+        return None
+    negative = text.startswith("-") or text.startswith("−") or (text.startswith("(") and text.endswith(")"))
     digits = "".join(ch for ch in text if ch.isdigit() or ch == ".")
     if not digits:
         return None
     try:
-        return float(digits)
+        val = float(digits)
+        return -val if negative else val
     except ValueError:
         return None
 
@@ -247,12 +251,21 @@ def _snapshot_quotas(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
                 "remaining": rem,
                 "bucket": _window_bucket(wname),
             }
+        identifiers = sorted({
+            str(row.get(field) or "").strip().lower()
+            for field in ("user", "alias", "account", "email")
+            if row.get(field) and str(row.get(field)).strip()
+        })
         snap[key] = {
             "provider": provider,
             "account": raw_acct,
+            "user": str(row.get("user") or "").strip() or None,
+            "email": str(row.get("email") or "").strip() or None,
             "alias": str(row.get("alias") or "").strip() or None,
+            "identifiers": identifiers,
             "error": str(row.get("error") or "").strip() or None,
             "last_served_at": str(row.get("lastServedAt") or "").strip() or None,
+            "has_last_served_key": "lastServedAt" in row,
             "balance": _parse_balance(row.get("balance")),
             "windows": windows,
         }
@@ -263,9 +276,12 @@ def _matches_forbidden_entry(entry: dict[str, Any], forbidden: list[tuple[str, s
     prov = str(entry.get("provider") or "").strip().lower()
     identifiers = {
         str(entry.get(field) or "").strip().lower()
-        for field in ("account", "alias")
+        for field in ("account", "alias", "user", "email")
         if entry.get(field)
     }
+    for val in entry.get("identifiers") or ():
+        if val:
+            identifiers.add(str(val).strip().lower())
     for f_prov, f_acct in forbidden:
         if f_prov and f_prov != prov:
             continue
@@ -296,6 +312,11 @@ def _check_forbidden_accounts(
     eps = 1e-9
     active = {p.lower() for p in active_providers} if active_providers is not None else None
     violations: list[dict[str, Any]] = []
+    snapshot_tracks_served = any(
+        e.get("has_last_served_key") or e.get("last_served_at") is not None
+        for snap in (baseline, current)
+        for e in snap.values()
+    )
     for key, cur in sorted(current.items()):
         if not _matches_forbidden_entry(cur, forbidden):
             continue
@@ -304,7 +325,11 @@ def _check_forbidden_accounts(
             continue
         reasons: list[dict[str, Any]] = []
         prov = str(cur.get("provider") or "").strip().lower()
-        has_served_field = (base.get("last_served_at") is not None) or (cur.get("last_served_at") is not None)
+        has_served_field = (
+            snapshot_tracks_served
+            or base.get("last_served_at") is not None
+            or cur.get("last_served_at") is not None
+        )
         check_usage = (active is None or prov in active) and not (served_only and has_served_field)
         if check_usage:
             for wname, cwin in sorted((cur.get("windows") or {}).items()):
@@ -427,6 +452,7 @@ def _account_remaining(row: dict[str, Any], provider: str, model_name: str) -> f
     """Return conservative remaining percentage (0-100) for one account row, or None if unavailable/errored."""
     if row.get("error"):
         return 0.0
+    provider = str(provider or "").strip().lower()
     wins = [w for w in (row.get("windows") or []) if isinstance(w, dict) and not w.get("text")]
     if provider == "deepseek":
         bal = _parse_balance(row.get("balance"))
@@ -457,18 +483,19 @@ def _provider_has_quota(
     min_remaining: float = 1.0,
     forbidden: list[tuple[str, str]] | None = None,
 ) -> tuple[bool, str]:
+    prov_low = str(provider or "").strip().lower()
     matches = [
         r for r in quotas
-        if str(r.get("provider") or "") == provider and not _is_forbidden_row(r, forbidden or [])
+        if str(r.get("provider") or "").strip().lower() == prov_low and not _is_forbidden_row(r, forbidden or [])
     ]
     if not matches:
-        all_matches = [r for r in quotas if str(r.get("provider") or "") == provider]
+        all_matches = [r for r in quotas if str(r.get("provider") or "").strip().lower() == prov_low]
         if all_matches and forbidden:
             return False, f"{provider}: 0/{len(all_matches)} allowed acct(s) (all forbidden)"
         return True, f"{provider}: no quota rows (assuming available)"
     rems: list[float] = []
     for row in matches:
-        rem = _account_remaining(row, provider, model_name)
+        rem = _account_remaining(row, prov_low, model_name)
         if rem is not None:
             rems.append(rem)
     if not rems:
@@ -986,7 +1013,7 @@ def main(argv: list[str] | None = None) -> int:
                         baseline_snap,
                         pre_snap,
                         forbidden_accounts,
-                        active_providers=active_providers,
+                        active_providers=active_providers or None,
                         served_only=bool(args.forbid_served_only),
                     )
                     if violations:
@@ -1086,7 +1113,7 @@ def main(argv: list[str] | None = None) -> int:
                         baseline_snap,
                         post_snap,
                         forbidden_accounts,
-                        active_providers=active_providers,
+                        active_providers=active_providers or None,
                         served_only=bool(args.forbid_served_only),
                     )
                     if violations:
@@ -1096,7 +1123,7 @@ def main(argv: list[str] | None = None) -> int:
                         pre_snap,
                         post_snap,
                         forbidden_accounts,
-                        active_providers=active_providers,
+                        active_providers=active_providers or None,
                         served_only=bool(args.forbid_served_only),
                     )
                     if pre_violations:
@@ -1156,7 +1183,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_drop_7d_pct=args.max_quota_drop_7d_pct,
                 free_providers=free_providers,
                 max_balance_drop=args.max_balance_drop,
-                active_providers=active_providers,
+                active_providers=active_providers or None,
             )
             if drop_alerts:
                 return _halt_rapid_drop(idx, model_id, drop_alerts)

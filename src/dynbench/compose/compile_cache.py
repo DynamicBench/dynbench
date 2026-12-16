@@ -538,8 +538,10 @@ class CheckerCompileCache:
             os.chmod(in_src, 0o444)
 
             prefix = [self.docker, "--context", self.docker_context] if self.docker_context else [self.docker]
+            cname = f"dynbench-chk-{os.getpid()}-{threading.get_ident()}-{int(time.monotonic() * 1000) % 100000}"
             cmd = prefix + [
-                "run", "--rm",
+                "run", "--rm", "--init",
+                "--name", cname,
                 "--network", "none",
                 "--read-only",
                 "--cap-drop=ALL",
@@ -559,6 +561,10 @@ class CheckerCompileCache:
             try:
                 done = self._run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
             except subprocess.TimeoutExpired as exc:
+                try:
+                    self._run(prefix + ["rm", "-f", "-v", cname], check=False, capture_output=True, text=True, timeout=30)
+                except (OSError, subprocess.SubprocessError):
+                    pass
                 raise CheckerCompileError(f"docker checker compilation timed out after {timeout}s") from exc
             if done.returncode != 0:
                 err = (done.stderr or done.stdout or f"exit {done.returncode}").strip()[-400:]
@@ -840,8 +846,10 @@ class TritonDriverCache:
                         os.chmod(raw_out, 0o777)
 
                         prefix = [self.docker, "--context", self.docker_context] if self.docker_context else [self.docker]
+                        cname = f"dynbench-triton-{os.getpid()}-{threading.get_ident()}-{int(time.monotonic() * 1000) % 100000}"
                         cmd = prefix + [
-                            "run", "--rm",
+                            "run", "--rm", "--init",
+                            "--name", cname,
                             "--network", "none",
                             "--read-only",
                             "--cap-drop=ALL",
@@ -875,6 +883,10 @@ class TritonDriverCache:
                         try:
                             done = self._run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
                         except subprocess.TimeoutExpired as exc:
+                            try:
+                                self._run(prefix + ["rm", "-f", "-v", cname], check=False, capture_output=True, text=True, timeout=30)
+                            except (OSError, subprocess.SubprocessError):
+                                pass
                             raise CheckerCompileError(f"triton driver seed build timed out after {timeout}s") from exc
                         if done.returncode != 0:
                             err = (done.stderr or done.stdout or f"exit {done.returncode}").strip()[-300:]
@@ -891,6 +903,7 @@ class TritonDriverCache:
                         try:
                             staged_dir.mkdir(mode=0o755)
                             file_hashes: dict[str, str] = {}
+                            parent_dirs: set[Path] = set()
                             for rel, src_file in sorted(allowlisted.items()):
                                 dst_file = staged_dir / rel
                                 dst_file.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
@@ -898,7 +911,10 @@ class TritonDriverCache:
                                 os.chmod(dst_file, 0o555)
                                 _fsync_file(dst_file)
                                 file_hashes[rel] = _sha256_file(dst_file)
-                                os.chmod(dst_file.parent, 0o555)
+                                if dst_file.parent != staged_dir:
+                                    parent_dirs.add(dst_file.parent)
+                            for pdir in sorted(parent_dirs, key=lambda p: len(p.parts), reverse=True):
+                                os.chmod(pdir, 0o555)
                             os.chmod(staged_dir, 0o555)
 
                             meta_obj = {

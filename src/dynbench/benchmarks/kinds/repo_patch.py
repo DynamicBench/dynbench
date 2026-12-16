@@ -528,6 +528,7 @@ class RepoPatchTask(TerminalTask):
                         "patch_bytes": len(patch),
                         "patch_applied_with": None,
                         "image_source": info.get("source", "official"),
+                        "resolved": False,
                         "passed": False,
                     }
 
@@ -588,12 +589,13 @@ class RepoPatchTask(TerminalTask):
             self._stop(ctx, name)
 
         infra_timeout = code is None
+        test_patch_failed = mode == "swe-rebench-v2" and code == 97 and START_MARKER not in output
         test_timed_out = code in (124, 137)
-        if infra_timeout:
+        if infra_timeout or test_patch_failed:
             return {
-                "grader_status": "grader_timeout",
+                "grader_status": "grader_timeout" if infra_timeout else "test_patch_apply_failed",
                 "grader_executed_in_docker": False,
-                "grader_exit_code": None,
+                "grader_exit_code": None if infra_timeout else code,
                 "grader_seconds": round(time.time() - started, 2),
                 "grader_output_sha256": sha(output),
                 "grader_network": "none",
@@ -667,7 +669,7 @@ class RepoPatchTask(TerminalTask):
             return self.run_injected(ctx, entry, record, model)
         info = self.task_image(ctx, entry, record)
         workdir = self.agent_workdir(record)
-        steps = int(ctx.options.get("max_steps") or entry.get("max_steps") or self.max_steps)
+        steps = self.resolve_max_steps(ctx, entry)
         spec = self.task_spec(ctx.max_output_tokens, self.effective_reasoning_effort(ctx, model))
         system = SYSTEM_PROMPT.format(workdir=workdir, timeout=self.command_timeout, steps=steps)
         instruction = self.question(record.task.payload)
@@ -683,22 +685,34 @@ class RepoPatchTask(TerminalTask):
         try:
             start_sha = self._resolve_base_sha(ctx, name, record)
             episode = self.episode(ctx, model, spec, messages, name, steps)
-            patch = self.collect_patch(ctx, name, record, start_sha)
+            fields = self.episode_fields(episode)
+            patch = "" if fields["status"] == "model_error" else self.collect_patch(ctx, name, record, start_sha)
         finally:
             ctx._cache.pop("container-workdir:" + name, None)
             ctx._cache.pop("container-env-prefix:" + name, None)
             self._stop(ctx, name)
-        grading = self.grade_patch(ctx, entry, record, patch, info=info)
-        fields = self.episode_fields(episode)
-        model_failed = grading["grader_status"] in ("patch_apply_failed", "patch_too_large")
-        scored = fields["status"] != "model_error" and (
-            grading["grader_executed_in_docker"] or not patch.strip() or model_failed
-        )
+        if fields["status"] == "model_error":
+            grading = {
+                "grader_status": "abstained",
+                "grader_executed_in_docker": False,
+                "grader_exit_code": None,
+                "grader_seconds": 0.0,
+                "grader_network": "none",
+                "passed": None,
+            }
+            passed = None
+        else:
+            grading = self.grade_patch(ctx, entry, record, patch, info=info)
+            model_failed = grading["grader_status"] in ("patch_apply_failed", "patch_too_large")
+            scored = grading["grader_executed_in_docker"] or not patch.strip() or model_failed
+            passed = grading["passed"] if scored else None
+            if passed is None and grading.get("passed") is not None:
+                grading = {**grading, "passed": None}
         row.update(
             fields,
             latency_s=round(time.time() - started, 2),
             grading=grading,
-            passed=grading["passed"] if scored else None,
+            passed=passed,
         )
         return row
 

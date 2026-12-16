@@ -769,20 +769,50 @@ def _check_protocol_parity(
                 and judge_tier == "equivalence_checker"
                 and bool(obs_judge_names)
             )
-            judge_name_accepted = exact_judge_match
+            judge_name_accepted = False
             if expected_judges:
                 if not obs_judge_names:
                     _add_drift("judge", sorted(expected_judges), None, model_id=mid, task_id=tid)
                 elif exact_judge_match:
-                    judge_name_accepted = True
-                elif cross_gw_same_model:
-                    judge_name_accepted = True
-                    _add_judge_audit(
-                        "cross_gateway_same_model",
-                        sorted(expected_judges),
-                        sorted(obs_judge_names),
-                        model_id=mid,
+                    candidate_ref = str(row.get("requested_model") or mid or "")
+                    self_judge_hits = (
+                        [j for j in sorted(obs_judge_names) if is_self_judging(candidate_ref, j)]
+                        if judge_tier == "equivalence_checker"
+                        else []
                     )
+                    if self_judge_hits:
+                        _add_drift(
+                            "judge_self_judging",
+                            f"non-self-judging check model for {candidate_ref}",
+                            self_judge_hits,
+                            model_id=mid,
+                            task_id=tid,
+                        )
+                    else:
+                        judge_name_accepted = True
+                elif cross_gw_same_model:
+                    candidate_ref = str(row.get("requested_model") or mid or "")
+                    self_judge_hits = (
+                        [j for j in sorted(obs_judge_names) if is_self_judging(candidate_ref, j)]
+                        if judge_tier == "equivalence_checker"
+                        else []
+                    )
+                    if self_judge_hits:
+                        _add_drift(
+                            "judge_self_judging",
+                            f"non-self-judging check model for {candidate_ref}",
+                            self_judge_hits,
+                            model_id=mid,
+                            task_id=tid,
+                        )
+                    else:
+                        judge_name_accepted = True
+                        _add_judge_audit(
+                            "cross_gateway_same_model",
+                            sorted(expected_judges),
+                            sorted(obs_judge_names),
+                            model_id=mid,
+                        )
                 elif eq_check_sub:
                     candidate_ref = str(row.get("requested_model") or mid or "")
                     self_judge_hits = [j for j in sorted(obs_judge_names) if is_self_judging(candidate_ref, j)]
@@ -862,6 +892,7 @@ def merge_handoff(
     allow_cross_gateway_judge: bool = True,
     allow_equivalence_check_substitution: bool = True,
     judge_policy: dict[str, Any] | None = None,
+    repo_root: Path | str | None = None,
 ) -> dict[str, Any]:
     """Verify protocol parity and merge local Stage-1 and remote Stage-2 journals."""
     if min_attempts < 1:
@@ -873,6 +904,15 @@ def merge_handoff(
     manifest = json.loads(mpath.read_text(encoding="utf-8"))
     if not isinstance(manifest, dict) or manifest.get("schema") != HANDOFF_SCHEMA:
         raise HandoffError(f"{mpath}: expected schema {HANDOFF_SCHEMA!r}")
+    declared_sha = manifest.get("manifest_sha256")
+    if not isinstance(declared_sha, str) or not declared_sha.strip():
+        raise HandoffError(f"{mpath}: missing or invalid manifest_sha256")
+    body = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+    computed_sha = digest(body)
+    if computed_sha != declared_sha.strip():
+        raise HandoffError(
+            f"{mpath}: manifest_sha256 mismatch (declared {declared_sha!r}, computed {computed_sha!r})"
+        )
     manifest_benchmarks = manifest.get("benchmarks")
     if not isinstance(manifest_benchmarks, dict) or not manifest_benchmarks:
         raise HandoffError(f"{mpath}: manifest contains no benchmarks")
@@ -924,7 +964,7 @@ def merge_handoff(
         if bid and tid and mid:
             merged_by_bench_task[bid][tid][mid].append(row)
 
-    resolved_root = _resolve_repo_root(None)
+    resolved_root = _resolve_repo_root(repo_root)
     active_judge_policy = judge_policy if judge_policy is not None else load_judge_policy(root=resolved_root)
 
     all_drifts: list[dict[str, Any]] = []
@@ -988,7 +1028,7 @@ def merge_handoff(
                 required_remote = list(bench_remote_models)
         else:
             required_remote = list(bench_remote_models) or list(remote_models_global)
-            required_panel = list(required_remote)
+            required_panel = sorted(set(bench_local_models) | set(required_remote))
 
         bench_stage1_solved = int(m_bench.get("solved_count", 0))
         bench_total = int(m_bench.get("total_seen", bench_stage1_solved + len(expected_remote)))
@@ -998,12 +1038,18 @@ def merge_handoff(
         bench_unscored: list[dict[str, Any]] = []
         bench_truncated: list[dict[str, Any]] = []
 
+        remote_panel_set = set(required_panel) | set(required_remote)
         for tid in expected_remote:
             r_by_model = remote_by_bench_task[bid].get(tid, {})
             m_by_model = merged_by_bench_task[bid].get(tid, {})
 
-            # Any remote model solving the task eliminates it in Stage 2.
-            if any(r.get("passed") is True for rows in r_by_model.values() for r in rows):
+            # Any panel remote model solving the task eliminates it in Stage 2.
+            if any(
+                r.get("passed") is True
+                for mid_r, rows in r_by_model.items()
+                if (not remote_panel_set or mid_r in remote_panel_set)
+                for r in rows
+            ):
                 bench_stage2_solved.append(tid)
                 continue
 

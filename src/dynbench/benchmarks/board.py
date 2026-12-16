@@ -163,12 +163,28 @@ def catalog_rows(root: Path, load: Loader, entries: list[dict], desktop: dict) -
 
 # --- Certify records against the files on this branch --------------------------------------------------------
 
+_SHA_CACHE: dict[tuple[str, int, int], str] = {}
+
+
 def file_sha256(path: Path) -> str:
+    try:
+        st = path.stat()
+        key = (str(path), st.st_mtime_ns, st.st_size)
+        cached = _SHA_CACHE.get(key)
+        if cached is not None:
+            return cached
+    except OSError:
+        key = None
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             digest.update(chunk)
-    return digest.hexdigest()
+    hex_val = digest.hexdigest()
+    if key is not None:
+        if len(_SHA_CACHE) > 2048:
+            _SHA_CACHE.clear()
+        _SHA_CACHE[key] = hex_val
+    return hex_val
 
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")

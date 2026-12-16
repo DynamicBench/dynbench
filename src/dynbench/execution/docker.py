@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import os
 import posixpath
 import re
+import stat
 import subprocess
+import threading
 import uuid
 import tempfile
 import time
@@ -14,7 +17,7 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 from urllib.parse import urlsplit
 
-from ..core.io import digest
+from ..core.io import digest, write_text_atomic
 from .gpu import (
     GPUAllocator,
     GradeLimiter,
@@ -148,6 +151,8 @@ class HarnessSpec:
         if (self.max_seconds < 1 or self.cpus <= 0 or self.memory_mb < 64 or self.pids_limit < 1
                 or self.max_output_bytes < 1024 or self.max_trace_events < 1):
             raise ValueError("Invalid resource limits")
+        if self.tmpfs_mb is not None and (isinstance(self.tmpfs_mb, bool) or not isinstance(self.tmpfs_mb, int) or self.tmpfs_mb < 1):
+            raise ValueError("Invalid tmpfs_mb resource limit")
         if any(not _SAFE_ENV.fullmatch(name) for name in self.env_passthrough):
             raise ValueError("Invalid environment variable name")
         if self.docker_context is not None and not _SAFE_CONTEXT.fullmatch(self.docker_context):
@@ -223,6 +228,39 @@ class DockerRunner:
         self._run = run or subprocess.run
         self._gpu_allocator = gpu_allocator
         self._grade_limiter = grade_limiter
+        self._inspect_lock = threading.Lock()
+        self._local_refs: dict[tuple[str | None, str], str] = {}
+        self._inspect_cache: dict[tuple[str | None, str], tuple[str, str]] = {}
+
+    @staticmethod
+    def _read_regular_text(path: Path, max_bytes: int) -> tuple[bool, str | None]:
+        """Safely read a regular file without following symlinks or blocking on FIFOs."""
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        try:
+            fd = os.open(path, flags)
+        except OSError as exc:
+            if exc.errno == errno.ENOENT:
+                return False, None
+            raise ValueError(f"unsafe output file {path.name}: {exc}") from exc
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode):
+                raise ValueError(f"non-regular output file {path.name}")
+            if st.st_size > max_bytes:
+                raise ValueError(f"{path.name} exceeds output limit")
+            chunks: list[bytes] = []
+            total = 0
+            while True:
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise ValueError(f"{path.name} exceeds output limit")
+                chunks.append(chunk)
+            return True, b"".join(chunks).decode("utf-8")
+        finally:
+            os.close(fd)
 
     @staticmethod
     def _prefix(docker: str, context: str | None = None) -> list[str]:
@@ -244,9 +282,17 @@ class DockerRunner:
 
     def local_ref(self, image: str, context: str | None = None) -> str:
         """The reference to hand the daemon for ``image``, as found by the last inspect."""
-        return getattr(self, "_local_refs", {}).get((context, image), image)
+        with self._inspect_lock:
+            return self._local_refs.get((context, image), image)
 
     def _inspect_ids(self, image: str, context: str | None = None) -> tuple[str, str]:
+        cache_key = (context, image)
+        use_cache = self._run is subprocess.run and "@sha256:" in image
+        if use_cache:
+            with self._inspect_lock:
+                cached = self._inspect_cache.get(cache_key)
+                if cached is not None:
+                    return cached
         completed = self._run(
             self._prefix(self.docker, context) + ["image", "inspect", "--format={{.Id}}", image],
             check=False, capture_output=True, text=True,
@@ -261,9 +307,10 @@ class DockerRunner:
                 check=False, capture_output=True, text=True,
             )
             if fallback.returncode == 0 and fallback.stdout.strip() == bare:
-                if not hasattr(self, "_local_refs"):
-                    self._local_refs = {}
-                self._local_refs[(context, image)] = bare
+                with self._inspect_lock:
+                    self._local_refs[cache_key] = bare
+                    if use_cache:
+                        self._inspect_cache[cache_key] = (bare, bare)
                 return bare, bare
         if completed.returncode != 0:
             raise subprocess.CalledProcessError(completed.returncode, completed.args, completed.stdout, completed.stderr)
@@ -272,6 +319,9 @@ class DockerRunner:
             raise RuntimeError("Docker image has no immutable digest")
         requested = image.rsplit("@", 1)[1] if "@" in image else None
         if requested is None or value == requested:
+            if use_cache:
+                with self._inspect_lock:
+                    self._inspect_cache[cache_key] = (value, value)
             return value, value
         repo = self._run(
             self._prefix(self.docker, context) + ["image", "inspect", "--format={{json .RepoDigests}}", image],
@@ -283,6 +333,9 @@ class DockerRunner:
             digests = set()
         if requested not in digests:
             raise RuntimeError("Daemon image does not carry the requested manifest digest")
+        if use_cache:
+            with self._inspect_lock:
+                self._inspect_cache[cache_key] = (requested, value)
         return requested, value
 
     def check(self, context: str | None = None) -> dict:
@@ -490,7 +543,13 @@ class DockerRunner:
         if run_id is not None and not _SAFE_RUN_ID.fullmatch(run_id):
             raise ValueError("Invalid harness run ID")
         state_path = (state_dir / "harness-runs" / f"{run_id}.json") if run_id and state_dir else None
-        fingerprint = digest({"task": asdict(task), "harness": asdict(spec), **({"env_names": sorted(env)} if env else {})})
+        fingerprint = digest({
+            "task": asdict(task),
+            "harness": asdict(spec),
+            **({"env_names": sorted(env)} if env else {}),
+            **({"compile_env": dict(sorted(compile_env.items()))} if compile_env else {}),
+            **({"ro_mounts": list(norm_ro_mounts)} if norm_ro_mounts else {}),
+        })
         if state_path and state_path.exists():
             saved = json.loads(state_path.read_text(encoding="utf-8"))
             if saved.get("fingerprint") != fingerprint:
@@ -500,8 +559,7 @@ class DockerRunner:
                 return RunEvidence(**{**evidence, "trace": tuple(evidence.get("trace", ())),
                                       "artifacts": tuple(evidence.get("artifacts", ()))})
         if state_path:
-            state_path.parent.mkdir(parents=True, exist_ok=True)
-            state_path.write_text(json.dumps({"fingerprint": fingerprint, "status": "running"}, sort_keys=True), encoding="utf-8")
+            write_text_atomic(state_path, json.dumps({"fingerprint": fingerprint, "status": "running"}, sort_keys=True))
         started = time.time()
         try:
             image_digest, image_id = self._inspect_ids(spec.image, spec.docker_context)
@@ -574,18 +632,17 @@ class DockerRunner:
                 stderr = self._redact(str(error.stderr or error)[-8000:], spec, secrets)
             result = None
             result_path = output_dir / "result.json"
-            if result_path.is_symlink():
-                status = "protocol_error"
-            elif result_path.exists():
-                try:
-                    if result_path.stat().st_size > spec.max_output_bytes:
-                        raise ValueError("result.json exceeds output limit")
-                    loaded = json.loads(result_path.read_text(encoding="utf-8"))
+            preserve_infra_status = status in {"environment_timeout_error", "runtime_unavailable"}
+            try:
+                has_result, raw_result = self._read_regular_text(result_path, spec.max_output_bytes)
+                if has_result:
+                    loaded = json.loads(raw_result or "")
                     if isinstance(loaded, dict):
                         result = loaded
-                    else:
+                    elif not preserve_infra_status:
                         status = "protocol_error"
-                except (OSError, ValueError):
+            except (OSError, UnicodeDecodeError, ValueError):
+                if not preserve_infra_status:
                     status = "protocol_error"
             if result is None and status == "completed" and spec.result_mode != "file":
                 stdout = self._redact(completed.stdout[-spec.max_output_bytes:], spec, secrets)
@@ -601,21 +658,24 @@ class DockerRunner:
                     status = "protocol_error"
             trace = []
             trace_path = output_dir / "trace.jsonl"
-            if trace_path.is_symlink():
-                status = "protocol_error"
-            elif trace_path.exists():
-                if trace_path.stat().st_size > spec.max_output_bytes:
-                    status = "protocol_error"
-                else:
-                    for line in trace_path.read_text(encoding="utf-8").splitlines():
+            try:
+                has_trace, raw_trace = self._read_regular_text(trace_path, spec.max_output_bytes)
+                if has_trace:
+                    for line in (raw_trace or "").splitlines():
                         if len(trace) >= spec.max_trace_events:
-                            status = "protocol_error"
+                            if not preserve_infra_status:
+                                status = "protocol_error"
                             break
                         try:
                             event = json.loads(line)
-                            if isinstance(event, dict): trace.append(event)
+                            if isinstance(event, dict):
+                                trace.append(event)
                         except json.JSONDecodeError:
-                            status = "protocol_error"
+                            if not preserve_infra_status:
+                                status = "protocol_error"
+            except (OSError, UnicodeDecodeError, ValueError):
+                if not preserve_infra_status:
+                    status = "protocol_error"
             artifacts_list = []
             for path in output_dir.rglob("*"):
                 relative = path.relative_to(output_dir)
@@ -645,8 +705,10 @@ class DockerRunner:
     @staticmethod
     def _save_evidence(state_path: Path | None, fingerprint: str, evidence: RunEvidence) -> None:
         if state_path:
-            state_path.write_text(json.dumps({"fingerprint": fingerprint, "status": evidence.status,
-                                              "evidence": asdict(evidence)}, sort_keys=True), encoding="utf-8")
+            write_text_atomic(
+                state_path,
+                json.dumps({"fingerprint": fingerprint, "status": evidence.status, "evidence": asdict(evidence)}, sort_keys=True),
+            )
 
 
 def codex_harness(image: str, *, command: Sequence[str] = ("codex", "exec", "--json"), **kwargs) -> HarnessSpec:

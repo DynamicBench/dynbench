@@ -373,9 +373,10 @@ def resolve_environment_tier(
        when Docker is unavailable), and fall back to ``docker`` otherwise.
     """
     needs = {str(n).strip().lower() for n in (host_needs or ()) if str(n).strip()}
-    if "kvm" in needs or "kvm-or-tart" in needs:
+    if "kvm" in needs or "kvm-or-tart" in needs or "tart" in needs:
         return {
             "tier": "kvm",
+            "status": "official",
             "ready": bool(kvm_available),
             "ladder": list(ENVIRONMENT_LADDER),
             "reason": "OS-level VM benchmark requires KVM/Tart desktop backend",
@@ -383,6 +384,7 @@ def resolve_environment_tier(
     if "docker" not in needs and "gpu" not in needs:
         return {
             "tier": "none",
+            "status": "official",
             "ready": True,
             "ladder": list(ENVIRONMENT_LADDER),
             "reason": "Pure API / deterministic benchmark needs no isolated runtime",

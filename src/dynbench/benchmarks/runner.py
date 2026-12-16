@@ -329,14 +329,35 @@ def _execute_scheduled(ctx: RunContext, items: list, pending_indices: list[int],
                     out[futures[future]] = future.result()
 
     if prefetcher is not None:
-        image_fn = lambda grp: _group_image_refs(grp, items)  # noqa: E731
+        # Preserve full --jobs concurrency across locality groups while prefetching upcoming images.
+        ordered_indices: list[int] = []
+        idx_to_group: dict[int, int] = {}
+        for g_idx, grp in enumerate(pending_groups):
+            for idx in grp.items:
+                ordered_indices.append(idx)
+                idx_to_group[idx] = g_idx
+        image_fn = lambda grp: group_images[pending_groups.index(grp)]  # noqa: E731
+
+        def _run_with_prefetch(idx: int):
+            g_idx = idx_to_group[idx]
+            prefetcher.prefetch_next_groups(pending_groups, g_idx, lookahead=1, image_fn=image_fn)
+            for ref in group_images[g_idx]:
+                if prefetcher.status(ref) is not None:
+                    prefetcher.wait_for(ref)
+            return run_item(idx)
+
         try:
-            for g_idx, grp in enumerate(pending_groups):
-                prefetcher.prefetch_next_groups(pending_groups, g_idx, lookahead=1, image_fn=image_fn)
-                for ref in group_images[g_idx]:
-                    if prefetcher.status(ref) is not None:
-                        prefetcher.wait_for(ref)
-                _run_batch(grp.items)
+            parallel = []
+            for idx in ordered_indices:
+                if can_parallelize(items[idx]):
+                    parallel.append(idx)
+                else:
+                    out[idx] = _run_with_prefetch(idx)
+            if parallel:
+                with ThreadPoolExecutor(max_workers=jobs) as pool:
+                    futures = {pool.submit(_run_with_prefetch, idx): idx for idx in parallel}
+                    for future in as_completed(futures):
+                        out[futures[future]] = future.result()
         finally:
             prefetcher.close(wait=False)
     else:
@@ -511,14 +532,19 @@ def run(ctx: RunContext, catalog: dict, entries: list[dict], endpoints, *, limit
                 ctx.judge = _wrap_cached(ctx.judge, "judge:" + cache["salt"])
             ctx.roles = {name: _wrap_cached(h, f"{name}:{cache['salt']}") for name, h in ctx.roles.items()}
 
+        # Hoist model-independent record loading outside the multi-model loop (avoids N× tasks.jsonl parsing).
+        preloaded_entries: list[tuple[object, dict, tuple]] = []
+        for entry in entries:
+            kind = get_kind(entry["task_kind"])
+            records = load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True)
+            preloaded_entries.append((kind, entry, records))
+
         for model in models:
             # Work items in catalog order; rows are reported in that order whatever finishes first.
             handles = [attempt_handle(model, a) for a in range(attempts)]
             task_items = []
             fingerprints = {}
-            for entry in entries:
-                kind = get_kind(entry["task_kind"])
-                records = load_records(kind, ctx.root, entry, limit, state_dir=ctx.state_dir, auto_pull=True)
+            for kind, entry, records in preloaded_entries:
                 if (journal or resume_from) and isinstance(kind, TaskKind):
                     fingerprints[entry["benchmark_id"]] = _resume_fingerprint(ctx, kind, entry, model)
                 task_items.extend((kind, entry, record) for record in records)

@@ -156,9 +156,12 @@ def resolve_checker_compile_cache(ctx) -> CheckerCompileCache | None:
             if state_dir is not None:
                 cache_dir = default_checker_cache_dir(state_dir)
         elif opt_flag is None and state_dir is not None:
-            auto_dir = Path(state_dir) / "compile-cache"
-            if auto_dir.is_dir():
-                cache_dir = auto_dir
+            default_dir = default_checker_cache_dir(state_dir)
+            legacy_dir = Path(state_dir) / "compile-cache"
+            if default_dir.is_dir():
+                cache_dir = default_dir
+            elif legacy_dir.is_dir():
+                cache_dir = legacy_dir
 
     if cache_dir is None:
         return None
@@ -255,9 +258,12 @@ def resolve_triton_driver_cache(ctx) -> TritonDriverCache | None:
             if state_dir is not None:
                 cache_dir = default_triton_driver_cache_dir(state_dir)
         elif opt_flag is None and state_dir is not None:
-            auto_dir = Path(state_dir) / "compile-cache"
-            if auto_dir.is_dir():
-                cache_dir = auto_dir / "triton-driver"
+            default_dir = default_triton_driver_cache_dir(state_dir)
+            legacy_dir = Path(state_dir) / "compile-cache" / "triton-driver"
+            if default_dir.is_dir():
+                cache_dir = default_dir
+            elif legacy_dir.is_dir():
+                cache_dir = legacy_dir
 
     if cache_dir is None:
         return None

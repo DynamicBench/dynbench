@@ -110,8 +110,13 @@ JS_SECRET_LEAKS = [item for item in LEAKS if item[0] not in ("IPv4 address", "ac
 
 LINK = re.compile(r"(?<!!)\[((?:!\[[^\]]*\]\([^)]+\)|[^\]])+)\]\(([^)\s]+)\)")
 
+_RUN_CACHE: dict | None = None
+
 
 def _dynamic_leak_rules(*, js_only: bool = False) -> list[tuple[str, re.Pattern]]:
+    cache_key = ("leak_rules", js_only, str(ROOT))
+    if _RUN_CACHE is not None and cache_key in _RUN_CACHE:
+        return _RUN_CACHE[cache_key]
     rules = list(JS_SECRET_LEAKS if js_only else LEAKS)
     names = private_names()
     if names:
@@ -121,6 +126,8 @@ def _dynamic_leak_rules(*, js_only: bool = False) -> list[tuple[str, re.Pattern]
     if env_vals:
         joined_sec = "|".join(map(re.escape, env_vals))
         rules.append(("env secret", re.compile(joined_sec)))
+    if _RUN_CACHE is not None:
+        _RUN_CACHE[cache_key] = rules
     return rules
 
 
@@ -233,12 +240,17 @@ I18N_SEEN: dict[str, set] = {"used": set(), "missing": set()}
 
 def translations(lang: str) -> dict:
     """The string table for ``lang``; a {token} or `code` span that differs from the source is an error."""
+    cache_key = ("translations", lang, str(ROOT))
+    if _RUN_CACHE is not None and cache_key in _RUN_CACHE:
+        return _RUN_CACHE[cache_key]
     table = load_raw(f"configs/i18n/{lang}.json")["strings"]
     tokens = lambda text: sorted(re.findall(r"\{\w+\}", text))  # noqa: E731
     problems = [f"{src!r}: {{tokens}} differ" for src, dst in table.items() if tokens(src) != tokens(dst)]
     problems += [f"{src!r}: `code` spans differ" for src, dst in table.items() if src.count("`") != dst.count("`")]
     if problems:
         raise SystemExit(f"configs/i18n/{lang}.json:\n  " + "\n  ".join(problems))
+    if _RUN_CACHE is not None:
+        _RUN_CACHE[cache_key] = table
     return table
 
 
@@ -248,7 +260,13 @@ def translate(value, table: dict):
 
 
 def load_raw(path: str):
-    return json.loads((ROOT / path).read_text(encoding="utf-8"))
+    cache_key = ("raw_text", str(ROOT), path)
+    if _RUN_CACHE is not None and cache_key in _RUN_CACHE:
+        return json.loads(_RUN_CACHE[cache_key])
+    raw_text = (ROOT / path).read_text(encoding="utf-8")
+    if _RUN_CACHE is not None:
+        _RUN_CACHE[cache_key] = raw_text
+    return json.loads(raw_text)
 
 
 def load(path: str):
@@ -260,7 +278,13 @@ def load(path: str):
 
 def catalog_entries() -> list[dict]:
     """Catalog entries: inline ones plus one file per benchmark (dynbench.benchmarks.board.catalog_entries)."""
-    return board.catalog_entries(ROOT, load)
+    cache_key = ("catalog_entries", str(ROOT))
+    if _RUN_CACHE is not None and cache_key in _RUN_CACHE:
+        return _RUN_CACHE[cache_key]
+    entries = board.catalog_entries(ROOT, load)
+    if _RUN_CACHE is not None:
+        _RUN_CACHE[cache_key] = entries
+    return entries
 
 
 def count_lines(path: str) -> int:
@@ -1193,41 +1217,46 @@ def main() -> int:
     parser.add_argument("--leak-check", type=Path, metavar="DIR", help="scan a built site instead of syncing")
     parser.add_argument("--data-only", action="store_true", help="only regenerate split public feeds under site/public/data/")
     args = parser.parse_args()
-    if args.leak_check:
-        return leak_check(args.leak_check)
-    global LANG
-    by_lang: dict[str, dict] = {}
-    for lang in LANGS:
-        LANG = lang
-        by_lang[lang] = public_data()
-        if lang != "zh":
-            report_translations(lang, write_file=not args.data_only)
-    LANG = "zh"
-    data = by_lang["zh"]
-    if not args.data_only:
-        drift_checks(data)
-    written_feeds = write_public_feeds(by_lang)
-    if args.data_only:
+    global LANG, _RUN_CACHE
+    _RUN_CACHE = {}
+    try:
+        if args.leak_check:
+            return leak_check(args.leak_check)
+        by_lang: dict[str, dict] = {}
+        for lang in LANGS:
+            LANG = lang
+            by_lang[lang] = public_data()
+            if lang != "zh":
+                report_translations(lang, write_file=not args.data_only)
+        LANG = "zh"
+        data = by_lang["zh"]
+        if not args.data_only:
+            drift_checks(data)
+        written_feeds = write_public_feeds(by_lang)
+        if args.data_only:
+            print(
+                f"site sync (--data-only): {len(written_feeds['files'])} feeds + "
+                f"{written_feeds['detail_count']} benchmark details -> {PUBLIC_DATA_OUT.relative_to(ROOT)}/"
+            )
+            return 0
+        DATA_OUT.mkdir(parents=True, exist_ok=True)
+        for lang in LANGS:
+            built = by_lang[lang]
+            text = json.dumps(built, ensure_ascii=False)
+            found = leaks(text)
+            if found:
+                raise SystemExit(f"refusing to write public data ({lang}): " + ", ".join(found))
+            name = "public.json" if lang == "zh" else f"public.{lang}.json"
+            (DATA_OUT / name).write_text(json.dumps(built, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        pages = port_docs() + generated_pages(data)
+        pruned = prune_stale_generated_md(pages)
         print(
-            f"site sync (--data-only): {len(written_feeds['files'])} feeds + "
-            f"{written_feeds['detail_count']} benchmark details -> {PUBLIC_DATA_OUT.relative_to(ROOT)}/"
+            f"site sync: {len(pages)} pages (pruned {pruned} stale), {len(written_feeds['files'])} feeds + "
+            f"{written_feeds['detail_count']} details -> {PUBLIC_DATA_OUT.relative_to(ROOT)}/"
         )
         return 0
-    DATA_OUT.mkdir(parents=True, exist_ok=True)
-    for lang in LANGS:
-        built = by_lang[lang]
-        text = json.dumps(built, ensure_ascii=False)
-        if leaks(text):
-            raise SystemExit(f"refusing to write public data ({lang}): " + ", ".join(leaks(text)))
-        name = "public.json" if lang == "zh" else f"public.{lang}.json"
-        (DATA_OUT / name).write_text(json.dumps(built, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    pages = port_docs() + generated_pages(data)
-    pruned = prune_stale_generated_md(pages)
-    print(
-        f"site sync: {len(pages)} pages (pruned {pruned} stale), {len(written_feeds['files'])} feeds + "
-        f"{written_feeds['detail_count']} details -> {PUBLIC_DATA_OUT.relative_to(ROOT)}/"
-    )
-    return 0
+    finally:
+        _RUN_CACHE = None
 
 
 if __name__ == "__main__":

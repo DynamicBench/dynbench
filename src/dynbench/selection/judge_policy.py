@@ -37,6 +37,12 @@ _FAMILY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("kimi", re.compile(r"(?:^|[-_/])(?:kimi|moonshot)(?:[-_.\d]|$)", re.I)),
     ("grok", re.compile(r"(?:^|[-_/])(?:grok|xai)(?:[-_.\d]|$)", re.I)),
     ("llama", re.compile(r"(?:^|[-_/])(?:llama|meta)(?:[-_.\d]|$)", re.I)),
+    ("muse", re.compile(r"(?:^|[-_/])(?:muse)(?:[-_.\d]|$)", re.I)),
+    ("glm", re.compile(r"(?:^|[-_/])(?:glm|zhipu|chatglm)(?:[-_.\d]|$)", re.I)),
+    ("mistral", re.compile(r"(?:^|[-_/])(?:mistral|mixtral)(?:[-_.\d]|$)", re.I)),
+    ("minimax", re.compile(r"(?:^|[-_/])(?:minimax|abab)(?:[-_.\d]|$)", re.I)),
+    ("doubao", re.compile(r"(?:^|[-_/])(?:doubao|seed)(?:[-_.\d]|$)", re.I)),
+    ("yi", re.compile(r"(?:^|[-_/])(?:yi)(?:[-_.\d]|$)", re.I)),
 )
 
 
@@ -48,9 +54,12 @@ def canonical_model_name(name: str | None) -> str:
     if "/" in raw:
         raw = raw.rsplit("/", 1)[-1].strip()
     if ":" in raw and not raw.startswith("http"):
-        # Strip provider:model prefixes while keeping model tags sane
         left, right = raw.split(":", 1)
-        if left in {"openai", "anthropic", "google", "dashscope", "modelrouter", "agy-cli", "magpie", "deepseek"}:
+        if left in {
+            "openai", "anthropic", "google", "dashscope", "modelrouter", "agy-cli",
+            "magpie", "deepseek", "openrouter", "bedrock", "vertex", "together",
+            "fireworks", "azure",
+        }:
             raw = right.strip()
     return raw
 
@@ -67,7 +76,11 @@ def model_family(name: str | None) -> str | None:
 
 
 def is_self_judging(candidate_model: str | None, judge_model: str | None) -> bool:
-    """True when candidate and judge belong to the same known model family."""
+    """True when candidate and judge share the same canonical model name or known model family."""
+    cc = canonical_model_name(candidate_model)
+    jc = canonical_model_name(judge_model)
+    if cc and jc and cc == jc:
+        return True
     cf = model_family(candidate_model)
     jf = model_family(judge_model)
     return bool(cf and jf and cf == jf)

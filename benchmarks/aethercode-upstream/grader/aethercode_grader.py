@@ -235,12 +235,21 @@ def main() -> None:
 
     checker_bin: str | None = None
     if checker_src:
-        try:
-            checker_bin = _compile_testlib_checker(checker_src, chk_dir)
-        except CheckerSetupError as err:
-            result["passed"] = None
-            result["error"] = str(err)
-            return _finish(result, work, chk_dir)
+        cached_checker = os.environ.get("DYNBENCH_CACHED_CHECKER")
+        if (
+            cached_checker
+            and os.path.isfile(cached_checker)
+            and os.access(cached_checker, os.X_OK)
+            and not os.access(cached_checker, os.W_OK)
+        ):
+            checker_bin = cached_checker
+        else:
+            try:
+                checker_bin = _compile_testlib_checker(checker_src, chk_dir)
+            except CheckerSetupError as err:
+                result["passed"] = None
+                result["error"] = str(err)
+                return _finish(result, work, chk_dir)
 
     wall_limit = max(limit + 3, limit * 2)
     total_tests = len(tests)

@@ -209,7 +209,10 @@ class TaskKind:
         )
         return {"benchmark_id": entry["benchmark_id"], "provenance": entry["provenance"], "task_kind": self.name,
                 "task_id": record.task.task_id, "source_revision": record.task.source_revision,
-                "tasks_file_sha256": self.tasks_digest(ctx.root, entry, state_dir=ctx.state_dir),
+                "tasks_file_sha256": ctx.cached(
+                    f"tasks-digest:{entry['benchmark_id']}:{entry.get('tasks')}",
+                    lambda: self.tasks_digest(ctx.root, entry, state_dir=ctx.state_dir),
+                ),
                 "model_config_id": model.endpoint.config_id, "requested_model": model.endpoint.model_name,
                 "model_config_fingerprint": model.fingerprint, "prompt_sha256": sha(prompt),
                 "task_protocol_hash": spec.protocol_hash, "protocol_fingerprint_sha256": fp.sha256,

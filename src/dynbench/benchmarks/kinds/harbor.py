@@ -359,7 +359,11 @@ class HarborTask(TerminalTask):
             ctx.state_dir, spec["dataset"], spec["revision"], ref["harbor_task"], ref["tree_sha256"]))
 
     def config(self, ctx, entry, record) -> dict:
-        return tomllib.loads((self._task_dir(ctx, entry, record) / "task.toml").read_text(encoding="utf-8"))
+        task_dir = self._task_dir(ctx, entry, record)
+        return ctx.cached(
+            f"harbor-toml:{task_dir}",
+            lambda: tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")),
+        )
 
     def instruction(self, ctx, entry, record) -> str:
         text = (self._task_dir(ctx, entry, record) / "instruction.md").read_text(encoding="utf-8")
@@ -536,9 +540,7 @@ class HarborTask(TerminalTask):
             self._compose(ctx, task_dir, project, override, "up", "-d", "--no-build", "--wait", timeout=3600)
             return
         if network == "none":
-            network = ctx._cache.get("harbor-net:" + image_id) or (
-                (ctx._cache.get("harbor-entry") or {}).get("harbor", {}).get("agent_network", "none")
-            )
+            network = ctx._cache.get("harbor-net:" + image_id) or "none"
         super()._start(ctx, image_id, name, network=network, platform=platform, limits=limits)
 
     def task_limits(self, ctx, conf: dict) -> dict:
@@ -548,8 +550,11 @@ class HarborTask(TerminalTask):
             return int(raw[0]), int(raw[1]) // (1 << 20)
         cpus, memory = ctx.cached("docker-host-size", host)
         env = conf.get("environment", {})
-        return {"cpus": min(cpus, int(env.get("cpus", self.limits["cpus"]))),
-                "memory": f"{min(memory - 512, int(env.get('memory_mb', 4096)))}m", "pids": self.limits["pids"]}
+        req_cpus = float(env.get("cpus", self.limits["cpus"]))
+        eff_cpus = max(1, min(cpus, int(req_cpus) if req_cpus >= 1 else 1))
+        req_mem = int(env.get("memory_mb", 4096))
+        eff_mem = max(512, min(max(512, memory - 512), req_mem))
+        return {"cpus": eff_cpus, "memory": f"{eff_mem}m", "pids": self.limits["pids"]}
 
     # ---- episode: the instruction comes from the fetched task
     def run_task(self, ctx, entry, record, model) -> dict:
