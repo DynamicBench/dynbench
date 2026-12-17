@@ -51,6 +51,9 @@ def add_parser(commands) -> None:
                                help="override reasoning effort sent to reasoning-capable models")
             child.add_argument("--max-steps", type=int, help="agent turns for interactive kinds")
             child.add_argument("--output", type=Path)
+        if name in {"run", "controls"}:
+            child.add_argument("--env-profile", choices=["auto", "lite", "official"], default="auto",
+                               help="execution environment profile: auto (use aligned lite profiles when verified), lite, or official")
         if name == "run":
             child.add_argument("--models", nargs="+", required=True)
             child.add_argument("--journal", type=Path, help="append finished rows here (JSONL)")
@@ -59,8 +62,6 @@ def add_parser(commands) -> None:
             child.add_argument("--resume", action="store_true", help="skip rows already in --journal")
             child.add_argument("--swe-images", choices=["auto", "official", "native"], default="auto",
                                help="SWE-bench images: aligned native rebuilds when available (auto), official only, or native only")
-            child.add_argument("--env-profile", choices=["auto", "lite", "official"], default="auto",
-                               help="execution environment profile: auto (use aligned lite profiles when verified), lite, or official")
             child.add_argument("--keep-answers", action="store_true",
                                help="keep each row's extracted final answer in the local journal (for reviewing candidates)")
             child.add_argument("--attempts", type=int, default=1,

@@ -474,6 +474,8 @@ class Composed(TaskKind):
 
     def prepare(self, ctx, entry, records) -> dict:
         from ...compose.runners import image
+        from ...environments.agent import agent_profile
+        profile = agent_profile(ctx, entry)
         fetched, images_prepared = set(), set()
 
         def _prep_comp(comp: dict) -> None:
@@ -486,7 +488,7 @@ class Composed(TaskKind):
                 self._fetch(ctx, "user_simulator.template", user_tpl)
                 fetched.add(user_tpl["sha256"])
             for img_spec in (
-                [interaction.get("image")] if interaction.get("image") else []
+                [interaction.get("image")] if interaction.get("image") and not profile else []
             ) + [s.get("image") for s in interaction.get("mcp_servers") or [] if s.get("image")] \
               + [s.get("image") for s in interaction.get("services") or [] if s.get("image")]:
                 key = json.dumps(img_spec, sort_keys=True)
@@ -742,6 +744,7 @@ class Composed(TaskKind):
     def _sandbox(self, ctx, entry, record, comp, tag: str):
         from ...compose import tools as T
         from ...compose.runners import image
+        from ...environments.agent import agent_profile
         import uuid
         interaction = comp["interaction"]
         hosts: list[tuple[str, object]] = []
@@ -788,13 +791,14 @@ class Composed(TaskKind):
                         mounts[f"{base_dir}/{rel}"] = str(self._fetch(ctx, aname, assets[aname]))
                 task = {"environment": record.task.payload.get("environment", {}), "assets": data}
                 # A locally built image's name@<id> does not resolve under the containerd store; local_ref gives what does.
-                ref = ctx.runner.resolved_ref(image(ctx, interaction.get("image"), entry["benchmark_id"]))
+                profile = agent_profile(ctx, entry)
+                ref = None if profile else ctx.runner.resolved_ref(image(ctx, interaction.get("image"), entry["benchmark_id"]))
                 sb_kwargs = {k: interaction[k] for k in ("timeout", "memory_mb", "cpus", "pids_limit", "tmpfs_mb")
                              if interaction.get(k) is not None}
-                hosts.append(("environment", T.Sandbox(
+                hosts.append(("environment", T.open_tool_sandbox(
                     ref, script, task,
                     "dynbench-tools-" + sha(f"{ctx.stamp}{tag}{record.task.task_id}{nonce}")[:16],
-                    mounts=mounts or None,
+                    profile=profile, mounts=mounts or None,
                     **sb_kwargs,
                 )))
         except Exception:
@@ -1101,11 +1105,12 @@ class Composed(TaskKind):
                 call_trace.append(entry_trace)
                 return res
 
+            from ...environments.agent import protocol_environment
             fp = ProtocolFingerprint(
                 model_id=model.endpoint.model_name,
                 harness_id=harness.harness_id,
                 harness_version=harness.version,
-                env_profile=str(ctx.options.get("env_profile") or "auto"),
+                env_profile=protocol_environment(ctx, entry),
                 reasoning_effort=self.effective_reasoning_effort(ctx, model),
                 tool_budget=harness.max_turns,
             )

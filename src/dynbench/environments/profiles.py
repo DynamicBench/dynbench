@@ -30,10 +30,10 @@ REGISTRY = Path("images") / "env-profiles.json"
 @dataclass(frozen=True)
 class ProfileSpec:
     profile_id: str
-    target: str               # windows-desktop | linux-desktop | macos-desktop | swe-patch | harbor
+    target: str               # windows-desktop | linux-desktop | macos-desktop | swe-patch | harbor | composed-agent
     tier: str                 # official | lite
     summary: str
-    backend: str              # kvm-vm | docker-container | tart-vm | docker-native | docker-emulated
+    backend: str              # kvm-vm | docker-container | tart-vm | docker-native | docker-emulated | nondocker-sandbox
     recipe: str               # code/config path building or defining this profile
     estimated_ram_gb: float
     estimated_disk_gb: float
@@ -44,6 +44,14 @@ class ProfileSpec:
 
 
 BUILTIN_PROFILES: dict[str, ProfileSpec] = {
+    # Composed agent costs remain unmeasured until paired Docker parity runs.
+    "docker-container": ProfileSpec(
+        "docker-container", "composed-agent", "official", "Pinned tool server in Docker",
+        "docker-container", "src/dynbench/compose/tools.py", 0, 0, 0, ("docker",)),
+    "agent-nondocker": ProfileSpec(
+        "agent-nondocker", "composed-agent", "lite", "Offline tool server in a private namespace",
+        "nondocker-sandbox", "src/dynbench/execution/nondocker.py", 0, 0, 0, (),
+        official_baseline="docker-container"),
     # ---- Windows Desktop (WAA)
     "win-official": ProfileSpec(
         profile_id="win-official",
@@ -233,6 +241,7 @@ def record_alignment(
     oracle_parity: bool,
     noop_parity: bool,
     tasks_checked: int,
+    fingerprint: str | None = None,
     measured_boot_s: float | None = None,
     measured_ram_gb: float | None = None,
     measured_disk_gb: float | None = None,
@@ -261,7 +270,13 @@ def record_alignment(
     }
     reg = load_registry(state_dir)
     reg["schema"] = SCHEMA
-    reg["alignments"][profile_id] = entry
+    key = profile_id
+    if spec.target == "composed-agent":
+        if not fingerprint:
+            raise ValueError("Agent parity evidence requires a concrete environment fingerprint")
+        entry["fingerprint"] = fingerprint
+        key = f"{profile_id}:{fingerprint}"
+    reg["alignments"][key] = entry
     path = Path(state_dir) / REGISTRY
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(reg, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -294,7 +309,7 @@ def _swe_native_aligned_count(state_dir: Path) -> int:
     return 0
 
 
-def resolve_profile(state_dir: Path, target: str, requested: str = "auto") -> dict:
+def resolve_profile(state_dir: Path, target: str, requested: str = "auto", *, fingerprint: str | None = None) -> dict:
     """Choose the concrete environment profile for ``target`` under ``auto | lite | official``.
 
     ``auto`` picks the lite profile only when its alignment record is verified (never silently downgrading
@@ -310,6 +325,11 @@ def resolve_profile(state_dir: Path, target: str, requested: str = "auto") -> di
     reg = load_registry(state_dir).get("alignments", {})
     rec = reg.get(lite.profile_id) if lite else None
     aligned = bool(rec and rec.get("aligned"))
+    if target == "composed-agent":
+        rec = reg.get(f"{lite.profile_id}:{fingerprint}") if fingerprint else None
+        aligned = bool(isinstance(rec, dict) and rec.get("fingerprint") == fingerprint
+                       and all(rec.get(k) is True for k in ("aligned", "manifest_ok", "oracle_parity", "noop_parity"))
+                       and type(rec.get("tasks_checked")) is int and rec["tasks_checked"] > 0)
     if target == "swe-patch" and not aligned and _swe_native_aligned_count(state_dir) > 0:
         aligned = True
 
