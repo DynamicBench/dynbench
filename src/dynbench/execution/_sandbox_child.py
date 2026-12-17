@@ -122,6 +122,14 @@ def main():
         os.write(start, b"+")
         os.close(start)
         _, status = os.waitpid(pid, 0)
+        if config["harness"] and os.path.isdir("output"):
+            # Reclaim files/subdirs created by UID 52005 so non-root host cleanup always succeeds.
+            for cur, dirs, files in os.walk("output", topdown=False):
+                for entry in (*files, *dirs):
+                    try:
+                        os.lchown(os.path.join(cur, entry), 0, 0)
+                    except OSError:
+                        pass
         sys.exit(os.waitstatus_to_exitcode(status))
     os.close(start)
     checked(LIBC.prctl(1, signal.SIGKILL, 0, 0, 0))

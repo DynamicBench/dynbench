@@ -22,6 +22,71 @@ from .docker import (SANDBOX_PLATFORMS, DockerRunner, DockerTask, HarnessSpec, R
 _CHILD = Path(__file__).with_name("_sandbox_child.py").resolve()
 _ENV = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": "/tmp", "TMPDIR": "/tmp",
         "PYTHONNOUSERSITE": "1", "OPENBLAS_NUM_THREADS": "1"}
+_SUBID_SEARCH_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+
+def _parse_subid_start(path: Path, numeric_id: int, names: tuple[str, ...] = ()) -> int | None:
+    """Return the first allocated subordinate ID for ``numeric_id``/``names`` in ``/etc/sub{uid,gid}``."""
+    if not path.is_file():
+        return None
+    targets = {str(numeric_id), *(n for n in names if n)}
+    try:
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            parts = line.split(":")
+            if len(parts) < 3 or parts[0].strip() not in targets:
+                continue
+            start, count = int(parts[1]), int(parts[2])
+            if start >= 0 and count >= 1:
+                return start
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def _write_id_maps(pid: int) -> None:
+    """Map namespace UID/GID 0 and 52005 directly (root host) or via newuidmap/newgidmap (non-root)."""
+    if os.geteuid() == 0:
+        for name in ("uid_map", "gid_map"):
+            try:
+                Path(f"/proc/{pid}/{name}").write_text("0 0 1\n52005 52005 1\n")
+            except OSError as error:
+                raise DependencyUnavailable("Cannot map sandbox root and UID/GID 52005") from error
+        return
+
+    newuidmap = shutil.which("newuidmap") or shutil.which("newuidmap", path=_SUBID_SEARCH_PATH)
+    newgidmap = shutil.which("newgidmap") or shutil.which("newgidmap", path=_SUBID_SEARCH_PATH)
+    if not newuidmap or not newgidmap:
+        raise DependencyUnavailable(
+            "Cannot map sandbox root and UID/GID 52005: non-root hosts require uidmap "
+            "(newuidmap/newgidmap) and /etc/subuid + /etc/subgid"
+        )
+    euid, egid = os.geteuid(), os.getegid()
+    uid_names: tuple[str, ...] = ()
+    gid_names: tuple[str, ...] = ()
+    try:
+        import grp
+        import pwd
+        uid_names = (pwd.getpwuid(euid).pw_name,)
+        gid_names = (grp.getgrgid(egid).gr_name,)
+    except (ImportError, KeyError):
+        pass
+    subuid = _parse_subid_start(Path("/etc/subuid"), euid, uid_names)
+    subgid = _parse_subid_start(Path("/etc/subgid"), egid, gid_names)
+    if subuid is None or subgid is None:
+        raise DependencyUnavailable(
+            "Cannot map sandbox root and UID/GID 52005: current user has no /etc/subuid or /etc/subgid range"
+        )
+    for helper, host_id, sub_id in ((newuidmap, euid, subuid), (newgidmap, egid, subgid)):
+        res = subprocess.run(
+            [helper, str(pid), "0", str(host_id), "1", "52005", str(sub_id), "1"],
+            capture_output=True, text=True, timeout=5,
+        )
+        if res.returncode != 0:
+            detail = (res.stderr or res.stdout or "").strip()
+            raise DependencyUnavailable(f"Cannot map sandbox root and UID/GID 52005 ({detail or helper})")
 
 
 def probe_nondocker_capabilities() -> dict:
@@ -92,7 +157,12 @@ class SandboxProcess:
                 bindings["/input/task.json"] = source
                 output = self.root / "output"
                 output.mkdir()
-                os.chown(output, 52005, 52005)
+                if os.geteuid() == 0:
+                    os.chown(output, 52005, 52005)
+                else:
+                    # Parent self.root is 0o700 (euid-only); 0o777 lets mapped UID 52005 write outputs
+                    # while keeping euid as directory owner so cleanup succeeds even after SIGKILL.
+                    os.chmod(output, 0o777)
             limits = {"CPU": timeout, "AS": memory_mb << 20, "FSIZE": output_limit,
                       "NOFILE": 256, "NPROC": pids_limit, "CORE": 0}
             config = {"mounts": bindings, "harness": harness, "limits": limits, "tmpfs_mb": tmpfs_mb}
@@ -105,11 +175,7 @@ class SandboxProcess:
                 raise DependencyUnavailable("Linux user namespace unavailable")
             # The original servers clear supplementary groups and switch to uid/gid 52005.
             # Map exactly two identities. Never patch out their privilege drop.
-            for name in ("uid_map", "gid_map"):
-                try:
-                    Path(f"/proc/{self.proc.pid}/{name}").write_text("0 0 1\n52005 52005 1\n")
-                except OSError as error:
-                    raise DependencyUnavailable("Cannot map sandbox root and UID/GID 52005") from error
+            _write_id_maps(self.proc.pid)
             affinity = sorted(os.sched_getaffinity(self.proc.pid))
             # Spread concurrent episodes across the host's allowed CPUs.
             first = self.proc.pid % len(affinity)

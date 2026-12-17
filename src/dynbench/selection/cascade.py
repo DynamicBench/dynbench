@@ -212,6 +212,44 @@ def _judge_audit_one(judge, benchmark_id: str, task_id: str, task_rows: list[dic
     return {"verdict": verdict, "reason": str(parsed.get("reason") or "")[:240]}
 
 
+_CONTRADICTORY_FAIL_REASON_RE = re.compile(
+    r"(?:"
+    r"\b(?:thus|therefore|so)\s+(?:the\s+)?(?:final\s+)?answer\s+is\s+correct\b"
+    r"|\b(?:verdict|it)\s+should\s+be\s+correct\b"
+    r"|\b(?:the\s+)?final\s+(?:boxed\s+)?(?:answer|expression)\s+(?:is|\*is\*)\s+(?:mathematically\s+)?(?:equivalent|identical|correct)\b"
+    r"|\byes,\s*identity\s+holds\b"
+    r"|\boff\s+by\s+a\s+factor\s+of\s+1\b"
+    r")",
+    re.I,
+)
+
+
+def _extract_judge_reason(judge_response: str) -> str:
+    """Extract the ``reason`` text from a JSON judge response (falling back to the raw string)."""
+    from ..compose.judges import repair_json_backslashes
+
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", judge_response.strip(), flags=re.I).strip()
+    for variant in (cleaned, repair_json_backslashes(cleaned)):
+        try:
+            obj = json.loads(variant)
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and isinstance(obj.get("reason"), str):
+            return obj["reason"]
+    return judge_response
+
+
+def _judge_reason_contradicts_fail(row: dict) -> bool:
+    """Detect failed rows whose LLM judge ``reason`` explicitly concludes equivalence/correctness."""
+    if row.get("passed") is not False:
+        return False
+    raw = row.get("judge_response")
+    if not isinstance(raw, str) or not raw.strip():
+        return False
+    reason = _extract_judge_reason(raw)
+    return bool(_CONTRADICTORY_FAIL_REASON_RE.search(reason))
+
+
 def verify_candidates(
     rows: list[dict],
     screened: dict,
@@ -254,6 +292,10 @@ def verify_candidates(
             for r in trows
         ):
             reasons.append("grader_error_present")
+
+        # 3b) Offline judge self-contradiction check (verdict=INCORRECT while reason concludes equivalence/CORRECT)
+        if any(_judge_reason_contradicts_fail(r) for r in trows):
+            reasons.append("judge_reason_contradicts_fail")
 
         # 4) Optional judge semantic validity check (only when --keep-answers was recorded and within budget)
         audit = None

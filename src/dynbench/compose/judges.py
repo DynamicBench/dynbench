@@ -92,6 +92,15 @@ def _upper(values) -> set:
     return {str(x).strip().upper() for x in values}
 
 
+def repair_json_backslashes(text: str) -> str:
+    """Double lone invalid JSON backslashes (e.g. LaTeX ``\\langle``) without corrupting valid ``\\\\`` pairs."""
+    return re.sub(
+        r'\\(["\\/bfnrt]|u[0-9a-fA-F]{4})|\\',
+        lambda m: m.group(0) if m.group(1) else r"\\",
+        text,
+    )
+
+
 def _value(text: str, verdict: dict) -> str | None:
     """The verdict word of a json / field / word format reply, upper-cased; None when absent."""
     fmt = verdict.get("format", "letter")
@@ -101,7 +110,7 @@ def _value(text: str, verdict: dict) -> str | None:
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.I).strip()
         # Retry with invalid JSON backslashes (e.g., LaTeX `\(`, `\[`, `\alpha` inside `"reason"`) escaped.
         variants = [cleaned]
-        repaired = re.sub(r'\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})', r"\\\\", cleaned)
+        repaired = repair_json_backslashes(cleaned)
         if repaired != cleaned:
             variants.append(repaired)
         candidates = []
