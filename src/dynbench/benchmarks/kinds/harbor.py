@@ -318,6 +318,97 @@ def unsupported(conf: dict, test_script: str, offline_reviewed: bool) -> str | N
     return None
 
 
+_HEREDOC_MARKER_RE = re.compile(
+    r"(?<!<)<<-?(?!<)\s*(?:'([A-Za-z_][A-Za-z0-9_-]*)'|\"([A-Za-z_][A-Za-z0-9_-]*)\"|\\?([A-Za-z_][A-Za-z0-9_-]*))(?=\s|$|[;)>|&])"
+)
+_FROM_INSTRUCTION_RE = re.compile(
+    r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?(?:\s*(?:#.*)?)$",
+    re.IGNORECASE,
+)
+
+
+def _ends_with_continuation(line: str, escape_char: str = "\\") -> tuple[bool, str]:
+    trimmed = line.rstrip(" \t\r")
+    count = 0
+    pos = len(trimmed) - 1
+    while pos >= 0 and trimmed[pos] == escape_char:
+        count += 1
+        pos -= 1
+    if count % 2 == 1:
+        return True, trimmed[:-1]
+    return False, line
+
+
+def _parse_dockerfile_froms(dockerfile_text: str) -> tuple[list[str], list[str]]:
+    """Parse Dockerfile ``FROM`` instructions, tracking declared multi-stage ``AS`` names.
+
+    Collapses backslash continuations and skips BuildKit/shell heredoc bodies (including
+    ``COPY <<EOF /dest`` and ``RUN cat <<EOF > /dest``). Only ``scratch`` and previously
+    declared stage names are exempt from ``@sha256:`` digest pinning; bare external images
+    like ``FROM ubuntu`` or ``FROM python`` are flagged as unpinned.
+    """
+    raw_lines = dockerfile_text.splitlines()
+    escape_char = "\\"
+    for raw_line in raw_lines:
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        if not stripped.startswith("#"):
+            break
+        m_esc = re.match(r"^#\s*escape\s*=\s*([\\`])\s*$", stripped, re.IGNORECASE)
+        if m_esc:
+            escape_char = m_esc.group(1)
+            break
+
+    stages: set[str] = set()
+    bases: list[str] = []
+    unpinned: list[str] = []
+    heredoc_queue: list[str] = []
+    buf: list[str] = []
+
+    def _process_logical(full_line: str, line_idx: int) -> None:
+        if re.match(r"^\s*(?:RUN|COPY)\b", full_line, re.IGNORECASE):
+            for m_hd in _HEREDOC_MARKER_RE.finditer(full_line):
+                delim = m_hd.group(1) or m_hd.group(2) or m_hd.group(3)
+                if delim and any(raw_lines[j].strip() == delim for j in range(line_idx + 1, len(raw_lines))):
+                    heredoc_queue.append(delim)
+            return
+        m = _FROM_INSTRUCTION_RE.match(full_line)
+        if not m:
+            return
+        img, stage_name = m.group(1), m.group(2)
+        bases.append(img)
+        if img.lower() != "scratch" and img.lower() not in stages and "@sha256:" not in img:
+            unpinned.append(img)
+        if stage_name:
+            stages.add(stage_name.lower())
+
+    for idx, raw_line in enumerate(raw_lines):
+        stripped = raw_line.strip()
+        if heredoc_queue:
+            if stripped == heredoc_queue[0]:
+                heredoc_queue.pop(0)
+            continue
+        if not stripped or stripped.startswith("#"):
+            # Dockerfile ignores blank lines and comments (including inside line continuations).
+            continue
+        continued, part = _ends_with_continuation(raw_line, escape_char)
+        buf.append(part)
+        if continued:
+            continue
+        full_line = " ".join(p.strip() for p in buf if p.strip())
+        buf.clear()
+        if full_line:
+            _process_logical(full_line, idx)
+
+    if buf:
+        full_line = " ".join(p.strip() for p in buf if p.strip())
+        if full_line:
+            _process_logical(full_line, len(raw_lines))
+
+    return bases, unpinned
+
+
 def compose_file(task_dir: Path) -> Path | None:
     return next((task_dir / "environment" / n for n in COMPOSE_FILES if (task_dir / "environment" / n).exists()), None)
 
@@ -415,9 +506,9 @@ class HarborTask(TerminalTask):
                             )
                     dockerfile.write_text(text, encoding="utf-8")
                 pinned_context = tmp_context
-            bases = [m.group(1) for m in re.finditer(r"(?im)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)",
-                                                     (pinned_context / "Dockerfile").read_text(encoding="utf-8"))]
-            unpinned = [b for b in bases if "@sha256:" not in b and not re.fullmatch(r"[\w-]+", b)]
+            bases, unpinned = _parse_dockerfile_froms((pinned_context / "Dockerfile").read_text(encoding="utf-8"))
+            if not bases:
+                raise ValueError(f"{record.task.task_id}: Dockerfile declares no FROM base image")
             if unpinned:
                 raise ValueError(f"{record.task.task_id}: base images not pinned by digest: {unpinned}")
             digest = context_digest(pinned_context)
@@ -468,18 +559,23 @@ class HarborTask(TerminalTask):
         # Which services build from a context (main always does): read the stack through compose itself.
         probe = self._stack_override(ctx, task_dir, {"main": f"dynbench-harbor/{task}-main:{digest[:12]}"})
         config = json.loads(self._compose(ctx, task_dir, "dynbench-probe", probe, "config", "--format", "json").stdout)
-        tags, bases = {}, []
+        tags, bases, unpinned = {}, [], []
         for service, spec in config["services"].items():
             if spec.get("build") or service == "main":
                 tags[service] = f"dynbench-harbor/{task}-{service}:{digest[:12]}"
                 build = spec.get("build") or {"context": str(env_dir.resolve())}
                 context = Path(build.get("context", str(env_dir.resolve())))
                 dockerfile = (context if context.is_absolute() else env_dir.resolve() / context) / build.get("dockerfile", "Dockerfile")
-                bases += [m.group(1) for m in re.finditer(r"(?im)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)",
-                                                          dockerfile.read_text(encoding="utf-8"))]
+                df_bases, df_unpinned = _parse_dockerfile_froms(dockerfile.read_text(encoding="utf-8"))
+                if not df_bases:
+                    raise ValueError(f"{record.task.task_id}: Dockerfile for service {service!r} declares no FROM base image")
+                bases += df_bases
+                unpinned += df_unpinned
             else:
-                bases.append(spec["image"])
-        unpinned = [b for b in bases if "@sha256:" not in b and not re.fullmatch(r"[\w-]+", b)]
+                img = str(spec.get("image") or "")
+                bases.append(img)
+                if "@sha256:" not in img:
+                    unpinned.append(img)
         if unpinned:
             raise ValueError(f"{record.task.task_id}: stack images not pinned by digest: {unpinned}")
         override = self._stack_override(ctx, task_dir, tags)
@@ -631,7 +727,15 @@ class HarborTask(TerminalTask):
             # The agent had root in its container: drop anything it may have planted where the tests go (fused single exec).
             docker("exec", target, "sh", "-c", "rm -rf /tests /logs/verifier && mkdir -p /logs/verifier", check=False)
             docker("cp", str(task_dir / "tests"), f"{target}:/tests")
-            grader_network = entry["harbor"].get("verifier_network", "none") if separate else "none"
+            agent_net = entry["harbor"].get("agent_network", "none")
+            verifier_net = entry["harbor"].get("verifier_network", "none")
+            if separate:
+                grader_network = verifier_net
+            elif agent_net != "none" and verifier_net == "none":
+                disc = docker("network", "disconnect", "-f", agent_net, name, check=False)
+                grader_network = "none" if disc.returncode == 0 else agent_net
+            else:
+                grader_network = agent_net
             try:
                 verifier_env = dict(verifier.get("env", {}))
                 if grader_network == "none":
@@ -653,6 +757,19 @@ class HarborTask(TerminalTask):
                 output, code = ((done.stdout or b"") + (done.stderr or b"")).decode("utf-8", "replace"), done.returncode
             except (OSError, subprocess.SubprocessError):
                 output, code = "", None
+            if code is None:
+                return {
+                    "grader_status": "grader_timeout",
+                    "grader_executed_in_docker": False,
+                    "grader_exit_code": None,
+                    "grader_seconds": round(time.time() - started, 2),
+                    "grader_output_sha256": sha(output),
+                    "verifier_mode": "separate" if separate else "shared",
+                    "reward": None,
+                    "reward_file": "",
+                    "grader_network": grader_network,
+                    "passed": None,
+                }
             reward, source = self._reward(ctx, target)
         finally:
             if separate:

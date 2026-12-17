@@ -303,11 +303,41 @@ class SWEPatchTask(TerminalTask):
                                  f"git -c core.fileMode=false diff --cached --binary {start}", timeout=300, check=False)
         return done.stdout or b""
 
-    def grade_patch(self, ctx, entry, record, patch: bytes, info: dict | None = None) -> dict:
+    def grade_patch(
+        self,
+        ctx,
+        entry,
+        record,
+        patch: bytes,
+        info: dict | None = None,
+        *,
+        run_tests_on_empty: bool = False,
+    ) -> dict:
         """Apply ``patch`` in a fresh container from the task image (or ``info``) and run the upstream eval script."""
         info = info or self.task_image(ctx, entry, record)
         data = self.materialized(ctx, entry, record)
         script, changes = offline_eval_script(data["eval_script"])
+        if not patch.strip() and not run_tests_on_empty:
+            return {
+                "grader_status": "empty_patch",
+                "grader_executed_in_docker": False,
+                "grader_exit_code": None,
+                "grader_seconds": 0.0,
+                "grader_output_sha256": sha(""),
+                "grader_network": "none",
+                "patch_sha256": sha(patch),
+                "patch_bytes": len(patch),
+                "patch_files": 0,
+                "patch_applied_with": None,
+                "eval_script_sha256": sha(data["eval_script"]),
+                "eval_script_changes": changes,
+                "tests_run": 0,
+                "fail_to_pass": [0, len(data["FAIL_TO_PASS"])],
+                "pass_to_pass": [0, len(data["PASS_TO_PASS"])],
+                "test_status": {t: "MISSING" for t in data["FAIL_TO_PASS"] + data["PASS_TO_PASS"]},
+                "image_source": info.get("source", "official"),
+                "passed": False,
+            }
         import uuid
         name = "dynbench-swe-grade-" + sha(run_id(ctx.stamp, record.task.task_id, sha(patch), uuid.uuid4().hex[:8]))[:16]
         docker, applied, output, code, started = self._docker(ctx), None, "", None, time.time()
@@ -336,8 +366,22 @@ class SWEPatchTask(TerminalTask):
         status = None if timed_out else status_map(output, record.reference["log_parser"], record.task.payload["instance_id"])
         result = resolution(status, data["FAIL_TO_PASS"], data["PASS_TO_PASS"])
         ran = bool(output) and not timed_out
-        return {"grader_status": ("patch_too_large" if too_large else "patch_apply_failed" if patch.strip() and not applied
-                                  else "grader_timeout" if timed_out else "completed" if status is not None else "no_test_output"),
+        grader_status = (
+            "patch_too_large" if too_large
+            else "patch_apply_failed" if patch.strip() and not applied
+            else "grader_timeout" if timed_out
+            else "completed" if status is not None
+            else "no_test_output"
+        )
+        # Upstream: an empty, oversized, or unapplied patch is never resolved (False);
+        # any grader timeout or missing output (even when run_tests_on_empty=True) is unscored (None).
+        if grader_status in ("patch_too_large", "patch_apply_failed"):
+            passed: bool | None = False
+        elif timed_out or not ran:
+            passed = None
+        else:
+            passed = bool(patch.strip()) and applied is not None and result["resolved"]
+        return {"grader_status": grader_status,
                 "grader_executed_in_docker": ran, "grader_exit_code": code,
                 "grader_seconds": round(time.time() - started, 2), "grader_output_sha256": sha(output),
                 "grader_network": "none", "patch_sha256": sha(patch), "patch_bytes": len(patch),
@@ -347,8 +391,7 @@ class SWEPatchTask(TerminalTask):
                 # Per-test status of the tests that decide the task (for image parity checks).
                 "test_status": {t: (status or {}).get(t, "MISSING") for t in data["FAIL_TO_PASS"] + data["PASS_TO_PASS"]},
                 "image_source": info.get("source", "official"),
-                # Upstream: an empty patch is never resolved, whatever the tests say.
-                "passed": bool(patch.strip()) and applied is not None and result["resolved"]}
+                "passed": passed}
 
     # ---- model episode
     def run_task(self, ctx, entry, record, model) -> dict:
@@ -371,20 +414,48 @@ class SWEPatchTask(TerminalTask):
         name = "dynbench-swe-" + sha(run_id(ctx.stamp, model.endpoint.config_id, record.task.task_id, uuid.uuid4().hex[:8]))[:16]
         started = time.time()
         self._start(ctx, info["image_id"], name, platform=info.get("platform"))
+        patch = b""
         try:
             start = self._docker(ctx)("exec", "-w", "/testbed", name, "git", "rev-parse", "HEAD").stdout.decode().strip()
             episode = self.episode(ctx, model, spec, messages, name, steps)
-            patch = self.collect_patch(ctx, name, start)
+            fields = self.episode_fields(episode)
+            if fields["status"] != "model_error":
+                patch = self.collect_patch(ctx, name, start)
         finally:
             self._stop(ctx, name)
-        grading = self.grade_patch(ctx, entry, record, patch)
-        fields = self.episode_fields(episode)
-        # A patch that does not apply (or is too large) is the model's failure, as upstream counts it unresolved.
-        model_failed = grading["grader_status"] in ("patch_apply_failed", "patch_too_large")
-        scored = fields["status"] != "model_error" and (grading["grader_executed_in_docker"] or not patch.strip()
-                                                         or model_failed)
-        row.update(fields, latency_s=round(time.time() - started, 2), grading=grading,
-                   passed=grading["passed"] if scored else None)
+        if fields["status"] == "model_error":
+            grading = {
+                "grader_status": "abstained",
+                "grader_executed_in_docker": False,
+                "grader_exit_code": None,
+                "grader_seconds": 0.0,
+                "grader_output_sha256": sha(""),
+                "grader_network": "none",
+                "patch_sha256": sha(b""),
+                "patch_bytes": 0,
+                "patch_files": 0,
+                "patch_applied_with": None,
+                "eval_script_sha256": sha(data["eval_script"]),
+                "eval_script_changes": [],
+                "tests_run": 0,
+                "fail_to_pass": [0, len(data["FAIL_TO_PASS"])],
+                "pass_to_pass": [0, len(data["PASS_TO_PASS"])],
+                "test_status": {},
+                "image_source": info.get("source", "official"),
+                "passed": None,
+            }
+            passed = None
+        else:
+            grading = self.grade_patch(ctx, entry, record, patch)
+            # An empty, unappliable or oversized patch is the model's failure, as upstream counts it unresolved.
+            model_failed = grading["grader_status"] in ("empty_patch", "patch_apply_failed", "patch_too_large")
+            scored = grading["grader_status"] != "grader_timeout" and (
+                grading["grader_executed_in_docker"] or model_failed
+            )
+            passed = grading["passed"] if scored else None
+            if passed is None and grading.get("passed") is not None:
+                grading = {**grading, "passed": None}
+        row.update(fields, latency_s=round(time.time() - started, 2), grading=grading, passed=passed)
         return row
 
     # ---- injected harness: same container, diff and fresh-container grading as the built-in loop
@@ -412,9 +483,12 @@ class SWEPatchTask(TerminalTask):
         return self.grade_patch(ctx, entry, record, submission or b"")
 
     def injected_scored(self, grading: dict, submission) -> bool:
-        # Same rule as run_task: an empty, unappliable or oversized patch is the agent's failure.
-        return (grading["grader_executed_in_docker"] or not (submission or b"").strip()
-                or grading["grader_status"] in ("patch_apply_failed", "patch_too_large"))
+        # Same rule as run_task: an empty, unappliable or oversized patch is the agent's failure;
+        # a grader timeout is never scored.
+        return grading["grader_status"] != "grader_timeout" and (
+            grading["grader_executed_in_docker"]
+            or grading["grader_status"] in ("empty_patch", "patch_apply_failed", "patch_too_large")
+        )
 
     # ---- controls
     def controls(self, ctx, entry, records) -> list[dict]:
@@ -422,7 +496,7 @@ class SWEPatchTask(TerminalTask):
         for record in records:
             gold = self.materialized(ctx, entry, record)["patch"].encode()
             for control, patch, expected in (("empty_patch", b"", False), ("gold_patch", gold, True)):
-                grading = self.grade_patch(ctx, entry, record, patch)
+                grading = self.grade_patch(ctx, entry, record, patch, run_tests_on_empty=(control == "empty_patch"))
                 # The empty patch must also fail the tests themselves, not only the empty-patch rule.
                 tests_fail = grading["fail_to_pass"][0] < grading["fail_to_pass"][1]
                 ok = grading["grader_executed_in_docker"] and grading["passed"] is expected and (expected or tests_fail)
@@ -440,8 +514,8 @@ class SWEPatchTask(TerminalTask):
         official = self.official_image(ctx, entry, record)
         rows = {}
         for control, patch in (("gold_patch", gold), ("empty_patch", b"")):
-            a = self.grade_patch(ctx, entry, record, patch, official)
-            b = self.grade_patch(ctx, entry, record, patch, native_info)
+            a = self.grade_patch(ctx, entry, record, patch, official, run_tests_on_empty=(control == "empty_patch"))
+            b = self.grade_patch(ctx, entry, record, patch, native_info, run_tests_on_empty=(control == "empty_patch"))
             diff = {t: [a["test_status"][t], b["test_status"][t]] for t in a["test_status"] if a["test_status"][t] != b["test_status"][t]}
             rows[control] = {"official": {k: a[k] for k in ("passed", "fail_to_pass", "pass_to_pass", "grader_seconds")},
                              "native": {k: b[k] for k in ("passed", "fail_to_pass", "pass_to_pass", "grader_seconds")},

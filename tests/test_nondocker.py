@@ -17,7 +17,7 @@ from dynbench.environments import agent, profiles
 from dynbench.execution import (BackendRegistry, DockerRunner, DockerTask, HarnessSpec,
                                 NonDockerSandboxBackend, RunEvidence, probe_nondocker_capabilities)
 from dynbench.execution.nondocker import SandboxProcess
-from dynbench.selection.frozen_panel import freeze_panel, rows_for_panel
+from dynbench.selection.frozen_panel import freeze_panel, graduation_rows_for_panel, rows_for_panel
 from dynbench.selection.screen import independent_rows
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,6 +103,34 @@ def test_unverified_panel_cannot_mix_even_across_models():
     frozen = freeze_panel([lite], ["b"], min_attempts=1)
     kept, dropped = rows_for_panel([lite, {**official, "model_config_id": "b"}], frozen)
     assert kept == [lite] and dropped == {"protocol_mismatch": 1}
+
+
+def test_frozen_panel_checks_environment_errors_and_challengers():
+    official = dict(benchmark_id=BID, task_id="x", model_config_id="panel", model_config_fingerprint="m",
+                    max_output_tokens=128, composition_sha256="c", judge_model_config_fingerprint="j", passed=False)
+    lite = {**official, "env_profile": "lite-unverified", "env_fingerprint": "r"}
+    other = {**lite, "env_fingerprint": "other"}
+    for source, wrong in ((official, lite), (lite, official), (lite, other)):
+        frozen = freeze_panel([source], ["panel"], min_attempts=1)
+        error = dict(status="environment_error", passed=None, max_output_tokens=None)
+        valid = {**source, **error}
+        kept, dropped = rows_for_panel([valid, {**wrong, **error}, {**valid, "benchmark_id": "unknown"}], frozen)
+        assert kept == [valid]
+        assert dropped == {"protocol_mismatch": 1, "benchmark_not_in_panel": 1}
+
+        challenger = dict(model_config_id="challenger", protocol_fingerprint_sha256="new", passed=True)
+        match = {**source, **challenger}
+        mismatch = {**wrong, **challenger}
+        no_judge = dict(passed=None, judge_model_config_fingerprint=None)
+        valid_unscored = {**match, **no_judge}
+        raw = [match, mismatch, valid_unscored, {**mismatch, **no_judge}]
+        assert graduation_rows_for_panel(raw, [source], frozen) == [source, match, valid_unscored]
+
+    # Older single-benchmark journals store the protocol directly on the member.
+    legacy = {**lite, "benchmark_id": None}
+    frozen = freeze_panel([legacy], ["panel"], min_attempts=1)
+    kept, dropped = rows_for_panel([legacy, {**official, "benchmark_id": None}], frozen)
+    assert kept == [legacy] and dropped == {"protocol_mismatch": 1}
 
 
 def test_docker_factory_and_mount_validation(tmp_path, monkeypatch):

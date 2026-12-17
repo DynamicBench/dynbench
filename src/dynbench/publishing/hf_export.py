@@ -58,13 +58,44 @@ def _sanitize_model(name: str | None) -> str:
     return feeds._public_model_label(name)
 
 
-def _sanitize_sota_outcomes(outcomes: Any) -> dict[str, Any]:
+_NUMERIC_OUTCOME_FIELDS = ("attempts", "scored", "passed", "truncated_failures")
+
+
+def sanitize_model_outcomes(outcomes: Any) -> dict[str, Any]:
+    """Sanitize internal model config keys to public labels, aggregating numeric counts on collisions."""
     if not isinstance(outcomes, dict):
         return {}
     clean: dict[str, Any] = {}
     for model_key, val in outcomes.items():
-        clean[_sanitize_model(str(model_key))] = val
+        if model_key is None:
+            continue
+        label = _sanitize_model(str(model_key))
+        if not label:
+            continue
+        if isinstance(val, dict):
+            existing = clean.get(label)
+            if isinstance(existing, dict):
+                merged = dict(existing)
+                for field in _NUMERIC_OUTCOME_FIELDS:
+                    if field in existing or field in val:
+                        merged[field] = int(existing.get(field) or 0) + int(val.get(field) or 0)
+                for extra_k, extra_v in val.items():
+                    if extra_k not in _NUMERIC_OUTCOME_FIELDS and extra_k not in merged:
+                        merged[extra_k] = extra_v
+                clean[label] = merged
+            else:
+                entry = dict(val)
+                for field in _NUMERIC_OUTCOME_FIELDS:
+                    if field in entry and entry[field] is not None and not isinstance(entry[field], bool):
+                        entry[field] = int(entry[field])
+                clean[label] = entry
+        elif label not in clean:
+            clean[label] = val
     return clean
+
+
+def _sanitize_sota_outcomes(outcomes: Any) -> dict[str, Any]:
+    return sanitize_model_outcomes(outcomes)
 
 
 def _sanitize_sota_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -341,6 +372,13 @@ def _build_sota_fail_rows(
     kept_events = [
         ev for ev in all_events if ev.get("canonical_key") not in excluded_candidate_keys
     ]
+
+    # Validate raw records BEFORE JSON-stringifying nested dicts (model_outcomes_json / payload_json)
+    # so injected forbidden payload keys can never bypass pointer-only checks.
+    for rec in kept_tasks:
+        _check_payload_keys(rec, table="sota_fail")
+    for ev in kept_events:
+        _check_payload_keys(ev, table="sota_events")
 
     flat_tasks = [
         {
@@ -637,87 +675,123 @@ def export_hf_bundle(
     if readme_leaks:
         raise ValueError(f"Privacy/leak check refused export of README.md: detected {', '.join(readme_leaks)}")
 
-    # 4. Write all files atomically after passing all checks.
-    out.mkdir(parents=True, exist_ok=True)
-    written_files: list[str] = []
-    parquet_written = True
-    table_manifest: dict[str, dict[str, Any]] = {}
+    # 4. Stage all outputs in a sibling temp directory, verify final manifest/README, then commit atomically.
+    out_resolved = out.resolve()
+    out_resolved.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".hf-bundle-stage-", dir=str(out_resolved.parent)) as stage_str:
+        stage = Path(stage_str)
+        written_files: list[str] = []
+        parquet_files: list[str] = []
+        parquet_written = bool(has_parquet)
+        table_manifest: dict[str, dict[str, Any]] = {}
 
-    for cfg_name, rel_dir, stem, rows, schema_fields in table_specs:
-        jsonl_rel = f"{rel_dir}/{stem}.jsonl"
-        write_text_atomic(out / jsonl_rel, serialized_jsonl[cfg_name])
-        written_files.append(jsonl_rel)
+        for cfg_name, rel_dir, stem, rows, schema_fields in table_specs:
+            jsonl_rel = f"{rel_dir}/{stem}.jsonl"
+            write_text_atomic(stage / jsonl_rel, serialized_jsonl[cfg_name])
+            written_files.append(jsonl_rel)
 
-        pq_rel: str | None = None
-        if has_parquet:
-            candidate_pq = f"{rel_dir}/{stem}.parquet"
-            if _write_parquet_atomic(out / candidate_pq, serialized_jsonl[cfg_name], schema_fields):
-                pq_rel = candidate_pq
-                written_files.append(candidate_pq)
-            else:
-                parquet_written = False
+            pq_rel: str | None = None
+            if parquet_written:
+                candidate_pq = f"{rel_dir}/{stem}.parquet"
+                try:
+                    ok_pq = _write_parquet_atomic(stage / candidate_pq, serialized_jsonl[cfg_name], schema_fields)
+                except (ImportError, ValueError, OSError):
+                    ok_pq = False
+                if ok_pq:
+                    pq_rel = candidate_pq
+                    parquet_files.append(candidate_pq)
+                else:
+                    parquet_written = False
+                    if (stage / candidate_pq).exists():
+                        try:
+                            (stage / candidate_pq).unlink()
+                        except OSError:
+                            pass
+
+            entry_meta: dict[str, Any] = {
+                "row_count": len(rows),
+                "jsonl": jsonl_rel,
+                "parquet": pq_rel,
+            }
+            if cfg_name == "benchmarks_status":
+                entry_meta.update(bench_stats)
+            elif cfg_name == "sota_fail":
+                entry_meta.update({
+                    "source_provided": sota_stats["source_provided"],
+                    "excluded_candidates": sota_stats["excluded_candidates"],
+                    "counts_by_status": sota_stats["counts_by_status"],
+                })
+            elif cfg_name == "sota_events":
+                entry_meta["excluded_events"] = sota_stats["excluded_events"]
+            table_manifest[cfg_name] = entry_meta
+
+        if parquet_written:
+            written_files.extend(parquet_files)
         else:
-            parquet_written = False
+            # Drop any partial parquet files from earlier tables so format/manifest/files stay consistent.
+            for pq_rel in parquet_files:
+                pq_path = stage / pq_rel
+                if pq_path.exists():
+                    try:
+                        pq_path.unlink()
+                    except OSError:
+                        pass
+            for entry_meta in table_manifest.values():
+                entry_meta["parquet"] = None
 
-        entry_meta: dict[str, Any] = {
-            "row_count": len(rows),
-            "jsonl": jsonl_rel,
-            "parquet": pq_rel,
+        actual_ext = "parquet" if parquet_written else "jsonl"
+        if actual_ext != ext:
+            readme_text = _render_hf_readme(
+                hf_org=hf_org,
+                hf_repo=hf_repo,
+                ext=actual_ext,
+                bench_stats=bench_stats,
+                errata_count=len(errata_rows),
+                accel_count=len(accel_rows),
+                sota_stats=sota_stats,
+                preview_only=preview_only,
+            )
+            readme_leaks = scan_text_for_leaks(readme_text, root=repo_root)
+            if readme_leaks:
+                raise ValueError(f"Privacy/leak check refused export of README.md: detected {', '.join(readme_leaks)}")
+
+        write_text_atomic(stage / "README.md", readme_text)
+        written_files.append("README.md")
+
+        manifest: dict[str, Any] = {
+            "schema": BUNDLE_MANIFEST_SCHEMA,
+            "org": hf_org,
+            "repo": hf_repo,
+            "exported_at": exported_at,
+            "format": "parquet+jsonl" if parquet_written else "jsonl",
+            "parquet": parquet_written,
+            "pointer_only": True,
+            "include_candidates": include_candidates,
+            "preview_only": preview_only,
+            "uploaded": False,
+            "privacy_check": "passed",
+            "tables": table_manifest,
+            "files": {
+                rel: {"sha256": file_digest(stage / rel), "bytes": (stage / rel).stat().st_size}
+                for rel in sorted(written_files)
+            },
         }
-        if cfg_name == "benchmarks_status":
-            entry_meta.update(bench_stats)
-        elif cfg_name == "sota_fail":
-            entry_meta.update({
-                "source_provided": sota_stats["source_provided"],
-                "excluded_candidates": sota_stats["excluded_candidates"],
-                "counts_by_status": sota_stats["counts_by_status"],
-            })
-        elif cfg_name == "sota_events":
-            entry_meta["excluded_events"] = sota_stats["excluded_events"]
-        table_manifest[cfg_name] = entry_meta
+        manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+        manifest_leaks = scan_text_for_leaks(manifest_text, root=repo_root)
+        if manifest_leaks:
+            raise ValueError(f"Privacy/leak check refused export of manifest.json: detected {', '.join(manifest_leaks)}")
+        write_text_atomic(stage / "manifest.json", manifest_text)
 
-    actual_ext = "parquet" if parquet_written else "jsonl"
-    if actual_ext != ext:
-        readme_text = _render_hf_readme(
-            hf_org=hf_org,
-            hf_repo=hf_repo,
-            ext=actual_ext,
-            bench_stats=bench_stats,
-            errata_count=len(errata_rows),
-            accel_count=len(accel_rows),
-            sota_stats=sota_stats,
-            preview_only=preview_only,
-        )
-        readme_leaks = scan_text_for_leaks(readme_text, root=repo_root)
-        if readme_leaks:
-            raise ValueError(f"Privacy/leak check refused export of README.md: detected {', '.join(readme_leaks)}")
-
-    write_text_atomic(out / "README.md", readme_text)
-    written_files.append("README.md")
-
-    manifest: dict[str, Any] = {
-        "schema": BUNDLE_MANIFEST_SCHEMA,
-        "org": hf_org,
-        "repo": hf_repo,
-        "exported_at": exported_at,
-        "format": "parquet+jsonl" if parquet_written else "jsonl",
-        "parquet": parquet_written,
-        "pointer_only": True,
-        "include_candidates": include_candidates,
-        "preview_only": preview_only,
-        "uploaded": False,
-        "privacy_check": "passed",
-        "tables": table_manifest,
-        "files": {
-            rel: {"sha256": file_digest(out / rel), "bytes": (out / rel).stat().st_size}
-            for rel in sorted(written_files)
-        },
-    }
-    manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
-    manifest_leaks = scan_text_for_leaks(manifest_text, root=repo_root)
-    if manifest_leaks:
-        raise ValueError(f"Privacy/leak check refused export of manifest.json: detected {', '.join(manifest_leaks)}")
-    write_text_atomic(out / "manifest.json", manifest_text)
+        out_resolved.mkdir(parents=True, exist_ok=True)
+        for rel in [*written_files, "manifest.json"]:
+            dst = out_resolved / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(stage / rel, dst)
+        if not parquet_written:
+            for _cfg_name, rel_dir, stem, _rows, _schema_fields in table_specs:
+                stale_pq = out_resolved / f"{rel_dir}/{stem}.parquet"
+                if stale_pq.exists():
+                    stale_pq.unlink()
 
     return {
         "output_dir": str(out),

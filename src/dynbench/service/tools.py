@@ -22,6 +22,7 @@ from ..core.resources import data_root
 from ..setup import catalog_view, scan
 
 MAX_TASKS_PER_RUN = 200
+MAX_EXIT_CODES = 512
 _SAFE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/=-]{0,200}\Z")
 _SAFE_RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 _SAFE_KEY_ENV = re.compile(r"[A-Z][A-Z0-9_]{1,127}\Z")
@@ -54,6 +55,7 @@ class Tools:
         self.state_dir = Path(state_dir)
         self.runs_dir = self.state_dir / "service-runs"
         self._procs: dict[str, subprocess.Popen] = {}
+        self._exit_codes: dict[str, int] = {}
         self._lock = threading.Lock()
 
     # ---- catalog and setup
@@ -72,35 +74,71 @@ class Tools:
 
     def check_setup(self, benchmarks: list[str], models: list[dict] | None = None) -> dict:
         """``models``: [{"model", "capabilities"}] as returned by scan_models (callable ones)."""
+        if not isinstance(benchmarks, list) or not all(isinstance(b, str) for b in benchmarks):
+            raise ValueError("benchmarks must be a list of benchmark_id strings")
+        if models is not None:
+            if not isinstance(models, list):
+                raise ValueError("models must be a list of model dicts")
+            for item in models:
+                if not isinstance(item, dict) or not isinstance(item.get("model"), str) or not item["model"]:
+                    raise ValueError(f"each model entry must be a dict with a non-empty string 'model': {item!r}")
+                caps = item.get("capabilities")
+                if caps is not None and (not isinstance(caps, (list, tuple)) or not all(isinstance(c, str) for c in caps)):
+                    raise ValueError(f"model 'capabilities' must be a list of strings: {item!r}")
         rows = {r["benchmark_id"]: r for r in catalog_view.search(data_root())}
         unknown = sorted(set(benchmarks) - set(rows))
         if unknown:
             raise ValueError(f"unknown benchmarks {unknown}")
         return catalog_view.requirements([rows[b] for b in benchmarks], models, catalog_view.host_facts())
 
+    def _record_exit_code_locked(self, run_id: str, code: int) -> None:
+        self._exit_codes.pop(run_id, None)
+        self._exit_codes[run_id] = code
+        while len(self._exit_codes) > MAX_EXIT_CODES:
+            oldest = next(iter(self._exit_codes))
+            self._exit_codes.pop(oldest, None)
+
     def _reap_finished(self, *, keep: str | None = None) -> None:
         with self._lock:
-            finished = [rid for rid, proc in self._procs.items() if rid != keep and proc.poll() is not None]
-            for rid in finished:
+            finished: list[tuple[str, int]] = []
+            for rid, proc in list(self._procs.items()):
+                if rid == keep:
+                    continue
+                code = proc.poll()
+                if code is not None:
+                    finished.append((rid, code))
+            for rid, code in finished:
                 self._procs.pop(rid, None)
+                self._record_exit_code_locked(rid, code)
 
     # ---- runs
     def start_run(self, benchmarks: list[str], config: str, models: list[str], limit: int = 2,
                   roles: dict | None = None, jobs: int = 1, cache: str | None = None) -> dict:
         self._reap_finished()
+        if not isinstance(benchmarks, list):
+            raise ValueError("invalid benchmarks: expected a list")
+        if not isinstance(models, list):
+            raise ValueError("invalid models: expected a list")
         _check(benchmarks, "benchmark")
         _check(models, "model")
-        roles = roles or {}
+        if roles is None:
+            roles = {}
+        elif not isinstance(roles, dict):
+            raise ValueError("invalid roles: expected a dict")
         _check(list(roles) + list(roles.values()), "role")
-        if not isinstance(limit, int) or not 1 <= limit * len(benchmarks) * len(models) <= MAX_TASKS_PER_RUN:
+        if type(limit) is not int or not 1 <= limit * len(benchmarks) * len(models) <= MAX_TASKS_PER_RUN:
             raise ValueError(f"limit x benchmarks x models must be between 1 and {MAX_TASKS_PER_RUN}")
+        if type(jobs) is not int or not 1 <= jobs <= 64:
+            raise ValueError("jobs must be an integer between 1 and 64")
+        if not isinstance(config, str) or not config.strip():
+            raise ValueError("config must be a path string")
         if not Path(config).is_file():
             raise ValueError(f"model config {config} not found")
         run_id = time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]
         folder = self.runs_dir / run_id
         folder.mkdir(parents=True)
         command = [sys.executable, "-m", "dynbench.cli.main", "--state-dir", str(self.state_dir), "bench", "run",
-                   "--config", str(config), "--models", *models, "--limit", str(limit), "--jobs", str(int(jobs)),
+                   "--config", str(config), "--models", *models, "--limit", str(limit), "--jobs", str(jobs),
                    "--journal", str(folder / "journal.jsonl"), "--output", str(folder / "report.json")]
         for b in benchmarks:
             command += ["--select", b]
@@ -139,19 +177,30 @@ class Tools:
                     continue
         with self._lock:
             process = self._procs.get(run_id)
-        code = process.poll() if process else None
-        if code is not None:
-            with self._lock:
-                self._procs.pop(run_id, None)
+            recorded_code = self._exit_codes.get(run_id)
+        if process is not None:
+            code = process.poll()
+            if code is not None:
+                with self._lock:
+                    self._procs.pop(run_id, None)
+                    self._record_exit_code_locked(run_id, code)
+        else:
+            code = recorded_code
         report = folder / "report.json"
-        state = "finished" if report.exists() else ("failed" if code not in (None, 0) else "running")
-        if process is None and not report.exists():
+        if report.exists():
+            state = "finished"
+        elif code is not None:
+            state = "failed"
+        elif process is None:
             state = "unknown (server restarted)"
+        else:
+            state = "running"
         out = {"run_id": run_id, "state": state, "rows": len(rows),
                "passed": sum(r.get("passed") is True for r in rows), "failed": sum(r.get("passed") is False for r in rows),
                "unscored": sum(r.get("passed") is None for r in rows)}
         if state == "failed":
-            out["log_tail"] = (folder / "log.txt").read_text(errors="replace")[-1500:]
+            log_file = folder / "log.txt"
+            out["log_tail"] = log_file.read_text(errors="replace")[-1500:] if log_file.exists() else ""
         if report.exists():
             data = json.loads(report.read_text())
             out["per_benchmark"] = {m["model_config_id"]: {b: f"{v['passed']}/{v['calls']}" for b, v in m["per_benchmark"].items()}

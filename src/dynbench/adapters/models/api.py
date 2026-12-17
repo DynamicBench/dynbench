@@ -250,26 +250,37 @@ def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024,
             resp_id = str(chunk["id"])
         if isinstance(chunk.get("usage"), dict):
             usage = chunk["usage"]
-        for choice in chunk.get("choices") or ():
+        choices = chunk.get("choices")
+        if not isinstance(choices, list):
+            choices = ()
+        for choice in choices:
             if not isinstance(choice, dict):
                 continue
-            if choice.get("index", 0) != 0:
+            if choice.get("index", 0) not in (0, None):
                 continue
-            delta = choice.get("delta") or {}
+            delta = choice.get("delta")
+            if not isinstance(delta, dict):
+                delta = {}
             if isinstance(delta.get("content"), str):
                 content_parts.append(delta["content"])
             if isinstance(delta.get("refusal"), str):
                 refusal_parts.append(delta["refusal"])
-            for tc in delta.get("tool_calls") or ():
+            tc_list = delta.get("tool_calls")
+            if not isinstance(tc_list, list):
+                tc_list = ()
+            for tc in tc_list:
                 if not isinstance(tc, dict):
                     continue
-                idx = int(tc.get("index", 0))
+                raw_idx = tc.get("index")
+                idx = 0 if raw_idx is None else int(raw_idx)
                 slot = tool_calls.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
                 if tc.get("id"):
                     slot["id"] = str(tc["id"])
                 if tc.get("type"):
                     slot["type"] = str(tc["type"])
-                fn = tc.get("function") or {}
+                fn = tc.get("function")
+                if not isinstance(fn, dict):
+                    fn = {}
                 if isinstance(fn.get("name"), str):
                     slot["function"]["name"] += fn["name"]
                 if isinstance(fn.get("arguments"), str):
@@ -304,10 +315,57 @@ def _parse_openai_sse(response, *, max_bytes: int = 16 * 1024 * 1024,
     return result
 
 
+def _validate_reply_envelope(protocol: str, result: dict) -> None:
+    """Raise retryable/final ModelError inside post_json() for HTTP-200 gateway error envelopes and empty-stop replies."""
+    try:
+        calls = []
+        if protocol == "openai_compatible":
+            choice = result["choices"][0]
+            text = choice["message"].get("content")
+            finish = choice.get("finish_reason", "unknown")
+            if text is None and choice["message"].get("refusal"):
+                text = ""
+                finish = "refusal"
+            calls = choice["message"].get("tool_calls") or []
+            if text is None and calls:
+                text = ""
+        elif protocol == "openai_responses":
+            text = "".join(part.get("text", "") for item in result["output"]
+                           if item.get("type") == "message" for part in item.get("content", [])
+                           if part.get("type") == "output_text")
+            calls = [item for item in result["output"] if item.get("type") == "function_call"]
+            finish = result.get("status", "unknown")
+        else:
+            text = "".join(part["text"] for part in result["content"] if part.get("type") == "text")
+            finish = result.get("stop_reason", "unknown")
+            calls = [part for part in result["content"] if part.get("type") == "tool_use"]
+        if not isinstance(text, str) or not isinstance(finish, str):
+            return
+        usage_raw = result.get("usage") or {}
+        if not isinstance(usage_raw, dict):
+            return
+        output_tokens = usage_raw.get("output_tokens", usage_raw.get("completion_tokens"))
+        details = usage_raw.get("completion_tokens_details") or usage_raw.get("output_tokens_details") or {}
+        reasoning_tokens = details.get("reasoning_tokens") if isinstance(details, dict) else None
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return
+    gw_err = _gateway_error_status(text)
+    if gw_err is not None:
+        raise ModelError(gw_err[0], retryable=gw_err[1])
+    if (
+        finish == "stop"
+        and not text.strip()
+        and not calls
+        and (output_tokens or 0) == 0
+        and (reasoning_tokens or 0) == 0
+    ):
+        raise ModelError("response_error", retryable=True)
+
+
 def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retries: int = 2,
               retry_base_delay_s: float = 1.0, retry_max_delay_s: float = 4.0,
               before_request: Callable[[], None] | None = None, modelrouter: bool = False,
-              magpie: bool = False) -> dict:
+              magpie: bool = False, validate: Callable[[dict], None] | None = None) -> dict:
     opener = urllib.request.build_opener(NoRedirect)
     for retry in range(retries + 1):
         if before_request:
@@ -332,18 +390,21 @@ def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retrie
                 raise ModelError("response_error")
             if modelrouter:
                 validate_router_response(result)
-            result["_dynbench_http_requests"] = retry + 1
             if kept:
                 result["_dynbench_headers"] = kept
+            if validate is not None:
+                validate(result)
+            result["_dynbench_http_requests"] = retry + 1
             return result
         except urllib.error.HTTPError as error:
             # Provider error bodies, URLs and request headers never enter logs or result records.
             status, retryable = http_error_status(error.code, error.headers, magpie=magpie)
             try:
                 peek = error.read(8192) if error.code in {400, 403, 500, 502} else b""
-            except OSError:
+            except (OSError, http.client.HTTPException):
                 peek = b""
-            error.close()
+            finally:
+                error.close()
             if peek and refusal_in(peek):
                 status, retryable = "upstream_policy_refusal", False
             if not retryable or retry == retries:
@@ -355,7 +416,7 @@ def post_json(url: str, headers: dict, body: dict, *, timeout: int = 120, retrie
         except (urllib.error.URLError, http.client.HTTPException, socket.timeout, TimeoutError, OSError):
             if retry == retries:
                 raise ModelError("transport_error") from None
-        except (ValueError, UnicodeError):
+        except (ValueError, UnicodeError, TypeError, AttributeError):
             raise ModelError("response_error") from None
         delay = min(float(retry_base_delay_s) * (2 ** retry), float(retry_max_delay_s))
         if delay > 0:
@@ -431,7 +492,7 @@ class APIModelAdapter:
                 body["stream_options"] = {"include_usage": True}
         elif endpoint.protocol == "openai_responses":
             route = "/responses"
-            single = len(messages) == 1 and messages[0]["role"] == "user" and isinstance(messages[0]["content"], str)
+            single = len(messages) == 1 and messages[0].get("role") == "user" and isinstance(messages[0].get("content"), str)
             body.update(input=messages[0]["content"] if single else list(messages), max_output_tokens=spec.max_output_tokens)
             if spec.reasoning_effort:
                 body["reasoning"] = {"effort": spec.reasoning_effort}
@@ -471,7 +532,8 @@ class APIModelAdapter:
         result = post_json(endpoint.url.rstrip("/") + route, headers, body, timeout=endpoint.timeout_s,
                            retries=endpoint.max_retries, retry_base_delay_s=endpoint.retry_base_delay_s,
                            retry_max_delay_s=endpoint.retry_max_delay_s,
-                           before_request=self._pace, modelrouter=router, magpie=magpie)
+                           before_request=self._pace, modelrouter=router, magpie=magpie,
+                           validate=lambda r: _validate_reply_envelope(endpoint.protocol, r))
         if router and "_dynbench_http_requests" not in result:
             validate_router_response(result)
         served_model = served_by(endpoint, result)

@@ -227,6 +227,24 @@ def _pull_ref(image: str, image_digest: str | None) -> str:
     return image
 
 
+def host_capped_limits(docker, ctx, record, default_limits: dict) -> dict:
+    """Cap requested container CPU/memory limits to the host Docker daemon's capacity."""
+    def host():
+        raw = docker("info", "--format", "{{.NCPU}} {{.MemTotal}}", check=False).stdout.decode().split()
+        if len(raw) >= 2 and raw[0].isdigit() and raw[1].isdigit():
+            return max(1, int(raw[0])), max(1024, int(raw[1]) // (1 << 20))
+        return 4, 8192
+
+    cpus, mem_mb = ctx.cached("docker-host-size", host)
+    req_cpus = int(record.task.payload.get("cpus") or default_limits["cpus"])
+    req_mem_mb = int(record.task.payload.get("memory_mb") or 8192)
+    return {
+        "cpus": max(1, min(cpus, req_cpus)),
+        "memory": f"{max(1024, min(max(1024, mem_mb - 512), req_mem_mb))}m",
+        "pids": int(record.task.payload.get("pids") or default_limits["pids"]),
+    }
+
+
 @register
 class RepoPatchTask(TerminalTask):
     name = "repo-patch"
@@ -277,20 +295,7 @@ class RepoPatchTask(TerminalTask):
 
     # ---- image & limits
     def host_capped_limits(self, ctx, record) -> dict:
-        def host():
-            raw = self._docker(ctx)("info", "--format", "{{.NCPU}} {{.MemTotal}}", check=False).stdout.decode().split()
-            if len(raw) >= 2 and raw[0].isdigit() and raw[1].isdigit():
-                return max(1, int(raw[0])), max(1024, int(raw[1]) // (1 << 20))
-            return 4, 8192
-
-        cpus, mem_mb = ctx.cached("docker-host-size", host)
-        req_cpus = int(record.task.payload.get("cpus") or self.limits["cpus"])
-        req_mem_mb = int(record.task.payload.get("memory_mb") or 8192)
-        return {
-            "cpus": max(1, min(cpus, req_cpus)),
-            "memory": f"{max(1024, min(max(1024, mem_mb - 512), req_mem_mb))}m",
-            "pids": int(record.task.payload.get("pids") or self.limits["pids"]),
-        }
+        return host_capped_limits(self._docker(ctx), ctx, record, self.limits)
 
     def task_image(self, ctx, entry, record) -> dict:
         def pull():

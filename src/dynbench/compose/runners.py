@@ -40,6 +40,7 @@ DIGEST = re.compile(r".+@sha256:[0-9a-f]{64}")
 DEFAULT_CACHED_CHECKER_PATH = "/opt/cached_checker/checker"
 _CPP_CHECKER_HINT = re.compile(r"(?m)^\s*#\s*include\b|\b(?:int|signed)\s+main\s*\(")
 _PY_CHECKER_HINT = re.compile(r"(?m)^\s*def\s+check\s*\(")
+_PRESERVED_INFRA_STATUSES = frozenset({"environment_timeout_error", "runtime_unavailable", "protocol_error"})
 
 
 def image(ctx, spec: dict | None, owner: str) -> str:
@@ -351,10 +352,12 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
             else:
                 ev = pool.execute_stateless(base_spec, {**job, "memory_mb": mem}, task_id=task_id, timeout=timeout + 30)
         result = ev.get("result") or {}
-        ok = ev.get("status") == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
+        raw_status = ev.get("status")
+        ok = raw_status == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
         detail = result.get("detail")
         detail_reason = detail.get("reason") if isinstance(detail, dict) else None
-        out = {"grader_status": ev.get("status") if ok else "grader_error",
+        grader_status = raw_status if (ok or raw_status in _PRESERVED_INFRA_STATUSES) else "grader_error"
+        out = {"grader_status": grader_status,
                "grader_executed_in_docker": ev.get("exit_code") is not None,
                "grader_image": image_ref, "grader_image_id": None, "grader_network": "none",
                "grader_pool_reused": bool(ev.get("pool_reused")),
@@ -383,10 +386,12 @@ def run_script(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout: 
         else:
             evidence = ctx.runner.run(spec, DockerTask(task_id, {**job, "memory_mb": mem}), run_id=rid, state_dir=ctx.state_dir)
     result = evidence.result or {}
-    ok = evidence.status == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
+    raw_status = evidence.status
+    ok = raw_status == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
     detail = result.get("detail")
     detail_reason = detail.get("reason") if isinstance(detail, dict) else None
-    out = {"grader_status": evidence.status if ok else "grader_error", "grader_executed_in_docker": evidence.exit_code is not None,
+    grader_status = raw_status if (ok or raw_status in _PRESERVED_INFRA_STATUSES) else "grader_error"
+    out = {"grader_status": grader_status, "grader_executed_in_docker": evidence.exit_code is not None,
            "grader_image": evidence.image, "grader_image_id": evidence.image_id, "grader_network": "none",
            "grader_error": result.get("error") or (None if ok else (detail_reason or (evidence.stderr or "")[-300:])),
            "score": result.get("score"), "grader_detail": detail,
@@ -479,11 +484,17 @@ def run_program(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout:
             else:
                 ev = pool.execute_stateless(base_spec, {**job, "mode": "program"}, task_id=task_id, timeout=timeout)
         result = ev.get("result") or {}
-        done = ev.get("status") == "completed" and isinstance(result.get("passed"), bool)
-        return {"grader_status": ev.get("status") if done else "grader_error",
+        raw_status = ev.get("status")
+        done = raw_status == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
+        grader_status = raw_status if (done or raw_status in _PRESERVED_INFRA_STATUSES) else "grader_error"
+        detail = result.get("detail")
+        detail_reason = detail.get("reason") if isinstance(detail, dict) else None
+        grader_error = result.get("error") or (None if done else (detail_reason or (ev.get("stderr") or "")[-300:] or None))
+        return {"grader_status": grader_status,
                 "grader_executed_in_docker": ev.get("exit_code") is not None, "grader_image": image_ref,
                 "grader_image_id": None, "grader_network": "none",
                 "grader_pool_reused": bool(ev.get("pool_reused")),
+                "grader_error": grader_error,
                 "tests_run": result.get("tests_run"), "tests_passed": result.get("tests_passed"),
                 "first_failure": result.get("first_failure"), "passed": result.get("passed") if done else None,
                 **cache_meta}
@@ -506,10 +517,16 @@ def run_program(ctx, image_ref: str, job: dict, task_id: str, rid: str, timeout:
         else:
             evidence = ctx.runner.run(spec, DockerTask(task_id, {**job, "mode": "program"}), run_id=rid, state_dir=ctx.state_dir)
     result = evidence.result or {}
-    done = evidence.status == "completed" and isinstance(result.get("passed"), bool)
-    return {"grader_status": evidence.status if done else "grader_error",
+    raw_status = evidence.status
+    done = raw_status == "completed" and result.get("error") is None and isinstance(result.get("passed"), bool)
+    grader_status = raw_status if (done or raw_status in _PRESERVED_INFRA_STATUSES) else "grader_error"
+    detail = result.get("detail")
+    detail_reason = detail.get("reason") if isinstance(detail, dict) else None
+    grader_error = result.get("error") or (None if done else (detail_reason or (evidence.stderr or "")[-300:] or None))
+    return {"grader_status": grader_status,
             "grader_executed_in_docker": evidence.exit_code is not None, "grader_image": evidence.image,
             "grader_image_id": evidence.image_id, "grader_network": "none",
+            "grader_error": grader_error,
             "tests_run": result.get("tests_run"), "tests_passed": result.get("tests_passed"),
             "first_failure": result.get("first_failure"), "passed": result.get("passed") if done else None,
             **cache_meta}

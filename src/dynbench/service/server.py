@@ -94,6 +94,8 @@ def serve_http(tools: Tools, port: int) -> None:
                 self._send(200, call(tools, self.path[len("/tools/"):], arguments))
             except (ValueError, RuntimeError, OSError, TypeError) as error:
                 self._send(400, {"error": f"{type(error).__name__}: {error}"})
+            except Exception as error:  # noqa: BLE001
+                self._send(500, {"error": type(error).__name__})
 
         def log_message(self, *args):  # keep request lines (and any query strings) out of the terminal
             return

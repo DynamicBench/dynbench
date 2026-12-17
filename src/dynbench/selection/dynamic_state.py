@@ -22,12 +22,19 @@ import os
 import re
 import tempfile
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from ..benchmarks import feeds, ledgers
 from ..core.io import digest, file_digest, iter_jsonl, utc_now, write_text_atomic
 from ..core.privacy import scan_text_for_leaks
+from ..publishing.hf_export import (
+    _SOTA_EVENTS_SCHEMA,
+    _SOTA_TASKS_SCHEMA,
+    _write_parquet_atomic,
+    sanitize_model_outcomes,
+)
 from .bench_collection import task_revision
 from .screen import independent_rows, screen
 
@@ -38,9 +45,7 @@ _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
 def _sanitize_outcomes(outcomes: Any) -> dict[str, Any]:
-    if not isinstance(outcomes, dict):
-        return {}
-    return {feeds._public_model_label(str(k)): v for k, v in outcomes.items()}
+    return sanitize_model_outcomes(outcomes)
 
 
 def _sanitize_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -59,22 +64,6 @@ def _sanitize_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
                 clean_solvers.append(s)
         out["solvers"] = clean_solvers
     return out
-
-
-def _write_parquet_table_atomic(target: Path, table: Any, pq_mod: Any) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
-    os.close(fd)
-    tmp = Path(tmp_name)
-    try:
-        pq_mod.write_table(table, tmp)
-        os.replace(tmp, target)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
 
 
 def canonical_task_key(benchmark_id: str, task_id: str) -> str:
@@ -209,6 +198,7 @@ class SotaDynamicState:
         controls: dict[str, bool] | None = None,
         verify_report: dict[str, Any] | None = None,
         confirm_passes: int = 2,
+        graduation_rows: Sequence[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Ingest modern ``bench run`` JSONL rows: register new SOTA-Fail candidates, handle re-pins, and auto-graduate Evolving tasks."""
         if confirm_passes < 1:
@@ -223,20 +213,56 @@ class SotaDynamicState:
             for item in verify_report.get("flagged_for_audit") or []:
                 flagged_keys.add(canonical_task_key(item["benchmark_id"], item["task_id"]))
 
-        dedup = independent_rows(rows)
-        # Partition rows by latest revision per canonical key so upstream re-pins never crash ingestion.
+        # Determine latest_rev[key] from raw non-resumed rows in true chronological/journal order
+        # (scoped to panel models when panel is provided, else all models) BEFORE independent_rows()
+        # so dict-update insertion order and cross-revision attempt collisions never distort latest_rev.
+        # Pre-execution ``environment_error`` rows omit ``tasks_file_sha256`` and must never overwrite
+        # ``latest_rev`` or trigger a bogus ``repin``, while still being retained for unscored accounting.
+        def _is_pre_exec_env_error(r: dict[str, Any]) -> bool:
+            return (
+                r.get("passed") is None
+                and r.get("status") == "environment_error"
+                and not r.get("tasks_file_sha256")
+            )
+
+        panel_scope = set(panel) if panel is not None else None
+        latest_rev: dict[str, str] = {}
+        scoped_raw_rows: list[dict[str, Any]] = []
+        for row in rows:
+            if row.get("resumed"):
+                continue
+            if panel_scope is not None and row.get("model_config_id") not in panel_scope:
+                continue
+            key = canonical_task_key(row["benchmark_id"], row["task_id"])
+            if not _is_pre_exec_env_error(row):
+                latest_rev[key] = task_revision(row)
+            scoped_raw_rows.append(row)
+
+        last_old_rev_idx: dict[str, int] = {}
+        for idx, row in enumerate(scoped_raw_rows):
+            if _is_pre_exec_env_error(row):
+                continue
+            key = canonical_task_key(row["benchmark_id"], row["task_id"])
+            if task_revision(row) != latest_rev.get(key):
+                last_old_rev_idx[key] = idx
+
+        latest_raw_rows = [
+            row
+            for idx, row in enumerate(scoped_raw_rows)
+            if (
+                _is_pre_exec_env_error(row)
+                and idx > last_old_rev_idx.get(canonical_task_key(row["benchmark_id"], row["task_id"]), -1)
+            )
+            or (
+                not _is_pre_exec_env_error(row)
+                and task_revision(row) == latest_rev.get(canonical_task_key(row["benchmark_id"], row["task_id"]))
+            )
+        ]
+        latest_rows = independent_rows(latest_raw_rows)
         rows_by_key: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        for row in dedup:
+        for row in latest_rows:
             key = canonical_task_key(row["benchmark_id"], row["task_id"])
             rows_by_key[key].append(row)
-
-        latest_rev: dict[str, str] = {}
-        latest_rows: list[dict[str, Any]] = []
-        for key, krows in rows_by_key.items():
-            # Pick the most recent revision by journal order
-            rev = task_revision(krows[-1])
-            latest_rev[key] = rev
-            latest_rows.extend(r for r in krows if task_revision(r) == rev)
 
         screened = screen(latest_rows, panel=panel, min_attempts=min_attempts, controls=controls)
         entered, repinned, graduated, skipped_flagged = 0, 0, 0, 0
@@ -249,7 +275,9 @@ class SotaDynamicState:
             new_rev = latest_rev.get(key)
             if new_rev is not None and rec["revision_hash"] != new_rev:
                 panel_evaluated = any(
-                    r.get("model_config_id") in panel_models and task_revision(r) == new_rev
+                    r.get("model_config_id") in panel_models
+                    and not _is_pre_exec_env_error(r)
+                    and task_revision(r) == new_rev
                     for r in rows_by_key.get(key, ())
                 )
                 if not panel_evaluated:
@@ -291,22 +319,37 @@ class SotaDynamicState:
                 rec.setdefault("model_outcomes", {}).update(cand.get("models") or {})
 
         # 2. Check active SOTA-Fail tasks for Evolving graduation (>= confirm_passes independent passing attempts by any model).
-        # Require non-truncated outputs (runners emit ``output_truncated``; accept legacy ``truncated`` too)
-        # and matching task revision so upstream re-pins never falsely graduate an older active revision.
-        pass_rows_by_key_model: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-        for row in dedup:
+        # Require non-truncated outputs (runners emit ``output_truncated``; accept legacy ``truncated`` too),
+        # matching task revision (deduplicated per revision so cross-revision attempts never clobber one another),
+        # and passing grader controls when provided.
+        raw_grad_rows = list(graduation_rows) if graduation_rows is not None else rows
+        grad_by_rev: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for row in raw_grad_rows:
+            if row.get("resumed"):
+                continue
+            grad_by_rev[task_revision(row)].append(row)
+        grad_dedup: list[dict[str, Any]] = []
+        for rev_rows in grad_by_rev.values():
+            grad_dedup.extend(independent_rows(rev_rows))
+
+        pass_rows_by_key: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+        for row in grad_dedup:
             if row.get("passed") is True and not (row.get("output_truncated") or row.get("truncated")):
                 key = canonical_task_key(row["benchmark_id"], row["task_id"])
-                pass_rows_by_key_model[(key, str(row.get("model_config_id") or "unknown"))].append(row)
+                pass_rows_by_key[key][str(row.get("model_config_id") or "unknown")].append(row)
 
+        controls_map = controls or {}
         graduated_keys: list[str] = []
         for key, rec in sorted(tasks.items()):
             if rec["status"] != "active":
                 continue
+            if controls_map.get(rec["benchmark_id"]) is False:
+                continue
+            by_model = pass_rows_by_key.get(key)
+            if not by_model:
+                continue
             solvers = []
-            for (k, model_id), prows in sorted(pass_rows_by_key_model.items()):
-                if k != key:
-                    continue
+            for model_id, prows in sorted(by_model.items()):
                 matching = [r for r in prows if task_revision(r) == rec["revision_hash"]]
                 if len(matching) >= confirm_passes:
                     solvers.append({
@@ -369,6 +412,13 @@ class SotaDynamicState:
         kept_tasks = [rec for key, rec in sorted(all_tasks.items()) if key not in excluded_candidate_keys]
         kept_events = [ev for ev in all_events if ev.get("canonical_key") not in excluded_candidate_keys]
 
+        # Validate pointer-only payload keys on raw records BEFORE JSON-stringifying nested fields
+        # (model_outcomes_json / payload_json) so forbidden keys inside nested dicts can never bypass checks.
+        for rec in kept_tasks:
+            ledgers.check_payload_keys(rec, table="tasks_state")
+        for ev in kept_events:
+            ledgers.check_payload_keys(ev, table="events")
+
         flat_tasks = [
             {
                 "canonical_key": str(r["canonical_key"]),
@@ -404,7 +454,7 @@ class SotaDynamicState:
             for e in kept_events
         ]
 
-        # Validate pointer-only payload keys and leak patterns BEFORE writing any files.
+        # Validate flattened rows and leak patterns BEFORE writing any files.
         for row in flat_tasks:
             ledgers.check_payload_keys(row, table="tasks_state")
         for row in flat_events:
@@ -429,67 +479,67 @@ class SotaDynamicState:
             if leaks:
                 raise ValueError(f"Privacy/leak check refused export of {label!r}: detected {', '.join(leaks)}")
 
-        out.mkdir(parents=True, exist_ok=True)
-        written_files: list[str] = []
-        tasks_jsonl = out / "tasks_state.jsonl"
-        events_jsonl = out / "events.jsonl"
-        write_text_atomic(tasks_jsonl, tasks_text)
-        write_text_atomic(events_jsonl, events_text)
-        written_files.extend(["tasks_state.jsonl", "events.jsonl"])
+        out_resolved = out.resolve()
+        out_resolved.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".hf-sota-stage-", dir=str(out_resolved.parent)) as stage_str:
+            stage = Path(stage_str)
+            written_files: list[str] = []
+            write_text_atomic(stage / "tasks_state.jsonl", tasks_text)
+            write_text_atomic(stage / "events.jsonl", events_text)
+            written_files.extend(["tasks_state.jsonl", "events.jsonl"])
 
-        parquet_written = False
-        try:
-            import pyarrow as pa
-            import pyarrow.parquet as pq
-
-            task_schema = pa.schema([
-                ("canonical_key", pa.string()),
-                ("benchmark_id", pa.string()),
-                ("task_id", pa.string()),
-                ("revision_hash", pa.string()),
-                ("status", pa.string()),
-                ("entered_at", pa.string()),
-                ("updated_at", pa.string()),
-                ("review_ref", pa.string()),
-                ("graduation_event_id", pa.string()),
-                ("lineage_json", pa.string()),
-                ("model_outcomes_json", pa.string()),
-            ])
-            event_schema = pa.schema([
-                ("event_id", pa.string()),
-                ("timestamp", pa.string()),
-                ("event", pa.string()),
-                ("canonical_key", pa.string()),
-                ("payload_json", pa.string()),
-            ])
-            _write_parquet_table_atomic(out / "tasks_state.parquet", pa.Table.from_pylist(flat_tasks, schema=task_schema), pq)
-            _write_parquet_table_atomic(out / "events.parquet", pa.Table.from_pylist(flat_events, schema=event_schema), pq)
-            written_files.extend(["tasks_state.parquet", "events.parquet"])
-            parquet_written = True
-        except ImportError:
             parquet_written = False
+            tasks_pq = stage / "tasks_state.parquet"
+            events_pq = stage / "events.parquet"
+            try:
+                ok_tasks = _write_parquet_atomic(tasks_pq, tasks_text, _SOTA_TASKS_SCHEMA)
+                ok_events = ok_tasks and _write_parquet_atomic(events_pq, events_text, _SOTA_EVENTS_SCHEMA)
+                if ok_events:
+                    written_files.extend(["tasks_state.parquet", "events.parquet"])
+                    parquet_written = True
+                else:
+                    for stale_pq in (tasks_pq, events_pq):
+                        if stale_pq.exists():
+                            stale_pq.unlink()
+            except (ImportError, ValueError, OSError):
+                for stale_pq in (tasks_pq, events_pq):
+                    if stale_pq.exists():
+                        try:
+                            stale_pq.unlink()
+                        except OSError:
+                            pass
+                parquet_written = False
 
-        manifest = {
-            "schema": "dynbench-hf-sota-state/v1",
-            "org": hf_org,
-            "repo": hf_repo,
-            "exported_at": utc_now(),
-            "pointer_only": True,
-            "include_candidates": include_candidates,
-            "excluded_candidates": len(excluded_candidate_keys),
-            "excluded_events": len(all_events) - len(kept_events),
-            "privacy_check": "passed",
-            "total_tasks": len(flat_tasks),
-            "total_events": len(flat_events),
-            "counts_by_status": {s: status_counts.get(s, 0) for s in sorted(VALID_STATES)},
-            "files": {name: {"sha256": file_digest(out / name), "bytes": (out / name).stat().st_size} for name in written_files},
-        }
-        manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
-        manifest_leaks = scan_text_for_leaks(manifest_text, root=root)
-        if manifest_leaks:
-            raise ValueError(f"Privacy/leak check refused export of manifest.json: detected {', '.join(manifest_leaks)}")
-        write_text_atomic(out / "manifest.json", manifest_text)
-        write_text_atomic(out / "README.md", readme)
+            manifest = {
+                "schema": "dynbench-hf-sota-state/v1",
+                "org": hf_org,
+                "repo": hf_repo,
+                "exported_at": utc_now(),
+                "pointer_only": True,
+                "include_candidates": include_candidates,
+                "excluded_candidates": len(excluded_candidate_keys),
+                "excluded_events": len(all_events) - len(kept_events),
+                "privacy_check": "passed",
+                "total_tasks": len(flat_tasks),
+                "total_events": len(flat_events),
+                "counts_by_status": {s: status_counts.get(s, 0) for s in sorted(VALID_STATES)},
+                "files": {name: {"sha256": file_digest(stage / name), "bytes": (stage / name).stat().st_size} for name in written_files},
+            }
+            manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+            manifest_leaks = scan_text_for_leaks(manifest_text, root=root)
+            if manifest_leaks:
+                raise ValueError(f"Privacy/leak check refused export of manifest.json: detected {', '.join(manifest_leaks)}")
+            write_text_atomic(stage / "manifest.json", manifest_text)
+            write_text_atomic(stage / "README.md", readme)
+
+            out_resolved.mkdir(parents=True, exist_ok=True)
+            for name in [*written_files, "manifest.json", "README.md"]:
+                os.replace(stage / name, out_resolved / name)
+            if not parquet_written:
+                for stale_name in ("tasks_state.parquet", "events.parquet"):
+                    stale_path = out_resolved / stale_name
+                    if stale_path.exists():
+                        stale_path.unlink()
         return {"out_dir": str(out), "parquet": parquet_written, "manifest": manifest}
 
 

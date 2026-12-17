@@ -28,6 +28,8 @@ import logging
 import os
 import re
 import shutil
+import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -37,6 +39,7 @@ from ...compose import judges as J
 from ..base import TRUNCATED, TaskKind, register, sha
 
 logger = logging.getLogger(__name__)
+_PARQUET_ROW_TLS = threading.local()
 
 JUDGES = {"judge": J.judge, "rubric-judge": J.rubric_judge, "pairwise-judge": J.pairwise_judge}
 CONTAINER_GRADERS = ("script", "program", "kernel-opt")
@@ -384,11 +387,11 @@ class Composed(TaskKind):
             # retaining gigabytes of uncompressed test cases across shards in RAM.
             if asset_store.is_parquet(spec, path) and path.stat().st_size > 16 * 1024 * 1024:
                 row_key = json.dumps(
-                    [spec["sha256"], spec.get("member"), spec.get("zip_member"), spec.get("tar_member"),
+                    [str(path), spec["sha256"], spec.get("member"), spec.get("zip_member"), spec.get("tar_member"),
                      spec.get("columns"), spec.get("row_groups"), idx],
                     sort_keys=True,
                 )
-                last = ctx.options.get("_last_parquet_row") if hasattr(ctx, "options") and isinstance(ctx.options, dict) else None
+                last = getattr(_PARQUET_ROW_TLS, "entry", None)
                 if last is not None and last[0] == row_key:
                     hit = last[1]
                 else:
@@ -396,8 +399,7 @@ class Composed(TaskKind):
                         hit = asset_store.parquet_row(path, spec, idx)
                     except IndexError as exc:
                         raise ValueError(str(exc)) from exc
-                    if hasattr(ctx, "options") and isinstance(ctx.options, dict):
-                        ctx.options["_last_parquet_row"] = (row_key, hit)
+                    _PARQUET_ROW_TLS.entry = (row_key, hit)
             else:
                 rows = self._value(ctx, assets, asset_name)
                 if idx < 0 or idx >= len(rows):
@@ -860,15 +862,39 @@ class Composed(TaskKind):
             "score": None if passed is None else round(sum(scores) / len(scores), 6),
             "parts": [{"type": kind, **out} for kind, out in parts],
         }
-        # Hoist judge metadata so runner.summarize() and retry_on_resume() see combined judge status/usage.
+        # Hoist judge and grader metadata so runner.summarize(), validate_run_row(), and
+        # retry_on_resume() see failing/non-ok statuses, truncation, and combined judge usage.
+        ok_judge_statuses = {"judge_response", "skipped_empty", "empty_answer"}
+        first_judge_status = None
+        failing_judge_status = None
+        any_judge_truncated = False
+        unscored_grader_status = None
         for _, out in parts:
-            if "judge_status" in out and "judge_status" not in combined:
-                combined["judge_status"] = out["judge_status"]
+            if "judge_status" in out:
+                js = out["judge_status"]
+                if first_judge_status is None:
+                    first_judge_status = js
+                if failing_judge_status is None and js not in ok_judge_statuses:
+                    failing_judge_status = js
+            if out.get("judge_truncated") is True:
+                any_judge_truncated = True
+            if out.get("passed") is None and unscored_grader_status is None:
+                gs = out.get("grader_status")
+                if gs is not None and gs not in ("completed", "skipped_empty"):
+                    unscored_grader_status = gs
             if isinstance(out.get("judge_usage"), dict) and out["judge_usage"]:
                 usage = combined.setdefault("judge_usage", {})
                 for k, v in out["judge_usage"].items():
                     if isinstance(v, int) and not isinstance(v, bool):
                         usage[k] = usage.get(k, 0) + v
+        if failing_judge_status is not None:
+            combined["judge_status"] = failing_judge_status
+        elif first_judge_status is not None:
+            combined["judge_status"] = first_judge_status
+        if any_judge_truncated:
+            combined["judge_truncated"] = True
+        if unscored_grader_status is not None:
+            combined["grader_status"] = unscored_grader_status
         return combined
 
     def run_tools(self, ctx, entry, record, model, comp, row, messages) -> dict:
@@ -1187,7 +1213,7 @@ class Composed(TaskKind):
         if comp.get("interaction", {}).get("type") == "agent":
             return self.run_agent(ctx, entry, record, model, comp, row, text, images)
         if comp.get("interaction", {}).get("type") == "multi-turn":
-            return self.run_multi_turn(ctx, entry, record, model, comp, row, messages, content)
+            return self.run_multi_turn(ctx, entry, record, model, comp, row, messages, content, eval_images=images)
         started = time.time()
         try:
             response = model.adapter.chat(messages + [{"role": "user", "content": content}], spec)
@@ -1199,10 +1225,13 @@ class Composed(TaskKind):
                     "http_requests": response.http_requests, "response_sha256": sha(response.text),
                     "cache_hit": response.cache_hit, "latency_s": round(time.time() - started, 2),
                     **({"answer_raw": response.text} if ctx.options.get("keep_answers") else {})})
-        row.update(self.grade(ctx, entry, record, response.text, model=model))
+        row.update(self.grade(ctx, entry, record, response.text, model=model, eval_images=images))
         return row
 
-    def run_multi_turn(self, ctx, entry, record, model, comp, row, base_messages, first_content) -> dict:
+    def run_multi_turn(
+        self, ctx, entry, record, model, comp, row, base_messages, first_content,
+        *, eval_images: list[bytes] | None = None,
+    ) -> dict:
         """Sequential multi-turn scripted conversation: feeds each real model reply back into history."""
         from ...adapters.models.api import ModelError
         interaction = comp.get("interaction") or {}
@@ -1223,6 +1252,7 @@ class Composed(TaskKind):
                 resp = model.adapter.chat(history, spec)
             except ModelError as error:
                 return {**row, "status": error.status, "passed": None, "turns_completed": idx,
+                        "usage": usage_total, "http_requests": http_total, "turn_trace": transcript,
                         "latency_s": round(time.time() - started, 2)}
             last_resp = resp
             history.append({"role": "assistant", "content": resp.text})
@@ -1252,7 +1282,7 @@ class Composed(TaskKind):
             "latency_s": round(time.time() - started, 2),
             **({"answer_raw": final_text} if ctx.options.get("keep_answers") else {}),
         })
-        row.update(self.grade(ctx, entry, record, final_text, model=model))
+        row.update(self.grade(ctx, entry, record, final_text, model=model, eval_images=eval_images))
         return row
 
     def grade(self, ctx, entry, record, text, *, model=None, grader: dict | None = None,
@@ -1364,7 +1394,7 @@ class Composed(TaskKind):
             try:
                 ref = image(ctx, grader.get("image"), entry["benchmark_id"])
                 return {**base, **run_program(ctx, ref, job, record.task.task_id, rid, budget)}
-            except (ValueError, OSError, RuntimeError) as error:
+            except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
                 return {**base, "grader_status": "grader_error", "grader_error": str(error)[:300], "passed": None}
         if kind == "script":
             skip_path = grader.get("skip_if_empty")
@@ -1391,7 +1421,7 @@ class Composed(TaskKind):
                     tmp_exec=bool(grader.get("tmp_exec", False)),
                     tmpfs_mb=int(grader["tmpfs_mb"]) if grader.get("tmpfs_mb") is not None else None,
                 )}
-            except (ValueError, OSError, RuntimeError) as error:
+            except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
                 return {**base, "grader_status": "grader_error", "grader_error": str(error)[:300], "passed": None}
         if kind == "kernel-opt":
             from ...compose.kernels import VALID_BACKENDS, build_kernel_job, detect_kernel_backend, normalize_kernel_result
@@ -1419,7 +1449,7 @@ class Composed(TaskKind):
                     tmpfs_mb=int(grader["tmpfs_mb"]) if grader.get("tmpfs_mb") is not None else None,
                 )
                 return {**base, **normalize_kernel_result(graded, backend_info)}
-            except (ValueError, OSError, RuntimeError) as error:
+            except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
                 return {**base, "grader_status": "grader_error", "grader_error": str(error)[:300],
                         "hardware_backend": backend_info["backend"], "passed": None}
         context = {"question": str(record.task.payload.get("question", ""))}

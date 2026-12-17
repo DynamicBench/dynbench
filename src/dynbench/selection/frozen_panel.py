@@ -22,6 +22,12 @@ BENCHMARK_PROTOCOL_FIELDS = (
     "composition_sha256",
     "judge_model_config_fingerprint",
 )
+# Model-independent benchmark protocol fields for non-panel challenger graduation:
+# ``protocol_fingerprint_sha256`` embeds ``model_id``, so a challenger model cannot match a panel member's value.
+GRADUATION_BENCHMARK_PROTOCOL_FIELDS = (
+    "composition_sha256",
+    "judge_model_config_fingerprint",
+)
 PROTOCOL_FIELDS = MODEL_PROTOCOL_FIELDS + BENCHMARK_PROTOCOL_FIELDS
 
 
@@ -31,14 +37,21 @@ PRE_JUDGE_ERROR_STATUSES = frozenset({
 })
 
 
+def _panel_environment(row: dict) -> tuple:
+    """Official and aligned runs share a scope. Unverified runs require an exact fingerprint."""
+    if row.get("env_profile") == "lite-unverified":
+        return "lite-unverified", row.get("env_fingerprint")
+    return None, None
+
+
 def check_environment_profiles(rows):
     """An unverified agent run needs its own panel, even across different model IDs."""
     environments = {}
     for row in rows:
-        bid = row.get("benchmark_id")
-        identity = row.get("env_profile"), row.get("env_fingerprint")
+        bid = row.get("benchmark_id") or "_default"
+        identity = _panel_environment(row)
         previous = environments.setdefault(bid, identity)
-        if previous != identity and "lite-unverified" in (previous[0], identity[0]):
+        if previous != identity:
             raise ValueError(f"{bid}: keep lite-unverified results in a separate panel")
     return environments
 
@@ -131,39 +144,82 @@ def rows_for_panel(rows: list[dict], panel: dict) -> tuple[list[dict], dict]:
         if member is None:
             dropped["not_in_panel"] += 1
             continue
-        expected_env = (member.get("benchmarks") or {}).get(row.get("benchmark_id"), member)
-        if "lite-unverified" in (row.get("env_profile"), expected_env.get("env_profile")) and any(
-            row.get(key) != expected_env.get(key) for key in ("env_profile", "env_fingerprint")
-        ):
-            dropped["protocol_mismatch"] += 1
-            continue
-        # Retain environment_error rows matching model_config_fingerprint (even if pre-base_row omitted budget/hashes).
-        if row.get("status") == "environment_error" and row.get("passed") is None:
-            if row.get("model_config_fingerprint") == member.get("model_config_fingerprint") and (
-                row.get("max_output_tokens") in (None, member.get("max_output_tokens"))
-            ):
-                kept.append(row)
-            else:
-                dropped["protocol_mismatch"] += 1
-            continue
-        if tuple(row.get(f) for f in MODEL_PROTOCOL_FIELDS) != tuple(member.get(f) for f in MODEL_PROTOCOL_FIELDS):
-            dropped["protocol_mismatch"] += 1
-            continue
         bid = row.get("benchmark_id")
         bench_map = member.get("benchmarks")
-        if isinstance(bench_map, dict) and bid is not None:
-            expected = bench_map.get(bid)
-            if expected is not None:
-                got = tuple(row.get(f) for f in BENCHMARK_PROTOCOL_FIELDS)
-                want = tuple(expected.get(f) for f in BENCHMARK_PROTOCOL_FIELDS)
-                if not _bench_protocol_matches(row, got, want):
-                    dropped["protocol_mismatch"] += 1
-                    continue
-        elif any(f in member for f in BENCHMARK_PROTOCOL_FIELDS):
+        # Pre-execution errors may lack the budget and benchmark hashes, but still need
+        # the same model, frozen benchmark and environment as a scored row.
+        env_error = row.get("status") == "environment_error" and row.get("passed") is None
+        if env_error:
+            matches_model = (
+                row.get("model_config_fingerprint") == member.get("model_config_fingerprint")
+                and row.get("max_output_tokens") in (None, member.get("max_output_tokens"))
+            )
+        else:
+            matches_model = all(row.get(f) == member.get(f) for f in MODEL_PROTOCOL_FIELDS)
+        if not matches_model:
+            dropped["protocol_mismatch"] += 1
+            continue
+        if isinstance(bench_map, dict) and (bid is None or bid not in bench_map):
+            dropped["benchmark_not_in_panel"] += 1
+            continue
+        expected = bench_map[bid] if isinstance(bench_map, dict) else member
+        if _panel_environment(row) != _panel_environment(expected):
+            dropped["protocol_mismatch"] += 1
+            continue
+        if not env_error and (isinstance(bench_map, dict) or any(f in member for f in BENCHMARK_PROTOCOL_FIELDS)):
             got = tuple(row.get(f) for f in BENCHMARK_PROTOCOL_FIELDS)
-            want = tuple(member.get(f) for f in BENCHMARK_PROTOCOL_FIELDS)
+            want = tuple(expected.get(f) for f in BENCHMARK_PROTOCOL_FIELDS)
             if not _bench_protocol_matches(row, got, want):
                 dropped["protocol_mismatch"] += 1
                 continue
         kept.append(row)
     return kept, dict(dropped)
+
+
+def _graduation_protocol(row: dict) -> tuple:
+    # Replace the model-specific fingerprint while retaining the composition and judge checks.
+    return (_panel_environment(row), *(row.get(f) for f in GRADUATION_BENCHMARK_PROTOCOL_FIELDS))
+
+
+def graduation_rows_for_panel(raw_rows: list[dict], panel_rows: list[dict], panel: dict) -> list[dict]:
+    """Build the graduation row pool for ``sota sync-state --frozen-panel``.
+
+    Includes:
+    1. All protocol-verified frozen-panel rows already accepted by ``rows_for_panel()``.
+    2. Non-panel challenger rows whose model-independent benchmark protocol
+       (environment, ``composition_sha256``, ``judge_model_config_fingerprint``) matches the
+       frozen panel's protocol for that benchmark. Rows missing ``benchmark_id``/``task_id`` or
+       targeting an unfrozen benchmark (when the panel locks per-benchmark protocols) are
+       dropped fail-closed.
+    """
+    panel_models = {m["model_config_id"] for m in panel.get("members") or []}
+    by_bench: dict[str, set[tuple]] = {}
+    default_wants: set[tuple] = set()
+    for member in panel.get("members") or []:
+        bench_map = member.get("benchmarks")
+        if isinstance(bench_map, dict):
+            for bid, expected in bench_map.items():
+                if isinstance(expected, dict):
+                    by_bench.setdefault(bid, set()).add(_graduation_protocol(expected))
+        elif any(f in member for f in GRADUATION_BENCHMARK_PROTOCOL_FIELDS):
+            default_wants.add(_graduation_protocol(member))
+
+    grad_rows = list(panel_rows)
+    for row in raw_rows:
+        if row.get("model_config_id") in panel_models:
+            continue
+        bid = row.get("benchmark_id")
+        if not bid or not row.get("task_id"):
+            continue
+        wants = by_bench.get(bid) if by_bench else None
+        if wants is None and default_wants:
+            wants = default_wants
+        if wants is None:
+            if by_bench or row.get("env_profile") == "lite-unverified":
+                continue
+        else:
+            got = _graduation_protocol(row)
+            if not any(_bench_protocol_matches(row, got, want) for want in wants):
+                continue
+        grad_rows.append(row)
+    return grad_rows

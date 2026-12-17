@@ -432,7 +432,7 @@ class TerminalTask(TaskKind):
         name = "dynbench-inj-" + sha(run_id(ctx.stamp, model.endpoint.config_id, record.task.task_id, uuid.uuid4().hex[:8]))[:16]
         started = time.time()
         self._start(ctx, info["image_id"], name, network=network, platform=info.get("platform"), limits=info.get("limits"))
-        grading, agent, health, submission = None, None, {}, None
+        grading, agent, health, submission, trace, cut = None, None, {}, None, [], False
         try:
             docker = self._docker(ctx)
             placed = injection.inject(docker, harness, name, instruction)
@@ -441,11 +441,26 @@ class TerminalTask(TaskKind):
                 # The agent clock starts only after a passing health check.
                 state = self.before_agent(ctx, entry, record, name)
                 agent = injection.run(docker, harness, name, env, self.agent_workdir(record))
-                submission = self.collect_submission(ctx, entry, record, name, state)
-                if network != "none":
-                    # The agent is done: cut the container off before the tests run.
-                    docker("network", "disconnect", "-f", network, name, check=False)
-                grading = self.grade_injected(ctx, entry, record, name, submission)
+                trace = agent.pop("trace")
+                # Same rule as the built-in loop: a model call that failed before the agent acted (endpoint unreachable,
+                # refused, throttled) says nothing about the model, so the row is unscored, never a failure; --resume retries it.
+                cut = any(s.get("status") == "model_error" for s in trace) and not any(
+                    s.get("action") in ("command", "done") for s in trace)
+                if cut:
+                    grading = {
+                        "grader_status": "abstained",
+                        "grader_executed_in_docker": False,
+                        "grader_exit_code": None,
+                        "grader_seconds": 0.0,
+                        "grader_network": "none",
+                        "passed": None,
+                    }
+                else:
+                    submission = self.collect_submission(ctx, entry, record, name, state)
+                    if network != "none":
+                        # The agent is done: cut the container off before the tests run.
+                        docker("network", "disconnect", "-f", network, name, check=False)
+                    grading = self.grade_injected(ctx, entry, record, name, submission)
         finally:
             self._stop(ctx, name)
         row["harness"].update(placed, **health)
@@ -453,16 +468,13 @@ class TerminalTask(TaskKind):
             row.update(status="harness_error", passed=None, latency_s=round(time.time() - started, 2),
                        harness_error={"phase": "healthcheck", "exit_code": health.get("health_exit_code")})
             return row
-        trace = agent.pop("trace")
-        # Same rule as the built-in loop: a model call that failed before the agent acted (endpoint unreachable,
-        # refused, throttled) says nothing about the model, so the row is unscored, never a failure; --resume retries it.
-        cut = any(s.get("status") == "model_error" for s in trace) and not any(
-            s.get("action") in ("command", "done") for s in trace)
+        passed = None if cut else (grading["passed"] if self.injected_scored(grading, submission) else None)
+        if passed is None and isinstance(grading, dict) and grading.get("passed") is not None:
+            grading = {**grading, "passed": None}
         row.update(status="model_error" if cut else "agent_episode",
                    finish_reason="timeout" if agent["agent_timed_out"] else "exited",
                    agent=agent, trace=trace, agent_steps=len(trace), grading=grading,
-                   latency_s=round(time.time() - started, 2),
-                   passed=None if cut else grading["passed"] if self.injected_scored(grading, submission) else None)
+                   latency_s=round(time.time() - started, 2), passed=passed)
         return row
 
     def injected_instruction(self, ctx, entry, record) -> str:
